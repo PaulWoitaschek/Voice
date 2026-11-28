@@ -104,12 +104,13 @@ Google Play is the only officially supported source for Android Auto. See [where
 
 ## Why does playback stop when the screen is off?
 
-Some phone makers stop apps in the background to save battery, also while they play audio. Android's battery
+Some phone makers stop apps in the background to save battery, even while they play audio. Android's battery
 optimization is only one of these limits.
 
-1. Turn off battery optimization for Voice. Voice asks for it when you press play in the player.
-2. Look for the settings of your phone maker. On Honor and Huawei, for example, open App launch, set Voice to
-   "Manage manually" and turn on "Run in background".
+1. Turn off battery optimization for Voice. In Android's settings, open Voice under Apps and set its battery use to
+   "Unrestricted".
+2. Look for the settings of your phone maker. On Honor and Huawei, open App launch and set Voice to "Manage manually".
+   Then turn on "Run in background".
 
 [Don't kill my app!](https://dontkillmyapp.com) has the steps for each phone maker.
 
