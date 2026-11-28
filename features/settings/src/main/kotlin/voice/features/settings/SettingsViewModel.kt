@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
-import voice.core.audiobookshelf.AudiobookshelfFeatureFlag
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.common.AppInfoProvider
 import voice.core.common.DispatcherProvider
@@ -71,7 +70,6 @@ class SettingsViewModel(
   private val zone: () -> ZoneId,
   private val dispatcherProvider: DispatcherProvider,
   private val serverAccount: ServerAccount,
-  private val audiobookshelfFeatureFlag: AudiobookshelfFeatureFlag,
   private val analytics: Analytics,
 ) : SettingsListener {
 
@@ -142,11 +140,6 @@ class SettingsViewModel(
     }
       .collectAsState(initial = null)
       .value
-    val audiobookshelfEnabled = remember {
-      audiobookshelfFeatureFlag.flow.map { it.value }
-    }
-      .collectAsState(initial = null)
-      .value
     val dynamicColorAvailable = remember {
       dynamicColorAvailability.isSupported()
     }
@@ -165,8 +158,7 @@ class SettingsViewModel(
         foldersWithoutAccess == null ||
         showDeveloperMenu == null ||
         supporterStatus == null ||
-        audiobookshelfServer == null ||
-        audiobookshelfEnabled == null
+        audiobookshelfServer == null
     ) {
       return null
     }
@@ -203,8 +195,6 @@ class SettingsViewModel(
       folderNames = folderNames,
       foldersWithoutAccess = foldersWithoutAccess,
       audiobookshelfServer = audiobookshelfServer.name,
-      // a connected server stays reachable, so it can be signed out of
-      showAudiobookshelf = audiobookshelfEnabled || audiobookshelfServer.name != null,
     )
   }
 
