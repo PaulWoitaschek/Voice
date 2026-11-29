@@ -214,7 +214,7 @@ function adb(...args: (string | number)[]): string {
 }
 
 function emulator(command: string) {
-  return run(process.execPath, [EMULATOR_SCRIPT, command]);
+  return run(process.execPath, [EMULATOR_SCRIPT, command], { cwd: ROOT });
 }
 
 function startEmulator() {

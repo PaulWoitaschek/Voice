@@ -18,7 +18,7 @@ Use this when `signing/signing.properties` in the main checkout and `app/src/pla
 `FIREBASE_TOOLS_VERSION` in the script.
 
 ```sh
-./scripts/firebase_app_distribution.ts --notes "<what the build changes>"   # --groups <aliases> for other groups
+./scripts/firebase_app_distribution.ts --notes="<what the build changes>"   # --groups <aliases> for other groups
 ```
 
 It builds the working tree. With uncommitted changes, the commit in the version name gets `-dirty`.

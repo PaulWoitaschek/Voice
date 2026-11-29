@@ -82,4 +82,4 @@ jobs:
           if [[ -z "$RELEASE_NOTES" ]]; then
             RELEASE_NOTES=$(gh pr view "$GITHUB_REF_NAME" --json title --jq .title || git log -1 --format=%s)
           fi
-          ./scripts/firebase_app_distribution.ts --upload-only --notes "$RELEASE_NOTES" --groups "$TESTER_GROUPS"
+          ./scripts/firebase_app_distribution.ts --upload-only --notes="$RELEASE_NOTES" --groups="$TESTER_GROUPS"

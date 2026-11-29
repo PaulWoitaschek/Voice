@@ -182,7 +182,7 @@ let runningTrail: ReturnType<typeof spawn> | undefined;
 
 async function runTrail(work: string, path: string): Promise<boolean> {
   console.log(`Trail ${trailName(path)}`);
-  // Async, so that a SIGTERM reaches the handler in smoke while the trail runs.
+  // Async, so that a SIGINT or SIGTERM reaches the handler in smoke while the trail runs.
   const trail = spawn("trailblaze", ["run", path, "-d", `android/${serial()}`, "--no-save-recording"], { cwd: work, stdio: "inherit" });
   runningTrail = trail;
   const status = await new Promise<number | null>((resolve) => trail.on("close", resolve));
@@ -252,6 +252,16 @@ async function prepare() {
   const lease = leaseFromGrant(JSON.parse(stdout));
   Object.assign(process.env, deviceEnv(lease));
   let saved = false;
+  const release = () => {
+    try {
+      simlock("release", lease.id);
+    } catch {}
+  };
+  const interrupted = () => {
+    release();
+    process.exit(130);
+  };
+  process.once("SIGINT", interrupted);
   try {
     installLibrary(root);
     await runTrailsInOrder(root, ["first-start", "listen"]);
@@ -267,10 +277,9 @@ async function prepare() {
     }
     throw error;
   } finally {
+    process.off("SIGINT", interrupted);
     if (!saved) {
-      try {
-        simlock("release", lease.id);
-      } catch {}
+      release();
     }
   }
 }
@@ -423,10 +432,12 @@ async function smoke(names: string[]) {
   adb(["shell", "am", "force-stop", TRAILBLAZE_RUNNER], { check: false });
   // Without the last load, the next run would save the state that a trail left behind.
   let stopped = false;
-  process.on("SIGTERM", () => {
-    stopped = true;
-    runningTrail?.kill();
-  });
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.on(signal, () => {
+      stopped = true;
+      runningTrail?.kill();
+    });
+  }
   // Every trail starts from this state and may change what it likes. The last load gives the emulator back as it was.
   emulatorSnapshot("save");
   const failed: string[] = [];
