@@ -22,7 +22,7 @@ if (playGoogleServicesJson.asFile.canRead()) {
   pluginManager.apply(libs.plugins.crashlytics.get().pluginId)
 }
 
-// Must match the minute codes in scripts/determine_release_tag.main.kts. It rounds up to the end
+// Must match the minute codes in scripts/determine_release_tag.ts. It rounds up to the end
 // of the UTC day, so the configuration cache lasts all day and the code stays above today's
 // releases.
 abstract class LocalVersionCode : ValueSource<Int, ValueSourceParameters.None> {

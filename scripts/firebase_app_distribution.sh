@@ -47,7 +47,7 @@ done
 git fetch --tags --quiet origin
 version_output=$(mktemp)
 trap 'rm -f "$version_output"' EXIT
-GITHUB_OUTPUT="$version_output" ./scripts/determine_release_tag.main.kts
+GITHUB_OUTPUT="$version_output" ./scripts/determine_release_tag.ts
 version_name=$(sed -n 's/^version_name=//p' "$version_output")
 version_code=$(sed -n 's/^version_code=//p' "$version_output")
 

@@ -29,12 +29,16 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
       # Tester builds get a lower version code than the next release, so Play updates can replace them.
       - name: Determine version
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/determine_release_tag.main.kts
+        run: ./scripts/determine_release_tag.ts
 
       - uses: ./.github/actions/build_setup
 
@@ -60,10 +64,6 @@ jobs:
             -Pandroid.injected.signing.store.password="$GITHUB_SIGNING_STORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$GITHUB_SIGNING_KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$GITHUB_SIGNING_KEY_PASSWORD"
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26'
 
       - name: Setup Firebase Access
         env:

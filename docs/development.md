@@ -216,12 +216,12 @@ The Android `versionCode` counts the minutes since 2026-11-13 20:00 UTC, startin
 
 So every build gets a higher code than all builds before it. Tester builds and Play internal uploads use the same
 formula, so each later release replaces them on Play. A deleted draft can't hand out its code again.
-`determine_release_tag.main.kts` refuses to run when the clock is before the start or after 2039, because a code from a
+`determine_release_tag.ts` refuses to run when the clock is before the start or after 2039, because a code from a
 wrong clock can't be taken back on Play.
 
 Before, the code came from the version name, like `5309001` for `25.9.1`. The last of those was `5411002`.
 
-This code is embedded in the git tag by `determine_release_tag.main.kts` and used by CI and Fastlane.
+This code is embedded in the git tag by `determine_release_tag.ts` and used by CI and Fastlane.
 
 Builds without `-Pvoice.versionCode` take the minute code of the end of the current UTC day. So a local build
 installs over every release from Play so far, and Play replaces it with a release from a later day.

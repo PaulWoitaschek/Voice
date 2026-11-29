@@ -38,7 +38,7 @@ jobs:
         with:
           report_paths: '**/test-results/**/TEST-*.xml'
           check_name: "Unit Tests"
-  scripts:
+  typecheck:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -48,7 +48,7 @@ jobs:
           node-version: '26'
           cache: 'npm'
       - run: npm ci
-      - name: Type check the scripts
+      - name: Type check the scripts, artwork and website
         run: npm run typecheck
   smoke:
     runs-on: ubuntu-latest

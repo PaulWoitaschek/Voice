@@ -65,7 +65,7 @@ system or an ad. This applies to new English strings as well as translations.
 The Play Store listing is `title.txt`, `short_description.txt` and `full_description.txt` in
 `fastlane/metadata/android/<code>/`, translated from `en-US/`. Folders use Google Play's language codes (`cs-CZ`,
 `iw-IL`, `no-NO`). The supporter subscriptions and tips have their own texts under the same codes in
-`fastlane/play_products.json`, reusing the app's tier names and wording; `scripts/play_products.main.kts` checks their
+`fastlane/play_products.json`, reusing the app's tier names and wording; `scripts/play_products.ts` checks their
 lengths and uploads them. `LocaleConfigTest` requires both for every locale in
 `locales_config.xml` except Sardinian, which Google Play doesn't offer. A change to the English texts goes into every
 language in the same PR.
@@ -82,7 +82,7 @@ The listing is how listeners find Voice: Play search ranks the app on these text
 ## Workflow
 
 1. From the repository root, list what's missing:
-   `.agents/skills/translate-strings/scripts/missing_translations.main.kts [locale ...]`. It prints each untranslated
+   `.agents/skills/translate-strings/scripts/missing_translations.ts [locale ...]`. It prints each untranslated
    string with its English text, its translator note, and the locales that lack it, then any placeholder mismatches
    and obsolete keys.
 2. Understand each string before translating it. Read the `<!-- -->` note above the English string. For short or
@@ -92,6 +92,6 @@ The listing is how listeners find Voice: Play search ranks the app on these text
    strings, split the work across four parallel subagents, one per group in `locales.md`. Give each the keys with their
    English text and notes, and tell it to follow this skill.
 4. Verify:
-   - `.agents/skills/translate-strings/scripts/missing_translations.main.kts` lists none of your keys and no problems.
+   - `.agents/skills/translate-strings/scripts/missing_translations.ts` lists none of your keys and no problems.
    - `./gradlew :app:testFossDebugUnitTest --tests voice.app.LocaleConfigTest`
    - `./gradlew :app:lintFossDebug`, which catches missing plural quantities and broken format strings.

@@ -30,7 +30,7 @@ Background and diagram: `docs/architecture.md`. Module inventory: `settings.grad
 
 ## New module
 
-1. `./scripts/new_module.main.kts :features:<name>` creates `build.gradle.kts`, the `src/{main,test}/kotlin/voice/...`
+1. `./scripts/new_module.ts :features:<name>` creates `build.gradle.kts`, the `src/{main,test}/kotlin/voice/...`
    folders, and registers the module in `settings.gradle.kts`. Features get `voice.feature`, other modules
    `voice.library`.
 2. Add it to `app/build.gradle.kts` so its DI contributions reach the graph.

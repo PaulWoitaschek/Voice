@@ -29,13 +29,17 @@ jobs:
           echo "Release must be dispatched from the default branch (${{ github.event.repository.default_branch }}); got ${GITHUB_REF_NAME}." >&2
           exit 1
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
       - name: Determine release tag
         id: tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ./scripts/determine_release_tag.main.kts --test
-          ./scripts/determine_release_tag.main.kts
+          ./scripts/determine_release_tag.ts --test
+          ./scripts/determine_release_tag.ts
 
       - uses: ./.github/actions/build_setup
 

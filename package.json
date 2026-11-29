@@ -5,8 +5,12 @@
   "engines": {
     "node": ">=24"
   },
+  "workspaces": [
+    "artwork",
+    "website"
+  ],
   "scripts": {
-    "typecheck": "tsc"
+    "typecheck": "tsc && tsc -p artwork && tsc -p website"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
