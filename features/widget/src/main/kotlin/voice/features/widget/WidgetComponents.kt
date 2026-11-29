@@ -154,7 +154,7 @@ internal fun PlayBadge(
       contentDescription = null,
       images = images,
       onClick = null,
-      iconFraction = 0.5F,
+      iconFraction = 0.6F,
     )
   }
 }
