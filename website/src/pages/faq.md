@@ -207,6 +207,9 @@ device, it picks up where you left off.
 If you share a folder with your family and don't want each other's place, names, hidden books and bookmarks, let your
 sync tool ignore `.voice`. In Syncthing, add `.voice` to the folder's ignore patterns.
 
+With an [Audiobookshelf server](/audiobookshelf/), you don't need a sync tool. Your place and your bookmarks sync
+with the server.
+
 ## Didn't find an answer?
 
 Ask your question in [Discussions](https://github.com/PaulWoitaschek/Voice/discussions/categories/q-a).

@@ -6,7 +6,6 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
-import voice.core.audiobookshelf.AudiobookshelfFeatureFlag
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
@@ -25,7 +24,6 @@ internal const val HELP_SURVEY_URL = "https://tally.so/r/Ge6Nqj"
 class AddContentViewModel(
   private val audiobookFolders: AudiobookFolders,
   private val navigator: Navigator,
-  private val audiobookshelfFeatureFlag: AudiobookshelfFeatureFlag,
   private val serverAccount: ServerAccount,
   private val analytics: Analytics,
   dispatcherProvider: DispatcherProvider,
@@ -58,9 +56,6 @@ class AddContentViewModel(
       }
     }
   }
-
-  internal val canConnectAudiobookshelf: Boolean
-    get() = audiobookshelfFeatureFlag.get()
 
   internal fun onFolderPickerCancel() {
     analytics.event("folder_picker_cancelled")

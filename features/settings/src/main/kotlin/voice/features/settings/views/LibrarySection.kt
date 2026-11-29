@@ -72,7 +72,6 @@ internal fun LibrarySection(
   folderNames: List<String>,
   foldersWithoutAccess: Boolean,
   audiobookshelfServer: String?,
-  showAudiobookshelf: Boolean,
   useGrid: Boolean,
   onFoldersClick: () -> Unit,
   onAudiobookshelfClick: () -> Unit,
@@ -111,9 +110,7 @@ internal fun LibrarySection(
       },
       summary = { FolderNames(folderNames) },
     )
-    if (showAudiobookshelf) {
-      AudiobookshelfRow(audiobookshelfServer, onAudiobookshelfClick)
-    }
+    AudiobookshelfRow(audiobookshelfServer, onAudiobookshelfClick)
     Spacer(Modifier.height(12.dp))
     Row(
       modifier = Modifier.selectableGroup().padding(horizontal = 16.dp),
@@ -398,7 +395,6 @@ private fun LibrarySectionFoldersWithoutAccessPreview() {
       folderNames = listOf("Audiobooks"),
       foldersWithoutAccess = true,
       audiobookshelfServer = null,
-      showAudiobookshelf = false,
       useGrid = false,
       onFoldersClick = {},
       onAudiobookshelfClick = {},
