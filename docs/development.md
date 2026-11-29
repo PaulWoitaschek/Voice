@@ -48,7 +48,7 @@ Debug builds can start on any back stack of `Destination.Compose`s, passed as JS
 The emulator skill's script builds it for you:
 
 ```sh
-ANDROID_SERIAL=<serial from adb devices> .agents/skills/emulator/scripts/emulator.py open BookOverview Settings DeveloperSettings
+ANDROID_SERIAL=<serial from adb devices> .agents/skills/emulator/scripts/emulator.ts open BookOverview Settings DeveloperSettings
 ```
 
 Agents use this through the emulator skill in `.agents/skills/emulator`, which also leases every agent its own emulator
@@ -186,7 +186,7 @@ The generator uses:
 
 Only locales with `marketing.yml` get localized generated images. The script removes old generated screenshot folders before writing the current output, so deleted tablet screenshots do not remain in the repository.
 
-To take the raw screenshots again, run `./scripts/take_store_screenshots.py`. It needs `ffmpeg` and starts an agent
+To take the raw screenshots again, run `./scripts/take_store_screenshots.ts`. It needs `ffmpeg` and starts an agent
 emulator of its own (see the emulator skill), so your devices and library stay untouched. It adds a generated library
 with the books of the kiosk mode, and uses kiosk mode for the library, bookmarks, history, and feature graphic.
 

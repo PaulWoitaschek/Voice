@@ -13,23 +13,23 @@ To see how a composable looks at a size, font scale, dark, or right to left, the
 emulator for what previews can't show: real data and playback, flows across screens, sheets and dialogs, system bars,
 and Dynamic color. For Android Auto, the android-auto skill connects a desktop head unit to your emulator.
 
-`.agents/skills/emulator/scripts/emulator.py` leases the emulator and does the Voice-specific parts. Run it from the
-repository root. It needs Python 3.9+, and `simlock` and `agent-device` from npm. If either is missing, ask the user to
+`.agents/skills/emulator/scripts/emulator.ts` leases the emulator and does the Voice-specific parts. Run it from the
+repository root. It needs Node 24+, and `simlock` and `agent-device` from npm. If either is missing, ask the user to
 run `npm install -g simlock agent-device`.
 
 ## Start
 
 ```sh
-.agents/skills/emulator/scripts/emulator.py start
+.agents/skills/emulator/scripts/emulator.ts start
 ```
 
 It prints one `export ANDROID_SERIAL=… ANDROID_ADB_SERVER_PORT=… AGENT_DEVICE_…` line. Start every Bash command that
-uses adb, Gradle, agent-device, or `emulator.py` with it. Shell state doesn't carry over between commands. The line
+uses adb, Gradle, agent-device, or `emulator.ts` with it. Shell state doesn't carry over between commands. The line
 points adb and Gradle at simlock's adb server, and agent-device at your emulator and your session. Without it, adb sees
 no emulator and agent-device may pick another agent's.
 
 - It takes a few seconds and gives you a copy of the `voice` baseline: the debug app past onboarding, and the six books
-  from `scripts/populate_test_files.py`, one of them in progress. They cover MP3 folders and single files, an M4B with
+  from `scripts/populate_test_files.ts`, one of them in progress. They cover MP3 folders and single files, an M4B with
   embedded chapters, and Opus with a `cover.jpg` next to it. The books are silent, so no emulator plays sound. Break
   what you like: `stop`, then `start` gives you a fresh copy.
 - Voice is open in your agent-device session when `start` returns.
@@ -37,7 +37,7 @@ no emulator and agent-device may pick another agent's.
   back when the lease runs out, so run `start` again in a long task.
 - simlock gives each agent session one emulator and queues a request while the machine is full. Never run
   `simlock release --all` or `simlock nuke`, and never stop an emulator with adb.
-- Run `emulator.py stop` when you're done with the task. `simlock status` shows all emulators and leases.
+- Run `emulator.ts stop` when you're done with the task. `simlock status` shows all emulators and leases.
 
 The first `start` on a machine runs `prepare`, which builds the `voice` baseline with your worktree's app in about 5
 minutes. It replays the `first-start` and `listen` trails, so it needs Trailblaze, see [Smoke test](#smoke-test).
@@ -78,13 +78,13 @@ agent-device audit                             # controls without an accessible 
 ## Open any screen
 
 Debug builds start on a back stack passed as JSON in the `debugBackStack` extra (see `StartDestinationProvider`).
-`emulator.py open` builds it from `Destination.Compose` names in
+`emulator.ts open` builds it from `Destination.Compose` names in
 `navigation/src/main/kotlin/voice/navigation/Destination.kt`, with JSON for destinations that take arguments:
 
 ```sh
-emulator.py open BookOverview Settings DeveloperSettings
-emulator.py books               # titles and book ids, last played first
-emulator.py open BookOverview '{"type":"Playback","bookId":"<id>"}' '{"type":"Bookmarks","bookId":"<id>"}'
+emulator.ts open BookOverview Settings DeveloperSettings
+emulator.ts books               # titles and book ids, last played first
+emulator.ts open BookOverview '{"type":"Playback","bookId":"<id>"}' '{"type":"Bookmarks","bookId":"<id>"}'
 ```
 
 `open` force-stops the app first and reports a crash on start, like an unknown destination. New destinations work
@@ -93,9 +93,9 @@ without extra code, as long as they stay `@Serializable`.
 ## Smoke test
 
 ```sh
-emulator.py smoke          # all trails
-emulator.py smoke listen   # only the trails you name
-emulator.py check          # the trails and the tools, without an emulator
+emulator.ts smoke          # all trails
+emulator.ts smoke listen   # only the trails you name
+emulator.ts check          # the trails and the tools, without an emulator
 ```
 
 `smoke` replays the trails in `smoke-tests` on your emulator with [Trailblaze](https://block.github.io/trailblaze),
@@ -162,7 +162,7 @@ adb shell settings put system font_scale 1.5                          # also 2.0
 adb shell cmd locale set-app-locales de.ph1b.audiobook --locales iw   # RTL with real translations
 ```
 
-Reopen the screen with `emulator.py open` after a locale change. Palettes, Dynamic color, and the theme are in the
+Reopen the screen with `emulator.ts open` after a locale change. Palettes, Dynamic color, and the theme are in the
 app's settings.
 
 ## Logs and data

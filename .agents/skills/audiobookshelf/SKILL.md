@@ -5,12 +5,12 @@ description: Running a real Audiobookshelf server in Docker on this Mac, with th
 
 # A local Audiobookshelf server
 
-`.agents/skills/audiobookshelf/scripts/audiobookshelf.py` runs [Audiobookshelf](https://www.audiobookshelf.org) in
+`.agents/skills/audiobookshelf/scripts/audiobookshelf.ts` runs [Audiobookshelf](https://www.audiobookshelf.org) in
 Docker, one container per worktree. You may start, change and remove your own server at any time without asking.
 Never touch another container. Run the script from the repository root.
 
 It needs a running Docker daemon. When the script says the daemon is down, run `open -a Docker`. When Docker Desktop
-is up, try again. The image comes from `ghcr.io`. The test books come from `scripts/populate_test_files.py`, which
+is up, try again. The image comes from `ghcr.io`. The test books come from `scripts/populate_test_files.ts`, which
 needs `ffmpeg`.
 
 How Voice works with a server is in `behavior/audiobookshelf.md` of the voice-strategy repository. The code is in
@@ -19,7 +19,7 @@ How Voice works with a server is in `behavior/audiobookshelf.md` of the voice-st
 ## Start
 
 ```sh
-.agents/skills/audiobookshelf/scripts/audiobookshelf.py start
+.agents/skills/audiobookshelf/scripts/audiobookshelf.ts start
 ```
 
 - The first start takes a few seconds. It copies the six test books to `build/audiobookshelf/audiobooks`. It starts
@@ -45,8 +45,8 @@ Lease an emulator with the emulator skill first. Server support is behind the `a
 off by default. Turn it on in Developer settings, then open the sign-in:
 
 ```sh
-emulator.py open BookOverview DeveloperSettings
-emulator.py open BookOverview '{"type":"AudiobookshelfLogin","origin":"Default"}'
+emulator.ts open BookOverview DeveloperSettings
+emulator.ts open BookOverview '{"type":"AudiobookshelfLogin","origin":"Default"}'
 ```
 
 Type `10.0.2.2:<port>` as the address. Voice tries `http` first for it, like for a server in the home network.
@@ -57,14 +57,14 @@ Type `10.0.2.2:<port>` as the address. Voice tries `http` first for it, like for
 server side of a case, like playing on another device:
 
 ```sh
-audiobookshelf.py api GET /api/libraries
-audiobookshelf.py api GET '/api/libraries/<library id>/items'
-audiobookshelf.py api PATCH '/api/me/progress/<item id>' '{"currentTime": 120, "duration": 600}'
-audiobookshelf.py api PATCH '/api/me/progress/<item id>' '{"isFinished": true}'
-audiobookshelf.py api POST '/api/me/item/<item id>/bookmark' '{"time": 60, "title": "From the server"}'
-audiobookshelf.py api PATCH '/api/items/<item id>/media' '{"metadata": {"title": "New title"}}'
-audiobookshelf.py api DELETE '/api/items/<item id>'
-audiobookshelf.py api POST '/api/libraries' '{"name": "More", "folders": [{"fullPath": "/audiobooks"}], "mediaType": "book"}'
+audiobookshelf.ts api GET /api/libraries
+audiobookshelf.ts api GET '/api/libraries/<library id>/items'
+audiobookshelf.ts api PATCH '/api/me/progress/<item id>' '{"currentTime": 120, "duration": 600}'
+audiobookshelf.ts api PATCH '/api/me/progress/<item id>' '{"isFinished": true}'
+audiobookshelf.ts api POST '/api/me/item/<item id>/bookmark' '{"time": 60, "title": "From the server"}'
+audiobookshelf.ts api PATCH '/api/items/<item id>/media' '{"metadata": {"title": "New title"}}'
+audiobookshelf.ts api DELETE '/api/items/<item id>'
+audiobookshelf.ts api POST '/api/libraries' '{"name": "More", "folders": [{"fullPath": "/audiobooks"}], "mediaType": "book"}'
 ```
 
 - Files: add, change or remove them in `build/audiobookshelf/audiobooks`, then scan with
@@ -76,4 +76,4 @@ audiobookshelf.py api POST '/api/libraries' '{"name": "More", "folders": [{"full
 
 ## Done
 
-Run `audiobookshelf.py stop` when you're done with the task.
+Run `audiobookshelf.ts stop` when you're done with the task.
