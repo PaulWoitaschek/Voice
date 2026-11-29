@@ -196,21 +196,26 @@ class MediaItemProvider(
     chapterCount: Int,
   ): MediaItem {
     val number = playbackItem.index + 1
-    val title =
+    val chapterName =
       playbackItem.mark.displayName(number, chapterCount)
         ?: if (chapterCount > 1) {
           application.getString(StringsR.string.playback_chapter_unnamed, number)
         } else {
-          book.name
+          null
         }
+    // What plays shows the title, the artist and the album, and the queue shows the display title.
     return MediaItem(
-      title = title,
+      title = book.name,
+      displayTitle = chapterName,
+      subtitle = book.author.takeIf { chapterName != null },
       mediaId = playbackItem.mediaId,
       browsable = false,
       isPlayable = true,
       sourceUri = playbackItem.chapter.id.toUri(),
       imageUri = book.imageUri(),
-      artist = book.author,
+      artist = chapterName ?: book.author,
+      // empty, so that the album tag of the file doesn't show
+      album = book.author.orEmpty().takeIf { chapterName != null },
       durationMs = playbackItem.mark.durationMs,
       mediaType = MediaType.AudioBookChapter,
     )

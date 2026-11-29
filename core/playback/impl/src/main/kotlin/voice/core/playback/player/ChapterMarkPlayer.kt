@@ -265,8 +265,14 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     state: State,
   ): List<MediaItemData> {
     val current = markItems[itemIndex]
+    // Android shows a display title in place of the title, and this one is only for the queue.
     val metadata =
-      state.currentMetadata.buildUpon().populate(current.mediaItem.mediaMetadata).build()
+      state.currentMetadata
+        .buildUpon()
+        .populate(current.mediaItem.mediaMetadata)
+        .setDisplayTitle(null)
+        .setSubtitle(null)
+        .build()
     return markItems.toMutableList().also { items ->
       items[itemIndex] =
         current.buildUpon().setTracks(state.currentTracks).setMediaMetadata(metadata).build()

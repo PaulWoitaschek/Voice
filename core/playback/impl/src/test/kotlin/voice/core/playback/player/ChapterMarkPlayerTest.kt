@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -74,8 +75,8 @@ class ChapterMarkPlayerTest {
 
     assertEquals(expected = 1, actual = exoPlayer.mediaItemCount)
     assertEquals(expected = 3, actual = player.mediaItemCount)
-    assertEquals(expected = "Intro", actual = player.mediaMetadata.title)
-    assertEquals(expected = "Two", actual = player.getMediaItemAt(2).mediaMetadata.title)
+    assertEquals(expected = "Intro", actual = player.mediaMetadata.artist)
+    assertEquals(expected = "Two", actual = player.getMediaItemAt(2).mediaMetadata.artist)
   }
 
   @Test
@@ -120,7 +121,7 @@ class ChapterMarkPlayerTest {
           mediaItem: MediaItem?,
           reason: Int,
         ) {
-          transitions += mediaItem?.mediaMetadata?.title to reason
+          transitions += mediaItem?.mediaMetadata?.artist to reason
         }
       },
     )
@@ -153,7 +154,7 @@ class ChapterMarkPlayerTest {
     TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(exoPlayer)
 
     assertEquals(expected = 2, actual = player.currentMediaItemIndex)
-    assertEquals(expected = "Three", actual = player.mediaMetadata.title)
+    assertEquals(expected = "Three", actual = player.mediaMetadata.artist)
     assertEquals(expected = 1, actual = autoTransitions.size)
     assertEquals(expected = 1, actual = autoTransitions.single().first.mediaItemIndex)
     assertEquals(expected = 2, actual = autoTransitions.single().second.mediaItemIndex)
@@ -215,8 +216,8 @@ class ChapterMarkPlayerTest {
 
     assertEquals(expected = 1, actual = exoPlayer.mediaItemCount)
     assertEquals(expected = 3, actual = player.mediaItemCount)
-    assertEquals(expected = "Intro", actual = player.getMediaItemAt(0).mediaMetadata.title)
-    assertEquals(expected = "One", actual = player.getMediaItemAt(1).mediaMetadata.title)
+    assertEquals(expected = "Intro", actual = player.getMediaItemAt(0).mediaMetadata.artist)
+    assertEquals(expected = "One", actual = player.getMediaItemAt(1).mediaMetadata.artist)
   }
 
   @Test
@@ -228,6 +229,16 @@ class ChapterMarkPlayerTest {
 
     assertEquals(expected = 0, actual = exoPlayer.mediaItemCount)
     assertEquals(expected = 0, actual = player.mediaItemCount)
+  }
+
+  @Test
+  fun `what plays shows the book, then the chapter, while the queue shows the chapter`() {
+    setBook(listOf(singleFileWithThreeMarks()))
+
+    assertEquals(expected = book.name, actual = player.mediaMetadata.title)
+    assertEquals(expected = "Intro", actual = player.mediaMetadata.artist)
+    assertNull(player.mediaMetadata.displayTitle)
+    assertEquals(expected = "Intro", actual = player.getMediaItemAt(0).mediaMetadata.displayTitle)
   }
 
   @Test

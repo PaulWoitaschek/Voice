@@ -2,6 +2,7 @@ package voice.core.playback.session
 
 import android.app.Application
 import android.net.Uri
+import androidx.media3.common.MediaMetadata
 import androidx.media3.session.MediaConstants.EXTRAS_KEY_COMPLETION_PERCENTAGE
 import androidx.media3.session.MediaConstants.EXTRAS_KEY_COMPLETION_STATUS
 import androidx.media3.session.MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_FULLY_PLAYED
@@ -15,6 +16,7 @@ import io.mockk.mockk
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -145,34 +147,58 @@ class MediaItemProviderTest {
   }
 
   @Test
-  fun `chapters show the same names as in the app`() = runTest {
-    val chapters =
-      listOf("01 - The Signal.mp3", "002.mp3").map {
-        Chapter(
-          id = ChapterId(it),
-          name = it,
-          duration = 60_000,
-          fileLastModified = Instant.fromEpochMilliseconds(0),
-          markData = emptyList(),
-          fileSize = 0,
-        )
-      }
-    books += book(chapters)
+  fun `the notification shows the book, then the chapter, and the radio adds the author`() {
+    val metadata = provider.playbackItems(hobbit()).first().mediaMetadata
 
-    val items = provider.playbackItems(books.single())
+    assertEquals(expected = "The Hobbit", actual = metadata.title)
+    assertEquals(expected = "An Unexpected Party", actual = metadata.artist)
+    assertEquals(expected = "J.R.R. Tolkien", actual = metadata.albumTitle)
+  }
 
+  @Test
+  fun `the notification of a chapter without a name shows the book, then its number`() {
+    val metadata = provider.playbackItems(hobbit())[2].mediaMetadata
+
+    assertEquals(expected = "The Hobbit", actual = metadata.title)
+    assertEquals(expected = "Chapter 3", actual = metadata.artist)
+  }
+
+  @Test
+  fun `the notification of a book without an author shows the book and the chapter, and no album`() {
+    val metadata = provider.playbackItems(hobbit(author = null)).first().mediaMetadata
+
+    assertEquals(expected = "The Hobbit", actual = metadata.title)
+    assertEquals(expected = "An Unexpected Party", actual = metadata.artist)
     assertEquals(
-      expected = listOf("The Signal", "Chapter 2"),
-      actual = items.map { it.mediaMetadata.title.toString() },
-    )
-    assertEquals(
-      expected = "Chapter 2",
-      actual = provider.item(items[1].mediaId)?.mediaMetadata?.title?.toString(),
+      expected = "",
+      actual =
+        MediaMetadata.Builder()
+          .setAlbumTitle("Album tag of the file")
+          .populate(metadata)
+          .build()
+          .albumTitle,
     )
   }
 
   @Test
-  fun `the chapter of a book with one chapter shows the book name`() {
+  fun `the queue in the car shows the chapter, then the author`() = runTest {
+    val book = hobbit()
+    books += book
+
+    for (chapters in listOf(provider.playbackItems(book), children(MediaId.Book(book.id)))) {
+      assertEquals(
+        expected = listOf("An Unexpected Party", "Roast Mutton", "Chapter 3"),
+        actual = chapters.map { it.mediaMetadata.displayTitle.toString() },
+      )
+      assertEquals(
+        expected = List(3) { "J.R.R. Tolkien" },
+        actual = chapters.map { it.mediaMetadata.subtitle.toString() },
+      )
+    }
+  }
+
+  @Test
+  fun `the notification of a book with one chapter shows the book, then the author`() {
     val chapter =
       Chapter(
         id = ChapterId("Track 01.mp3"),
@@ -184,9 +210,12 @@ class MediaItemProviderTest {
       )
     val book = book(listOf(chapter))
 
-    val title = provider.playbackItems(book).single().mediaMetadata.title.toString()
+    val metadata = provider.playbackItems(book).single().mediaMetadata
 
-    assertEquals(expected = book.name, actual = title)
+    assertEquals(expected = book.name, actual = metadata.title)
+    assertEquals(expected = book.author, actual = metadata.artist)
+    assertNull(metadata.albumTitle)
+    assertNull(metadata.displayTitle)
   }
 
   @Test
@@ -292,6 +321,27 @@ class MediaItemProviderTest {
         fileSize = 0,
       )
     return book(chapters = listOf(chapter), id = BookId("abs://item/item"))
+  }
+
+  private fun hobbit(author: String? = "J.R.R. Tolkien"): Book {
+    val chapters =
+      listOf("01 - An Unexpected Party.mp3", "02 - Roast Mutton.mp3", "003.mp3").map {
+        Chapter(
+          id = ChapterId(it),
+          name = it,
+          duration = 60_000,
+          fileLastModified = Instant.fromEpochMilliseconds(0),
+          markData = emptyList(),
+          fileSize = 0,
+        )
+      }
+    val book = book(chapters)
+    return book.copy(
+      content =
+        book.content.copy(
+          metadata = book.content.metadata.copy(name = "The Hobbit", author = author),
+        ),
+    )
   }
 
   private suspend fun titles(category: BookCategory): List<String> =
