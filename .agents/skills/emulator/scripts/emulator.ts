@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { Exit, fail, main, run, type RunOptions, shellQuote, sleep, which } from "../../../../scripts/lib/cli.ts";
+import { Exit, fail, main, repoRoot, run, type RunOptions, shellQuote, sleep, which } from "../../../../scripts/lib/cli.ts";
 
 const BASELINE = "voice";
 const DEVICE = "Pixel 9";
@@ -21,10 +21,6 @@ const TRAILBLAZE_RUNNER = "xyz.block.trailblaze.runner";
 interface Lease {
   id: string;
   serial: string;
-}
-
-export function repoRoot(): string {
-  return run("git", ["rev-parse", "--show-toplevel"], { check: true }).stdout.trim();
 }
 
 function requireTools() {

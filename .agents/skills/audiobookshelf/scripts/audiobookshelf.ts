@@ -2,8 +2,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
-import { fail, main, run, type RunOptions, which } from "../../../../scripts/lib/cli.ts";
-import { repoRoot } from "../../emulator/scripts/emulator.ts";
+import { fail, main, repoRoot, run, type RunOptions, which } from "../../../../scripts/lib/cli.ts";
 
 // Voice needs 2.26 or newer. Pass --version to try another one, e.g. 2.20.0 for a server that is too old.
 const VERSION = "2.37.2";

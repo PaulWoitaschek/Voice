@@ -59,6 +59,10 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
   return { status, bytes, stdout: bytes.toString(), stderr };
 }
 
+export function repoRoot(): string {
+  return run("git", ["rev-parse", "--show-toplevel"], { check: true }).stdout.trim();
+}
+
 export function shellQuote(args: string[]): string {
   return args.map((arg) => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", `'"'"'`)}'`)).join(" ");
 }

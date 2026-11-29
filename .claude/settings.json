@@ -6,7 +6,7 @@
       "Bash(adb devices)",
       "Bash(adb devices -l)",
       "Bash(unzip -l *)",
-      "Bash(.agents/skills/emulator/scripts/emulator.ts list)",
+      "Bash(.agents/skills/emulator/scripts/emulator.ts books)",
       "Bash(.agents/skills/translate-strings/scripts/missing_translations.ts)",
       "Bash(.agents/skills/translate-strings/scripts/missing_translations.ts *)"
     ]

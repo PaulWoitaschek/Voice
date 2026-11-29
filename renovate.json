@@ -10,11 +10,11 @@
       "customType": "regex",
       "description": "Versions annotated with a renovate comment in scripts and workflows",
       "managerFilePatterns": [
-        "/^scripts/.+\\.sh$/",
+        "/^scripts/.+\\.(sh|ts)$/",
         "/^\\.github/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+\\s*[=:]\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
+        "(?:#|//) renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+(?:const\\s+)?\\w+\\s*[=:]\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
       ]
     }
   ],

@@ -18,8 +18,8 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { fail, main, run, sleep } from "../../../../scripts/lib/cli.ts";
-import { adb, agent, PACKAGE, repoRoot, serial } from "../../emulator/scripts/emulator.ts";
+import { fail, main, repoRoot, run, sleep } from "../../../../scripts/lib/cli.ts";
+import { adb, agent, PACKAGE, serial } from "../../emulator/scripts/emulator.ts";
 
 const GEARHEAD = "com.google.android.projection.gearhead";
 const NOTIFICATION_LISTENER = `${GEARHEAD}/com.google.android.gearhead.notifications.SharedNotificationListenerManager$ListenerService`;

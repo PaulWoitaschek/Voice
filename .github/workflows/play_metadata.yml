@@ -44,10 +44,5 @@ jobs:
       - name: Setup Play Access
         run: ./scripts/ci_setup_play_access.sh
 
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '4.0'
-          bundler-cache: true
-
       - name: Upload Play Metadata
-        run: bundle exec fastlane android upload_metadata
+        run: ./scripts/play.ts upload-metadata

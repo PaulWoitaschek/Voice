@@ -32,6 +32,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
+          cache: 'npm'
+
+      - name: Install script deps
+        run: npm ci
 
       - name: Determine release tag
         id: tag
@@ -54,11 +58,6 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
         run: ./scripts/ci_setup_play_access.sh
-
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: '4.0'
-          bundler-cache: true
 
       - uses: ./.github/actions/generate_baseline_profile
         timeout-minutes: 30
@@ -101,7 +100,7 @@ jobs:
 
       # Only the internal track, so the build is on Play. The Promote to Play workflow sends it to review.
       - name: Upload to INTERNAL
-        run: bundle exec fastlane android upload_internal aab_path:artifacts/app-play-release.aab
+        run: ./scripts/play.ts upload-internal artifacts/app-play-release.aab
 
       # Obtainium keeps the chosen APK by position and IzzyOnDroid takes the first *release.apk, so upload the FOSS APK alone first.
       - name: Create GitHub Release

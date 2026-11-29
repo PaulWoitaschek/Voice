@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-import { createSign } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Exit, fail } from "./lib/cli.ts";
+import { call, type Play, playApi } from "./lib/play.ts";
+
+type Json = any;
 
 // Creates or updates the supporter subscriptions and tips on Google Play from a config file: prices,
 // localized titles, descriptions and benefits. Running it again updates what's there.
@@ -13,9 +15,6 @@ import { Exit, fail } from "./lib/cli.ts";
 
 const DEFAULT_LANGUAGE = "en-US";
 const TIP_PURCHASE_OPTION = "buy";
-const SCOPE = "https://www.googleapis.com/auth/androidpublisher";
-
-type Json = any;
 
 interface Money {
   currencyCode: string;
@@ -59,73 +58,19 @@ function single<T>(items: T[], predicate: (item: T) => boolean): T {
   return matches[0]!;
 }
 
-class PlayApi {
-  private readonly account: { client_email: string; private_key: string; token_uri?: string };
-  private token: { value: string; expiresAt: number } | undefined;
-
-  constructor(serviceAccount: string) {
-    this.account = JSON.parse(readFileSync(serviceAccount, "utf8"));
-  }
-
-  private async accessToken(): Promise<string> {
-    if (this.token && Date.now() < this.token.expiresAt) {
-      return this.token.value;
-    }
-    const tokenUri = this.account.token_uri ?? "https://oauth2.googleapis.com/token";
-    const now = Math.floor(Date.now() / 1000);
-    const encode = (part: object) => Buffer.from(JSON.stringify(part)).toString("base64url");
-    const unsigned = `${encode({ alg: "RS256", typ: "JWT" })}.${encode({
-      iss: this.account.client_email,
-      scope: SCOPE,
-      aud: tokenUri,
-      iat: now,
-      exp: now + 3600,
-    })}`;
-    const signature = createSign("RSA-SHA256").update(unsigned).sign(this.account.private_key, "base64url");
-    const response = await fetch(tokenUri, {
-      method: "POST",
-      body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${signature}` }),
-    });
-    const text = await response.text();
-    if (!response.ok) {
-      fail(`The service account couldn't sign in, ${response.status}:\n${text}`);
-    }
-    const { access_token, expires_in } = JSON.parse(text);
-    this.token = { value: access_token, expiresAt: Date.now() + (expires_in - 60) * 1000 };
-    return access_token;
-  }
-
-  async convert(packageName: string, price: string): Promise<Prices> {
-    const response = await this.request("POST", `applications/${packageName}/pricing:convertRegionPrices`, { price: money(price, "USD") });
-    const euro = money(price, "EUR");
-    const regions: [string, Money][] = Object.values<Json>(response.convertedRegionPrices)
-      .map((converted): [string, Money] => [converted.regionCode, converted.price.currencyCode === "EUR" ? euro : converted.price])
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    const otherRegions = response.convertedOtherRegionsPrice;
-    return {
-      regionsVersion: response.regionVersion.version,
-      regions,
-      otherRegionsUsd: otherRegions.usdPrice,
-      otherRegionsEur: otherRegions.eurPrice,
-    };
-  }
-
-  async request(method: string, path: string, body: object, query: Record<string, string> = {}): Promise<Json> {
-    const queryString = Object.entries(query)
-      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
-      .join("&");
-    const url = `https://androidpublisher.googleapis.com/androidpublisher/v3/${path}${queryString ? `?${queryString}` : ""}`;
-    const response = await fetch(url, {
-      method,
-      headers: { Authorization: `Bearer ${await this.accessToken()}`, "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify(body),
-    });
-    const text = await response.text();
-    if (!response.ok) {
-      fail(`${method} ${path} failed with ${response.status}:\n${text}`);
-    }
-    return JSON.parse(text.trim() || "{}");
-  }
+async function convert(play: Play, packageName: string, price: string): Promise<Prices> {
+  const response: Json = await call(play.monetization.convertRegionPrices({ packageName, requestBody: { price: money(price, "USD") } }));
+  const euro = money(price, "EUR");
+  const regions: [string, Money][] = Object.values<Json>(response.convertedRegionPrices)
+    .map((converted): [string, Money] => [converted.regionCode, converted.price.currencyCode === "EUR" ? euro : converted.price])
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const otherRegions = response.convertedOtherRegionsPrice;
+  return {
+    regionsVersion: response.regionVersion.version,
+    regions,
+    otherRegionsUsd: otherRegions.usdPrice,
+    otherRegionsEur: otherRegions.eurPrice,
+  };
 }
 
 function subscription(packageName: string, product: Json, listings: Record<string, Json>, prices: Prices) {
@@ -220,11 +165,11 @@ async function playProducts(configFile: string, serviceAccount: string, dryRun: 
   const listings: Record<string, Json> = config.listings;
   validate(config, listings);
 
-  const api = new PlayApi(serviceAccount);
+  const play = playApi(serviceAccount);
   const prices = new Map<string, Prices>();
   const pricesFor = async (price: string) => {
     if (!prices.has(price)) {
-      prices.set(price, await api.convert(packageName, price));
+      prices.set(price, await convert(play, packageName, price));
     }
     return prices.get(price)!;
   };
@@ -242,18 +187,26 @@ async function playProducts(configFile: string, serviceAccount: string, dryRun: 
       writeFileSync(join(outDir, `${productId}.json`), JSON.stringify(body, null, 4));
       continue;
     }
-    const updated = await api.request("PATCH", `applications/${packageName}/subscriptions/${productId}`, body, {
-      updateMask: "listings,basePlans",
-      allowMissing: "true",
-      "regionsVersion.version": price.regionsVersion,
-    });
-    const state = single<Json>(updated.basePlans, (plan) => plan.basePlanId === basePlanId).state;
-    if (state !== "ACTIVE") {
-      await api.request("POST", `applications/${packageName}/subscriptions/${productId}/basePlans/${basePlanId}:activate`, {
+    const updated = await call(
+      play.monetization.subscriptions.patch({
         packageName,
         productId,
-        basePlanId,
-      });
+        updateMask: "listings,basePlans",
+        allowMissing: true,
+        "regionsVersion.version": price.regionsVersion,
+        requestBody: body,
+      }),
+    );
+    const state = single(updated.basePlans ?? [], (plan) => plan.basePlanId === basePlanId).state;
+    if (state !== "ACTIVE") {
+      await call(
+        play.monetization.subscriptions.basePlans.activate({
+          packageName,
+          productId,
+          basePlanId,
+          requestBody: { packageName, productId, basePlanId },
+        }),
+      );
       console.log(`  activated ${basePlanId}`);
     }
   }
@@ -267,16 +220,25 @@ async function playProducts(configFile: string, serviceAccount: string, dryRun: 
       writeFileSync(join(outDir, `${productId}.json`), JSON.stringify(body, null, 4));
       continue;
     }
-    const updated = await api.request("PATCH", `applications/${packageName}/onetimeproducts/${productId}`, body, {
-      updateMask: "listings,purchaseOptions",
-      allowMissing: "true",
-      "regionsVersion.version": price.regionsVersion,
-    });
-    const state = single<Json>(updated.purchaseOptions, (option) => option.purchaseOptionId === TIP_PURCHASE_OPTION).state;
+    const updated = await call(
+      play.monetization.onetimeproducts.patch({
+        packageName,
+        productId,
+        updateMask: "listings,purchaseOptions",
+        allowMissing: true,
+        "regionsVersion.version": price.regionsVersion,
+        requestBody: body,
+      }),
+    );
+    const state = single(updated.purchaseOptions ?? [], (option) => option.purchaseOptionId === TIP_PURCHASE_OPTION).state;
     if (state !== "ACTIVE") {
-      await api.request("POST", `applications/${packageName}/oneTimeProducts/${productId}/purchaseOptions:batchUpdateStates`, {
-        requests: [{ activatePurchaseOptionRequest: { packageName, productId, purchaseOptionId: TIP_PURCHASE_OPTION } }],
-      });
+      await call(
+        play.monetization.onetimeproducts.purchaseOptions.batchUpdateStates({
+          packageName,
+          productId,
+          requestBody: { requests: [{ activatePurchaseOptionRequest: { packageName, productId, purchaseOptionId: TIP_PURCHASE_OPTION } }] },
+        }),
+      );
       console.log(`  activated ${TIP_PURCHASE_OPTION}`);
     }
   }

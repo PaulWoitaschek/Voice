@@ -15,10 +15,10 @@ commit message: worktree branches have random names, and with uncommitted change
 
 Use this when `signing/signing.properties` in the main checkout and `app/src/play/google-services.json` exist, and
 `npx firebase-tools@<version> login:list` shows an account or `GOOGLE_APPLICATION_CREDENTIALS` is set. The version is
-`firebase_tools_version` in the script.
+`FIREBASE_TOOLS_VERSION` in the script.
 
 ```sh
-./scripts/firebase_app_distribution.sh --notes "<what the build changes>"   # --groups <aliases> for other groups
+./scripts/firebase_app_distribution.ts --notes "<what the build changes>"   # --groups <aliases> for other groups
 ```
 
 It builds the working tree. With uncommitted changes, the commit in the version name gets `-dirty`.

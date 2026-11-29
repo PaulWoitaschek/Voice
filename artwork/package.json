@@ -4,17 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "render": "tsx src/render/render-icon.ts && tsx src/render/render.ts",
-    "render:icon": "tsx src/render/render-icon.ts"
+    "render": "node src/render/render-icon.ts && node src/render/render.ts",
+    "render:icon": "node src/render/render-icon.ts"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
-    "@types/node": "^26.0.0",
     "js-yaml": "^5.0.0",
     "playwright": "^1.49.1",
     "sharp": "^0.35.0",
-    "tsx": "^4.19.2",
-    "typescript": "^7.0.0",
     "vite": "^8.0.0"
   }
 }
