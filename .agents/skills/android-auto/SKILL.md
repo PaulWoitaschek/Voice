@@ -6,10 +6,10 @@ description: Showing Voice in Android Auto on the Desktop Head Unit (DHU), conne
 # Running Voice in Android Auto
 
 Android Auto runs on your agent emulator from the emulator skill and shows up on the DHU, Google's head unit for the
-desktop. Start your emulator first. Every command here needs the export line that `emulator.py start` printed.
+desktop. Start your emulator first. Every command here needs the export line that `emulator.ts start` printed.
 
 ```sh
-export ANDROID_SERIAL=…; .agents/skills/android-auto/scripts/car.py start
+export ANDROID_SERIAL=…; .agents/skills/android-auto/scripts/car.ts start
 ```
 
 - The first `start` on a booted emulator takes about 45 seconds. It installs the real Android Auto over the stub in
@@ -20,22 +20,22 @@ export ANDROID_SERIAL=…; .agents/skills/android-auto/scripts/car.py start
 - The DHU runs without a window. `--window` shows it, e.g. when the user wants to watch. `--config` picks another car
   from the DHU's `config` folder, like `default_720p`, `default_1080p`, `default_wide`, `default_6in` or `rotary`, or an
   `.ini` file.
-- `car.py stop` quits the DHU. Stopping the emulator quits it too.
+- `car.ts stop` quits the DHU. Stopping the emulator quits it too.
 
 It needs two things on the machine:
 
 - The DHU, from `sdkmanager 'extras;google;auto'`. It's looked up in the SDK from `local.properties` first.
 - Android Auto's APKs in `~/.android/voice-agent/android-auto`. Play needs a Google account, so they're copied from a
   phone. If they're missing, `start` says so. Ask the user to connect a phone with Android Auto from Play, and only
-  with their OK run `car.py pull <phone serial>`. It only reads from the phone. Pull again when Android Auto on the
+  with their OK run `car.ts pull <phone serial>`. It only reads from the phone. Pull again when Android Auto on the
   emulator asks for an update.
 
 ## Look and act
 
 ```sh
-car.py screenshot           # prints the path of a PNG of the car screen, 800 × 480 by default
-car.py tap 501 438          # in screenshot pixels
-car.py send keycode back    # any DHU console command
+car.ts screenshot           # prints the path of a PNG of the car screen, 800 × 480 by default
+car.ts tap 501 438          # in screenshot pixels
+car.ts send keycode back    # any DHU console command
 ```
 
 - Android Auto draws the car screen on private displays, so there's no tree of labels to tap by. Read the screenshot

@@ -29,12 +29,16 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
       # Tester builds get a lower version code than the next release, so Play updates can replace them.
       - name: Determine version
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./scripts/determine_release_tag.main.kts
+        run: ./scripts/determine_release_tag.ts
 
       - uses: ./.github/actions/build_setup
 
@@ -61,10 +65,6 @@ jobs:
             -Pandroid.injected.signing.key.alias="$GITHUB_SIGNING_KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$GITHUB_SIGNING_KEY_PASSWORD"
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26'
-
       - name: Setup Firebase Access
         env:
           FIREBASE_APP_DISTRIBUTION_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_APP_DISTRIBUTION_SERVICE_ACCOUNT }}
@@ -75,24 +75,11 @@ jobs:
 
       - name: Upload to Firebase App Distribution
         env:
-          # renovate: datasource=npm depName=firebase-tools
-          FIREBASE_TOOLS_VERSION: 15.37.0
           TESTER_GROUPS: ${{ inputs.groups }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          app_id=$(jq -er '.client[]
-            | select(.client_info.android_client_info.package_name == "de.ph1b.audiobook")
-            | .client_info.mobilesdk_app_id' app/src/play/google-services.json)
           if [[ -z "$RELEASE_NOTES" ]]; then
             RELEASE_NOTES=$(gh pr view "$GITHUB_REF_NAME" --json title --jq .title || git log -1 --format=%s)
           fi
-
-          args=(--app "$app_id" --release-notes "$RELEASE_NOTES")
-          if [[ -n "$TESTER_GROUPS" ]]; then
-            args+=(--groups "$TESTER_GROUPS")
-          fi
-
-          npx --yes "firebase-tools@$FIREBASE_TOOLS_VERSION" appdistribution:distribute \
-            app/build/outputs/apk/play/release/app-play-release.apk \
-            "${args[@]}"
+          ./scripts/firebase_app_distribution.ts --upload-only --notes="$RELEASE_NOTES" --groups="$TESTER_GROUPS"

@@ -1,0 +1,272 @@
+#!/usr/bin/env node
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { fail, guard } from "./lib/cli.ts";
+import { call, type Play, playApi } from "./lib/play.ts";
+
+type Json = any;
+
+// Creates or updates the supporter subscriptions and tips on Google Play from a config file: prices,
+// localized titles, descriptions and benefits. Running it again updates what's there.
+//
+// Each price is used as is in the US and in every euro country. Google Play converts it for all other
+// countries, the same way the Play Console does.
+
+const DEFAULT_LANGUAGE = "en-US";
+const TIP_PURCHASE_OPTION = "buy";
+
+interface Money {
+  currencyCode: string;
+  units?: string;
+  nanos?: number;
+}
+
+interface Prices {
+  regionsVersion: string;
+  regions: [string, Money][];
+  otherRegionsUsd: Money;
+  otherRegionsEur: Money;
+}
+
+function money(amount: string, currencyCode: string): Money {
+  const [units = "0", fraction = ""] = amount.split(".");
+  return { currencyCode, units: String(BigInt(units)), nanos: Number(fraction.padEnd(9, "0").slice(0, 9)) };
+}
+
+// money in JSON leaves out units and nanos that are zero
+function format(value: Money): string {
+  const total = BigInt(value.units ?? "0") * 1_000_000_000n + BigInt(value.nanos ?? 0);
+  const fraction = (total % 1_000_000_000n).toString().padStart(9, "0").replace(/0+$/, "");
+  return `${total / 1_000_000_000n}${fraction ? `.${fraction}` : ""} ${value.currencyCode}`;
+}
+
+function summary(prices: Prices): string {
+  const byRegion = new Map(prices.regions);
+  const shown = ["US", "DE", "GB", "CH", "JP", "IN", "BR"].flatMap((region) => {
+    const price = byRegion.get(region);
+    return price ? [`${region} ${format(price)}`] : [];
+  });
+  return `${shown.join(", ")}, ${prices.regions.length} regions`;
+}
+
+function single<T>(items: T[], predicate: (item: T) => boolean): T {
+  const matches = items.filter(predicate);
+  if (matches.length !== 1) {
+    fail(`Expected one match, found ${matches.length}.`);
+  }
+  return matches[0]!;
+}
+
+async function convert(play: Play, packageName: string, price: string): Promise<Prices> {
+  const response: Json = await call(play.monetization.convertRegionPrices({ packageName, requestBody: { price: money(price, "USD") } }));
+  const euro = money(price, "EUR");
+  const regions: [string, Money][] = Object.values<Json>(response.convertedRegionPrices)
+    .map((converted): [string, Money] => [converted.regionCode, converted.price.currencyCode === "EUR" ? euro : converted.price])
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const otherRegions = response.convertedOtherRegionsPrice;
+  return {
+    regionsVersion: response.regionVersion.version,
+    regions,
+    otherRegionsUsd: otherRegions.usdPrice,
+    otherRegionsEur: otherRegions.eurPrice,
+  };
+}
+
+function subscription(packageName: string, product: Json, listings: Record<string, Json>, prices: Prices) {
+  return {
+    packageName,
+    productId: product.productId,
+    listings: Object.entries(listings).map(([language, texts]) => {
+      const listing = texts[product.listing];
+      return { languageCode: language, title: listing.title, description: listing.description, benefits: texts.benefits };
+    }),
+    basePlans: [
+      {
+        basePlanId: product.basePlanId,
+        autoRenewingBasePlanType: {
+          billingPeriodDuration: product.billingPeriod,
+          resubscribeState: "RESUBSCRIBE_STATE_ACTIVE",
+          legacyCompatible: true,
+        },
+        regionalConfigs: prices.regions.map(([regionCode, price]) => ({ regionCode, newSubscriberAvailability: true, price })),
+        otherRegionsConfig: { newSubscriberAvailability: true, usdPrice: prices.otherRegionsUsd, eurPrice: prices.otherRegionsEur },
+      },
+    ],
+  };
+}
+
+function tip(packageName: string, product: Json, listings: Record<string, Json>, prices: Prices) {
+  return {
+    packageName,
+    productId: product.productId,
+    listings: Object.entries(listings).map(([language, texts]) => {
+      const listing = texts[product.listing];
+      return { languageCode: language, title: listing.title, description: listing.description };
+    }),
+    purchaseOptions: [
+      {
+        purchaseOptionId: TIP_PURCHASE_OPTION,
+        buyOption: {
+          // the app reads the price through the backwards compatible purchase option
+          legacyCompatible: true,
+          multiQuantityEnabled: false,
+        },
+        regionalPricingAndAvailabilityConfigs: prices.regions.map(([regionCode, price]) => ({ regionCode, price, availability: "AVAILABLE" })),
+        newRegionsConfig: { usdPrice: prices.otherRegionsUsd, eurPrice: prices.otherRegionsEur, availability: "AVAILABLE" },
+      },
+    ],
+  };
+}
+
+function validate(config: Json, listings: Record<string, Json>) {
+  const errors: string[] = [];
+  const checkLength = (what: string, text: string, max: number) => {
+    const length = [...text].length;
+    if (length > max) {
+      errors.push(`${what} is ${length} characters long, at most ${max} are allowed: ${text}`);
+    }
+  };
+  if (!(DEFAULT_LANGUAGE in listings)) {
+    errors.push(`The listings miss the default language ${DEFAULT_LANGUAGE}`);
+  }
+  for (const [language, texts] of Object.entries(listings)) {
+    const benefits: string[] = texts.benefits ?? [];
+    if (benefits.length > 4) {
+      errors.push(`${language} has ${benefits.length} benefits, at most 4 are allowed`);
+    }
+    for (const benefit of benefits) {
+      checkLength(`A ${language} benefit`, benefit, 40);
+    }
+    for (const [products, maxDescription] of [
+      ["subscriptions", 80],
+      ["tips", 200],
+    ] as const) {
+      const keys = new Set<string>(config[products].map((product: Json) => product.listing));
+      for (const key of keys) {
+        const listing = texts[key];
+        if (listing === undefined) {
+          errors.push(`${language} misses the listing ${key}`);
+        } else {
+          checkLength(`The ${language} title of ${key}`, listing.title, 55);
+          checkLength(`The ${language} description of ${key}`, listing.description, maxDescription);
+        }
+      }
+    }
+  }
+  if (errors.length) {
+    fail(errors.join("\n"));
+  }
+}
+
+async function playProducts(configFile: string, serviceAccount: string, dryRun: boolean) {
+  const config = JSON.parse(readFileSync(configFile, "utf8"));
+  const packageName: string = config.packageName;
+  const listings: Record<string, Json> = config.listings;
+  validate(config, listings);
+
+  const play = playApi(serviceAccount);
+  const prices = new Map<string, Prices>();
+  const pricesFor = async (price: string) => {
+    if (!prices.has(price)) {
+      prices.set(price, await convert(play, packageName, price));
+    }
+    return prices.get(price)!;
+  };
+  const outDir = join("build", "play_products");
+  if (dryRun) {
+    mkdirSync(outDir, { recursive: true });
+  }
+
+  for (const product of config.subscriptions) {
+    const { productId, basePlanId } = product;
+    const price = await pricesFor(product.price);
+    const body = subscription(packageName, product, listings, price);
+    console.log(`${productId}: ${summary(price)}`);
+    if (dryRun) {
+      writeFileSync(join(outDir, `${productId}.json`), JSON.stringify(body, null, 4));
+      continue;
+    }
+    const updated = await call(
+      play.monetization.subscriptions.patch({
+        packageName,
+        productId,
+        updateMask: "listings,basePlans",
+        allowMissing: true,
+        "regionsVersion.version": price.regionsVersion,
+        requestBody: body,
+      }),
+    );
+    const state = single(updated.basePlans ?? [], (plan) => plan.basePlanId === basePlanId).state;
+    if (state !== "ACTIVE") {
+      await call(
+        play.monetization.subscriptions.basePlans.activate({
+          packageName,
+          productId,
+          basePlanId,
+          requestBody: { packageName, productId, basePlanId },
+        }),
+      );
+      console.log(`  activated ${basePlanId}`);
+    }
+  }
+
+  for (const product of config.tips) {
+    const { productId } = product;
+    const price = await pricesFor(product.price);
+    const body = tip(packageName, product, listings, price);
+    console.log(`${productId}: ${summary(price)}`);
+    if (dryRun) {
+      writeFileSync(join(outDir, `${productId}.json`), JSON.stringify(body, null, 4));
+      continue;
+    }
+    const updated = await call(
+      play.monetization.onetimeproducts.patch({
+        packageName,
+        productId,
+        updateMask: "listings,purchaseOptions",
+        allowMissing: true,
+        "regionsVersion.version": price.regionsVersion,
+        requestBody: body,
+      }),
+    );
+    const state = single(updated.purchaseOptions ?? [], (option) => option.purchaseOptionId === TIP_PURCHASE_OPTION).state;
+    if (state !== "ACTIVE") {
+      await call(
+        play.monetization.onetimeproducts.purchaseOptions.batchUpdateStates({
+          packageName,
+          productId,
+          requestBody: { requests: [{ activatePurchaseOptionRequest: { packageName, productId, purchaseOptionId: TIP_PURCHASE_OPTION } }] },
+        }),
+      );
+      console.log(`  activated ${TIP_PURCHASE_OPTION}`);
+    }
+  }
+  if (dryRun) {
+    console.log(`Nothing was uploaded. The requests are in ${outDir}`);
+  }
+}
+
+await guard(async () => {
+  const { values } = parseArgs({
+    options: {
+      config: { type: "string", default: "fastlane/play_products.json" },
+      "service-account": { type: "string", default: "app/play_service_account.json" },
+      "dry-run": { type: "boolean", default: false },
+      help: { type: "boolean", short: "h" },
+    },
+  });
+  if (values.help) {
+    console.log(
+      "Creates or updates the supporter subscriptions and tips on Google Play\n\n" +
+        "--config <file>           The products, prices and listings (default: fastlane/play_products.json)\n" +
+        "--service-account <file>  Service account with access to the Play Console (default: app/play_service_account.json)\n" +
+        "--dry-run                 Only converts the prices and writes what would be uploaded to build/play_products",
+    );
+  } else {
+    if (!existsSync(values.config)) {
+      fail(`${values.config} doesn't exist.`);
+    }
+    await playProducts(values.config, values["service-account"], values["dry-run"]);
+  }
+});

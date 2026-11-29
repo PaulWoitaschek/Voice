@@ -7,23 +7,6 @@ The default local development variant is `fossDebug`, which does not require Goo
 Play variants include Firebase, Crashlytics, Remote Config, and Play review dependencies.
 Play builds require `app/src/play/google-services.json`; CI writes this file from the release secret.
 
-By default, there is not enough memory configured for gradle. You can fix this by running.
-
-```sh
-scripts/gradle_bootstrap.sh
-```
-
-This will configure your global `~/.gradle/gradle.properties` to use more memory, depending on your machine.
-
-Example of the generated properties, check the `gradle_bootstrap.sh` script for exact details.
-
-```properties
-# Begin: Gradle JVM bootstrap-generated properties
-org.gradle.jvmargs=-Dfile.encoding=UTF-8 -XX:+ExitOnOutOfMemoryError -Xms4g -Xmx16g
-kotlin.daemon.jvm.options=-Dfile.encoding=UTF-8 -XX:+ExitOnOutOfMemoryError -Xms4g -Xmx16g
-# End: Gradle JVM bootstrap-generated properties
-```
-
 ## Tests
 
 To run the unit tests, run the following command:
@@ -48,7 +31,7 @@ Debug builds can start on any back stack of `Destination.Compose`s, passed as JS
 The emulator skill's script builds it for you:
 
 ```sh
-ANDROID_SERIAL=<serial from adb devices> .agents/skills/emulator/scripts/emulator.py open BookOverview Settings DeveloperSettings
+ANDROID_SERIAL=<serial from adb devices> .agents/skills/emulator/scripts/emulator.ts open BookOverview Settings DeveloperSettings
 ```
 
 Agents use this through the emulator skill in `.agents/skills/emulator`, which also leases every agent its own emulator
@@ -171,7 +154,9 @@ Play Store artwork is generated from the `artwork/` Node project and written to 
 Use:
 
 ```sh
-./scripts/generate_artworks.sh
+npm ci
+(cd artwork && npx playwright install chromium)
+npm run render -w artwork
 ```
 
 The generator uses:
@@ -186,11 +171,9 @@ The generator uses:
 
 Only locales with `marketing.yml` get localized generated images. The script removes old generated screenshot folders before writing the current output, so deleted tablet screenshots do not remain in the repository.
 
-To take the raw screenshots again, run `./scripts/take_store_screenshots.py`. It needs `ffmpeg` and starts an agent
+To take the raw screenshots again, run `./scripts/take_store_screenshots.ts`. It needs `ffmpeg` and starts an agent
 emulator of its own (see the emulator skill), so your devices and library stay untouched. It adds a generated library
 with the books of the kiosk mode, and uses kiosk mode for the library, bookmarks, history, and feature graphic.
-
-The `artwork/package-lock.json` file is intentionally not checked in. CI and local generation use `npm install` from `artwork/package.json` to keep this small tool out of regular lockfile update churn.
 
 ## Versioning
 
@@ -216,12 +199,12 @@ The Android `versionCode` counts the minutes since 2026-11-13 20:00 UTC, startin
 
 So every build gets a higher code than all builds before it. Tester builds and Play internal uploads use the same
 formula, so each later release replaces them on Play. A deleted draft can't hand out its code again.
-`determine_release_tag.main.kts` refuses to run when the clock is before the start or after 2039, because a code from a
+`determine_release_tag.ts` refuses to run when the clock is before the start or after 2039, because a code from a
 wrong clock can't be taken back on Play.
 
 Before, the code came from the version name, like `5309001` for `25.9.1`. The last of those was `5411002`.
 
-This code is embedded in the git tag by `determine_release_tag.main.kts` and used by CI and Fastlane.
+This code is embedded in the git tag by `determine_release_tag.ts` and used by CI and `scripts/play.ts`.
 
 Builds without `-Pvoice.versionCode` take the minute code of the end of the current UTC day. So a local build
 installs over every release from Play so far, and Play replaces it with a release from a later day.
@@ -232,9 +215,8 @@ The [website](https://voice.woitaschek.de/) is an Astro project in `website/`, f
 like this one stay in `docs/` and are read on GitHub.
 
 ```sh
-cd website
-npm install
-npm run dev
+npm ci
+npm run dev -w website
 ```
 
 - The landing page is `website/src/pages/index.astro`. Its phones show the raw captures from `artwork/public/raw/`,
