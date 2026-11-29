@@ -34,7 +34,6 @@ export interface Result {
 
 export interface RunOptions {
   cwd?: string;
-  input?: string | Buffer;
   timeout?: number;
   env?: NodeJS.ProcessEnv;
   inherit?: boolean;
@@ -44,7 +43,6 @@ export interface RunOptions {
 export function run(command: string, args: string[], options: RunOptions = {}): Result {
   const result = spawnSync(command, args, {
     cwd: options.cwd,
-    input: options.input,
     timeout: options.timeout,
     env: options.env,
     stdio: options.inherit ? "inherit" : "pipe",
@@ -80,16 +78,20 @@ export interface Command {
   run(args: Parsed): void | Promise<void>;
 }
 
-export async function main(description: string, commands: Record<string, Command>) {
+export async function guard(work: () => unknown) {
   try {
-    await dispatch(description, commands);
+    await work();
   } catch (error) {
-    if (!(error instanceof Exit)) {
+    if (!(error instanceof Exit) && !String((error as { code?: unknown }).code).startsWith("ERR_PARSE_ARGS")) {
       throw error;
     }
-    console.error(error.message);
+    console.error((error as Error).message);
     process.exitCode = 1;
   }
+}
+
+export async function main(description: string, commands: Record<string, Command>) {
+  await guard(() => dispatch(description, commands));
 }
 
 async function dispatch(description: string, commands: Record<string, Command>) {

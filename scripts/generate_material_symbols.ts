@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { writeFileSync } from "node:fs";
-import { fail } from "./lib/cli.ts";
+import { fail, guard } from "./lib/cli.ts";
 
 const OUT_DIR = "core/ui/src/main/res/drawable";
 const BASE_URL = "https://fonts.gstatic.com/render/v1";
@@ -125,11 +125,8 @@ async function icon(name: string, options: Option[]) {
   writeFileSync(`${OUT_DIR}/ic_${name}${suffix}.xml`, `${xml.replace('android:viewportHeight="24">', `android:viewportHeight="24"${attributes}>`)}\n`);
 }
 
-try {
+await guard(async () => {
   for (const [name, ...options] of ICONS) {
     await icon(name, options);
   }
-} catch (error) {
-  console.error((error as Error).message);
-  process.exitCode = 1;
-}
+});

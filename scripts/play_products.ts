@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { Exit, fail } from "./lib/cli.ts";
+import { fail, guard } from "./lib/cli.ts";
 import { call, type Play, playApi } from "./lib/play.ts";
 
 type Json = any;
@@ -247,36 +247,26 @@ async function playProducts(configFile: string, serviceAccount: string, dryRun: 
   }
 }
 
-if (import.meta.main) {
-  try {
-    const { values } = parseArgs({
-      options: {
-        config: { type: "string", default: "fastlane/play_products.json" },
-        "service-account": { type: "string", default: "app/play_service_account.json" },
-        "dry-run": { type: "boolean", default: false },
-        help: { type: "boolean", short: "h" },
-      },
-    });
-    if (values.help) {
-      console.log(
-        "Creates or updates the supporter subscriptions and tips on Google Play\n\n" +
-          "--config <file>           The products, prices and listings (default: fastlane/play_products.json)\n" +
-          "--service-account <file>  Service account with access to the Play Console (default: app/play_service_account.json)\n" +
-          "--dry-run                 Only converts the prices and writes what would be uploaded to build/play_products",
-      );
-    } else {
-      for (const file of [values.config, values["service-account"]]) {
-        if (!existsSync(file)) {
-          fail(`${file} doesn't exist.`);
-        }
-      }
-      await playProducts(values.config, values["service-account"], values["dry-run"]);
+await guard(async () => {
+  const { values } = parseArgs({
+    options: {
+      config: { type: "string", default: "fastlane/play_products.json" },
+      "service-account": { type: "string", default: "app/play_service_account.json" },
+      "dry-run": { type: "boolean", default: false },
+      help: { type: "boolean", short: "h" },
+    },
+  });
+  if (values.help) {
+    console.log(
+      "Creates or updates the supporter subscriptions and tips on Google Play\n\n" +
+        "--config <file>           The products, prices and listings (default: fastlane/play_products.json)\n" +
+        "--service-account <file>  Service account with access to the Play Console (default: app/play_service_account.json)\n" +
+        "--dry-run                 Only converts the prices and writes what would be uploaded to build/play_products",
+    );
+  } else {
+    if (!existsSync(values.config)) {
+      fail(`${values.config} doesn't exist.`);
     }
-  } catch (error) {
-    if (!(error instanceof Exit) && !String((error as { code?: string }).code).startsWith("ERR_PARSE_ARGS")) {
-      throw error;
-    }
-    console.error((error as Error).message);
-    process.exitCode = 1;
+    await playProducts(values.config, values["service-account"], values["dry-run"]);
   }
-}
+});

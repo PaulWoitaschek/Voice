@@ -2,7 +2,7 @@
 import { mkdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { ACTIVITY, adb as runAdb, open, PACKAGE } from "../.agents/skills/emulator/scripts/emulator.ts";
-import { Exit, fail, run, sleep, which } from "./lib/cli.ts";
+import { fail, guard, run, sleep, which } from "./lib/cli.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 const EMULATOR_SCRIPT = join(ROOT, ".agents", "skills", "emulator", "scripts", "emulator.ts");
@@ -472,12 +472,4 @@ function takeScreenshots() {
   console.log("Done. Render the store images with `npm run render -w artwork`.");
 }
 
-try {
-  takeScreenshots();
-} catch (error) {
-  if (!(error instanceof Exit)) {
-    throw error;
-  }
-  console.error(error.message);
-  process.exitCode = 1;
-}
+await guard(takeScreenshots);

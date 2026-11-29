@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fail, run } from "./lib/cli.ts";
+import { guard, run } from "./lib/cli.ts";
 
 const DESTINATION = "build/compose_compiler_reports";
 const COMPOSABLES_DESTINATION = `${DESTINATION}/composables.txt`;
@@ -32,7 +32,7 @@ function collect(composeDir: string, suffix: string, destination: string, module
   return reports.length > 0;
 }
 
-try {
+await guard(() => {
   run("./gradlew", [":app:assembleFossRelease", "-Pvoice.composeCompilerReports=true"], { check: true, inherit: true });
 
   rmSync(DESTINATION, { recursive: true, force: true });
@@ -62,7 +62,4 @@ try {
   console.log(`Collected Compose compiler reports in ${DESTINATION}`);
   console.log(` - ${COMPOSABLES_DESTINATION}`);
   console.log(` - ${CLASSES_DESTINATION}`);
-} catch (error) {
-  console.error((error as Error).message);
-  process.exitCode = 1;
-}
+});

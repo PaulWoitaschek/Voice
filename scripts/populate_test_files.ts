@@ -2,7 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { Exit, fail, run, which } from "./lib/cli.ts";
+import { fail, guard, run, which } from "./lib/cli.ts";
 
 const ROOT = dirname(import.meta.dirname);
 const TEST_FILES = join(ROOT, "build", "testfiles");
@@ -270,22 +270,14 @@ function populate(skipAdb: boolean) {
   }
 }
 
-if (import.meta.main) {
-  try {
-    const { values } = parseArgs({ options: { "skip-adb": { type: "boolean" }, help: { type: "boolean", short: "h" } } });
-    if (values.help) {
-      console.log(
-        "Populates realistic audiobook test files: MP3 folders and single files, an M4B with chapters, and Opus.\n\n" +
-          "--skip-adb  only generate into build/testfiles, don't push",
-      );
-    } else {
-      populate(values["skip-adb"] === true);
-    }
-  } catch (error) {
-    if (!(error instanceof Exit) && !String((error as { code?: string }).code).startsWith("ERR_PARSE_ARGS")) {
-      throw error;
-    }
-    console.error((error as Error).message);
-    process.exitCode = 1;
+await guard(() => {
+  const { values } = parseArgs({ options: { "skip-adb": { type: "boolean" }, help: { type: "boolean", short: "h" } } });
+  if (values.help) {
+    console.log(
+      "Populates realistic audiobook test files: MP3 folders and single files, an M4B with chapters, and Opus.\n\n" +
+        "--skip-adb  only generate into build/testfiles, don't push",
+    );
+  } else {
+    populate(values["skip-adb"] === true);
   }
-}
+});

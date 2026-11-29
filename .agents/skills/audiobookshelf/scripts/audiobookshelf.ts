@@ -231,22 +231,20 @@ function logs() {
   process.stdout.write(docker(["logs", "--tail", "200", NAME]).stdout);
 }
 
-if (import.meta.main) {
-  await main("Runs a local Audiobookshelf server in Docker with the Voice test books, one server per worktree.", {
-    start: {
-      help: "start the server, set it up on the first start, print its address",
-      usage: `[--version <version>]\n\n--version  Audiobookshelf version, ${VERSION} when left out`,
-      options: { version: { type: "string" } },
-      run: ({ values }) => start(typeof values.version === "string" ? values.version : undefined),
-    },
-    status: { help: "print the address and the accounts", run: printStatus },
-    stop: { help: "remove the server and its data", run: stop },
-    logs: { help: "the last lines of the server log", run: logs },
-    api: {
-      help: "call the server API as the admin, e.g. api GET /api/libraries",
-      usage: "<method> <path> [body]\n\nbody  JSON body",
-      positionals: [2, 3],
-      run: ({ positionals: [method, path, body] }) => api(method, path, body),
-    },
-  });
-}
+await main("Runs a local Audiobookshelf server in Docker with the Voice test books, one server per worktree.", {
+  start: {
+    help: "start the server, set it up on the first start, print its address",
+    usage: `[--version <version>]\n\n--version  Audiobookshelf version, ${VERSION} when left out`,
+    options: { version: { type: "string" } },
+    run: ({ values }) => start(typeof values.version === "string" ? values.version : undefined),
+  },
+  status: { help: "print the address and the accounts", run: printStatus },
+  stop: { help: "remove the server and its data", run: stop },
+  logs: { help: "the last lines of the server log", run: logs },
+  api: {
+    help: "call the server API as the admin, e.g. api GET /api/libraries",
+    usage: "<method> <path> [body]\n\nbody  JSON body",
+    positionals: [2, 3],
+    run: ({ positionals: [method, path, body] }) => api(method, path, body),
+  },
+});

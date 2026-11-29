@@ -3,7 +3,7 @@
 // Usage, from the repository root: missing_translations.ts [locale ...], e.g. `de pt-rBR`. No locale means all.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { Exit, fail } from "../../../../scripts/lib/cli.ts";
+import { fail, guard } from "../../../../scripts/lib/cli.ts";
 
 const STRINGS_DIR = "core/strings/src/main/res";
 
@@ -149,14 +149,4 @@ function check(args: string[]) {
   }
 }
 
-if (import.meta.main) {
-  try {
-    check(process.argv.slice(2));
-  } catch (error) {
-    if (!(error instanceof Exit)) {
-      throw error;
-    }
-    console.error(error.message);
-    process.exitCode = 1;
-  }
-}
+await guard(() => check(process.argv.slice(2)));

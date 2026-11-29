@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { Exit, fail, repoRoot, run } from "./lib/cli.ts";
+import { fail, guard, repoRoot, run } from "./lib/cli.ts";
 
 const APP_ID = "1:789552645904:android:804ab75bd5031ced";
 // renovate: datasource=npm depName=firebase-tools
@@ -60,24 +60,16 @@ function distribute(notes: string, groups: string, uploadOnly: boolean) {
   run("npx", args, { check: true, inherit: true });
 }
 
-if (import.meta.main) {
-  try {
-    const { values } = parseArgs({
-      options: {
-        notes: { type: "string" },
-        groups: { type: "string", default: "beta-testers" },
-        "upload-only": { type: "boolean", default: false },
-      },
-    });
-    if (!values.notes) {
-      fail(USAGE);
-    }
-    distribute(values.notes, values.groups, values["upload-only"]);
-  } catch (error) {
-    if (!(error instanceof Exit) && !String((error as { code?: string }).code).startsWith("ERR_PARSE_ARGS")) {
-      throw error;
-    }
-    console.error(error instanceof Exit ? error.message : `${(error as Error).message}\n${USAGE}`);
-    process.exitCode = 1;
+await guard(() => {
+  const { values } = parseArgs({
+    options: {
+      notes: { type: "string" },
+      groups: { type: "string", default: "beta-testers" },
+      "upload-only": { type: "boolean", default: false },
+    },
+  });
+  if (!values.notes) {
+    fail(USAGE);
   }
-}
+  distribute(values.notes, values.groups, values["upload-only"]);
+});

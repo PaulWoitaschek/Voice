@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { appendFileSync } from "node:fs";
-import { Exit, fail, run } from "./lib/cli.ts";
+import { Exit, fail, guard, run } from "./lib/cli.ts";
 
 interface Version {
   major: number;
@@ -116,16 +116,10 @@ function release() {
   }
 }
 
-try {
+await guard(() => {
   if (process.argv.slice(2).includes("--test")) {
     newVersionTests();
   } else {
     release();
   }
-} catch (error) {
-  if (!(error instanceof Exit)) {
-    throw error;
-  }
-  console.error(error.message);
-  process.exitCode = 1;
-}
+});

@@ -333,44 +333,42 @@ function integer(value: string): string {
   return value;
 }
 
-if (import.meta.main) {
-  await main("Shows Voice from the emulator in ANDROID_SERIAL on the Android Auto Desktop Head Unit (DHU).", {
-    start: {
-      help: "set up Android Auto on the emulator and connect a DHU to it",
-      usage:
-        "[--window] [--config <car>]...\n\n" +
-        "--window        show the DHU window, e.g. so the user can watch\n" +
-        "--config <car>  a car from the DHU's config folder, like default_1080p or rotary, or an .ini path. Repeat to combine.",
-      options: { window: { type: "boolean" }, config: { type: "string", multiple: true } },
-      run: ({ values }) => start(values.window === true, (values.config as string[] | undefined) ?? []),
+await main("Shows Voice from the emulator in ANDROID_SERIAL on the Android Auto Desktop Head Unit (DHU).", {
+  start: {
+    help: "set up Android Auto on the emulator and connect a DHU to it",
+    usage:
+      "[--window] [--config <car>]...\n\n" +
+      "--window        show the DHU window, e.g. so the user can watch\n" +
+      "--config <car>  a car from the DHU's config folder, like default_1080p or rotary, or an .ini path. Repeat to combine.",
+    options: { window: { type: "boolean" }, config: { type: "string", multiple: true } },
+    run: ({ values }) => start(values.window === true, (values.config as string[] | undefined) ?? []),
+  },
+  tap: {
+    help: "tap the car screen at screenshot pixels",
+    usage: "<x> <y>",
+    positionals: [2, 2],
+    run: ({ positionals: [x, y] }) => {
+      send(`tap ${integer(x!)} ${integer(y!)}`);
+      console.log(`tapped ${x},${y}`);
     },
-    tap: {
-      help: "tap the car screen at screenshot pixels",
-      usage: "<x> <y>",
-      positionals: [2, 2],
-      run: ({ positionals: [x, y] }) => {
-        send(`tap ${integer(x!)} ${integer(y!)}`);
-        console.log(`tapped ${x},${y}`);
-      },
-    },
-    screenshot: {
-      help: "save the car screen and print its path",
-      usage: "[path]",
-      positionals: [0, 1],
-      run: ({ positionals: [path] }) => screenshot(path),
-    },
-    send: {
-      help: "run a DHU console command: send keycode media, send night",
-      usage: "<command>...",
-      positionals: [1, Infinity],
-      run: ({ positionals }) => send(positionals.join(" ")),
-    },
-    stop: { help: "quit the DHU", run: stop },
-    pull: {
-      help: "copy Android Auto's APKs from a phone, only with the user's OK",
-      usage: "<serial>\n\nserial  the phone's adb serial",
-      positionals: [1, 1],
-      run: ({ positionals: [phone] }) => pull(phone!),
-    },
-  });
-}
+  },
+  screenshot: {
+    help: "save the car screen and print its path",
+    usage: "[path]",
+    positionals: [0, 1],
+    run: ({ positionals: [path] }) => screenshot(path),
+  },
+  send: {
+    help: "run a DHU console command: send keycode media, send night",
+    usage: "<command>...",
+    positionals: [1, Infinity],
+    run: ({ positionals }) => send(positionals.join(" ")),
+  },
+  stop: { help: "quit the DHU", run: stop },
+  pull: {
+    help: "copy Android Auto's APKs from a phone, only with the user's OK",
+    usage: "<serial>\n\nserial  the phone's adb serial",
+    positionals: [1, 1],
+    run: ({ positionals: [phone] }) => pull(phone!),
+  },
+});

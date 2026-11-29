@@ -10,7 +10,7 @@
       "customType": "regex",
       "description": "Versions annotated with a renovate comment in scripts and workflows",
       "managerFilePatterns": [
-        "/^scripts/.+\\.(sh|ts)$/",
+        "/^scripts/.+\\.ts$/",
         "/^\\.github/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [

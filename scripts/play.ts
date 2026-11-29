@@ -7,21 +7,17 @@ import { call, inEdit, playApi } from "./lib/play.ts";
 
 const PACKAGE = "de.ph1b.audiobook";
 const PRODUCTION_ROLLOUT = 0.001;
+const SERVICE_ACCOUNT = join(repoRoot(), "app", "play_service_account.json");
 const LISTING_FIELDS = { title: "title", short_description: "shortDescription", full_description: "fullDescription", video: "video" } as const;
 const IMAGE_TYPES = ["featureGraphic", "icon", "tvBanner"];
 const SCREENSHOT_TYPES = ["phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots", "tvScreenshots", "wearScreenshots"];
 const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg"];
 
-interface Options {
-  serviceAccount: string;
-  dryRun: boolean;
-}
-
-async function uploadInternal(aab: string, { serviceAccount, dryRun }: Options) {
+async function uploadInternal(aab: string, dryRun: boolean) {
   if (!existsSync(aab)) {
     fail(`${aab} doesn't exist.`);
   }
-  const play = playApi(serviceAccount);
+  const play = playApi(SERVICE_ACCOUNT);
   await inEdit(play, PACKAGE, dryRun, async (editId) => {
     const { versionCode } = await call(
       play.edits.bundles.upload({
@@ -37,11 +33,11 @@ async function uploadInternal(aab: string, { serviceAccount, dryRun }: Options) 
   });
 }
 
-async function promote(versionCode: string, versionName: string, { serviceAccount, dryRun }: Options) {
+async function promote(versionCode: string, versionName: string, dryRun: boolean) {
   if (!/^[1-9]\d*$/.test(versionCode)) {
     fail("The version code must be a positive number.");
   }
-  const play = playApi(serviceAccount);
+  const play = playApi(SERVICE_ACCOUNT);
   await inEdit(play, PACKAGE, dryRun, async (editId) => {
     const production = await call(play.edits.tracks.get({ packageName: PACKAGE, editId, track: "production" }));
     if ((production.releases ?? []).some((release) => release.versionCodes?.includes(versionCode))) {
@@ -69,12 +65,12 @@ function imageFiles(directory: string): string[] {
     .map((file) => join(directory, file));
 }
 
-async function uploadMetadata({ serviceAccount, dryRun }: Options) {
+async function uploadMetadata(dryRun: boolean) {
   const metadata = join(repoRoot(), "fastlane", "metadata", "android");
   const languages = readdirSync(metadata)
     .filter((entry) => !entry.startsWith(".") && statSync(join(metadata, entry)).isDirectory())
     .sort();
-  const play = playApi(serviceAccount);
+  const play = playApi(SERVICE_ACCOUNT);
   const counts = { listings: 0, uploads: 0, deletions: 0 };
   await inEdit(play, PACKAGE, dryRun, async (editId) => {
     const edit = { packageName: PACKAGE, editId };
@@ -143,43 +139,28 @@ async function uploadMetadata({ serviceAccount, dryRun }: Options) {
   });
 }
 
-const OPTIONS = {
-  "service-account": { type: "string" },
-  "dry-run": { type: "boolean" },
-} as const;
-const OPTIONS_HELP =
-  "--service-account <file>  Service account with access to the Play Console (default: app/play_service_account.json)\n" +
-  "--dry-run                 Makes all changes in an edit, lets Google Play check them, and then deletes the edit";
+const OPTIONS = { "dry-run": { type: "boolean" } } as const;
+const DRY_RUN_HELP = "--dry-run  Makes all changes in an edit, lets Google Play check them, and then deletes the edit";
 
-function options(values: Record<string, unknown>): Options {
-  const serviceAccount = values["service-account"];
-  return {
-    serviceAccount: typeof serviceAccount === "string" ? serviceAccount : join(repoRoot(), "app", "play_service_account.json"),
-    dryRun: values["dry-run"] === true,
-  };
-}
-
-if (import.meta.main) {
-  await main(`Uploads Voice to Google Play, as ${PACKAGE}.`, {
-    "upload-internal": {
-      help: "upload an app bundle to the internal track, without the listing",
-      usage: `[options] <aab>\n\n${OPTIONS_HELP}`,
-      options: OPTIONS,
-      positionals: [1, 1],
-      run: ({ values, positionals: [aab] }) => uploadInternal(aab!, options(values)),
-    },
-    "upload-metadata": {
-      help: "upload the store listing and images in fastlane/metadata/android, without changelogs",
-      usage: `[options]\n\n${OPTIONS_HELP}`,
-      options: OPTIONS,
-      run: ({ values }) => uploadMetadata(options(values)),
-    },
-    promote: {
-      help: `start the production rollout of a build that Google Play has, at ${PRODUCTION_ROLLOUT * 100}%`,
-      usage: `[options] <version code> <version name>\n\n${OPTIONS_HELP}`,
-      options: OPTIONS,
-      positionals: [2, 2],
-      run: ({ values, positionals: [versionCode, versionName] }) => promote(versionCode!, versionName!, options(values)),
-    },
-  });
-}
+await main(`Uploads Voice to Google Play, as ${PACKAGE}.`, {
+  "upload-internal": {
+    help: "upload an app bundle to the internal track, without the listing",
+    usage: `[--dry-run] <aab>\n\n${DRY_RUN_HELP}`,
+    options: OPTIONS,
+    positionals: [1, 1],
+    run: ({ values, positionals: [aab] }) => uploadInternal(aab!, values["dry-run"] === true),
+  },
+  "upload-metadata": {
+    help: "upload the store listing and images in fastlane/metadata/android, without changelogs",
+    usage: `[--dry-run]\n\n${DRY_RUN_HELP}`,
+    options: OPTIONS,
+    run: ({ values }) => uploadMetadata(values["dry-run"] === true),
+  },
+  promote: {
+    help: `start the production rollout of a build that Google Play has, at ${PRODUCTION_ROLLOUT * 100}%`,
+    usage: `[--dry-run] <version code> <version name>\n\n${DRY_RUN_HELP}`,
+    options: OPTIONS,
+    positionals: [2, 2],
+    run: ({ values, positionals: [versionCode, versionName] }) => promote(versionCode!, versionName!, values["dry-run"] === true),
+  },
+});

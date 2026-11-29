@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { Exit, fail } from "./lib/cli.ts";
+import { fail, guard } from "./lib/cli.ts";
 
 const USAGE = "Usage: new_module.ts <name>\n\nCreates a new feature module\n\nname  The new module name, i.e. :unicorn:wings";
 
@@ -42,7 +42,7 @@ function newModule(name: string) {
   addModuleToSettingsGradle(name);
 }
 
-try {
+await guard(() => {
   const { values, positionals } = parseArgs({ options: { help: { type: "boolean", short: "h" } }, allowPositionals: true });
   if (values.help) {
     console.log(USAGE);
@@ -51,10 +51,4 @@ try {
   } else {
     newModule(positionals[0]!);
   }
-} catch (error) {
-  if (!(error instanceof Exit) && !String((error as { code?: string }).code).startsWith("ERR_PARSE_ARGS")) {
-    throw error;
-  }
-  console.error((error as Error).message);
-  process.exitCode = 1;
-}
+});
