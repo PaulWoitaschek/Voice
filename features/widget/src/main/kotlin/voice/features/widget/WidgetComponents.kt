@@ -138,15 +138,16 @@ internal fun PlayBadge(
   images: WidgetImages,
   modifier: GlanceModifier = GlanceModifier,
 ) {
+  val shape = if (playing) WidgetShape.Square else WidgetShape.Cookie9
   Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
     Image(
-      provider = ImageProvider(images.shape(WidgetShape.Circle, size)),
+      provider = ImageProvider(images.shape(shape, size)),
       contentDescription = null,
       modifier = GlanceModifier.fillMaxSize(),
       colorFilter = ColorFilter.tint(GlanceTheme.colors.widgetBackground),
     )
     ShapeButton(
-      shape = if (playing) WidgetShape.Square else WidgetShape.Cookie9,
+      shape = shape,
       size = size - 4.dp,
       icon =
         if (playing) UiR.drawable.ic_pause_rounded_filled
@@ -154,7 +155,7 @@ internal fun PlayBadge(
       contentDescription = null,
       images = images,
       onClick = null,
-      iconFraction = 0.5F,
+      iconFraction = 0.6F,
     )
   }
 }

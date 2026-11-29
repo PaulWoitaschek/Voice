@@ -179,7 +179,7 @@ private fun CoverLayout(
         size = coverSize,
         images = images,
       )
-      PlayBadge(playing = book.playing, size = coverSize * 0.4F, images = images)
+      PlayBadge(playing = book.playing, size = coverSize * 0.55F, images = images)
     }
   }
 }
@@ -607,7 +607,7 @@ private fun Finished(
           ShapedCover(cover = cover, shape = WidgetShape.Sunny, size = coverSize, images = images)
           ShapeButton(
             shape = WidgetShape.Circle,
-            size = coverSize * 0.4F,
+            size = coverSize * 0.55F,
             icon = UiR.drawable.ic_replay,
             contentDescription = startOver,
             images = images,
