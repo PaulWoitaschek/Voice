@@ -154,7 +154,9 @@ Play Store artwork is generated from the `artwork/` Node project and written to 
 Use:
 
 ```sh
-./scripts/generate_artworks.sh
+npm ci
+(cd artwork && npx playwright install chromium)
+npm run render -w artwork
 ```
 
 The generator uses:
@@ -172,8 +174,6 @@ Only locales with `marketing.yml` get localized generated images. The script rem
 To take the raw screenshots again, run `./scripts/take_store_screenshots.ts`. It needs `ffmpeg` and starts an agent
 emulator of its own (see the emulator skill), so your devices and library stay untouched. It adds a generated library
 with the books of the kiosk mode, and uses kiosk mode for the library, bookmarks, history, and feature graphic.
-
-The `artwork/package-lock.json` file is intentionally not checked in. CI and local generation use `npm install` from `artwork/package.json` to keep this small tool out of regular lockfile update churn.
 
 ## Versioning
 
@@ -215,9 +215,8 @@ The [website](https://voice.woitaschek.de/) is an Astro project in `website/`, f
 like this one stay in `docs/` and are read on GitHub.
 
 ```sh
-cd website
-npm install
-npm run dev
+npm ci
+npm run dev -w website
 ```
 
 - The landing page is `website/src/pages/index.astro`. Its phones show the raw captures from `artwork/public/raw/`,

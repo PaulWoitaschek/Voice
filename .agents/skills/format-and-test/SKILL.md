@@ -23,7 +23,7 @@ Start narrow, then broaden:
 - All unit tests: `./gradlew voiceUnitTest`. Run this when touching shared behavior, cross-module contracts, or broad
   refactors.
 - On an emulator: `emulator.ts smoke` replays the smoke test, see the emulator skill.
-- The scripts in `scripts` and `.agents/skills/*/scripts` are TypeScript and run on Node 24+. After you change one, run
+- The scripts in `scripts` and `.agents/skills/*/scripts` are TypeScript and run on Node 24.2+. After you change one, run
   `npm ci` once and then `npm run typecheck`. It also checks `artwork/` and `website/`.
 
 CI runs `./gradlew voiceUnitTest spotlessCheck :app:assembleFossDebug` and `npm run typecheck`. If you can't run

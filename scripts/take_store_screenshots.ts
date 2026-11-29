@@ -469,7 +469,7 @@ function takeScreenshots() {
   } finally {
     emulator("stop");
   }
-  console.log("Done. Render the store images with scripts/generate_artworks.sh.");
+  console.log("Done. Render the store images with `npm run render -w artwork`.");
 }
 
 try {

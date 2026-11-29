@@ -25,7 +25,7 @@ jobs:
           node-version: '26'
           cache: 'npm'
 
-      - name: Install artwork deps
+      - name: Install dependencies
         run: npm ci
 
       - name: Cache Playwright browsers
@@ -39,7 +39,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Generate Play Store artworks
-        run: ./scripts/generate_artworks.sh
+        run: npm run render -w artwork
 
       - name: Setup Play Access
         run: ./scripts/ci_setup_play_access.sh

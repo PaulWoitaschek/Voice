@@ -14,7 +14,7 @@ emulator for what previews can't show: real data and playback, flows across scre
 and Dynamic color. For Android Auto, the android-auto skill connects a desktop head unit to your emulator.
 
 `.agents/skills/emulator/scripts/emulator.ts` leases the emulator and does the Voice-specific parts. Run it from the
-repository root. It needs Node 24+, and `simlock` and `agent-device` from npm. If either is missing, ask the user to
+repository root. It needs Node 24.2+, and `simlock` and `agent-device` from npm. If either is missing, ask the user to
 run `npm install -g simlock agent-device`.
 
 ## Start

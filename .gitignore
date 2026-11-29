@@ -54,8 +54,6 @@ node_modules/
 
 /artwork/.vite/
 /artwork/dist/
-/artwork/package-lock.json
-
 
 /signing/*
 
