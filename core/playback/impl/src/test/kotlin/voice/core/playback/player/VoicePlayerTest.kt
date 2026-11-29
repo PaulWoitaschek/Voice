@@ -180,45 +180,67 @@ class VoicePlayerTest {
     )
 
   @Test
-  fun `seekToNext carries over into the next chapter mark`() = scope.runTest {
-    setMediaItems(
-      listOf(
-        chapter(
-          ChapterMark(startMs = 0, endMs = 19_999, name = null),
-          ChapterMark(startMs = 20_000, endMs = 30_000, name = null),
-        ),
-        chapter(
-          ChapterMark(startMs = 0, endMs = 19_999, name = null),
-          ChapterMark(startMs = 20_000, endMs = 30_000, name = null),
-        ),
-      ),
-    )
-
-    seekTimeStore.updateData { 7.seconds }
-
+  fun `0_30 in a chapter, skip forward moves by the skip amount`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters[0], positionInChapter = 30_000)
+    seekTimeStore.updateData { 20.seconds }
     player.prepare()
     awaitReady()
-    player.shouldHavePosition(0, 0)
 
-    player.seekToNext()
-    player.shouldHavePosition(0, 7_000)
-
-    player.seekToNext()
-    player.shouldHavePosition(0, 14_000)
-
-    // the first mark ends at 19_999, so the remainder carries over into the second one
-    player.seekToNext()
-    player.shouldHavePosition(1, 1_001)
-
-    player.seekToNext()
-    player.shouldHavePosition(1, 8_001)
-
-    player.seekToNext()
-    player.shouldHavePosition(2, 5_002)
-
-    player.seekToNext()
-    player.shouldHavePosition(2, 12_002)
+    player.seekForward()
+    player.shouldHavePosition(0, 50_000)
   }
+
+  @Test
+  fun `10 seconds before the end of a chapter, skip forward goes to the start of the next chapter`() =
+    scope.runTest {
+      val chapters = twoChaptersOfAMinute()
+      setMediaItems(chapters, currentChapter = chapters[0], positionInChapter = 50_000)
+      seekTimeStore.updateData { 20.seconds }
+      player.prepare()
+      awaitReady()
+
+      player.seekForward()
+      player.shouldHavePosition(1, 0)
+    }
+
+  @Test
+  fun `10 seconds before the end of a chapter, skip forward on headphones goes to the start of the next chapter`() =
+    scope.runTest {
+      val chapters = twoChaptersOfAMinute()
+      setMediaItems(chapters, currentChapter = chapters[0], positionInChapter = 50_000)
+      seekTimeStore.updateData { 20.seconds }
+      player.prepare()
+      awaitReady()
+      every { commandSourceResolver.current() } returns
+        CommandSource(ListeningEvent.Source.Bluetooth)
+
+      player.seekToNext()
+      player.shouldHavePosition(1, 0)
+    }
+
+  @Test
+  fun `skip forward into a chapter mark goes to its start, and the next skip moves by the skip amount`() =
+    scope.runTest {
+      setMediaItems(
+        listOf(
+          chapter(
+            ChapterMark(startMs = 0, endMs = 19_999, name = null),
+            ChapterMark(startMs = 20_000, endMs = 60_000, name = null),
+          ),
+        ),
+      )
+      seekTimeStore.updateData { 7.seconds }
+      player.seekTo(0, 14_000)
+      player.prepare()
+      awaitReady()
+
+      player.seekForward()
+      player.shouldHavePosition(1, 0)
+
+      player.seekForward()
+      player.shouldHavePosition(1, 7_000)
+    }
 
   @Test
   fun `seekToPrevious carries over into the previous chapter mark`() = scope.runTest {
