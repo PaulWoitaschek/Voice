@@ -7,23 +7,6 @@ The default local development variant is `fossDebug`, which does not require Goo
 Play variants include Firebase, Crashlytics, Remote Config, and Play review dependencies.
 Play builds require `app/src/play/google-services.json`; CI writes this file from the release secret.
 
-By default, there is not enough memory configured for gradle. You can fix this by running.
-
-```sh
-scripts/gradle_bootstrap.sh
-```
-
-This will configure your global `~/.gradle/gradle.properties` to use more memory, depending on your machine.
-
-Example of the generated properties, check the `gradle_bootstrap.sh` script for exact details.
-
-```properties
-# Begin: Gradle JVM bootstrap-generated properties
-org.gradle.jvmargs=-Dfile.encoding=UTF-8 -XX:+ExitOnOutOfMemoryError -Xms4g -Xmx16g
-kotlin.daemon.jvm.options=-Dfile.encoding=UTF-8 -XX:+ExitOnOutOfMemoryError -Xms4g -Xmx16g
-# End: Gradle JVM bootstrap-generated properties
-```
-
 ## Tests
 
 To run the unit tests, run the following command:
