@@ -194,10 +194,8 @@ class VoicePlayer(
           val (index, endMs) = player.nextChapterTarget() ?: return@launch
           player.seekTo(index, endMs)
         } else {
-          player.seekTo(
-            nextMediaItemIndex,
-            (duration - newPosition).absoluteValue.inWholeMilliseconds,
-          )
+          // The listener should hear the first words of the new chapter.
+          player.seekTo(nextMediaItemIndex, 0)
         }
       } else {
         player.seekTo(newPosition.inWholeMilliseconds)
