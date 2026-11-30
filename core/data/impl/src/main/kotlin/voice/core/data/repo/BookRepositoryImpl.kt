@@ -3,6 +3,7 @@ package voice.core.data.repo
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
@@ -22,6 +23,7 @@ public class BookRepositoryImpl(
 ) : BookRepository {
 
   private var warmedUp = false
+  private val built = ConcurrentHashMap<BookId, BuiltBook>()
   private val mutex = Mutex()
 
   private suspend fun warmUp() {
@@ -97,18 +99,32 @@ public class BookRepositoryImpl(
 
   private suspend fun BookContent.book(custom: CustomMetadata): Book? {
     warmUp()
-    return Book(
-      content = this,
-      chapters =
-        chapters.map { chapterId ->
-          val chapter = chapterRepo.get(chapterId)
-          if (chapter == null) {
-            Logger.w("A book misses one of its ${chapters.size} chapters")
-            return null
-          }
-          chapter
-        },
-      custom = custom,
-    )
+    val chapterVersion = chapterRepo.version
+    // a position save replaces one content, so the others are the same objects as before
+    built[id]?.let {
+      if (
+        it.book.content === this && it.book.custom == custom && it.chapterVersion == chapterVersion
+      ) {
+        return it.book
+      }
+    }
+    val book =
+      Book(
+        content = this,
+        chapters =
+          chapters.map { chapterId ->
+            val chapter = chapterRepo.get(chapterId)
+            if (chapter == null) {
+              Logger.w("A book misses one of its ${chapters.size} chapters")
+              return null
+            }
+            chapter
+          },
+        custom = custom,
+      )
+    built[id] = BuiltBook(book, chapterVersion)
+    return book
   }
+
+  private class BuiltBook(val book: Book, val chapterVersion: Int)
 }
