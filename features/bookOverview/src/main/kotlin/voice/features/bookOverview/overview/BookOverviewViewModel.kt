@@ -142,7 +142,7 @@ class BookOverviewViewModel(
       .value
     // Everything shown on the first frame stays loading until known, so the library never shows a
     // half loaded state (e.g. no hero card, or top bar icons that disappear again).
-    val library = remember { library() }.collectAsState(initial = null).value
+    val library = remember { library() }.collectAsStateWithLifecycle(initialValue = null).value
     val currentBook = remember {
       currentBookStoreDataStore.data.map(::CurrentBook)
     }
