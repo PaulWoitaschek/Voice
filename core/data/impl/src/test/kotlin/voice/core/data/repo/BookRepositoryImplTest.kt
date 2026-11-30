@@ -101,6 +101,18 @@ class BookRepositoryImplTest {
     assertEquals(expected = 2000, actual = repo.flow().first().single().chapters.single().duration)
   }
 
+  @Test
+  fun `a new name shows in its book`() = runTest {
+    chapterRepo.put(chapter())
+    val dune = content(name = "Dune", author = "Herbert")
+    contentRepo.put(dune)
+    repo.flow().first()
+
+    repo.updateCustomMetadata(dune.id) { it.copy(name = "Dune Messiah") }
+
+    assertEquals(expected = "Dune Messiah", actual = repo.flow().first().single().name)
+  }
+
   private fun chapter() =
     Chapter(
       id = ChapterId("chapter"),
