@@ -73,7 +73,7 @@ class BookPlayViewModelTest {
 
   @BeforeTest
   fun setMainDispatcher() {
-    Dispatchers.setMain(UnconfinedTestDispatcher())
+    Dispatchers.setMain(UnconfinedTestDispatcher(scope.testScheduler))
   }
 
   @AfterTest

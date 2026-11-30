@@ -56,7 +56,7 @@ class BookmarkViewModelTest {
 
   @BeforeTest
   fun setMainDispatcher() {
-    Dispatchers.setMain(UnconfinedTestDispatcher())
+    Dispatchers.setMain(UnconfinedTestDispatcher(scope.testScheduler))
   }
 
   @AfterTest
