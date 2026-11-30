@@ -1,7 +1,5 @@
 package voice.features.bookOverview.bottomSheet
 
-import app.cash.molecule.RecompositionMode
-import app.cash.molecule.launchMolecule
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.mockk.coEvery
@@ -40,6 +38,7 @@ import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
+import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.select.BookSelectionRequests
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -306,7 +305,7 @@ class BottomSheetViewModelTest {
       bottomSheetViewModel(
         bookId = bookId,
       )
-    return backgroundScope.launchMolecule(RecompositionMode.Immediate) {
+    return backgroundScope.launchStartedMolecule {
       viewModel.state()
     }
   }

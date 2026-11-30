@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -130,7 +131,7 @@ class BookSearchViewModel(
   private fun livePlaybackState(currentBookId: BookId?): LivePlaybackState? {
     if (currentBookId == null) return null
     return remember(currentBookId) { playerController.livePlaybackStateFlow(currentBookId) }
-      .collectAsState(initial = null)
+      .collectAsStateWithLifecycle(initialValue = null)
       .value
   }
 

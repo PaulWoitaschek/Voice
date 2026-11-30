@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -100,7 +101,7 @@ class BookmarkViewModel(
     // the stored position lags behind while playing
     val livePlaybackState =
       remember(bookId) { playerController.livePlaybackStateFlow(bookId) }
-        .collectAsState(initial = null)
+        .collectAsStateWithLifecycle(initialValue = null)
         .value
     val book = livePlaybackState?.let(persistedBook::overlay) ?: persistedBook
     val bookmarks =
