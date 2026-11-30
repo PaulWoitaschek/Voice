@@ -17,6 +17,9 @@ public class ChapterRepoImpl(private val dao: ChapterDao) : ChapterRepo {
   private val cache: MutableMap<ChapterId, Chapter?> = Collections.synchronizedMap(mutableMapOf())
 
   override suspend fun get(id: ChapterId): Chapter? {
+    cache[id]?.let {
+      return it
+    }
     // this does not use getOrPut because a `null` value should also be cached
     if (!cache.containsKey(id)) {
       // a put while this was read is newer
