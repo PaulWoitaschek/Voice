@@ -47,4 +47,38 @@ class ChapterRepoImplTest {
 
     assertEquals(expected = listOf(second, first), actual = chapters)
   }
+
+  @Test
+  fun `a chapter is read from the database only once`() = runTest {
+    val repo = ChapterRepoImpl(db.chapterDao())
+    val chapter = chapter("1")
+    db.chapterDao().insertAll(listOf(chapter))
+    assertEquals(expected = chapter, actual = repo.get(chapter.id))
+
+    db.chapterDao().insertAll(listOf(chapter.copy(name = "changed")))
+
+    assertEquals(expected = chapter, actual = repo.get(chapter.id))
+  }
+
+  @Test
+  fun `a missing chapter is read from the database only once`() = runTest {
+    val repo = ChapterRepoImpl(db.chapterDao())
+    val chapter = chapter("1")
+    assertEquals(expected = null, actual = repo.get(chapter.id))
+
+    db.chapterDao().insertAll(listOf(chapter))
+
+    assertEquals(expected = null, actual = repo.get(chapter.id))
+  }
+
+  @Test
+  fun `a put chapter replaces the cached one`() = runTest {
+    val repo = ChapterRepoImpl(db.chapterDao())
+    val chapter = chapter("1")
+    assertEquals(expected = null, actual = repo.get(chapter.id))
+
+    repo.put(chapter)
+
+    assertEquals(expected = chapter, actual = repo.get(chapter.id))
+  }
 }
