@@ -1,7 +1,5 @@
 package voice.features.playbackScreen
 
-import app.cash.molecule.RecompositionMode
-import app.cash.molecule.launchMolecule
 import app.cash.turbine.test
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -11,6 +9,8 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -27,8 +27,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
 import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerLibrary
@@ -67,6 +70,16 @@ import voice.navigation.Destination
 import voice.navigation.Navigator
 
 class BookPlayViewModelTest {
+
+  @BeforeTest
+  fun setMainDispatcher() {
+    Dispatchers.setMain(UnconfinedTestDispatcher())
+  }
+
+  @AfterTest
+  fun resetMainDispatcher() {
+    Dispatchers.resetMain()
+  }
 
   private val scope = TestScope()
   private val clock = TestClock()
@@ -452,7 +465,7 @@ class BookPlayViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -485,7 +498,7 @@ class BookPlayViewModelTest {
         )
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.viewState()
         }
         .test {
@@ -501,7 +514,7 @@ class BookPlayViewModelTest {
     val viewModel = viewModel(lastPlaybackSpeed = 1.5F)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -528,7 +541,7 @@ class BookPlayViewModelTest {
     val viewModel = viewModel(book = book(lastPlayedAtMillis = 1), lastPlaybackSpeed = 1.5F)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -542,7 +555,7 @@ class BookPlayViewModelTest {
     val viewModel = viewModel()
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -567,7 +580,7 @@ class BookPlayViewModelTest {
     val viewModel = viewModel(kioskMode = true)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -596,7 +609,7 @@ class BookPlayViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -635,7 +648,7 @@ class BookPlayViewModelTest {
     val start = PlaybackPosition(bookId = book.id, chapterId = book.chapters[0].id, time = 0)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -676,7 +689,7 @@ class BookPlayViewModelTest {
     )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -698,7 +711,7 @@ class BookPlayViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -828,7 +841,7 @@ class BookPlayViewModelTest {
     val viewModel = viewModel(book = second, bookFlow = bookFlow, library = listOf(second, third))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -865,7 +878,7 @@ class BookPlayViewModelTest {
       viewModel(book = second, playStateFlow = playStateFlow, library = listOf(second, third))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -931,7 +944,7 @@ class BookPlayViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -967,7 +980,7 @@ class BookPlayViewModelTest {
           navigator = mockk(relaxUnitFun = true),
         )
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.viewState()
         }
         .test {
@@ -1000,7 +1013,7 @@ class BookPlayViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.viewState()
       }
       .test {
@@ -1022,7 +1035,7 @@ class BookPlayViewModelTest {
         )
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.viewState()
         }
         .test {

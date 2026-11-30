@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -122,7 +123,9 @@ class BookPlayViewModel(
         ?.withDefaultSpeed { defaultSpeed ?: return null } ?: return null
 
     val livePlaybackState =
-      remember(bookId) { player.livePlaybackStateFlow(bookId) }.collectAsState(null).value
+      remember(bookId) { player.livePlaybackStateFlow(bookId) }
+        .collectAsStateWithLifecycle(null)
+        .value
     val managerPlayState by remember {
       playStateManager.playStateFlow
     }

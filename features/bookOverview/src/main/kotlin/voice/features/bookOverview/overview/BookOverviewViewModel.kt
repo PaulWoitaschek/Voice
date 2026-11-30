@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
@@ -280,7 +281,7 @@ class BookOverviewViewModel(
         remember(currentBookId) {
             playerController.livePlaybackStateFlow(currentBookId)
           }
-          .collectAsState(null)
+          .collectAsStateWithLifecycle(null)
       } else {
         remember { mutableStateOf(null) }
       }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.MainScope
@@ -50,7 +51,7 @@ class BottomSheetViewModel(
    */
   @Composable
   internal fun state(): EditBookBottomSheetState? {
-    val book = remember { book() }.collectAsState(initial = null).value
+    val book = remember { book() }.collectAsStateWithLifecycle(initialValue = null).value
     val items =
       produceState<List<BottomSheetItem>?>(initialValue = null) {
           value = viewModels.flatMap { it.items(bookId) }.toSet().sorted()

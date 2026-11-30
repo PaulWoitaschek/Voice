@@ -2,8 +2,7 @@ package voice.features.bookOverview.overview
 
 import android.net.Uri
 import androidx.datastore.core.DataStore
-import app.cash.molecule.RecompositionMode
-import app.cash.molecule.launchMolecule
+import androidx.lifecycle.Lifecycle
 import app.cash.turbine.test
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -17,6 +16,8 @@ import io.mockk.verifyOrder
 import java.io.File
 import java.time.DayOfWeek
 import java.time.ZoneOffset
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -39,7 +40,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
 import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.PickedLibrary
@@ -75,9 +79,11 @@ import voice.core.ui.GridCount
 import voice.core.ui.GridMode
 import voice.core.ui.GridModeStore
 import voice.features.bookOverview.MemoryDataStore
+import voice.features.bookOverview.TestLifecycleOwner
 import voice.features.bookOverview.book
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
+import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.select.BookField
 import voice.features.bookOverview.select.BookSelectionRequests
 import voice.features.bookOverview.select.BooksEdited
@@ -96,6 +102,17 @@ import voice.navigation.Navigator
 class BookOverviewViewModelTest {
 
   private val testDispatcher = UnconfinedTestDispatcher()
+
+  @BeforeTest
+  fun setUp() {
+    Dispatchers.setMain(testDispatcher)
+  }
+
+  @AfterTest
+  fun tearDown() {
+    Dispatchers.resetMain()
+  }
+
   private val serverLibrary =
     mockk<ServerLibrary>(relaxUnitFun = true) {
       every { syncing } returns MutableStateFlow(false)
@@ -171,7 +188,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -205,6 +222,36 @@ class BookOverviewViewModelTest {
         assertEquals(expected = initialOtherItem, actual = initial.book(otherBook.id))
         expectNoEvents()
       }
+  }
+
+  @Test
+  fun `the live position is only collected while the library is started`() = runTest {
+    val currentBook = book(name = "Current")
+    val livePlaybackFlow = MutableStateFlow<LivePlaybackState?>(null)
+    val lifecycleOwner = TestLifecycleOwner(Lifecycle.State.CREATED)
+    val viewModel =
+      viewModel(
+        books = listOf(currentBook),
+        currentBookId = currentBook.id,
+        playerController =
+          mockk {
+            every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
+          },
+      )
+
+    backgroundScope
+      .launchStartedMolecule(lifecycleOwner) { viewModel.state() }
+      .first { it != BookOverviewViewState.Loading }
+    runCurrent()
+    assertEquals(expected = 0, actual = livePlaybackFlow.subscriptionCount.value)
+
+    lifecycleOwner.lifecycle.currentState = Lifecycle.State.STARTED
+    runCurrent()
+    assertEquals(expected = 1, actual = livePlaybackFlow.subscriptionCount.value)
+
+    lifecycleOwner.lifecycle.currentState = Lifecycle.State.CREATED
+    runCurrent()
+    assertEquals(expected = 0, actual = livePlaybackFlow.subscriptionCount.value)
   }
 
   @Test
@@ -252,7 +299,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -292,7 +339,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(books = listOf(first, second, single), currentBookId = second.id)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -316,7 +363,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(listenedThisWeek = flowOf(6.hours + 40.minutes))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -331,7 +378,7 @@ class BookOverviewViewModelTest {
       val viewModel = viewModel(listenedThisWeek = emptyFlow())
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.state()
         }
         .test {
@@ -347,7 +394,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel()
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -372,7 +419,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(books = listOf(hidden, visible), currentBookId = hidden.id)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -400,7 +447,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(books = books)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -419,7 +466,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(books = listOf(book(hidden = true)))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -438,7 +485,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(books = listOf(hidden), showHiddenBooksStore = store)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -487,7 +534,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -530,7 +577,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -564,7 +611,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -592,7 +639,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -618,7 +665,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -644,7 +691,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -697,7 +744,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -740,7 +787,7 @@ class BookOverviewViewModelTest {
         )
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.state()
         }
         .test {
@@ -796,7 +843,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(books = listOf(book), currentBookId = BookId("removed"))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -810,7 +857,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel()
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -825,7 +872,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(scanning = scanning)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -841,7 +888,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel()
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -869,7 +916,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -899,7 +946,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(books = listOf(serverBook(libraryId = "mine")))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -922,7 +969,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -945,7 +992,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -979,7 +1026,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel()
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -993,7 +1040,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(books = listOf(book()), survey = survey(remoteUrl = SURVEY_URL))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1007,7 +1054,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(survey = survey(remoteUrl = SURVEY_URL))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1029,7 +1076,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1061,7 +1108,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1089,7 +1136,7 @@ class BookOverviewViewModelTest {
         )
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.state()
         }
         .test {
@@ -1117,7 +1164,7 @@ class BookOverviewViewModelTest {
         )
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.state()
         }
         .test {
@@ -1142,7 +1189,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1162,7 +1209,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1183,7 +1230,7 @@ class BookOverviewViewModelTest {
         )
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.state()
         }
         .test {
@@ -1207,7 +1254,7 @@ class BookOverviewViewModelTest {
         )
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.state()
         }
         .test {
@@ -1224,7 +1271,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(supportCard = supportCard(look = SupportCardLook.Letter))
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1246,7 +1293,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1272,7 +1319,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1636,7 +1683,7 @@ class BookOverviewViewModelTest {
       val viewModel = viewModel(books = listOf(first, second, third), currentBookId = second.id)
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.state()
         }
         .test {
@@ -1655,7 +1702,7 @@ class BookOverviewViewModelTest {
     val viewModel = viewModel(books = listOf(first, second), currentBookId = second.id)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1674,7 +1721,7 @@ class BookOverviewViewModelTest {
       val viewModel = viewModel(books = listOf(second, third), currentBookId = second.id)
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.state()
         }
         .test {
@@ -1701,7 +1748,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1767,7 +1814,7 @@ class BookOverviewViewModelTest {
       )
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1794,7 +1841,7 @@ class BookOverviewViewModelTest {
         viewModel(currentBookId = second.id, repo = mockk { every { flow() } returns books })
 
       backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) {
+        .launchStartedMolecule {
           viewModel.state()
         }
         .test {
@@ -1822,7 +1869,7 @@ class BookOverviewViewModelTest {
       viewModel(books = listOf(second, third, other), currentBookStore = currentBookStore)
 
     backgroundScope
-      .launchMolecule(RecompositionMode.Immediate) {
+      .launchStartedMolecule {
         viewModel.state()
       }
       .test {
@@ -1839,8 +1886,7 @@ class BookOverviewViewModelTest {
 
   private fun BookOverviewViewModel.stateIn(
     scope: CoroutineScope,
-  ): StateFlow<BookOverviewViewState> =
-    scope.launchMolecule(RecompositionMode.Immediate) { state() }
+  ): StateFlow<BookOverviewViewState> = scope.launchStartedMolecule { state() }
 
   // a repository that keeps the books in memory, so edits show in the library
   private fun libraryRepo(vararg books: Book): BookRepository {
