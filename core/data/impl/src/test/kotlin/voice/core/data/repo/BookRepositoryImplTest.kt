@@ -5,13 +5,16 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.runner.RunWith
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
+import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.internals.AppDb
@@ -25,8 +28,8 @@ class BookRepositoryImplTest {
       .build()
   private val contentRepo = BookContentRepoImpl(db.bookContentDao())
   private val customMetadataRepo = CustomMetadataRepoImpl(db.customMetadataDao())
-  private val repo =
-    BookRepositoryImpl(ChapterRepoImpl(db.chapterDao()), contentRepo, customMetadataRepo)
+  private val chapterRepo = ChapterRepoImpl(db.chapterDao())
+  private val repo = BookRepositoryImpl(chapterRepo, contentRepo, customMetadataRepo)
 
   @After
   fun tearDown() {
@@ -67,6 +70,58 @@ class BookRepositoryImplTest {
 
     assertEquals(expected = emptyList(), actual = db.customMetadataDao().all())
   }
+
+  @Test
+  fun `a book that didn't change isn't built again when another book plays`() = runTest {
+    chapterRepo.put(chapter())
+    val dune = content(name = "Dune", author = "Herbert")
+    val emma = content(name = "Emma", author = "Austen")
+    contentRepo.put(listOf(dune, emma))
+    val before = repo.flow().first()
+
+    repo.updateBook(emma.id) { it.copy(positionInChapter = 5) }
+
+    val after = repo.flow().first()
+    assertSame(
+      expected = before.single { it.id == dune.id },
+      actual = after.single { it.id == dune.id },
+    )
+    assertEquals(expected = 5, actual = after.single { it.id == emma.id }.content.positionInChapter)
+  }
+
+  @Test
+  fun `a chapter that changed shows in its book`() = runTest {
+    chapterRepo.put(chapter())
+    val dune = content(name = "Dune", author = "Herbert")
+    contentRepo.put(dune)
+    repo.flow().first()
+
+    chapterRepo.put(chapter().copy(duration = 2000))
+
+    assertEquals(expected = 2000, actual = repo.flow().first().single().chapters.single().duration)
+  }
+
+  @Test
+  fun `a new name shows in its book`() = runTest {
+    chapterRepo.put(chapter())
+    val dune = content(name = "Dune", author = "Herbert")
+    contentRepo.put(dune)
+    repo.flow().first()
+
+    repo.updateCustomMetadata(dune.id) { it.copy(name = "Dune Messiah") }
+
+    assertEquals(expected = "Dune Messiah", actual = repo.flow().first().single().name)
+  }
+
+  private fun chapter() =
+    Chapter(
+      id = ChapterId("chapter"),
+      name = "chapter",
+      duration = 1000,
+      fileLastModified = Instant.fromEpochMilliseconds(0),
+      fileSize = 10,
+      markData = emptyList(),
+    )
 
   private fun content(
     name: String,

@@ -225,34 +225,39 @@ class BookOverviewViewModelTest {
   }
 
   @Test
-  fun `the live position is only collected while the library is started`() = runTest {
-    val currentBook = book(name = "Current")
-    val livePlaybackFlow = MutableStateFlow<LivePlaybackState?>(null)
-    val lifecycleOwner = TestLifecycleOwner(Lifecycle.State.CREATED)
-    val viewModel =
-      viewModel(
-        books = listOf(currentBook),
-        currentBookId = currentBook.id,
-        playerController =
-          mockk {
-            every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
-          },
-      )
+  fun `the books and the live position are only collected while the library is started`() =
+    runTest {
+      val currentBook = book(name = "Current")
+      val books = MutableStateFlow(listOf(currentBook))
+      val livePlaybackFlow = MutableStateFlow<LivePlaybackState?>(null)
+      val lifecycleOwner = TestLifecycleOwner(Lifecycle.State.STARTED)
+      val viewModel =
+        viewModel(
+          currentBookId = currentBook.id,
+          repo = mockk { every { flow() } returns books },
+          playerController =
+            mockk {
+              every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
+            },
+        )
 
-    backgroundScope
-      .launchStartedMolecule(lifecycleOwner) { viewModel.state() }
-      .first { it != BookOverviewViewState.Loading }
-    runCurrent()
-    assertEquals(expected = 0, actual = livePlaybackFlow.subscriptionCount.value)
+      backgroundScope
+        .launchStartedMolecule(lifecycleOwner) { viewModel.state() }
+        .first { it != BookOverviewViewState.Loading }
+      runCurrent()
+      assertEquals(expected = 1, actual = books.subscriptionCount.value)
+      assertEquals(expected = 1, actual = livePlaybackFlow.subscriptionCount.value)
 
-    lifecycleOwner.lifecycle.currentState = Lifecycle.State.STARTED
-    runCurrent()
-    assertEquals(expected = 1, actual = livePlaybackFlow.subscriptionCount.value)
+      lifecycleOwner.lifecycle.currentState = Lifecycle.State.CREATED
+      runCurrent()
+      assertEquals(expected = 0, actual = books.subscriptionCount.value)
+      assertEquals(expected = 0, actual = livePlaybackFlow.subscriptionCount.value)
 
-    lifecycleOwner.lifecycle.currentState = Lifecycle.State.CREATED
-    runCurrent()
-    assertEquals(expected = 0, actual = livePlaybackFlow.subscriptionCount.value)
-  }
+      lifecycleOwner.lifecycle.currentState = Lifecycle.State.STARTED
+      runCurrent()
+      assertEquals(expected = 1, actual = books.subscriptionCount.value)
+      assertEquals(expected = 1, actual = livePlaybackFlow.subscriptionCount.value)
+    }
 
   @Test
   fun `state uses demo books in kiosk mode`() = runTest {
