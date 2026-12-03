@@ -7,7 +7,7 @@ import { fail, guard, repoRoot, run } from "./lib/cli.ts";
 
 const APP_ID = "1:789552645904:android:804ab75bd5031ced";
 // renovate: datasource=npm depName=firebase-tools
-const FIREBASE_TOOLS_VERSION = "15.38.0";
+const FIREBASE_TOOLS_VERSION = "15.38.1";
 const APK = "app/build/outputs/apk/play/release/app-play-release.apk";
 const USAGE =
   "Usage: firebase_app_distribution.ts --notes <what the build changes> [--groups <comma-separated tester group aliases>] [--upload-only]\n\n" +
