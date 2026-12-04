@@ -228,8 +228,7 @@ internal fun SeekSection(
                   val remaining =
                     "−" +
                       formatTime(
-                        ((duration - shownTime) / speed.coerceAtLeast(0.1F).toDouble())
-                          .inWholeMilliseconds,
+                        ((duration - shownTime) / speed.toDouble()).inWholeMilliseconds,
                         duration.inWholeMilliseconds,
                       )
                   if (speed in 0.99F..1.01F) {
