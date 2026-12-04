@@ -455,6 +455,7 @@
         <item quantity="one">%2$s இல் %1$d நிமிடம்</item>
         <item quantity="other">%2$s இல் %1$d நிமிடங்கள்</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%2$s வேகத்தில் %1$s</string>
     <string name="playback.speed.decrease">மெதுவாக</string>
     <string name="playback.speed.increase">வேகமாக</string>
     <string name="playback.speed.title">இயக்க வேகம்</string>

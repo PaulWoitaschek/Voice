@@ -2,6 +2,8 @@
 
 package voice.features.playbackScreen.view
 
+import android.text.BidiFormatter
+import android.text.TextDirectionHeuristics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -65,8 +67,10 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import java.text.DecimalFormat
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.min
@@ -104,6 +108,7 @@ internal fun SeekSection(
   modifier: Modifier = Modifier,
   unavailable: Boolean = false,
   bookPercent: String? = null,
+  speed: Float = 1F,
 ) {
   var dragFraction by remember { mutableStateOf<Float?>(null) }
   var pendingFraction by remember { mutableStateOf<Float?>(null) }
@@ -124,6 +129,7 @@ internal fun SeekSection(
   val shownTime = duration * shownFraction.toDouble()
   val dragging = dragFraction != null
   var showRemaining by rememberSaveable { mutableStateOf(true) }
+  val speedFormat = remember { DecimalFormat("0.0#") }
   val shownTimeText = formatTime(shownTime.inWholeMilliseconds, duration.inWholeMilliseconds)
   val durationText = formatTime(duration.inWholeMilliseconds, duration.inWholeMilliseconds)
   var seekedTime by remember(duration, playing) { mutableStateOf<Duration?>(null) }
@@ -219,16 +225,31 @@ internal fun SeekSection(
                   .padding(horizontal = 4.dp, vertical = 2.dp),
               text =
                 if (showRemaining) {
-                  "−" +
-                    formatTime(
-                      (duration - shownTime).inWholeMilliseconds,
-                      duration.inWholeMilliseconds,
+                  val remaining =
+                    "−" +
+                      formatTime(
+                        ((duration - shownTime) / speed.toDouble()).inWholeMilliseconds,
+                        duration.inWholeMilliseconds,
+                      )
+                  if (speed in 0.99F..1.01F) {
+                    remaining
+                  } else {
+                    val bidi = BidiFormatter.getInstance()
+                    stringResource(
+                      StringsR.string.playback_seek_bar_remaining_at_speed,
+                      bidi.unicodeWrap(remaining, TextDirectionHeuristics.LTR),
+                      bidi.unicodeWrap(
+                        speedFormat.format(speed) + "×",
+                        TextDirectionHeuristics.LTR,
+                      ),
                     )
+                  }
                 } else {
                   durationText
                 },
               style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
               color = MaterialTheme.colorScheme.onSurfaceVariant,
+              textAlign = TextAlign.Right,
             )
           },
           {
@@ -252,7 +273,11 @@ internal fun SeekSection(
       val width = constraints.maxWidth
       val loose = constraints.copy(minWidth = 0, minHeight = 0)
       val elapsed = elapsedSlot.single().measure(loose)
-      val remaining = remainingSlot.single().measure(loose)
+      val gap = 8.dp.roundToPx()
+      val remaining =
+        remainingSlot
+          .single()
+          .measure(loose.copy(maxWidth = (width - elapsed.width - gap).coerceAtLeast(0)))
       val pill =
         pillSlot
           .firstOrNull()
@@ -261,7 +286,6 @@ internal fun SeekSection(
           )
       val percent = percentSlot.firstOrNull()?.measure(loose)
       val height = maxOf(elapsed.height, remaining.height)
-      val gap = 8.dp.roundToPx()
       layout(width, height) {
         fun Placeable.placeAt(x: Int) = place(x, (height - this.height) / 2)
         elapsed.placeAt(0)

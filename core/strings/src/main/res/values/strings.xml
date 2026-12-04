@@ -778,6 +778,8 @@
         <item quantity="one">%1$d minute of %2$s</item>
         <item quantity="other">%1$d minutes of %2$s</item>
     </plurals>
+    <!-- Time left under the seek bar of a book with one chapter when playing faster or slower than normal. Keep it short. Placeholders are a negative duration like "−1:03:15" and a playback speed like "1.5×". -->
+    <string name="playback.seek_bar.remaining_at_speed">%1$s at %2$s</string>
     <!-- Content description for lowering the playback speed by a small step. -->
     <string name="playback.speed.decrease">Slower</string>
     <!-- Content description for raising the playback speed by a small step. -->

@@ -455,6 +455,7 @@
         <item quantity="one">%1$d دقیقه از %2$s</item>
         <item quantity="other">%1$d دقیقه از %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s با سرعت %2$s</string>
     <string name="playback.speed.decrease">آهسته‌تر</string>
     <string name="playback.speed.increase">سریع‌تر</string>
     <string name="playback.speed.title">سرعت پخش</string>

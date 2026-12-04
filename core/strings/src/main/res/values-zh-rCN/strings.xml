@@ -426,6 +426,7 @@
     <plurals name="playback.seek_bar.position_minutes">
         <item quantity="other">%1$d 分钟，共 %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%2$s 速度下 %1$s</string>
     <string name="playback.speed.decrease">减速</string>
     <string name="playback.speed.increase">加速</string>
     <string name="playback.speed.title">播放速度</string>

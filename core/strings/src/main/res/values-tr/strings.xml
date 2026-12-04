@@ -455,6 +455,7 @@
         <item quantity="one">%1$d dakika, toplam %2$s</item>
         <item quantity="other">%1$d dakika, toplam %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%2$s hızda %1$s</string>
     <string name="playback.speed.decrease">Daha yavaş</string>
     <string name="playback.speed.increase">Daha hızlı</string>
     <string name="playback.speed.title">Oynatma hızı</string>

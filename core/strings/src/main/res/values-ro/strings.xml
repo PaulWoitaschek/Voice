@@ -484,6 +484,7 @@
         <item quantity="few">%1$d minute din %2$s</item>
         <item quantity="other">%1$d minute din %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s la %2$s</string>
     <string name="playback.speed.decrease">Mai încet</string>
     <string name="playback.speed.increase">Mai repede</string>
     <string name="playback.speed.title">Viteză de redare</string>
