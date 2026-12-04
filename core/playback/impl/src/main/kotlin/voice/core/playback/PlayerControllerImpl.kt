@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.Player
-import androidx.media3.common.util.Util
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import dev.zacsweers.metro.AppScope
@@ -185,7 +184,7 @@ class PlayerControllerImpl(
     scope.launch {
       val controller = awaitConnect() ?: return@launch
       // Loading a finished book again makes it look as if it plays.
-      val play = Util.shouldShowPlayButton(controller)
+      val play = controller.showsPlayButton()
       if (maybePrepare(controller) == Preparation.NoBook) return@launch
       if (play) {
         controller.record(ListeningEvent.Type.Play, source)
