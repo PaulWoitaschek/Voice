@@ -2,6 +2,8 @@
 
 package voice.features.playbackScreen.view
 
+import android.text.BidiFormatter
+import android.text.TextDirectionHeuristics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -233,10 +235,14 @@ internal fun SeekSection(
                   if (speed in 0.99F..1.01F) {
                     remaining
                   } else {
+                    val bidi = BidiFormatter.getInstance()
                     stringResource(
                       StringsR.string.playback_seek_bar_remaining_at_speed,
-                      remaining,
-                      speedFormat.format(speed) + "×",
+                      bidi.unicodeWrap(remaining, TextDirectionHeuristics.LTR),
+                      bidi.unicodeWrap(
+                        speedFormat.format(speed) + "×",
+                        TextDirectionHeuristics.LTR,
+                      ),
                     )
                   }
                 } else {
@@ -244,7 +250,7 @@ internal fun SeekSection(
                 },
               style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
               color = MaterialTheme.colorScheme.onSurfaceVariant,
-              textAlign = TextAlign.End,
+              textAlign = TextAlign.Right,
             )
           },
           {

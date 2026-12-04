@@ -41,6 +41,7 @@ import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import voice.core.data.BookId
 import voice.core.strings.R
 import voice.core.ui.VoiceTheme
@@ -200,6 +201,22 @@ class BookPlayViewTest {
     compose.onNodeWithText("−1:00:00 at 2.0×").performClick()
 
     compose.onNodeWithText("4:00:00").assertIsDisplayed()
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `with large text on a small phone, the time left at 1_75x doesn't run into the elapsed time`() {
+    setPlayer(
+      window = { DpSize(320.dp, 780.dp) },
+      fontScale = { 2F },
+      state = {
+        singleChapter.copy(playbackSpeed = 1.75F, duration = 12.hours, bookDuration = 12.hours)
+      },
+    )
+
+    val elapsed = compose.onNodeWithTag("elapsed").getBoundsInRoot()
+    val remaining = compose.onNodeWithText("at 1.75×", substring = true).getBoundsInRoot()
+    assertTrue(elapsed.right <= remaining.left, "elapsed $elapsed, remaining $remaining")
   }
 
   private fun setPhonePlayer(state: BookPlayViewState) {
