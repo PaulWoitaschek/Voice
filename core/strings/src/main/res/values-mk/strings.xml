@@ -455,6 +455,7 @@
         <item quantity="one">%1$d минута од %2$s</item>
         <item quantity="other">%1$d минути од %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s при %2$s</string>
     <string name="playback.speed.decrease">Побавно</string>
     <string name="playback.speed.increase">Побрзо</string>
     <string name="playback.speed.title">Брзина на репродукција</string>

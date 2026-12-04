@@ -426,6 +426,7 @@
     <plurals name="playback.seek_bar.position_minutes">
         <item quantity="other">%2$s 中 %1$d 分</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%2$s で %1$s</string>
     <string name="playback.speed.decrease">遅く</string>
     <string name="playback.speed.increase">速く</string>
     <string name="playback.speed.title">再生速度</string>

@@ -426,6 +426,7 @@
     <plurals name="playback.seek_bar.position_minutes">
         <item quantity="other">%1$d menit dari %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s pada %2$s</string>
     <string name="playback.speed.decrease">Lebih lambat</string>
     <string name="playback.speed.increase">Lebih cepat</string>
     <string name="playback.speed.title">Kecepatan pemutaran</string>

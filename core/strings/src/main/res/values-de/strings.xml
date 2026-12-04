@@ -455,6 +455,7 @@
         <item quantity="one">%1$d Minute von %2$s</item>
         <item quantity="other">%1$d Minuten von %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s bei %2$s</string>
     <string name="playback.speed.decrease">Langsamer</string>
     <string name="playback.speed.increase">Schneller</string>
     <string name="playback.speed.title">Abspielgeschwindigkeit</string>

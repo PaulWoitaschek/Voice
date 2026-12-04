@@ -513,6 +513,7 @@
         <item quantity="many">%1$d minút z %2$s</item>
         <item quantity="other">%1$d minút z %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s pri %2$s</string>
     <string name="playback.speed.decrease">Pomalšie</string>
     <string name="playback.speed.increase">Rýchlejšie</string>
     <string name="playback.speed.title">Rýchlosť prehrávania</string>

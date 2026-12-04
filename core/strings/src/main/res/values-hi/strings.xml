@@ -455,6 +455,7 @@
         <item quantity="one">%2$s में से %1$d मिनट</item>
         <item quantity="other">%2$s में से %1$d मिनट</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%2$s पर %1$s</string>
     <string name="playback.speed.decrease">धीमा करें</string>
     <string name="playback.speed.increase">तेज़ करें</string>
     <string name="playback.speed.title">प्लेबैक की गति</string>
