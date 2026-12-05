@@ -22,6 +22,7 @@ public data class Chapter(
   val fileLastModified: Instant,
   @ColumnInfo(defaultValue = "0") val fileSize: Long,
   val markData: List<MarkData>,
+  @ColumnInfo(defaultValue = "0") val scanVersion: Int = 0,
 ) {
 
   @Ignore val chapterMarks: List<ChapterMark> = parseMarkData()

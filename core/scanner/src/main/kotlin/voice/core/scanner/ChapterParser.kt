@@ -17,6 +17,9 @@ import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.getOrPut
 import voice.core.documentfile.CachedDocumentFile
 
+// Raise it when a fix in reading files should reach the files already in the library.
+internal const val SCAN_VERSION = 1
+
 internal data class ChapterParseResult(
   val chapters: List<Chapter>,
   val firstChapterMetadata: Metadata?,
@@ -45,6 +48,7 @@ internal class ChapterParser(
                 id = id,
                 lastModified = Instant.fromEpochMilliseconds(file.lastModified),
                 fileSize = file.length,
+                scanVersion = SCAN_VERSION,
               ) {
                 val metaData = mediaAnalyzer.analyze(file) ?: return@getOrPut null
                 analyzedMetadata[id] = metaData
@@ -55,6 +59,7 @@ internal class ChapterParser(
                   name = metaData.title ?: metaData.fileName,
                   markData = metaData.chapters,
                   fileSize = file.length,
+                  scanVersion = SCAN_VERSION,
                 )
               }
             }

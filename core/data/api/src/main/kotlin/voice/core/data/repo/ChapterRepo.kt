@@ -18,11 +18,19 @@ public suspend inline fun ChapterRepo.getOrPut(
   id: ChapterId,
   lastModified: Instant,
   fileSize: Long,
+  scanVersion: Int,
   defaultValue: () -> Chapter?,
 ): Chapter? {
   val chapter = get(id)
-  if (chapter != null && chapter.fileLastModified == lastModified && chapter.fileSize == fileSize) {
+  if (
+    chapter != null &&
+      chapter.fileLastModified == lastModified &&
+      chapter.fileSize == fileSize &&
+      chapter.scanVersion == scanVersion
+  ) {
     return chapter
   }
-  return defaultValue()?.also { put(it) }
+  // an unreadable file, like on an offline cloud, keeps its old chapter, and the next scan tries
+  // again
+  return defaultValue()?.also { put(it) } ?: chapter
 }
