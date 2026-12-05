@@ -17,15 +17,7 @@ import org.junit.runner.RunWith
 import voice.core.data.MarkData
 import voice.core.documentfile.FileBasedDocumentFile
 import voice.core.scanner.matroska.MatroskaMetaDataExtractor
-import voice.core.scanner.mp4.ChapterTrackProcessor
-import voice.core.scanner.mp4.Mp4BoxParser
 import voice.core.scanner.mp4.Mp4ChapterExtractor
-import voice.core.scanner.mp4.visitor.ChapVisitor
-import voice.core.scanner.mp4.visitor.ChplVisitor
-import voice.core.scanner.mp4.visitor.MdhdVisitor
-import voice.core.scanner.mp4.visitor.StcoVisitor
-import voice.core.scanner.mp4.visitor.StscVisitor
-import voice.core.scanner.mp4.visitor.SttsVisitor
 
 @RunWith(AndroidJUnit4::class)
 internal class MediaAnalyzerTest {
@@ -36,19 +28,7 @@ internal class MediaAnalyzerTest {
     MediaAnalyzer(
       context = ApplicationProvider.getApplicationContext(),
       mp4ChapterExtractor =
-        Mp4ChapterExtractor(
-          context = ApplicationProvider.getApplicationContext(),
-          boxParser =
-            Mp4BoxParser(
-              stscVisitor = StscVisitor(),
-              mdhdVisitor = MdhdVisitor(),
-              sttsVisitor = SttsVisitor(),
-              stcoVisitor = StcoVisitor(),
-              chplVisitor = ChplVisitor(),
-              chapVisitor = ChapVisitor(),
-            ),
-          chapterTrackProcessor = ChapterTrackProcessor(),
-        ),
+        Mp4ChapterExtractor(context = ApplicationProvider.getApplicationContext()),
       matroskaExtractorFactory =
         MatroskaMetaDataExtractor.Factory(
           context = ApplicationProvider.getApplicationContext(),
@@ -168,11 +148,7 @@ internal class MediaAnalyzerTest {
     assertEquals(expected = "Auphonic", actual = metadata.artist)
     assertEquals(expected = "Auphonic Examples", actual = metadata.album)
     assertEquals(
-      expected =
-        auphonicChapters.filter {
-          // for some reason only this one is missing in the test files
-          it.name != "Creating a new production"
-        },
+      expected = auphonicChapters,
       actual = metadata.chapters,
     )
   }
