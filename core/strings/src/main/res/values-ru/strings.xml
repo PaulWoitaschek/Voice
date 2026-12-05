@@ -513,6 +513,7 @@
         <item quantity="many">%1$d минут из %2$s</item>
         <item quantity="other">%1$d минут из %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s при %2$s</string>
     <string name="playback.speed.decrease">Медленнее</string>
     <string name="playback.speed.increase">Быстрее</string>
     <string name="playback.speed.title">Скорость воспроизведения</string>

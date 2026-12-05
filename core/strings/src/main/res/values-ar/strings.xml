@@ -571,6 +571,7 @@
         <item quantity="many">%1$d دقيقة من %2$s</item>
         <item quantity="other">%1$d دقيقة من %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s بسرعة %2$s</string>
     <string name="playback.speed.decrease">أبطأ</string>
     <string name="playback.speed.increase">أسرع</string>
     <string name="playback.speed.title">سرعة التشغيل</string>

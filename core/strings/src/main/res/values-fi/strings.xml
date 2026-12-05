@@ -455,6 +455,7 @@
         <item quantity="one">%1$d minuutti, kesto %2$s</item>
         <item quantity="other">%1$d minuuttia, kesto %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s nopeudella %2$s</string>
     <string name="playback.speed.decrease">Hitaammin</string>
     <string name="playback.speed.increase">Nopeammin</string>
     <string name="playback.speed.title">Toiston nopeus</string>

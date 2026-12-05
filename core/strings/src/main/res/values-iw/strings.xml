@@ -484,6 +484,7 @@
         <item quantity="two">%1$d דקות מתוך %2$s</item>
         <item quantity="other">%1$d דקות מתוך %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s במהירות %2$s</string>
     <string name="playback.speed.decrease">לאט יותר</string>
     <string name="playback.speed.increase">מהר יותר</string>
     <string name="playback.speed.title">מהירות השמעה</string>

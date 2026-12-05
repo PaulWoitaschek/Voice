@@ -455,6 +455,7 @@
         <item quantity="one">%1$d perc, összesen %2$s</item>
         <item quantity="other">%1$d perc, összesen %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s %2$s sebességgel</string>
     <string name="playback.speed.decrease">Lassabb</string>
     <string name="playback.speed.increase">Gyorsabb</string>
     <string name="playback.speed.title">Lejátszási sebesség</string>

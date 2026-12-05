@@ -455,6 +455,7 @@
         <item quantity="one">%1$d λεπτό από %2$s</item>
         <item quantity="other">%1$d λεπτά από %2$s</item>
     </plurals>
+    <string name="playback.seek_bar.remaining_at_speed">%1$s στο %2$s</string>
     <string name="playback.speed.decrease">Πιο αργά</string>
     <string name="playback.speed.increase">Πιο γρήγορα</string>
     <string name="playback.speed.title">Ταχύτητα αναπαραγωγής</string>

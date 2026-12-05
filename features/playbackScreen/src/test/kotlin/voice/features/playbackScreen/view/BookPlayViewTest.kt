@@ -41,6 +41,7 @@ import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import voice.core.data.BookId
 import voice.core.strings.R
 import voice.core.ui.VoiceTheme
@@ -165,6 +166,63 @@ class BookPlayViewTest {
     }
   }
 
+  @Test
+  fun `a book with one chapter at 2x shows the time left at 2x under the seek bar`() {
+    setPhonePlayer(singleChapter.copy(playbackSpeed = 2F))
+
+    compose.onNodeWithText("−1:00:00 at 2.0×").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a book with one chapter at 1x shows the real time left under the seek bar`() {
+    setPhonePlayer(singleChapter)
+
+    compose.onNodeWithText("−2:00:00").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a book with many chapters at 2x shows the real time left of the chapter`() {
+    setPhonePlayer(
+      viewState.copy(
+        playing = false,
+        duration = 20.minutes,
+        playedTime = 10.minutes,
+        playbackSpeed = 2F,
+      ),
+    )
+
+    compose.onNodeWithText("−10:00").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a tap on the time left of a book with one chapter at 2x shows the real length of the book`() {
+    setPhonePlayer(singleChapter.copy(playbackSpeed = 2F))
+
+    compose.onNodeWithText("−1:00:00 at 2.0×").performClick()
+
+    compose.onNodeWithText("4:00:00").assertIsDisplayed()
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `with large text on a small phone, the time left at 1_75x doesn't run into the elapsed time`() {
+    setPlayer(
+      window = { DpSize(320.dp, 780.dp) },
+      fontScale = { 2F },
+      state = {
+        singleChapter.copy(playbackSpeed = 1.75F, duration = 12.hours, bookDuration = 12.hours)
+      },
+    )
+
+    val elapsed = compose.onNodeWithTag("elapsed").getBoundsInRoot()
+    val remaining = compose.onNodeWithText("at 1.75×", substring = true).getBoundsInRoot()
+    assertTrue(elapsed.right <= remaining.left, "elapsed $elapsed, remaining $remaining")
+  }
+
+  private fun setPhonePlayer(state: BookPlayViewState) {
+    setPlayer(window = { DpSize(412.dp, 915.dp) }, fontScale = { 1F }, state = { state })
+  }
+
   private fun setPlayer(
     window: () -> DpSize,
     fontScale: () -> Float,
@@ -229,6 +287,20 @@ class BookPlayViewTest {
       chapterSegments = List(12) { 1F / 12 },
       skipAmount = 20.seconds,
       jumpBack = null,
+    )
+
+  private val singleChapter =
+    viewState.copy(
+      chapterName = null,
+      showPreviousNextButtons = false,
+      playing = false,
+      duration = 4.hours,
+      playedTime = 2.hours,
+      chapterNumber = 1,
+      chapterCount = 1,
+      bookPlayedTime = 2.hours,
+      bookDuration = 4.hours,
+      chapterSegments = listOf(1F),
     )
 
   private val upNext =
