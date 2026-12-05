@@ -110,6 +110,24 @@ internal class Mp4ChapterExtractorTest {
     assertEquals(chapters, extract(file))
   }
 
+  // both files come from the test data of androidx/media, under the Apache License 2.0
+  private val media3Chapters =
+    listOf(
+      MarkData(startMs = 0, name = "Chapter 1"),
+      MarkData(startMs = 201, name = "Chapter 2"),
+      MarkData(startMs = 800, name = "Chapter 3"),
+    )
+
+  @Test
+  fun `mp4 of media3 with Nero and QuickTime chapters`() {
+    assertEquals(media3Chapters, extract(resource("media3_chapters.mp4")))
+  }
+
+  @Test
+  fun `mp4 of media3 with Nero chapters only`() {
+    assertEquals(media3Chapters, extract(resource("media3_nero_chapters_only.mp4")))
+  }
+
   @Test
   fun `m4b that ends in the middle of a box`() {
     val file = tempFolder.newFile("cut.m4b")
