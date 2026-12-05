@@ -5,7 +5,6 @@ Válassza ki a hangoskönyveit tartalmazó mappát. A Voice megmutatja a talált
 <b>A könyvhöz illő lejátszó</b>
 
 • A lejátszó az éppen hallgatott könyv borítójából veszi a színeit
-• A Voice minden könyvnél megjegyzi, hol tart
 • Lejátszási sebesség, csend kihagyása és hangerőnövelés a halk felvételekhez
 • Túl messzire ugrott? Egy koppintással visszatérhet
 • Automatikus visszatekerés szünet után, hogy ne veszítse el a fonalat
@@ -28,9 +27,11 @@ Válassza ki a hangoskönyveit tartalmazó mappát. A Voice megmutatja a talált
 
 • Folytassa a hallgatást rögtön a könyvtár tetejéről
 • Jelenlegi, még nem elkezdett és befejezett könyvek külön csoportokban
-• Keresés cím és szerző szerint
+• Csoportosítsa a könyveit sorozat vagy szerző szerint
+• Keresés cím, szerző, felolvasó, sorozat vagy fejezet szerint
 • Lista- és rácsnézet
 • Borítók a fájlból, a telefonjáról vagy online keresésből
+• Amit meghallgatott, számokban: a hallgatással töltött órák, a befejezett könyvek, és hogy milyen hallgató Ön
 • Kezdőképernyő-widgetek: Most szól és Könyvespolc
 • Lejátszásvezérlés az értesítésben és Android Auto
 • Világos, sötét és tiszta fekete téma, dinamikus színek és színsémák, hogy a Voice-t a sajátjává tehesse
@@ -40,12 +41,20 @@ Válassza ki a hangoskönyveit tartalmazó mappát. A Voice megmutatja a talált
 
 A Voice DRM-mentes hangoskönyveket játszik le, például M4B, MP3, M4A, OGG, OGA és OPUS formátumban. Tárolja a könyveit mappákban, ahogy Önnek tetszik. Egy mappában lehet egyetlen könyv vagy a teljes könyvtára, a Voice pedig rendet tesz benne.
 
+<b>Audiobookshelf-szerverrel is működik</b>
+
+Saját Audiobookshelf-szervert üzemeltet? Csatlakoztassa, és a rajta lévő könyvek bekerülnek a könyvtárába, a telefonján tárolt könyvek mellé.
+
+• Azonnal lejátszhat egy könyvet, vagy letöltheti offline hallgatáshoz
+• Az, hogy hol tart, és a könyvjelzői is szinkronban maradnak a többi eszközével
+• A Voice csak az Ön saját szerverével kommunikál
+
 <b>Csak Ön és a történetei</b>
 
 • Nincs fiók
 • Nincs reklám
 • Nincsenek fizetős funkciók
-• A könyvei az eszközén maradnak
+• A könyvei az eszközén vagy a saját szerverén maradnak
 
 Ha tetszik a Voice, a beállításokban támogathatja. Ez egy köszönet, és nem old fel semmit.
 

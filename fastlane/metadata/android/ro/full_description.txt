@@ -5,7 +5,6 @@ Alege directorul cu cărțile tale audio. Voice îți arată cărțile găsite, 
 <b>Un player asortat cu cartea ta</b>
 
 • Player-ul preia culorile de pe coperta cărții pe care o asculți
-• Voice reține unde ai rămas în fiecare carte
 • Viteză de redare, omitere liniște și amplificare volum pentru înregistrările cu sunet slab
 • Ai sărit prea departe? O atingere te duce înapoi
 • Reluare automată: după o pauză, Voice sare puțin înapoi, ca să nu pierzi firul
@@ -28,9 +27,11 @@ Alege directorul cu cărțile tale audio. Voice îți arată cărțile găsite, 
 
 • Continuă ascultarea direct din partea de sus a bibliotecii
 • Cărți împărțite pe categorii: în lectură, neascultate încă și citite
-• Căutare după titlu și autor
+• Grupează-ți cărțile după serie sau după autor
+• Căutare după titlu, autor, narator, serie sau capitol
 • Afișare ca listă sau grilă
 • Coperte din fișier, din telefon sau dintr-o căutare online
+• Ascultarea ta în cifre: orele tale, cărțile pe care le-ai terminat și felul în care asculți
 • Widgeturi pentru ecranul de pornire: „Se redă acum” și „Raft”
 • Notificare media și Android Auto
 • Temă luminoasă și întunecată, negru pur, Culori dinamice și scheme de culori, ca să faci Voice al tău
@@ -40,12 +41,20 @@ Alege directorul cu cărțile tale audio. Voice îți arată cărțile găsite, 
 
 Voice redă cărți audio fără DRM, cum ar fi M4B, MP3, M4A, OGG, OGA și OPUS. Păstrează-ți cărțile în directoare, după cum vrei. Un director poate conține o singură carte sau toată biblioteca ta, iar Voice o organizează pentru tine.
 
+<b>Funcționează cu Audiobookshelf</b>
+
+Ai propriul tău server Audiobookshelf? Conectează-l, iar cărțile de pe el apar în biblioteca ta, lângă cele din telefon.
+
+• Ascultă o carte imediat sau descarc-o ca să o asculți offline
+• Locul unde ai rămas și semnele de carte rămân la zi pe celelalte dispozitive ale tale
+• Voice comunică doar cu propriul tău server
+
 <b>Doar tu și poveștile tale</b>
 
 • Fără cont
 • Fără reclame
 • Nicio funcție contra cost
-• Cărțile tale rămân pe dispozitivul tău
+• Cărțile tale rămân pe dispozitivul tău sau pe propriul tău server
 
 Dacă îți place Voice, îl poți susține din setări. E un mulțumesc și nu deblochează nimic.
 

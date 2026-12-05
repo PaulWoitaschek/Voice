@@ -5,7 +5,6 @@ Trieu la carpeta amb els vostres audiollibres. Voice us mostra els llibres que t
 <b>Un reproductor que fa joc amb el vostre llibre</b>
 
 • El reproductor pren els colors de la portada del llibre que escolteu
-• Voice recorda per on aneu en cada llibre
 • Velocitat de reproducció, ometre el silenci i augment del volum per als enregistraments fluixos
 • Heu saltat massa lluny? Amb un sol toc torneu enrere
 • Rebobina automàticament després d'una pausa, perquè no perdeu el fil
@@ -28,9 +27,11 @@ Trieu la carpeta amb els vostres audiollibres. Voice us mostra els llibres que t
 
 • Continueu escoltant directament des de dalt de tot de la biblioteca
 • Llibres classificats en «En curs», «No començat» i «Completat»
-• Cerca per títol i autor
+• Agrupeu els llibres per sèrie o per autor
+• Cerca per títol, autor, narrador, sèrie o capítol
 • Vista de llista i de quadrícula
 • Portades del fitxer, del telèfon o d'una cerca a Internet
+• La vostra escolta en xifres: les hores, els llibres que heu acabat i quina mena d'oient sou
 • Ginys per a la pantalla d'inici: «Ara sona» i «Prestatge»
 • Notificació multimèdia i Android Auto
 • Temes clar, fosc i negre pur, Color dinàmic i esquemes de colors per deixar Voice al vostre gust
@@ -40,12 +41,20 @@ Trieu la carpeta amb els vostres audiollibres. Voice us mostra els llibres que t
 
 Voice reprodueix audiollibres sense DRM, com ara M4B, MP3, M4A, OGG, OGA i OPUS. Guardeu els llibres en carpetes com més us agradi. Una carpeta pot contenir un sol llibre o tota la biblioteca, i Voice s'encarrega d'endreçar-la.
 
+<b>Funciona amb Audiobookshelf</b>
+
+Teniu un servidor Audiobookshelf propi? Connecteu-lo i els seus llibres s'afegiran a la biblioteca, al costat dels que teniu al telèfon.
+
+• Reproduïu un llibre de seguida o baixeu-lo per escoltar-lo sense connexió
+• La posició i els punts de llibre es mantenen al dia amb els altres dispositius
+• Voice només es comunica amb el vostre propi servidor
+
 <b>Les vostres històries, i res més</b>
 
 • Sense compte
 • Sense anuncis
 • Cap funció de pagament
-• Els llibres es queden al vostre dispositiu
+• Els llibres es queden al vostre dispositiu o al vostre propi servidor
 
 Si us agrada Voice, li podeu donar suport des de la configuració. És un agraïment i no desbloqueja res.
 

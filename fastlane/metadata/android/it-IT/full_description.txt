@@ -5,7 +5,6 @@ Scegli la cartella con i tuoi audiolibri. Voice ti mostra i libri che trova, li 
 <b>Un lettore in tinta con il tuo libro</b>
 
 • Il lettore prende i colori dalla copertina del libro che stai ascoltando
-• Voice ricorda a che punto sei in ogni libro
 • Velocità di riproduzione, salto dei silenzi e aumento del volume per le registrazioni troppo basse
 • Un salto di troppo? Con un tocco torni indietro
 • Riavvolgimento automatico dopo una pausa, così non perdi il filo
@@ -28,9 +27,11 @@ Scegli la cartella con i tuoi audiolibri. Voice ti mostra i libri che trova, li 
 
 • Riprendi l'ascolto direttamente in cima alla tua libreria
 • Libri suddivisi in «Corrente», «Non ancora iniziato» e «Completato»
-• Ricerca per titolo e autore
+• Raggruppa i libri per serie o per autore
+• Ricerca per titolo, autore, narratore, serie o capitolo
 • Visualizzazione a elenco e a griglia
 • Copertine dal file, dal telefono o da una ricerca online
+• Il tuo ascolto in numeri: le tue ore, i libri che hai finito e il tuo modo di ascoltare
 • Widget per la schermata Home: «In riproduzione» e «Scaffale»
 • Notifica multimediale e Android Auto
 • Tema chiaro, scuro e nero puro, Colore dinamico e schemi colori per rendere Voice tuo
@@ -40,12 +41,20 @@ Scegli la cartella con i tuoi audiolibri. Voice ti mostra i libri che trova, li 
 
 Voice riproduce audiolibri senza DRM come M4B, MP3, M4A, OGG, OGA e OPUS. Organizza i libri in cartelle come preferisci. Una cartella può contenere un solo libro o tutta la tua libreria, e Voice la mette in ordine per te.
 
+<b>Funziona con Audiobookshelf</b>
+
+Hai un tuo server Audiobookshelf? Collegalo e i suoi libri entrano nella tua libreria, accanto a quelli sul telefono.
+
+• Ascolta un libro subito o scaricalo per ascoltarlo offline
+• Il punto in cui sei e i segnalibri restano allineati con gli altri tuoi dispositivi
+• Voice comunica solo con il tuo server
+
 <b>Solo tu e le tue storie</b>
 
 • Nessun account
 • Nessuna pubblicità
 • Nessuna funzione a pagamento
-• I tuoi libri restano sul tuo dispositivo
+• I tuoi libri restano sul tuo dispositivo o sul tuo server
 
 Se Voice ti piace, puoi sostenerlo dalle impostazioni. È un grazie e non sblocca nulla.
 

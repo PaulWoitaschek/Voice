@@ -5,7 +5,6 @@ Choisissez le dossier de vos livres audio. Voice vous montre les livres trouvés
 <b>Un lecteur assorti à votre livre</b>
 
 • Le lecteur prend les couleurs de la couverture du livre que vous écoutez
-• Voice retient où vous en êtes dans chaque livre
 • Vitesse de lecture, saut des silences et augmentation du volume pour les enregistrements trop faibles
 • Un saut de trop ? Un simple appui vous ramène en arrière
 • Rembobinage automatique après une pause, pour ne pas perdre le fil
@@ -28,9 +27,11 @@ Choisissez le dossier de vos livres audio. Voice vous montre les livres trouvés
 
 • Reprenez l'écoute directement en haut de votre bibliothèque
 • Livres répartis entre « En cours », « Pas encore commencé » et « Terminé »
-• Recherche par titre et par auteur
+• Regroupez vos livres par série ou par auteur
+• Recherche par titre, auteur, narrateur, série ou chapitre
 • Affichage en liste ou en grille
 • Couvertures issues du fichier, de votre téléphone ou d'une recherche en ligne
+• Votre écoute en chiffres : vos heures, les livres que vous avez terminés et votre façon d'écouter
 • Widgets pour l'écran d'accueil : « En cours de lecture » et « Étagère »
 • Notification multimédia et Android Auto
 • Thème clair, sombre ou noir pur, Couleur dynamique et jeux de couleurs pour faire de Voice le vôtre
@@ -40,12 +41,20 @@ Choisissez le dossier de vos livres audio. Voice vous montre les livres trouvés
 
 Voice lit les livres audio sans DRM, par exemple aux formats M4B, MP3, M4A, OGG, OGA et OPUS. Rangez vos livres dans des dossiers comme bon vous semble. Un dossier peut contenir un seul livre ou toute votre bibliothèque, et Voice s'occupe de l'organiser.
 
+<b>Compatible avec Audiobookshelf</b>
+
+Vous avez votre propre serveur Audiobookshelf ? Connectez-le, et ses livres rejoignent votre bibliothèque, aux côtés de ceux de votre téléphone.
+
+• Écoutez un livre tout de suite, ou téléchargez-le pour l'écouter hors connexion
+• Votre progression et vos marque-pages restent à jour sur vos autres appareils
+• Voice ne communique qu'avec votre propre serveur
+
 <b>Juste vous et vos histoires</b>
 
 • Aucun compte
 • Aucune publicité
 • Aucune fonction payante
-• Vos livres restent sur votre appareil
+• Vos livres restent sur votre appareil ou sur votre propre serveur
 
 Si vous aimez Voice, vous pouvez le soutenir depuis les paramètres. C'est un simple merci, qui ne débloque rien.
 

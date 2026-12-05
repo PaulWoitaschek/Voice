@@ -5,7 +5,8 @@ import amberPlayer from '../../../artwork/public/raw/phone/2.png'
 import sleepTimer from '../../../artwork/public/raw/phone/3.png'
 import bookmarks from '../../../artwork/public/raw/phone/4.png'
 import history from '../../../artwork/public/raw/phone/5.png'
-import foundBooks from '../../../artwork/public/raw/phone/8.png'
+import server from '../../../artwork/public/raw/phone/8.png'
+import foundBooks from '../../../artwork/public/raw/phone/9.png'
 import Decor from '../components/Decor.astro'
 import Feature from '../components/Feature.astro'
 import Icon from '../components/Icon.astro'
@@ -180,11 +181,41 @@ const releases = 'https://github.com/PaulWoitaschek/Voice/releases/latest'
       <li>Plays M4B, MP3, M4A, FLAC, OGG, OPUS, and more, without DRM</li>
       <li>A folder can hold a single book or your whole library</li>
       <li>Covers from the file, your phone, or an online search</li>
-      <li>Or stream from your own <a href="/audiobookshelf/">Audiobookshelf server</a></li>
     </ul>
     <p><a href="/faq/#folders">How Voice finds your books</a></p>
     <div class="phones-one" slot="phones">
       <Phone alt="Voice found three books in a folder and asks to add them" src={foundBooks} />
+    </div>
+  </Feature>
+
+  <Feature
+    decor={{
+      shapes: [
+        { kind: 'cookie', x: 94, y: 12, r: 110, color: 1 },
+        { kind: 'sunny', x: 5, y: 90, r: 100, color: 2 },
+      ],
+      stars: [
+        { x: 34, y: 8, r: 12 },
+        { x: 46, y: 90, r: 8 },
+        { x: 90, y: 62, r: 10 },
+      ],
+    }}
+    eyebrow="Audiobookshelf"
+    id="audiobookshelf"
+    title="Works with your Audiobookshelf server"
+    tone="day"
+  >
+    <p>
+      Run your own Audiobookshelf server? Connect it, and its books join your library next to the books on your phone.
+    </p>
+    <ul class="sparkle-list">
+      <li>Play a book right away, or download it to listen offline</li>
+      <li>Your place and your bookmarks stay in step with your other devices</li>
+      <li>Voice only talks to your own server</li>
+    </ul>
+    <p><a href="/audiobookshelf/">How to connect your server</a></p>
+    <div class="phones-one" slot="phones">
+      <Phone alt="Voice asks for the address of an Audiobookshelf server" src={server} />
     </div>
   </Feature>
 
@@ -231,7 +262,7 @@ const releases = 'https://github.com/PaulWoitaschek/Voice/releases/latest'
     <div class="wrap">
       <h2 id="private-title">Just you and your stories</h2>
       <p class="lead">
-        Your books, your progress, and your bookmarks stay on your phone and in your own folders. Voice is open source,
+        Your books, your progress, and your bookmarks stay on your phone, in your own folders, or on your own server. Voice is open source,
         so anyone can check what it does.
       </p>
       <ul class="promises">

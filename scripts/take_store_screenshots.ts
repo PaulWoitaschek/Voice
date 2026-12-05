@@ -328,7 +328,7 @@ function addLibrary() {
   tap("Use this folder");
   tap("Allow");
   waitFor("We found 3 books");
-  capture("phone/8.png");
+  capture("phone/9.png");
   tap("Add 3 books");
   tap("Start listening");
 }
@@ -442,6 +442,11 @@ function takeScreenshots() {
     openScreen("BookOverview", "Settings");
     scrollTo("Appearance", 420);
     capture("phone/7.png");
+
+    openScreen("BookOverview", { type: "AudiobookshelfLogin", origin: "Default" });
+    tap("Server address");
+    adb("shell", "input", "text", "audiobooks.example.com");
+    capture("phone/8.png");
 
     setTime(22, 41);
     adb("shell", "cmd", "uimode", "night", "yes");

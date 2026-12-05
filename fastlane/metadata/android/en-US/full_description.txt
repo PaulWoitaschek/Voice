@@ -5,7 +5,6 @@ Pick the folder with your audiobooks. Voice shows you the books it finds, adds t
 <b>A player that matches your book</b>
 
 • The player takes its colors from the cover of the book you're listening to
-• Voice remembers your place in every book
 • Playback speed, skip silence, and volume boost for quiet recordings
 • Jumped too far? One tap takes you back
 • Auto rewind after a pause, so you don't lose the thread
@@ -28,9 +27,11 @@ Pick the folder with your audiobooks. Voice shows you the books it finds, adds t
 
 • Continue listening right from the top of your library
 • Books sorted into current, not started, and completed
-• Search by title and author
+• Group your books by series or by author
+• Search by title, author, narrator, series, or chapter
 • List and grid views
 • Covers from the file, your phone, or an online search
+• Your listening in numbers: your hours, the books you finished, and what kind of listener you are
 • Home screen widgets: Now playing and Shelf
 • Media notification and Android Auto
 • Light, dark, and pure black themes, Dynamic color, and color schemes to make Voice yours
@@ -40,12 +41,20 @@ Pick the folder with your audiobooks. Voice shows you the books it finds, adds t
 
 Voice plays DRM-free audiobooks such as M4B, MP3, M4A, OGG, OGA, and OPUS. Keep your books in folders the way you like. A folder can hold a single book or your whole library, and Voice organizes it for you.
 
+<b>Works with Audiobookshelf</b>
+
+Run your own Audiobookshelf server? Connect it, and its books join your library next to the books on your phone.
+
+• Play a book right away, or download it to listen offline
+• Your place and your bookmarks stay in step with your other devices
+• Voice only talks to your own server
+
 <b>Just you and your stories</b>
 
 • No account
 • No ads
 • Nothing behind a paywall
-• Your books stay on your device
+• Your books stay on your device or your own server
 
 If you enjoy Voice, you can support it from the settings. It's a thank-you and unlocks nothing.
 

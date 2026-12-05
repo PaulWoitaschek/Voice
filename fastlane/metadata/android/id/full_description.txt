@@ -5,7 +5,6 @@ Pilih folder berisi buku audio Anda. Voice menampilkan buku yang ditemukan, mena
 <b>Pemutar yang menyesuaikan diri dengan buku Anda</b>
 
 • Warna pemutar mengikuti sampul buku yang sedang Anda dengarkan
-• Voice mengingat posisi Anda di setiap buku
 • Kecepatan pemutaran, lewati keheningan, dan peningkatan volume untuk rekaman yang pelan
 • Melompat terlalu jauh? Sekali ketuk untuk kembali
 • Mundur otomatis setelah jeda, agar Anda tidak kehilangan alur
@@ -28,9 +27,11 @@ Pilih folder berisi buku audio Anda. Voice menampilkan buku yang ditemukan, mena
 
 • Lanjutkan mendengarkan langsung dari bagian atas pustaka
 • Buku dikelompokkan menjadi “Sedang didengarkan”, “Belum dimulai”, dan “Selesai”
-• Cari berdasarkan judul dan penulis
+• Kelompokkan buku Anda berdasarkan seri atau penulis
+• Cari berdasarkan judul, penulis, narator, seri, atau bab
 • Tampilan daftar dan kisi
 • Sampul dari berkas, ponsel Anda, atau pencarian online
+• Aktivitas mendengarkan Anda dalam angka: jumlah jam, buku yang Anda selesaikan, dan tipe pendengar seperti apa Anda
 • Widget layar utama: “Sedang diputar” dan “Rak buku”
 • Notifikasi media dan Android Auto
 • Tema terang, gelap, dan hitam pekat, warna dinamis, serta skema warna untuk menjadikan Voice milik Anda
@@ -40,12 +41,20 @@ Pilih folder berisi buku audio Anda. Voice menampilkan buku yang ditemukan, mena
 
 Voice memutar buku audio bebas DRM seperti M4B, MP3, M4A, OGG, OGA, dan OPUS. Simpan buku Anda di folder sesuka hati. Satu folder bisa berisi satu buku atau seluruh pustaka Anda, dan Voice akan merapikannya untuk Anda.
 
+<b>Bisa dipakai dengan Audiobookshelf</b>
+
+Punya server Audiobookshelf sendiri? Hubungkan, dan buku-bukunya masuk ke pustaka Anda, berdampingan dengan buku di ponsel Anda.
+
+• Putar buku langsung, atau unduh untuk didengarkan secara offline
+• Posisi dan markah Anda tetap selaras dengan perangkat Anda yang lain
+• Voice hanya terhubung ke server Anda sendiri
+
 <b>Hanya Anda dan cerita Anda</b>
 
 • Tanpa akun
 • Tanpa iklan
 • Tanpa fitur berbayar
-• Buku Anda tetap di perangkat Anda
+• Buku Anda tetap di perangkat atau server Anda sendiri
 
 Jika Anda menyukai Voice, Anda bisa mendukungnya dari setelan. Ini sekadar ucapan terima kasih dan tidak membuka fitur apa pun.
 

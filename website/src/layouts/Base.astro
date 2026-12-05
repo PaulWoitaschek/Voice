@@ -8,7 +8,7 @@ import Icon from '../components/Icon.astro'
 type Props = { title?: string; description?: string }
 const {
   title,
-  description = 'Voice is a calm audiobook player for Android that plays the audiobook files you already have. No account, no ads, open source.',
+  description = 'Voice is a calm audiobook player for Android that plays your own audiobook files and works with Audiobookshelf. No account, no ads, open source.',
 } = Astro.props
 const fullTitle = title ? `${title} · Voice` : 'Voice · A calm home for your audiobooks'
 const canonical = new URL(Astro.url.pathname, Astro.site)
