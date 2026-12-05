@@ -1,15 +1,15 @@
 package voice.core.playback
 
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.common.util.Util
-import androidx.media3.session.MediaController
 import voice.core.data.BookId
 import voice.core.playback.session.bookId
 import voice.core.playback.session.positionInChapter
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.toMediaIdOrNull
 
-internal fun MediaController.livePlaybackStateSnapshot(bookId: BookId? = null): LivePlaybackState? {
+internal fun Player.livePlaybackStateSnapshot(bookId: BookId? = null): LivePlaybackState? {
   val mediaId = currentMediaItem?.mediaId?.toMediaIdOrNull() ?: return null
   val mediaItemBookId = mediaId.bookId ?: return null
   if (bookId != null && mediaItemBookId != bookId) {
@@ -22,7 +22,11 @@ internal fun MediaController.livePlaybackStateSnapshot(bookId: BookId? = null): 
     bookId = mediaItemBookId,
     chapterId = chapterId,
     positionMs = positionInChapter,
-    isPlaying = !Util.shouldShowPlayButton(this),
+    isPlaying = !showsPlayButton(),
     playbackSpeed = playbackParameters.speed,
   )
 }
+
+// TalkBack's speech holds the book back, so a play button here makes TalkBack talk in a loop.
+internal fun Player.showsPlayButton(): Boolean =
+  Util.shouldShowPlayButton(this, /* shouldShowPlayIfSuppressed= */ false)
