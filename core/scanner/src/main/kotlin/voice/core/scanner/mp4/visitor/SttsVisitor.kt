@@ -29,7 +29,7 @@ internal class SttsVisitor : AtomVisitor {
             sampleDuration = buffer.readUnsignedInt(),
           )
         }
-      parseOutput.durations.add(durations)
+      parseOutput.tracks.last().durations = durations
     }
   }
 }

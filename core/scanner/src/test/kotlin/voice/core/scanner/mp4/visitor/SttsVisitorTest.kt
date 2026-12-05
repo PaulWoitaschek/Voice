@@ -5,13 +5,14 @@ import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import voice.core.scanner.mp4.Mp4ChpaterExtractorOutput
+import voice.core.scanner.mp4.Mp4Track
 import voice.core.scanner.mp4.SttsEntry
 
 internal class SttsVisitorTest {
 
   @Test
   fun `keeps sample durations compact`() {
-    val output = Mp4ChpaterExtractorOutput()
+    val output = Mp4ChpaterExtractorOutput(tracks = mutableListOf(Mp4Track()))
 
     SttsVisitor()
       .visit(
@@ -31,7 +32,7 @@ internal class SttsVisitorTest {
             sampleDuration = 1024,
           ),
         ),
-      actual = output.durations.single(),
+      actual = output.tracks.single().durations,
     )
   }
 

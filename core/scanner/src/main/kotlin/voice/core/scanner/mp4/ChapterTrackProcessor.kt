@@ -1,9 +1,5 @@
 package voice.core.scanner.mp4
 
-import android.net.Uri
-import androidx.media3.common.util.ParsableByteArray
-import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DataSpec
 import dev.zacsweers.metro.Inject
 import voice.core.data.MarkData
 import voice.core.logging.api.Logger
@@ -12,146 +8,90 @@ import voice.core.logging.api.Logger
 internal class ChapterTrackProcessor {
 
   operator fun invoke(
-    uri: Uri,
-    dataSource: DataSource,
+    input: Mp4Input,
     trackId: Int,
     output: Mp4ChpaterExtractorOutput,
   ): List<MarkData> {
-    val chunkOffsets = output.chunkOffsets.getOrNull(trackId - 1)
-    if (chunkOffsets == null) {
-      Logger.w("No chunk offsets found for track ID $trackId")
+    val track = output.tracks.firstOrNull { it.id == trackId }
+    if (track == null) {
+      Logger.w("No track found for the chapter track ID")
       return emptyList()
     }
-    val timeScale = output.timeScales.getOrNull(trackId - 1)
+    val timeScale = track.timeScale
     if (timeScale == null) {
-      Logger.w("No time scale found for track ID $trackId")
+      Logger.w("No time scale found for the chapter track")
       return emptyList()
     }
-    val durations = output.durations.getOrNull(trackId - 1)
-    if (durations == null) {
-      Logger.w("No durations found for track ID $trackId")
-      return emptyList()
-    }
-    val stscEntries = output.stscEntries.getOrNull(trackId - 1)
-    if (stscEntries == null) {
-      Logger.w("No stsc entries found for track ID $trackId")
+    val sampleSizes = track.sampleSizes
+    if (sampleSizes == null) {
+      Logger.w("No sample sizes found for the chapter track")
       return emptyList()
     }
 
-    val numberOfChaptersToProcess = chunkOffsets.size
-
-    val names = chunkOffsets.map { offset ->
-      dataSource.close()
-      dataSource.open(
-        DataSpec.Builder().setUri(uri).setPosition(offset).build(),
-      )
-      val buffer = ParsableByteArray()
-      buffer.reset(2)
-      dataSource.read(buffer.data, 0, 2)
-      val textLength = buffer.readShort().toInt()
-      buffer.reset(textLength)
-      dataSource.read(buffer.data, 0, textLength)
-      buffer.readString(textLength)
-    }
-
-    if (names.size != numberOfChaptersToProcess) {
-      Logger.w("Mismatch in names size and chunk offsets size for track ID $trackId")
-      return emptyList()
-    }
-
-    var position = 0L
-    var durationEntryIndex = 0
-    var samplesConsumedInDurationEntry = 0L
-
-    return (0 until numberOfChaptersToProcess)
-      .map { chunkIndex ->
-        val chapterName = names[chunkIndex]
-
-        val samplesInThisChunk = getSamplesPerChunk(chunkIndex, stscEntries)
-        val chunkDuration =
-          consumeDuration(
-            sampleCount = samplesInThisChunk,
-            durations = durations,
-            durationEntryIndex = durationEntryIndex,
-            samplesConsumedInDurationEntry = samplesConsumedInDurationEntry,
-          )
-        durationEntryIndex = chunkDuration.durationEntryIndex
-        samplesConsumedInDurationEntry = chunkDuration.samplesConsumedInDurationEntry
-        if (!chunkDuration.hasEnoughDurations) {
-          Logger.v("Not enough sample durations for chunk ${chunkIndex + 1}")
+    val sampleDurations =
+      track.durations
+        .asSequence()
+        .flatMap { entry ->
+          generateSequence { entry.sampleDuration }
+            .take(entry.sampleCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
         }
-
-        MarkData(
-            startMs = position * 1000 / timeScale,
-            name = chapterName,
-          )
-          .also {
-            position += chunkDuration.duration
-          }
-      }
-      .sorted()
-  }
-
-  private fun consumeDuration(
-    sampleCount: Int,
-    durations: List<SttsEntry>,
-    durationEntryIndex: Int,
-    samplesConsumedInDurationEntry: Long,
-  ): ConsumedDuration {
-    var remainingSamples = sampleCount.toLong()
-    var entryIndex = durationEntryIndex
-    var consumedInEntry = samplesConsumedInDurationEntry
-    var duration = 0L
-
-    while (remainingSamples > 0) {
-      val entry =
-        durations.getOrNull(entryIndex)
-          ?: return ConsumedDuration(
-            duration = duration,
-            durationEntryIndex = entryIndex,
-            samplesConsumedInDurationEntry = consumedInEntry,
-            hasEnoughDurations = false,
-          )
-
-      val samplesLeftInEntry = entry.sampleCount - consumedInEntry
-      if (samplesLeftInEntry <= 0) {
-        entryIndex++
-        consumedInEntry = 0
-      } else {
-        val samplesToConsume = minOf(remainingSamples, samplesLeftInEntry)
-        duration += samplesToConsume * entry.sampleDuration
-        remainingSamples -= samplesToConsume
-        consumedInEntry += samplesToConsume
+        .iterator()
+    val chapters = mutableListOf<MarkData>()
+    var position = 0L
+    var sampleIndex = 0
+    track.chunkOffsets.forEachIndexed { chunkIndex, chunkOffset ->
+      var sampleOffset = chunkOffset
+      repeat(samplesPerChunk(chunkIndex, track.stscEntries)) {
+        if (sampleIndex == sampleSizes.count) {
+          return chapters
+        }
+        val sampleSize = sampleSizes[sampleIndex]
+        if (sampleSize >= 2) {
+          val name = readName(input, sampleOffset, sampleSize) ?: return chapters
+          chapters += MarkData(startMs = position * 1000 / timeScale, name = name)
+        }
+        if (sampleDurations.hasNext()) {
+          position += sampleDurations.next()
+        }
+        sampleOffset += sampleSize
+        sampleIndex++
       }
     }
-
-    return ConsumedDuration(
-      duration = duration,
-      durationEntryIndex = entryIndex,
-      samplesConsumedInDurationEntry = consumedInEntry,
-      hasEnoughDurations = true,
-    )
+    return chapters
   }
 
-  private fun getSamplesPerChunk(
+  // https://developer.apple.com/documentation/quicktime-file-format/text_sample_data
+  private fun readName(
+    input: Mp4Input,
+    offset: Long,
+    sampleSize: Int,
+  ): String? {
+    val length = ByteArray(2)
+    if (!input.seekTo(offset) || !input.readFully(length, 0, 2)) return null
+    val textLength =
+      (((length[0].toInt() and 0xFF) shl 8) or (length[1].toInt() and 0xFF)).coerceAtMost(
+        sampleSize - 2,
+      )
+    val text = ByteArray(textLength)
+    if (!input.readFully(text, 0, textLength)) return null
+    val bigEndian = text.startsWith(0xFE, 0xFF)
+    val littleEndian = text.startsWith(0xFF, 0xFE)
+    return when {
+      bigEndian -> String(text, 2, text.size - 2, Charsets.UTF_16BE)
+      littleEndian -> String(text, 2, text.size - 2, Charsets.UTF_16LE)
+      else -> String(text, Charsets.UTF_8)
+    }
+  }
+
+  private fun ByteArray.startsWith(
+    first: Int,
+    second: Int,
+  ): Boolean = size >= 2 && this[0] == first.toByte() && this[1] == second.toByte()
+
+  private fun samplesPerChunk(
     chunkIndex: Int,
     stscEntries: List<StscEntry>,
   ): Int {
-    stscEntries.forEachIndexed { index, entry ->
-      val nextEntry = stscEntries.getOrNull(index + 1)
-      if (chunkIndex + 1 >= entry.firstChunk) {
-        if (nextEntry == null || chunkIndex + 1 < nextEntry.firstChunk) {
-          return entry.samplesPerChunk
-        }
-      }
-    }
-    return 1
+    return stscEntries.lastOrNull { it.firstChunk <= chunkIndex + 1 }?.samplesPerChunk ?: 1
   }
-
-  private data class ConsumedDuration(
-    val duration: Long,
-    val durationEntryIndex: Int,
-    val samplesConsumedInDurationEntry: Long,
-    val hasEnoughDurations: Boolean,
-  )
 }

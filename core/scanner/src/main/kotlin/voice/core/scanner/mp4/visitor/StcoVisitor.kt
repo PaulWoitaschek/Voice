@@ -22,7 +22,7 @@ internal class StcoVisitor : AtomVisitor {
       buffer.skipBytes(3) // flags
       val numberOfEntries = buffer.readUnsignedIntToInt()
       val chunkOffsets = (0 until numberOfEntries).map { buffer.readUnsignedInt() }
-      parseOutput.chunkOffsets.add(chunkOffsets)
+      parseOutput.tracks.last().chunkOffsets = chunkOffsets
     }
   }
 }

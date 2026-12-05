@@ -32,7 +32,7 @@ internal class StscVisitor : AtomVisitor {
             samplesPerChunk = samplesPerChunk,
           )
         }
-      parseOutput.stscEntries.add(stscEntriesForTrack)
+      parseOutput.tracks.last().stscEntries = stscEntriesForTrack
     }
   }
 }

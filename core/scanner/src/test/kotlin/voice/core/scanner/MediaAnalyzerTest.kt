@@ -22,10 +22,13 @@ import voice.core.scanner.mp4.Mp4BoxParser
 import voice.core.scanner.mp4.Mp4ChapterExtractor
 import voice.core.scanner.mp4.visitor.ChapVisitor
 import voice.core.scanner.mp4.visitor.ChplVisitor
+import voice.core.scanner.mp4.visitor.Co64Visitor
 import voice.core.scanner.mp4.visitor.MdhdVisitor
 import voice.core.scanner.mp4.visitor.StcoVisitor
 import voice.core.scanner.mp4.visitor.StscVisitor
+import voice.core.scanner.mp4.visitor.StszVisitor
 import voice.core.scanner.mp4.visitor.SttsVisitor
+import voice.core.scanner.mp4.visitor.TkhdVisitor
 
 @RunWith(AndroidJUnit4::class)
 internal class MediaAnalyzerTest {
@@ -44,6 +47,9 @@ internal class MediaAnalyzerTest {
               mdhdVisitor = MdhdVisitor(),
               sttsVisitor = SttsVisitor(),
               stcoVisitor = StcoVisitor(),
+              co64Visitor = Co64Visitor(),
+              stszVisitor = StszVisitor(),
+              tkhdVisitor = TkhdVisitor(),
               chplVisitor = ChplVisitor(),
               chapVisitor = ChapVisitor(),
             ),
@@ -168,11 +174,7 @@ internal class MediaAnalyzerTest {
     assertEquals(expected = "Auphonic", actual = metadata.artist)
     assertEquals(expected = "Auphonic Examples", actual = metadata.album)
     assertEquals(
-      expected =
-        auphonicChapters.filter {
-          // for some reason only this one is missing in the test files
-          it.name != "Creating a new production"
-        },
+      expected = auphonicChapters,
       actual = metadata.chapters,
     )
   }
