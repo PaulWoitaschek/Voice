@@ -5,7 +5,6 @@ Vyberte složku se svými audioknihami. Voice vám ukáže knihy, které v ní n
 <b>Přehrávač, který ladí s vaší knihou</b>
 
 • Přehrávač si bere barvy z obalu knihy, kterou právě posloucháte
-• Voice si u každé knihy pamatuje, kde jste skončili
 • Rychlost přehrávání, přeskakování ticha a zesílení hlasitosti pro tiché nahrávky
 • Přeskočili jste moc daleko? Jedním klepnutím se vrátíte zpět
 • Automatické přetočení zpět po pauze, abyste neztratili nit
@@ -28,9 +27,11 @@ Vyberte složku se svými audioknihami. Voice vám ukáže knihy, které v ní n
 
 • Pokračujte v poslechu hned nahoře v knihovně
 • Knihy rozdělené na aktuální, nezačaté a dokončené
-• Vyhledávání podle názvu a autora
+• Seskupte si knihy podle série nebo autora
+• Vyhledávání podle názvu, autora, interpreta, série nebo kapitoly
 • Zobrazení v seznamu nebo mřížce
 • Obaly ze souboru, z telefonu nebo z vyhledávání na internetu
+• Váš poslech v číslech: naposlouchané hodiny, dokončené knihy a to, jak vlastně posloucháte
 • Widgety na plochu: Právě hraje a Knihovnička
 • Ovládání přehrávání v oznámení a Android Auto
 • Světlý, tmavý a čistě černý motiv, dynamická barva a barevná schémata, abyste si Voice udělali po svém
@@ -40,12 +41,20 @@ Vyberte složku se svými audioknihami. Voice vám ukáže knihy, které v ní n
 
 Voice přehrává audioknihy bez DRM, například ve formátech M4B, MP3, M4A, OGG, OGA a OPUS. Knihy si ukládejte do složek tak, jak vám to vyhovuje. Složka může obsahovat jednu knihu i celou vaši knihovnu a Voice ji za vás uspořádá.
 
+<b>Funguje se serverem Audiobookshelf</b>
+
+Máte vlastní server Audiobookshelf? Připojte ho a jeho knihy se přidají do vaší knihovny vedle knih, které máte v telefonu.
+
+• Pusťte si knihu hned, nebo si ji stáhněte a poslouchejte offline
+• Místo, kde jste skončili, i záložky zůstávají sladěné s vašimi dalšími zařízeními
+• Voice komunikuje jen s vaším vlastním serverem
+
 <b>Jen vy a vaše příběhy</b>
 
 • Žádný účet
 • Žádné reklamy
 • Žádné funkce za příplatek
-• Vaše knihy zůstávají ve vašem zařízení
+• Vaše knihy zůstávají ve vašem zařízení nebo na vašem vlastním serveru
 
 Pokud vás Voice baví, můžete ho podpořit v nastavení. Je to poděkování a nic neodemyká.
 

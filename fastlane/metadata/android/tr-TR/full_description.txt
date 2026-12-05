@@ -5,7 +5,6 @@ Sesli kitaplarınızın bulunduğu klasörü seçin. Voice bulduğu kitapları s
 <b>Kitabınıza uyan bir oynatıcı</b>
 
 • Oynatıcı, renklerini dinlediğiniz kitabın kapağından alır
-• Voice her kitapta kaldığınız yeri hatırlar
 • Oynatma hızı, sessizliği geçme ve kısık sesli kayıtlar için ses yükseltme
 • Çok mu uzağa atladınız? Tek dokunuşla geri dönün
 • Ara verdikten sonra otomatik geri sarma, böylece konuyu kaçırmazsınız
@@ -28,9 +27,11 @@ Sesli kitaplarınızın bulunduğu klasörü seçin. Voice bulduğu kitapları s
 
 • Kitaplığınızın en üstünden dinlemeye devam edin
 • Kitaplar “Dinleniyor”, “Henüz başlanmadı” ve “Tamamlandı” olarak ayrılır
-• Başlığa ve yazara göre arama
+• Kitaplarınızı seriye ya da yazara göre gruplayın
+• Başlığa, yazara, seslendirene, seriye ya da bölüme göre arama
 • Liste ve ızgara görünümü
 • Dosyadan, telefonunuzdan ya da çevrimiçi aramadan kapak
+• Rakamlarla dinlemeleriniz: saatleriniz, bitirdiğiniz kitaplar ve nasıl bir dinleyici olduğunuz
 • Ana ekran widget'ları: “Şimdi çalıyor” ve “Kitap rafı”
 • Medya bildirimi ve Android Auto
 • Açık, koyu ve saf siyah temalar, dinamik renk ve renk şemalarıyla Voice'u kendinize göre ayarlayın
@@ -40,12 +41,20 @@ Sesli kitaplarınızın bulunduğu klasörü seçin. Voice bulduğu kitapları s
 
 Voice, DRM içermeyen M4B, MP3, M4A, OGG, OGA ve OPUS gibi sesli kitapları oynatır. Kitaplarınızı klasörlerde dilediğiniz gibi tutun. Bir klasörde tek bir kitap da olabilir, tüm kitaplığınız da; Voice gerisini sizin için düzenler.
 
+<b>Audiobookshelf ile çalışır</b>
+
+Kendi Audiobookshelf sunucunuz mu var? Bağlayın, oradaki kitaplar telefonunuzdaki kitapların yanında kitaplığınıza katılsın.
+
+• Bir kitabı hemen dinleyin ya da çevrimdışı dinlemek için indirin
+• Kaldığınız yer ve yer imleriniz diğer cihazlarınızla eşitlenir
+• Voice yalnızca kendi sunucunuzla iletişim kurar
+
 <b>Yalnızca siz ve hikâyeleriniz</b>
 
 • Hesap yok
 • Reklam yok
 • Ücretli özellik yok
-• Kitaplarınız cihazınızda kalır
+• Kitaplarınız cihazınızda ya da kendi sunucunuzda kalır
 
 Voice'u beğendiyseniz ayarlardan destek olabilirsiniz. Bu bir teşekkürdür ve hiçbir şeyin kilidini açmaz.
 

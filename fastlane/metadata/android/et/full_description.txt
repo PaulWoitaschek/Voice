@@ -5,7 +5,6 @@ Vali kaust, kus on sinu heliraamatud. Voice näitab sulle leitud raamatuid, lisa
 <b>Pleier, mis sobib sinu raamatuga</b>
 
 • Pleier võtab oma värvid parajasti kuulatava raamatu kaanepildilt
-• Voice jätab meelde, kus sa igas raamatus pooleli oled
 • Taasesituse kiirus, vaikuse vahelejätmine ja helivõimendus vaiksete salvestuste jaoks
 • Hüppasid liiga kaugele? Üks puudutus viib sind tagasi
 • Automaatne tagasikerimine pärast pausi, et sa järge ei kaotaks
@@ -28,9 +27,11 @@ Vali kaust, kus on sinu heliraamatud. Voice näitab sulle leitud raamatuid, lisa
 
 • Jätka kuulamist otse raamatukogu ülaosast
 • Raamatud on jaotatud rühmadesse: praegused, kuulamise ootel ja kuulatud
-• Otsing pealkirja ja autori järgi
+• Rühmita raamatud sarja või autori järgi
+• Otsing pealkirja, autori, lugeja, sarja või peatüki järgi
 • Loendi- ja ruudustikuvaade
 • Kaanepildid failist, telefonist või veebiotsingust
+• Sinu kuulamine numbrites: kuulatud tunnid, lõpuni kuulatud raamatud ja see, milline kuulaja sa oled
 • Avakuva vidinad: „Praegu mängib“ ja „Raamaturiiul“
 • Meediumimärguanne ja Android Auto
 • Hele, tume ja puhas must kujundus, Dünaamiline värv ja värviskeemid, et teha Voice enda omaks
@@ -40,12 +41,20 @@ Vali kaust, kus on sinu heliraamatud. Voice näitab sulle leitud raamatuid, lisa
 
 Voice esitab DRM-vabu heliraamatuid, nagu M4B, MP3, M4A, OGG, OGA ja OPUS. Hoia oma raamatuid kaustades just nii, nagu sulle meeldib. Kaustas võib olla üks raamat või kogu sinu raamatukogu – Voice korraldab selle sinu eest.
 
+<b>Töötab koos Audiobookshelfiga</b>
+
+Kas sul on oma Audiobookshelfi server? Ühenda see ja sealsed raamatud lisanduvad sinu raamatukokku telefonis olevate raamatute kõrvale.
+
+• Kuula raamatut kohe või laadi see alla, et kuulata võrguühenduseta
+• Sinu järg ja järjehoidjad püsivad teiste seadmetega sünkroonis
+• Voice suhtleb ainult sinu enda serveriga
+
 <b>Ainult sina ja sinu lood</b>
 
 • Kontot pole vaja
 • Reklaame pole
 • Midagi pole maksumüüri taga
-• Sinu raamatud jäävad sinu seadmesse
+• Sinu raamatud jäävad sinu seadmesse või sinu enda serverisse
 
 Kui Voice sulle meeldib, saad seda seadetes toetada. See on lihtsalt tänuavaldus ega ava midagi lisaks.
 

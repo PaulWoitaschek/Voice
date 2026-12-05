@@ -5,7 +5,6 @@ Valitse kansio, jossa äänikirjasi ovat. Voice näyttää löytämänsä kirjat
 <b>Soitin, joka sopii kirjaasi</b>
 
 • Soitin saa värinsä kuuntelemasi kirjan kannesta
-• Voice muistaa jokaisesta kirjasta, mihin jäit
 • Toiston nopeus, hiljaisuuden ohitus ja äänenvoimakkuuden tehostus vaimeille äänitteille
 • Hyppäsitkö liian pitkälle? Yksi napautus vie sinut takaisin
 • Automaattinen takaisinkelaus tauon jälkeen, jotta et putoa kärryiltä
@@ -28,9 +27,11 @@ Valitse kansio, jossa äänikirjasi ovat. Voice näyttää löytämänsä kirjat
 
 • Jatka kuuntelua suoraan kirjastosi yläosasta
 • Kirjat jaettuina nykyisiin, aloittamattomiin ja kuunneltuihin
-• Hae nimen ja tekijän mukaan
+• Ryhmittele kirjat sarjan tai tekijän mukaan
+• Hae nimen, tekijän, lukijan, sarjan tai luvun mukaan
 • Luettelo- ja ruudukkonäkymä
 • Kannet tiedostosta, puhelimestasi tai verkkohausta
+• Kuuntelusi lukuina: tuntisi, loppuun kuuntelemasi kirjat ja se, millainen kuuntelija olet
 • Aloitusnäytön widgetit: ”Nyt soi” ja ”Kirjahylly”
 • Mediailmoitus ja Android Auto
 • Vaalea ja tumma teema, puhdas musta, dynaaminen väri ja väriteemat, joilla teet Voicesta omasi
@@ -40,12 +41,20 @@ Valitse kansio, jossa äänikirjasi ovat. Voice näyttää löytämänsä kirjat
 
 Voice toistaa DRM-vapaita äänikirjoja esimerkiksi muodoissa M4B, MP3, M4A, OGG, OGA ja OPUS. Pidä kirjasi kansioissa juuri niin kuin haluat. Kansiossa voi olla yksi kirja tai koko kirjastosi, ja Voice pitää ne järjestyksessä puolestasi.
 
+<b>Toimii Audiobookshelfin kanssa</b>
+
+Onko sinulla oma Audiobookshelf-palvelin? Yhdistä se, niin sen kirjat tulevat kirjastoosi puhelimessasi olevien kirjojen rinnalle.
+
+• Toista kirja heti tai lataa se kuunneltavaksi ilman verkkoyhteyttä
+• Kuuntelukohtasi ja kirjanmerkkisi pysyvät ajan tasalla muilla laitteillasi
+• Voice on yhteydessä vain omaan palvelimeesi
+
 <b>Vain sinä ja tarinasi</b>
 
 • Ei tiliä
 • Ei mainoksia
 • Ei maksumuureja
-• Kirjasi pysyvät laitteellasi
+• Kirjasi pysyvät laitteellasi tai omalla palvelimellasi
 
 Jos pidät Voicesta, voit tukea sitä asetuksissa. Tuki on kiitos, eikä se avaa mitään.
 

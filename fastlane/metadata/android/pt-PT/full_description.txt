@@ -5,7 +5,6 @@ Escolha a pasta com os seus audiolivros. O Voice mostra-lhe os livros que encont
 <b>Um leitor a condizer com o seu livro</b>
 
 • O leitor assume as cores da capa do livro que está a ouvir
-• O Voice lembra-se de onde ficou em cada livro
 • Velocidade de reprodução, saltar silêncio e aumento de volume para gravações com som baixo
 • Saltou demasiado à frente? Basta um toque para voltar atrás
 • Retrocesso automático após uma pausa, para não perder o fio à meada
@@ -28,9 +27,11 @@ Escolha a pasta com os seus audiolivros. O Voice mostra-lhe os livros que encont
 
 • Continue a ouvir diretamente a partir do topo da sua biblioteca
 • Livros divididos em «Em curso», «Ainda não iniciado» e «Concluído»
-• Pesquisa por título e autor
+• Agrupe os livros por série ou por autor
+• Pesquisa por título, autor, narrador, série ou capítulo
 • Vista de lista e de grelha
 • Capas do próprio ficheiro, do telemóvel ou de uma pesquisa na internet
+• A sua audição em números: as suas horas, os livros que terminou e que tipo de ouvinte é
 • Widgets para o ecrã principal: «A reproduzir» e «Estante»
 • Notificação multimédia e Android Auto
 • Temas claro, escuro e preto puro, Cor dinâmica e esquemas de cores para tornar o Voice seu
@@ -40,12 +41,20 @@ Escolha a pasta com os seus audiolivros. O Voice mostra-lhe os livros que encont
 
 O Voice reproduz audiolivros sem DRM, como M4B, MP3, M4A, OGG, OGA e OPUS. Guarde os seus livros em pastas como preferir. Uma pasta pode conter um único livro ou toda a sua biblioteca, e o Voice organiza tudo por si.
 
+<b>Funciona com o Audiobookshelf</b>
+
+Tem o seu próprio servidor Audiobookshelf? Ligue-o, e os livros dele juntam-se à sua biblioteca, ao lado dos que tem no telemóvel.
+
+• Ouça um livro de imediato ou transfira-o para ouvir sem ligação
+• A posição e os marcadores mantêm-se em dia nos seus outros dispositivos
+• O Voice só comunica com o seu próprio servidor
+
 <b>As suas histórias, e nada mais</b>
 
 • Sem conta
 • Sem anúncios
 • Nenhuma funcionalidade paga
-• Os seus livros ficam no seu dispositivo
+• Os seus livros ficam no seu dispositivo ou no seu próprio servidor
 
 Se gosta do Voice, pode apoiá-lo a partir das definições. É um agradecimento e não desbloqueia nada.
 

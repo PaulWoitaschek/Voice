@@ -5,7 +5,6 @@ Wähle den Ordner mit Deinen Hörbüchern. Voice zeigt Dir die gefundenen Büche
 <b>Ein Player, der zu Deinem Buch passt</b>
 
 • Der Player übernimmt die Farben vom Cover des Buchs, das Du gerade hörst
-• Voice merkt sich Deine Stelle in jedem Buch
 • Abspielgeschwindigkeit anpassen, Stille überspringen und bei leisen Aufnahmen die Lautstärke erhöhen
 • Zu weit gesprungen? Mit einem Tippen bist Du wieder zurück
 • Nach einer Pause automatisch ein Stück zurückspulen, damit Du den Faden nicht verlierst
@@ -28,9 +27,11 @@ Wähle den Ordner mit Deinen Hörbüchern. Voice zeigt Dir die gefundenen Büche
 
 • Ganz oben in Deiner Bibliothek direkt weiterhören
 • Bücher übersichtlich sortiert: aktuell, neu und abgeschlossen
-• Suche nach Titel und Autor
+• Gruppiere Deine Bücher nach Reihe oder Autor
+• Suche nach Titel, Autor, Sprecher, Reihe oder Kapitel
 • Listen- und Rasteransicht
 • Cover aus der Datei, von Deinem Handy oder aus der Online-Suche
+• Deine Hörzeit in Zahlen: Deine Stunden, Deine beendeten Bücher und welcher Hörtyp Du bist
 • Widgets für den Startbildschirm: „Läuft gerade“ und „Bücherregal“
 • Medienbenachrichtigung und Android Auto
 • Helles und dunkles Design, reines Schwarz, Dynamische Farben und Farbschemas, mit denen Du Voice zu Deinem machst
@@ -40,12 +41,20 @@ Wähle den Ordner mit Deinen Hörbüchern. Voice zeigt Dir die gefundenen Büche
 
 Voice spielt DRM-freie Hörbücher wie M4B, MP3, M4A, OGG, OGA und OPUS. Leg Deine Bücher in Ordnern ab, wie es Dir gefällt. Ein Ordner kann ein einzelnes Buch oder Deine ganze Bibliothek enthalten, und Voice ordnet alles für Dich.
 
+<b>Funktioniert mit Audiobookshelf</b>
+
+Du betreibst einen eigenen Audiobookshelf-Server? Verbinde ihn, und seine Bücher landen in Deiner Bibliothek, neben den Büchern auf Deinem Handy.
+
+• Ein Buch sofort abspielen oder herunterladen, um offline zu hören
+• Deine Stelle und Deine Lesezeichen bleiben mit Deinen anderen Geräten synchron
+• Voice spricht nur mit Deinem eigenen Server
+
 <b>Nur Du und Deine Geschichten</b>
 
 • Kein Konto
 • Keine Werbung
 • Nichts hinter einer Bezahlschranke
-• Deine Bücher bleiben auf Deinem Gerät
+• Deine Bücher bleiben auf Deinem Gerät oder Deinem eigenen Server
 
 Wenn Dir Voice gefällt, kannst Du es in den Einstellungen unterstützen. Das ist ein Dankeschön und schaltet nichts frei.
 

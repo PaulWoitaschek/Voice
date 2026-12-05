@@ -5,7 +5,6 @@ Välj mappen med dina ljudböcker. Voice visar böckerna den hittar, lägger til
 <b>En spelare som passar din bok</b>
 
 • Spelaren tar sina färger från omslaget på boken du lyssnar på
-• Voice kommer ihåg var du är i varje bok
 • Uppspelningshastighet, hoppa över tystnad och volymförstärkning för svaga inspelningar
 • Hoppat för långt? Ett tryck tar dig tillbaka
 • Automatisk bakåtspolning efter en paus, så att du inte tappar tråden
@@ -28,9 +27,11 @@ Välj mappen med dina ljudböcker. Voice visar böckerna den hittar, lägger til
 
 • Fortsätt lyssna direkt högst upp i biblioteket
 • Böcker sorterade i pågående, inte påbörjade och färdiglyssnade
-• Sök efter titel och författare
+• Gruppera dina böcker efter serie eller författare
+• Sök efter titel, författare, uppläsare, serie eller kapitel
 • List- och rutnätsvy
 • Omslag från filen, telefonen eller en sökning på nätet
+• Ditt lyssnande i siffror: dina timmar, böckerna du har lyssnat klart på och vilken sorts lyssnare du är
 • Widgetar för startskärmen: ”Spelas nu” och ”Bokhylla”
 • Medieavisering och Android Auto
 • Ljust, mörkt och helsvart tema, Dynamisk färg och färgscheman som gör Voice till ditt eget
@@ -40,12 +41,20 @@ Välj mappen med dina ljudböcker. Voice visar böckerna den hittar, lägger til
 
 Voice spelar DRM-fria ljudböcker som M4B, MP3, M4A, OGG, OGA och OPUS. Förvara dina böcker i mappar precis som du vill. En mapp kan innehålla en enda bok eller hela ditt bibliotek, och Voice ordnar det åt dig.
 
+<b>Fungerar med Audiobookshelf</b>
+
+Har du en egen Audiobookshelf-server? Anslut den, så hamnar dess böcker i ditt bibliotek bredvid böckerna på din telefon.
+
+• Spela en bok direkt, eller ladda ned den för att lyssna offline
+• Var du är och dina bokmärken hålls i synk med dina andra enheter
+• Voice pratar bara med din egen server
+
 <b>Bara du och dina berättelser</b>
 
 • Inget konto
 • Ingen reklam
 • Inget bakom betalvägg
-• Dina böcker stannar på din enhet
+• Dina böcker stannar på din enhet eller din egen server
 
 Om du gillar Voice kan du stötta appen i inställningarna. Det är ett tack och låser inte upp något.
 

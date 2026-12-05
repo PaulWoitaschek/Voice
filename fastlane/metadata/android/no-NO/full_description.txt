@@ -5,7 +5,6 @@ Velg mappen med lydbøkene dine. Voice viser deg bøkene den finner, legger dem 
 <b>En avspiller som passer til boken din</b>
 
 • Avspilleren henter fargene fra omslaget på boken du lytter til
-• Voice husker hvor du slapp i hver bok
 • Avspillingshastighet, hopp over stillhet og lydstyrkeforsterkning for svake opptak
 • Hoppet du for langt? Ett trykk, så er du tilbake
 • Auto-tilbakespoling etter en pause, så du ikke mister tråden
@@ -28,9 +27,11 @@ Velg mappen med lydbøkene dine. Voice viser deg bøkene den finner, legger dem 
 
 • Fortsett å lytte rett fra toppen av biblioteket
 • Bøker sortert i pågående, ikke startet og fullført
-• Søk etter tittel og forfatter
+• Grupper bøkene dine etter serie eller forfatter
+• Søk etter tittel, forfatter, oppleser, serie eller kapittel
 • Liste- og rutenettvisning
 • Omslag fra filen, telefonen eller et nettsøk
+• Lyttingen din i tall: timene dine, bøkene du har fullført, og hva slags lytter du er
 • Moduler for startskjermen: «Spilles nå» og «Bokhylle»
 • Medievarsel og Android Auto
 • Lys, mørk og helsvart drakt, dynamisk farge og fargeoppsett som gjør Voice til din egen
@@ -40,12 +41,20 @@ Velg mappen med lydbøkene dine. Voice viser deg bøkene den finner, legger dem 
 
 Voice spiller av DRM-frie lydbøker som M4B, MP3, M4A, OGG, OGA og OPUS. Legg bøkene dine i mapper akkurat slik du vil. En mappe kan inneholde én bok eller hele biblioteket ditt, og Voice holder orden på det for deg.
 
+<b>Fungerer med Audiobookshelf</b>
+
+Har du din egen Audiobookshelf-server? Koble den til, så havner bøkene derfra i biblioteket ditt, side om side med bøkene på telefonen.
+
+• Spill en bok med en gang, eller last den ned for å lytte uten nett
+• Lytteposisjonen og bokmerkene dine følger med på de andre enhetene dine
+• Voice snakker bare med din egen server
+
 <b>Bare deg og historiene dine</b>
 
 • Ingen konto
 • Ingen reklame
 • Ingen betalingsmur
-• Bøkene dine blir på enheten din
+• Bøkene dine blir på enheten din eller på din egen server
 
 Liker du Voice, kan du støtte appen i innstillingene. Det er ment som en takk og låser ikke opp noe.
 

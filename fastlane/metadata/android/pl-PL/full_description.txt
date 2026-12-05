@@ -5,7 +5,6 @@ Wybierz folder ze swoimi audiobookami. Voice pokaże ci znalezione książki, do
 <b>Odtwarzacz, który pasuje do książki</b>
 
 • Odtwarzacz przybiera kolory okładki książki, której słuchasz
-• Voice pamięta, gdzie jesteś w każdej książce
 • Szybkość odtwarzania, pomijanie ciszy i zwiększanie głośności cichych nagrań
 • Skok za daleko? Jedno dotknięcie i wracasz
 • Automatyczne cofnięcie po pauzie, żeby nie zgubić wątku
@@ -28,9 +27,11 @@ Wybierz folder ze swoimi audiobookami. Voice pokaże ci znalezione książki, do
 
 • Słuchaj dalej od razu na górze biblioteki
 • Książki podzielone na aktualne, nierozpoczęte i ukończone
-• Wyszukiwanie po tytule i autorze
+• Grupuj książki według serii lub autora
+• Wyszukiwanie po tytule, autorze, lektorze, serii lub rozdziale
 • Widok listy i siatki
 • Okładki z pliku, z telefonu lub z wyszukiwania w internecie
+• Twoje słuchanie w liczbach: przesłuchane godziny, ukończone książki i to, jak lubisz słuchać
 • Widżety na ekranie głównym: Teraz odtwarzane i Półka
 • Powiadomienie z odtwarzaczem i Android Auto
 • Jasny i ciemny motyw, czysta czerń, kolor dynamiczny i schematy kolorów – Voice na twoją modłę
@@ -40,12 +41,20 @@ Wybierz folder ze swoimi audiobookami. Voice pokaże ci znalezione książki, do
 
 Voice odtwarza audiobooki bez DRM, na przykład w formatach M4B, MP3, M4A, OGG, OGA i OPUS. Trzymaj książki w folderach tak, jak lubisz. Folder może zawierać jedną książkę albo całą bibliotekę, a Voice sam wszystko uporządkuje.
 
+<b>Działa z Audiobookshelf</b>
+
+Masz własny serwer Audiobookshelf? Połącz go z Voice, a jego książki trafią do twojej biblioteki, obok tych z telefonu.
+
+• Odtwórz książkę od razu albo pobierz ją, aby słuchać offline
+• Miejsce, w którym jesteś, i zakładki są zawsze zgodne z twoimi innymi urządzeniami
+• Voice łączy się tylko z twoim własnym serwerem
+
 <b>Tylko ty i twoje historie</b>
 
 • Bez konta
 • Bez reklam
 • Bez płatnych funkcji
-• Twoje książki zostają na twoim urządzeniu
+• Twoje książki zostają na twoim urządzeniu lub własnym serwerze
 
 Jeśli lubisz Voice, możesz go wesprzeć w ustawieniach. To podziękowanie, które niczego nie odblokowuje.
 
