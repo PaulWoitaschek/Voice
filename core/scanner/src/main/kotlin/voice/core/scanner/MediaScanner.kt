@@ -27,30 +27,7 @@ internal class MediaScanner(
 ) {
 
   suspend fun scan(folders: Map<FolderType, List<CachedDocumentFile>>) {
-    val files = folders.flatMap { (folderType, files) ->
-      when (folderType) {
-        FolderType.SingleFile,
-        FolderType.SingleFolder -> {
-          files
-        }
-        FolderType.Root -> {
-          files.flatMap { file ->
-            file.children
-          }
-        }
-        FolderType.Author -> {
-          files.flatMap { folder ->
-            folder.children.flatMap { author ->
-              if (author.isFile) {
-                listOf(author)
-              } else {
-                author.children
-              }
-            }
-          }
-        }
-      }
-    }
+    val files = folders.flatMap { (folderType, files) -> files.flatMap { it.books(folderType) } }
 
     val bookIds = files.map { BookId(it.uri) }
     // before the books found again become active, so they can be told apart from the books still in
