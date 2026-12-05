@@ -25,9 +25,11 @@ import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
 import voice.core.data.Bookmark
+import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
 import voice.core.data.MAX_CHAPTER_IDS_BYTES
+import voice.core.data.MarkData
 import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookContentRepoImpl
@@ -671,6 +673,128 @@ class MediaScannerTest {
   }
 
   @Test
+  fun `a file read before the update is read again`() = test {
+    val audiobookFolder = folder("audiobooks")
+    val book = File(audiobookFolder, "book")
+    val chapter = audioFile(book, "1.mp3")
+    scan(FolderType.Root, audiobookFolder)
+    readBeforeTheUpdate(chapter)
+
+    scan(FolderType.Root, audiobookFolder)
+
+    assertEquals(expected = "Title", actual = chapter(chapter).name)
+    assertEquals(expected = emptyList(), actual = chapter(chapter).markData)
+  }
+
+  @Test
+  fun `a book takes its names again when its first file is read again after the update`() = test {
+    val audiobookFolder = folder("audiobooks")
+    val book = File(audiobookFolder, "book")
+    val chapter = audioFile(book, "1.mp3")
+    scan(FolderType.Root, audiobookFolder)
+    readBeforeTheUpdate(chapter)
+
+    album = "Fixed Name"
+    scan(FolderType.Root, audiobookFolder)
+
+    assertEquals(
+      expected = "Fixed Name",
+      actual = bookContentRepo.get(BookId(book.toUri()))!!.metadata.name,
+    )
+  }
+
+  @Test
+  fun `a first file without a cover is not looked through for one again when it is read again after the update`() =
+    test {
+      val audiobookFolder = folder("audiobooks")
+      val book = File(audiobookFolder, "book")
+      val chapter = audioFile(book, "1.mp3")
+      scan(FolderType.Root, audiobookFolder)
+      val id = BookId(book.toUri())
+      val content = bookContentRepo.get(id)!!
+      bookContentRepo.put(content.copy(metadata = content.metadata.copy(noEmbeddedCover = true)))
+      readBeforeTheUpdate(chapter)
+
+      scan(FolderType.Root, audiobookFolder)
+
+      assertEquals(expected = "Title", actual = chapter(chapter).name)
+      assertEquals(expected = true, actual = bookContentRepo.get(id)!!.metadata.noEmbeddedCover)
+    }
+
+  @Test
+  fun `the position stays when a file is read again`() = test {
+    val audiobookFolder = folder("audiobooks")
+    val book = File(audiobookFolder, "book")
+    val id = BookId(book.toUri())
+    val chapter = audioFile(book, "1.mp3")
+    scan(FolderType.Root, audiobookFolder)
+    play(id, chapter, position = 18_750_000, playedAt = Instant.parse("2026-01-01T10:00:00Z"))
+    readBeforeTheUpdate(chapter)
+
+    scan(FolderType.Root, audiobookFolder)
+
+    assertEquals(expected = "Title", actual = chapter(chapter).name)
+    val content = bookContentRepo.get(id)!!
+    assertEquals(expected = ChapterId(chapter.toUri()), actual = content.currentChapter)
+    assertEquals(expected = 18_750_000, actual = content.positionInChapter)
+  }
+
+  @Test
+  fun `a file on a cloud without network keeps its old chapter until a scan can read it`() = test {
+    val audiobookFolder = folder("audiobooks")
+    val book = File(audiobookFolder, "book")
+    val chapter = audioFile(book, "1.mp3")
+    scan(FolderType.Root, audiobookFolder)
+    readBeforeTheUpdate(chapter)
+
+    filesReadable = false
+    scan(FolderType.Root, audiobookFolder)
+
+    assertEquals(expected = "Garbled", actual = chapter(chapter).name)
+    assertBookContents(BookContentView(id = book, chapters = listOf(chapter)))
+
+    filesReadable = true
+    scan(FolderType.Root, audiobookFolder)
+
+    assertEquals(expected = "Title", actual = chapter(chapter).name)
+  }
+
+  @Test
+  fun `a changed file that can't be read keeps its old chapter`() = test {
+    val audiobookFolder = folder("audiobooks")
+    val book = File(audiobookFolder, "book")
+    val id = BookId(book.toUri())
+    val chapter1 = audioFile(book, "1.mp3")
+    val chapter2 = audioFile(book, "2.mp3")
+    scan(FolderType.Root, audiobookFolder)
+    play(id, chapter2, position = 500, playedAt = Instant.parse("2026-01-01T10:00:00Z"))
+
+    changed(chapter2)
+    filesReadable = false
+    scan(FolderType.Root, audiobookFolder)
+
+    assertBookContents(BookContentView(id = book, chapters = listOf(chapter1, chapter2)))
+    val content = bookContentRepo.get(id)!!
+    assertEquals(expected = ChapterId(chapter2.toUri()), actual = content.currentChapter)
+    assertEquals(expected = 500, actual = content.positionInChapter)
+  }
+
+  @Test
+  fun `a file read after the update is not read again`() = test {
+    val audiobookFolder = folder("audiobooks")
+    val book = File(audiobookFolder, "book")
+    val chapter = audioFile(book, "1.mp3")
+    scan(FolderType.Root, audiobookFolder)
+    readBeforeTheUpdate(chapter)
+    scan(FolderType.Root, audiobookFolder)
+    val analyzeCallsAfterScan = analyzeCalls
+
+    scan(FolderType.Root, audiobookFolder)
+
+    assertEquals(expected = analyzeCallsAfterScan, actual = analyzeCalls)
+  }
+
+  @Test
   fun `a book stored before its names were kept apart keeps only a name the listener gave it`() =
     test {
       val audiobookFolder = folder("audiobooks")
@@ -919,6 +1043,20 @@ class MediaScannerTest {
         ),
       )
     }
+
+    // how a chapter looked when a scanner from before the update read it
+    suspend fun readBeforeTheUpdate(file: File) {
+      chapterRepo.put(
+        chapter(file)
+          .copy(
+            name = "Garbled",
+            markData = listOf(MarkData(startMs = 0, name = "Garbled")),
+            scanVersion = 0,
+          ),
+      )
+    }
+
+    suspend fun chapter(file: File): Chapter = chapterRepo.get(ChapterId(file.toUri()))!!
 
     fun changed(file: File) {
       check(file.setLastModified(file.lastModified() + 60_000))

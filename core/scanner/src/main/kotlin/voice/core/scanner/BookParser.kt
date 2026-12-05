@@ -33,14 +33,19 @@ internal class BookParser(
       contentRepo.get(BookId(file.uri))
         ?: return parse(chapters, file, firstChapterMetadata).also { contentRepo.put(it) }
     val firstChapter = chapters.first()
-    val upToDate =
-      firstChapterMetadata == null &&
-        stored.chapters.first() == firstChapter.id &&
+    val sameFirstFile =
+      stored.chapters.first() == firstChapter.id &&
         stored.metadata.fileLastModified == firstChapter.fileLastModified
-    if (upToDate) return stored
+    if (firstChapterMetadata == null && sameFirstFile) return stored
     // a file that can't be read right now, like on an offline cloud, keeps what was read before
     val analyzed = firstChapterMetadata ?: analyze(firstChapter) ?: return stored
-    val metadata = metadata(chapters, file, analyzed).copy(cover = stored.metadata.cover)
+    val metadata =
+      metadata(chapters, file, analyzed)
+        .copy(
+          cover = stored.metadata.cover,
+          // a file read again after an update still has no cover
+          noEmbeddedCover = stored.metadata.noEmbeddedCover && sameFirstFile,
+        )
     val custom = customMetadataRepo.get(stored.id)
     val updatedCustom = custom.followingFiles(metadata)
     if (updatedCustom != custom) customMetadataRepo.put(updatedCustom)
