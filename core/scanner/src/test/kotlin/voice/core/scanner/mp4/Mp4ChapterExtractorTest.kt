@@ -13,40 +13,13 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import voice.core.data.MarkData
-import voice.core.scanner.mp4.visitor.ChapVisitor
-import voice.core.scanner.mp4.visitor.ChplVisitor
-import voice.core.scanner.mp4.visitor.Co64Visitor
-import voice.core.scanner.mp4.visitor.MdhdVisitor
-import voice.core.scanner.mp4.visitor.StcoVisitor
-import voice.core.scanner.mp4.visitor.StscVisitor
-import voice.core.scanner.mp4.visitor.StszVisitor
-import voice.core.scanner.mp4.visitor.SttsVisitor
-import voice.core.scanner.mp4.visitor.TkhdVisitor
 
 @RunWith(AndroidJUnit4::class)
 internal class Mp4ChapterExtractorTest {
 
   @Rule @JvmField val tempFolder = TemporaryFolder()
 
-  private val boxParser =
-    Mp4BoxParser(
-      stscVisitor = StscVisitor(),
-      mdhdVisitor = MdhdVisitor(),
-      sttsVisitor = SttsVisitor(),
-      stcoVisitor = StcoVisitor(),
-      co64Visitor = Co64Visitor(),
-      stszVisitor = StszVisitor(),
-      tkhdVisitor = TkhdVisitor(),
-      chplVisitor = ChplVisitor(),
-      chapVisitor = ChapVisitor(),
-    )
-
-  private val extractor =
-    Mp4ChapterExtractor(
-      context = ApplicationProvider.getApplicationContext(),
-      boxParser = boxParser,
-      chapterTrackProcessor = ChapterTrackProcessor(),
-    )
+  private val extractor = Mp4ChapterExtractor(ApplicationProvider.getApplicationContext())
 
   private val chapters =
     listOf(
@@ -101,6 +74,18 @@ internal class Mp4ChapterExtractorTest {
   }
 
   @Test
+  fun `m4b with Nero chapters of version 0`() {
+    assertEquals(
+      listOf(
+        MarkData(startMs = 0, name = "aaaaaaaaaaaa"),
+        MarkData(startMs = 4000, name = "bbbbbbbbbbbb"),
+        MarkData(startMs = 9000, name = "cccccccccccc"),
+      ),
+      extract(resource("chpl_version_0.m4b")),
+    )
+  }
+
+  @Test
   fun `m4b with 64 bit chunk offsets`() {
     assertEquals(chapters, extract(resource("chapter_track_co64.m4b")))
   }
@@ -129,10 +114,11 @@ internal class Mp4ChapterExtractorTest {
   fun `the sample sizes of a long audio track stay unloaded`() {
     val dataSource =
       DefaultDataSource.Factory(ApplicationProvider.getApplicationContext()).createDataSource()
-    val output = boxParser(Mp4Input(dataSource, Uri.fromFile(resource("chapter_track_id.m4b"))))
+    val boxes =
+      extractor.readBoxes(Mp4Input(dataSource, Uri.fromFile(resource("chapter_track_id.m4b"))))
     dataSource.close()
 
-    assertEquals(listOf(null, 108), output.tracks.map { it.sampleSizes?.count })
+    assertEquals(listOf(null, 108), boxes.tracks.map { it.sampleSizes?.count })
   }
 
   private fun ByteArray.indexOf(type: String): Int {

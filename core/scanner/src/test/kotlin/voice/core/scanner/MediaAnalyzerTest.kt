@@ -17,18 +17,7 @@ import org.junit.runner.RunWith
 import voice.core.data.MarkData
 import voice.core.documentfile.FileBasedDocumentFile
 import voice.core.scanner.matroska.MatroskaMetaDataExtractor
-import voice.core.scanner.mp4.ChapterTrackProcessor
-import voice.core.scanner.mp4.Mp4BoxParser
 import voice.core.scanner.mp4.Mp4ChapterExtractor
-import voice.core.scanner.mp4.visitor.ChapVisitor
-import voice.core.scanner.mp4.visitor.ChplVisitor
-import voice.core.scanner.mp4.visitor.Co64Visitor
-import voice.core.scanner.mp4.visitor.MdhdVisitor
-import voice.core.scanner.mp4.visitor.StcoVisitor
-import voice.core.scanner.mp4.visitor.StscVisitor
-import voice.core.scanner.mp4.visitor.StszVisitor
-import voice.core.scanner.mp4.visitor.SttsVisitor
-import voice.core.scanner.mp4.visitor.TkhdVisitor
 
 @RunWith(AndroidJUnit4::class)
 internal class MediaAnalyzerTest {
@@ -39,22 +28,7 @@ internal class MediaAnalyzerTest {
     MediaAnalyzer(
       context = ApplicationProvider.getApplicationContext(),
       mp4ChapterExtractor =
-        Mp4ChapterExtractor(
-          context = ApplicationProvider.getApplicationContext(),
-          boxParser =
-            Mp4BoxParser(
-              stscVisitor = StscVisitor(),
-              mdhdVisitor = MdhdVisitor(),
-              sttsVisitor = SttsVisitor(),
-              stcoVisitor = StcoVisitor(),
-              co64Visitor = Co64Visitor(),
-              stszVisitor = StszVisitor(),
-              tkhdVisitor = TkhdVisitor(),
-              chplVisitor = ChplVisitor(),
-              chapVisitor = ChapVisitor(),
-            ),
-          chapterTrackProcessor = ChapterTrackProcessor(),
-        ),
+        Mp4ChapterExtractor(context = ApplicationProvider.getApplicationContext()),
       matroskaExtractorFactory =
         MatroskaMetaDataExtractor.Factory(
           context = ApplicationProvider.getApplicationContext(),

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { guard, run } from "./lib/cli.ts";
 
-// Writes the chapter_track_*.m4b test files of the scanner.
+// Writes the chapter_track_*.m4b and chpl_version_0.m4b test files of the scanner.
 // ffmpeg writes a Nero chpl box, ASCII names and one chunk for the chapter track.
 // This script removes the chpl box and patches the chapter track for each case.
 
@@ -25,6 +25,7 @@ interface Variant {
   names?: Buffer[];
   trackId?: number;
   co64?: boolean;
+  neroVersion0?: boolean;
 }
 
 function parse(file: Buffer, start: number, end: number): Box[] {
@@ -70,7 +71,14 @@ function write(name: string, base: Buffer, variant: Variant) {
   const tree = parse(file, 0, file.length);
   const [moov] = find(tree, "moov");
   const [chpl] = find(tree, "moov", "udta", "chpl");
-  file.write("free", chpl.start + 4, "latin1");
+  const replaced = new Map<number, Buffer>();
+  if (variant.neroVersion0) {
+    // version 0 has no 4 reserved bytes before the count; the lower case names tell it from the chapter track
+    const entries = file.subarray(chpl.start + 16, chpl.start + chpl.size);
+    replaced.set(chpl.start, box("chpl", Buffer.concat([uint32(0), Buffer.from(entries.toString("latin1").toLowerCase(), "latin1")])));
+  } else {
+    file.write("free", chpl.start + 4, "latin1");
+  }
   const [audio, text] = find(tree, "moov", "trak");
   const table = (type: string) => find([text], "trak", "mdia", "minf", "stbl", type)[0];
   const stsz = table("stsz");
@@ -83,7 +91,6 @@ function write(name: string, base: Buffer, variant: Variant) {
     if (name.length !== file.readUInt16BE(offsets[index])) throw new Error(`${name} has the wrong length`);
     name.copy(file, offsets[index] + 2);
   });
-  const replaced = new Map<number, Buffer>();
   if (!variant.oneChunk) {
     replaced.set(table("stsc").start, box("stsc", uint32(0, 1, 1, 1, 1)));
     const entries = variant.co64 ? offsets.flatMap((offset) => [0, offset]) : offsets;
@@ -133,4 +140,5 @@ await guard(() => {
   write("chapter_track_utf16_le.m4b", base, { names: utf16("le") });
   write("chapter_track_other_id.m4b", base, { trackId: 7 });
   write("chapter_track_co64.m4b", base, { co64: true });
+  write("chpl_version_0.m4b", base, { neroVersion0: true });
 });
