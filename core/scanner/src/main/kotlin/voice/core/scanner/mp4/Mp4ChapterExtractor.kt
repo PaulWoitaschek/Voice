@@ -58,8 +58,8 @@ internal class Mp4ChapterExtractor(private val context: Context) {
         size = header.readUnsignedLongToLong()
         headerSize = Mp4Box.LONG_HEADER_SIZE
       }
-      // a size of 0 means the box is the rest of the file
-      if (size < headerSize) return false
+      // a size of 0 means the box is the rest of its parent
+      if (size < headerSize) return true
 
       val payloadSize = size - headerSize
       val payloadEnd = input.position + payloadSize

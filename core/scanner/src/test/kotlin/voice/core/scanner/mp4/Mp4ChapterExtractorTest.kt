@@ -111,6 +111,14 @@ internal class Mp4ChapterExtractorTest {
   }
 
   @Test
+  fun `m4b that ends in the middle of a box`() {
+    val file = tempFolder.newFile("cut.m4b")
+    file.writeBytes(resource("chapter_track_one_chunk.m4b").readBytes() + ByteArray(4))
+
+    assertEquals(chapters, extract(file))
+  }
+
+  @Test
   fun `the sample sizes of a long audio track stay unloaded`() {
     val dataSource =
       DefaultDataSource.Factory(ApplicationProvider.getApplicationContext()).createDataSource()
