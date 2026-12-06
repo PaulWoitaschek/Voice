@@ -80,6 +80,8 @@ internal class AudiobookshelfHttp(
     return Retrofit.Builder()
       .baseUrl(serverUrl)
       .client(client)
+      .addConverterFactory(StreamingJsonConverterFactory(audiobookshelfJson))
+      // writes the requests
       .addConverterFactory(audiobookshelfJson.asConverterFactory("application/json".toMediaType()))
       .build()
       .create()
