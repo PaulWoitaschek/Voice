@@ -66,14 +66,16 @@ class AudiobookshelfHttpTest {
             sink: Buffer,
             byteCount: Long,
           ): Long {
-            when {
-              written == -1L -> sink.writeUtf8(start)
-              written < files -> sink.writeUtf8(file)
-              written == files -> sink.writeUtf8(end)
-              else -> return -1
-            }
+            val part =
+              when {
+                written == -1L -> start
+                written < files -> file
+                written == files -> end
+                else -> return -1
+              }
             written++
-            return 1
+            sink.writeUtf8(part)
+            return part.length.toLong()
           }
 
           override fun timeout(): Timeout = Timeout.NONE
