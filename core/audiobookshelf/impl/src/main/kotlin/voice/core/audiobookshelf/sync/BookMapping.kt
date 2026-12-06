@@ -17,14 +17,15 @@ import voice.core.data.MarkData
 // the durations of the tracks and the chapters don't line up to the millisecond
 private const val BOUNDARY_TOLERANCE_SECONDS = 0.5
 
-internal fun AbsLibraryItem.chapters(): List<Chapter> {
+// null when the server couldn't read a file of the book, Voice can't play it then
+internal fun AbsLibraryItem.chapters(): List<Chapter>? {
   val bookChapters = media.chapters.orEmpty().sortedBy { it.start }
   return media.tracks
     .orEmpty()
     .sortedBy { it.index }
     .map { track ->
-      val ino = checkNotNull(track.ino) { "A track without an ino" }
-      val duration = checkNotNull(track.duration) { "A track without a duration" }
+      val ino = track.ino ?: return null
+      val duration = track.duration ?: return null
       val marks = track.marks(duration, bookChapters)
       Chapter(
         id = AudiobookshelfIds.chapterId(itemId = id, trackIndex = track.index, ino = ino),

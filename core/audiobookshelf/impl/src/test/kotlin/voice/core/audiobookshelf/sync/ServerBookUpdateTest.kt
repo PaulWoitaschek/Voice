@@ -291,7 +291,7 @@ class ServerBookUpdateTest {
 
   private fun book(series: List<AbsSeries>): Book {
     val item = item(series)
-    val chapters = item.chapters()
+    val chapters = item.chapters()!!
     val content = item.toBookContent(chapters, existing = null)
     return Book(content, chapters, CustomMetadata(content.id))
   }
