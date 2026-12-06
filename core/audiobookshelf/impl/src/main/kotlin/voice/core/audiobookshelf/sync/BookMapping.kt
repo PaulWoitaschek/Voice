@@ -17,17 +17,20 @@ import voice.core.data.MarkData
 // the durations of the tracks and the chapters don't line up to the millisecond
 private const val BOUNDARY_TOLERANCE_SECONDS = 0.5
 
-internal fun AbsLibraryItem.chapters(): List<Chapter> {
+// null when the server couldn't read a file of the book, Voice can't play it then
+internal fun AbsLibraryItem.chapters(): List<Chapter>? {
   val bookChapters = media.chapters.orEmpty().sortedBy { it.start }
   return media.tracks
     .orEmpty()
     .sortedBy { it.index }
     .map { track ->
-      val marks = track.marks(bookChapters)
+      val ino = track.ino ?: return null
+      val duration = track.duration ?: return null
+      val marks = track.marks(duration, bookChapters)
       Chapter(
-        id = AudiobookshelfIds.chapterId(itemId = id, trackIndex = track.index, ino = track.ino),
+        id = AudiobookshelfIds.chapterId(itemId = id, trackIndex = track.index, ino = ino),
         name = marks.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: track.name(),
-        duration = (track.duration * 1000).roundToLong().coerceAtLeast(1),
+        duration = (duration * 1000).roundToLong().coerceAtLeast(1),
         // tells the sync whether the item changed since it was stored
         fileLastModified = Instant.fromEpochMilliseconds(updatedAt),
         fileSize = track.metadata?.size ?: 0L,
@@ -36,7 +39,10 @@ internal fun AbsLibraryItem.chapters(): List<Chapter> {
     }
 }
 
-private fun AbsTrack.marks(bookChapters: List<AbsChapter>): List<MarkData> {
+private fun AbsTrack.marks(
+  duration: Double,
+  bookChapters: List<AbsChapter>,
+): List<MarkData> {
   val trackStart = startOffset
   val trackEnd = startOffset + duration
   val running = bookChapters.lastOrNull { it.start <= trackStart + BOUNDARY_TOLERANCE_SECONDS }

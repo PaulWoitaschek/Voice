@@ -48,7 +48,7 @@ class ProgressSyncTest {
       tracks = listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 60.0, "b.mp3")),
       id = "item",
     )
-  private val chapters = item.chapters()
+  private val chapters = item.chapters()!!
   private val bookId = BookId("abs://item/item")
   private val syncedProgress = MemoryDataStore<Map<String, SyncedProgress>>(emptyMap())
 
@@ -366,7 +366,7 @@ class ProgressSyncTest {
     itemId: String = "item",
   ): Book {
     val serverItem = item.copy(id = itemId)
-    val chapters = serverItem.chapters()
+    val chapters = serverItem.chapters()!!
     val content =
       serverItem
         .toBookContent(chapters, existing = null)
