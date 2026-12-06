@@ -254,6 +254,39 @@ class LibrarySyncTest {
     assertEquals(50, booksKeptAfter(MockResponse(code = 503)))
   }
 
+  @Test
+  fun `books with a track the server couldn't read don't keep the other books from showing`() =
+    runTest {
+      val written = mutableListOf<List<BookContent>>()
+      val contentRepo = emptyContentRepo()
+      coEvery { contentRepo.put(capture(written)) } returns Unit
+      val track = track(1, 0.0, 60.0, "a.mp3")
+      val withoutDuration = item(tracks = listOf(track.copy(duration = null)), id = "noDuration")
+      val withoutIno = item(tracks = listOf(track.copy(ino = null)), id = "noIno")
+
+      syncLargeLibrary(contentRepo, items(118) + withoutDuration + withoutIno)
+
+      assertEquals(118, written.sumOf { it.size })
+    }
+
+  @Test
+  fun `a book whose changed version has a track without a duration stays as it was`() = runTest {
+    val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")), updatedAt = 1_000)
+    val stored = before.toBookContent(before.chapters(), existing = null)
+    val contentRepo = contentRepo(stored)
+    val changed =
+      before.copy(
+        updatedAt = 2_000,
+        media = before.media.copy(tracks = before.media.tracks!!.map { it.copy(duration = null) }),
+      )
+    server.enqueue(json(LibraryItemsResponse(results = listOf(changed), total = 1)))
+    server.enqueue(json(BatchGetResponse(listOf(changed))))
+
+    sync(changed, contentRepo, chapterRepo(before.chapters()), listed = true)
+
+    coVerify(exactly = 0) { contentRepo.put(match<List<BookContent>> { it.isNotEmpty() }) }
+  }
+
   private suspend fun booksKeptAfter(failure: MockResponse): Int {
     val written = mutableListOf<List<BookContent>>()
     val contentRepo = emptyContentRepo()

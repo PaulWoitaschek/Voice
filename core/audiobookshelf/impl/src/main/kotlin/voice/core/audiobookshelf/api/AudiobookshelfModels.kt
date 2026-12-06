@@ -101,9 +101,10 @@ internal data class MetadataUpdate(
 @Serializable
 internal data class AbsTrack(
   val index: Int,
-  val ino: String,
+  // null when the server couldn't stat or probe the file
+  val ino: String? = null,
   val startOffset: Double,
-  val duration: Double,
+  val duration: Double? = null,
   val title: String? = null,
   val mimeType: String? = null,
   val metadata: AbsFileMetadata? = null,

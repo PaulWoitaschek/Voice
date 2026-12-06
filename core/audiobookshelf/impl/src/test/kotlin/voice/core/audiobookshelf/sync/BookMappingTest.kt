@@ -239,7 +239,7 @@ internal fun item(
     media =
       AbsBookMedia(
         metadata = metadata,
-        duration = tracks.sumOf { it.duration },
+        duration = tracks.sumOf { it.duration ?: 0.0 },
         numTracks = tracks.size,
         tracks = tracks,
         chapters = chapters,
