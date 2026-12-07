@@ -92,8 +92,7 @@
         <item quantity="other">Felosztás %d könyvre</item>
     </plurals>
     <string name="book.split.confirm.action">Felosztás</string>
-    <string name="book.split.confirm.text">Az Ön által megadott név és borító elvész.</string>
-    <string name="book.split.confirm.title">Felosztja ezt: %s?</string>
+    <string name="book.split_or_join">Felosztás vagy egyesítés</string>
     <string name="bookmark.action.add_note">Jegyzet hozzáadása</string>
     <string name="bookmark.add_note_hint">Jegyzet hozzáadása</string>
     <string name="bookmark.added.snackbar">Könyvjelző hozzáadva</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">Rejtett</string>
     <string name="library.book.hidden.message">„%1$s” elrejtve</string>
     <string name="library.book.offline">Offline nem érhető el</string>
-    <string name="library.books.joined.message">Egy könyvvé egyesítve</string>
     <string name="library.category.completed.title">Befejezett</string>
     <string name="library.category.current.title">Aktuális</string>
     <string name="library.category.not_started.title">Még nem elkezdett</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">Egyesítés egy könyvvé</string>
     <string name="series.join.confirm.action">Egyesítés</string>
     <string name="series.join.confirm.text">Az Ön által megadott nevek és borítók elvesznek.</string>
-    <string name="series.join.confirm.title">Egy könyvvé egyesíti ezt: %s?</string>
     <string name="series.mark_completed">Megjelölés befejezettként</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d könyvnél elveszíti, hol tartott.</item>

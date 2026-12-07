@@ -145,6 +145,8 @@ sealed interface Destination {
     val origin: Origin,
     // set for a folder that was added before
     val added: Boolean = false,
+    // the book or folder the library opens the folder at
+    val focus: @Serializable(with = UriSerializer::class) Uri? = null,
   ) : Compose {
     override val trackingName: String = "FindBooks"
   }

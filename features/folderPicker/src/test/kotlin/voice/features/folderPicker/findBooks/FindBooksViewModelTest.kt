@@ -136,7 +136,7 @@ class FindBooksViewModelTest {
         viewModel.onShowMore(viewState.rows.last() as FindBooksViewState.More)
         assertEquals(expected = 161, actual = awaitItem().rows.size)
       }
-      verify { analytics.event("books_split", mapOf("from" to "preview")) }
+      verify { analytics.event("books_split", mapOf("from" to "add")) }
     }
 
   @Test
@@ -162,7 +162,7 @@ class FindBooksViewModelTest {
           actual = awaitBooks(1).tree(),
         )
       }
-      verify { analytics.event("books_joined", mapOf("from" to "preview")) }
+      verify { analytics.event("books_joined", mapOf("from" to "add")) }
     }
 
   @Test
@@ -467,6 +467,128 @@ class FindBooksViewModelTest {
   }
 
   @Test
+  fun `opened from the actions of Die drei, the preview is at the row Die drei, also in a long folder`() =
+    runTest {
+      val books =
+        (1..12).map { "Europa/Book $it/01.mp3" } + (1..3).map { "Europa/Die drei/0$it.mp3" }
+      val library = library(*books.toTypedArray())
+      val dieDrei = File(library, "Europa/Die drei").toUri()
+
+      viewStates(viewModel(library, added = true, focus = dieDrei)) {
+        val viewState = awaitLoaded()
+        val row = viewState.rows[viewState.focusedRow!!] as FindBooksViewState.Entry
+        assertEquals(expected = "Die drei", actual = row.name)
+        assertEquals(expected = 0, actual = viewState.rows.count { it is FindBooksViewState.More })
+      }
+    }
+
+  @Test
+  fun `opened from the actions of Orlando m4b in Woolf, the preview is at the row Orlando`() =
+    runTest {
+      val library = library("Woolf/Orlando.m4b", "Woolf/Mrs Dalloway/01.mp3", "Hobbit.m4b")
+      val orlando = File(library, "Woolf/Orlando.m4b").toUri()
+
+      viewStates(viewModel(library, added = true, focus = orlando)) {
+        val viewState = awaitLoaded()
+        assertEquals(
+          expected = "  Orlando · 1 file",
+          actual = viewState.tree()[viewState.focusedRow!!],
+        )
+      }
+    }
+
+  @Test
+  fun `opened from the menu of the series The Swarm, the preview is at the row The Swarm`() =
+    runTest {
+      val library =
+        library(
+          "Hobbit.m4b",
+          "The Swarm/Part 1 - The Beginning/01.mp3",
+          "The Swarm/Part 2 - The Escape/01.mp3",
+        )
+
+      viewStates(viewModel(library, added = true, focus = File(library, "The Swarm").toUri())) {
+        val viewState = awaitLoaded()
+        assertEquals(
+          expected = "The Swarm · Series · 2 books · Join",
+          actual = viewState.tree()[viewState.focusedRow!!],
+        )
+      }
+    }
+
+  @Test
+  fun `opened from the library, Die drei is split and back without Save leaves Die drei one book`() =
+    runTest {
+      val library = library(*episodes)
+      val dieDrei = File(library, "Die drei").toUri()
+      val viewModel = viewModel(library, added = true, focus = dieDrei)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.split(dieDrei)
+        awaitBooks(160)
+      }
+      viewModel.onCloseClick()
+      runCurrent()
+
+      assertEquals(expected = emptyMap(), actual = folderContents.data.first())
+      verify(exactly = 0) { mediaScanTrigger.scan(any()) }
+      verify { analytics.event("books_split", mapOf("from" to "library")) }
+    }
+
+  @Test
+  fun `in the folder settings, Join on the series The Swarm and Save keeps The Swarm as one book and scans`() =
+    runTest {
+      val library =
+        library("The Swarm/Part 1 - The Beginning/01.mp3", "The Swarm/Part 2 - The Escape/01.mp3")
+      val swarm = File(library, "The Swarm").toUri()
+      val viewModel = viewModel(library, added = true)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.join(swarm)
+        awaitBooks(1)
+      }
+      viewModel.add()
+      runCurrent()
+
+      assertEquals(
+        expected = mapOf(swarm to FolderContent.Book),
+        actual = folderContents.data.first(),
+      )
+      verify { mediaScanTrigger.scan(restartIfScanning = true) }
+      verify { analytics.event("books_joined", mapOf("from" to "settings")) }
+    }
+
+  @Test
+  fun `in the folder settings, Split on a book with a cover of its own and Save asks once, and Cancel leaves the book as it is`() =
+    runTest {
+      val library = library("Emma/01.mp3", "Emma/02.mp3", "Hobbit.m4b")
+      val emma = File(library, "Emma").toUri()
+      val book =
+        mockk<Book> {
+          every { custom } returns CustomMetadata(BookId(emma), cover = File("cover.jpg"))
+        }
+      coEvery { bookRepository.get(BookId(emma)) } returns book
+      val viewModel = viewModel(library, added = true)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.split(emma)
+        awaitBooks(3)
+
+        viewModel.add()
+        assertEquals(expected = true, actual = awaitItem().confirmSave)
+
+        viewModel.onConfirmSaveDismiss()
+        assertEquals(expected = false, actual = awaitItem().confirmSave)
+      }
+
+      assertEquals(expected = emptyMap(), actual = folderContents.data.first())
+      verify(exactly = 0) { navigator.goBack() }
+    }
+
+  @Test
   fun `in the folder settings, Save asks once when a name the listener set gets lost`() = runTest {
     val library = library("Emma/01.mp3", "Emma/02.mp3", "Hobbit.m4b")
     val emma = File(library, "Emma").toUri()
@@ -552,6 +674,7 @@ class FindBooksViewModelTest {
   private fun TestScope.viewModel(
     folder: File,
     added: Boolean = false,
+    focus: Uri? = null,
   ) =
     FindBooksViewModel(
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
@@ -568,6 +691,7 @@ class FindBooksViewModelTest {
       documentFile = DocumentFile.fromFile(folder),
       origin = Origin.Default,
       added = added,
+      focus = focus,
     )
 
   private suspend fun TestScope.viewStates(

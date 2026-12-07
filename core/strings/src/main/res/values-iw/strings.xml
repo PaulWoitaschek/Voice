@@ -96,8 +96,7 @@
         <item quantity="other">פיצול ל-%d ספרים</item>
     </plurals>
     <string name="book.split.confirm.action">פיצול</string>
-    <string name="book.split.confirm.text">השם והעטיפה שהגדרתם יאבדו.</string>
-    <string name="book.split.confirm.title">לפצל את %s?</string>
+    <string name="book.split_or_join">פיצול או איחוד</string>
     <string name="bookmark.action.add_note">הוספת הערה</string>
     <string name="bookmark.add_note_hint">הוספת הערה</string>
     <string name="bookmark.added.snackbar">סימנייה נוספה</string>
@@ -285,7 +284,6 @@
     <string name="library.book.hidden">מוסתר</string>
     <string name="library.book.hidden.message">הספר %1$s הוסתר</string>
     <string name="library.book.offline">לא זמין אופליין</string>
-    <string name="library.books.joined.message">אוחדו לספר אחד</string>
     <string name="library.category.completed.title">הושלמו</string>
     <string name="library.category.current.title">בהאזנה</string>
     <string name="library.category.not_started.title">טרם הותחלו</string>
@@ -544,7 +542,6 @@
     <string name="series.join.action">איחוד לספר אחד</string>
     <string name="series.join.confirm.action">איחוד</string>
     <string name="series.join.confirm.text">השמות והעטיפות שהגדרתם יאבדו.</string>
-    <string name="series.join.confirm.title">לאחד את %s לספר אחד?</string>
     <string name="series.mark_completed">סימון כהושלמה</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">תאבדו את המקום שבו עצרתם ב-%d ספר.</item>

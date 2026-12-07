@@ -100,8 +100,7 @@
         <item quantity="other">Разделить на %d книг</item>
     </plurals>
     <string name="book.split.confirm.action">Разделить</string>
-    <string name="book.split.confirm.text">Заданные вами название и обложка будут потеряны.</string>
-    <string name="book.split.confirm.title">Разделить «%s»?</string>
+    <string name="book.split_or_join">Разделить или объединить</string>
     <string name="bookmark.action.add_note">Добавить заметку</string>
     <string name="bookmark.add_note_hint">Добавьте заметку</string>
     <string name="bookmark.added.snackbar">Закладка добавлена</string>
@@ -303,7 +302,6 @@
     <string name="library.book.hidden">Скрыта</string>
     <string name="library.book.hidden.message">Книга «%1$s» скрыта</string>
     <string name="library.book.offline">Недоступно офлайн</string>
-    <string name="library.books.joined.message">Объединено в одну книгу</string>
     <string name="library.category.completed.title">Прослушанные</string>
     <string name="library.category.current.title">Слушаю</string>
     <string name="library.category.not_started.title">Непрослушанные</string>
@@ -578,7 +576,6 @@
     <string name="series.join.action">Объединить в одну книгу</string>
     <string name="series.join.confirm.action">Объединить</string>
     <string name="series.join.confirm.text">Заданные вами названия и обложки будут потеряны.</string>
-    <string name="series.join.confirm.title">Объединить «%s» в одну книгу?</string>
     <string name="series.mark_completed">Пометить как прослушанную</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Вы потеряете место, где остановились, в %d книге.</item>

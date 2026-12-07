@@ -96,8 +96,7 @@
         <item quantity="other">Dividir em %d livros</item>
     </plurals>
     <string name="book.split.confirm.action">Dividir</string>
-    <string name="book.split.confirm.text">O nome e a capa que você definiu serão perdidos.</string>
-    <string name="book.split.confirm.title">Dividir %s?</string>
+    <string name="book.split_or_join">Dividir ou juntar</string>
     <string name="bookmark.action.add_note">Adicionar nota</string>
     <string name="bookmark.add_note_hint">Adicione uma nota</string>
     <string name="bookmark.added.snackbar">Marcador adicionado</string>
@@ -285,7 +284,6 @@
     <string name="library.book.hidden">Oculto</string>
     <string name="library.book.hidden.message">Você ocultou %1$s</string>
     <string name="library.book.offline">Indisponível offline</string>
-    <string name="library.books.joined.message">Reunidos em um só livro</string>
     <string name="library.category.completed.title">Concluído</string>
     <string name="library.category.current.title">Em andamento</string>
     <string name="library.category.not_started.title">Ainda não iniciado</string>
@@ -544,7 +542,6 @@
     <string name="series.join.action">Juntar em um só livro</string>
     <string name="series.join.confirm.action">Juntar</string>
     <string name="series.join.confirm.text">Os nomes e as capas que você definiu serão perdidos.</string>
-    <string name="series.join.confirm.title">Juntar %s em um só livro?</string>
     <string name="series.mark_completed">Marcar como concluída</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Você vai perder onde parou em %d livro.</item>

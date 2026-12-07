@@ -92,8 +92,7 @@
         <item quantity="other">Splitsen in %d boeken</item>
     </plurals>
     <string name="book.split.confirm.action">Splitsen</string>
-    <string name="book.split.confirm.text">De naam en omslag die je hebt ingesteld, gaan verloren.</string>
-    <string name="book.split.confirm.title">%s splitsen?</string>
+    <string name="book.split_or_join">Splitsen of samenvoegen</string>
     <string name="bookmark.action.add_note">Notitie toevoegen</string>
     <string name="bookmark.add_note_hint">Voeg een notitie toe</string>
     <string name="bookmark.added.snackbar">De bladwijzer is toegevoegd</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">Verborgen</string>
     <string name="library.book.hidden.message">%1$s is verborgen</string>
     <string name="library.book.offline">Niet offline beschikbaar</string>
-    <string name="library.books.joined.message">Samengevoegd tot één boek</string>
     <string name="library.category.completed.title">Voltooid</string>
     <string name="library.category.current.title">Huidig</string>
     <string name="library.category.not_started.title">Nog niet begonnen</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">Samenvoegen tot één boek</string>
     <string name="series.join.confirm.action">Samenvoegen</string>
     <string name="series.join.confirm.text">De namen en omslagen die je hebt ingesteld, gaan verloren.</string>
-    <string name="series.join.confirm.title">%s samenvoegen tot één boek?</string>
     <string name="series.mark_completed">Markeren als voltooid</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Je raakt je plek kwijt in %d boek.</item>

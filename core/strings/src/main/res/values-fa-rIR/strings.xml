@@ -92,8 +92,7 @@
         <item quantity="other">تقسیم به %d کتاب</item>
     </plurals>
     <string name="book.split.confirm.action">تقسیم</string>
-    <string name="book.split.confirm.text">نام و کاوری که تنظیم کرده‌اید از دست می‌رود.</string>
-    <string name="book.split.confirm.title">آیا %s تقسیم شود؟</string>
+    <string name="book.split_or_join">تقسیم یا ادغام</string>
     <string name="bookmark.action.add_note">افزودن یادداشت</string>
     <string name="bookmark.add_note_hint">یادداشتی اضافه کنید</string>
     <string name="bookmark.added.snackbar">نشانه‌گذاری انجام شد</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">پنهان</string>
     <string name="library.book.hidden.message">کتاب %1$s پنهان شد</string>
     <string name="library.book.offline">آفلاین در دسترس نیست</string>
-    <string name="library.books.joined.message">در یک کتاب ادغام شد</string>
     <string name="library.category.completed.title">تمام‌شده</string>
     <string name="library.category.current.title">جاری</string>
     <string name="library.category.not_started.title">هنوز شروع نشده</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">ادغام در یک کتاب</string>
     <string name="series.join.confirm.action">ادغام</string>
     <string name="series.join.confirm.text">نام‌ها و کاورهایی که تنظیم کرده‌اید از دست می‌روند.</string>
-    <string name="series.join.confirm.title">آیا %s در یک کتاب ادغام شود؟</string>
     <string name="series.mark_completed">علامت زدن به عنوان تمام‌شده</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">جایی را که در %d کتاب بودید از دست می‌دهید.</item>

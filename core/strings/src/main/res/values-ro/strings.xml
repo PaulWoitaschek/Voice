@@ -96,8 +96,7 @@
         <item quantity="other">Împarte în %d de cărți</item>
     </plurals>
     <string name="book.split.confirm.action">Împarte</string>
-    <string name="book.split.confirm.text">Numele și coperta pe care le-ai setat se vor pierde.</string>
-    <string name="book.split.confirm.title">Împarți %s?</string>
+    <string name="book.split_or_join">Împarte sau unește</string>
     <string name="bookmark.action.add_note">Adaugă notă</string>
     <string name="bookmark.add_note_hint">Adaugă o notă</string>
     <string name="bookmark.added.snackbar">Semn de carte adăugat</string>
@@ -285,7 +284,6 @@
     <string name="library.book.hidden">Ascunsă</string>
     <string name="library.book.hidden.message">Ai ascuns %1$s</string>
     <string name="library.book.offline">Indisponibilă offline</string>
-    <string name="library.books.joined.message">Unite într-o singură carte</string>
     <string name="library.category.completed.title">Cărți terminate</string>
     <string name="library.category.current.title">Cărți în curs</string>
     <string name="library.category.not_started.title">Cărți neîncepute încă</string>
@@ -544,7 +542,6 @@
     <string name="series.join.action">Unește într-o singură carte</string>
     <string name="series.join.confirm.action">Unește</string>
     <string name="series.join.confirm.text">Numele și copertele pe care le-ai setat se vor pierde.</string>
-    <string name="series.join.confirm.title">Unești %s într-o singură carte?</string>
     <string name="series.mark_completed">Marchează ca terminată</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Vei pierde locul unde ai rămas în %d carte.</item>

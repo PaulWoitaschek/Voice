@@ -20,16 +20,7 @@ internal data class EditBookBottomSheetState(
   val bookSize: Long = 0,
   /** Whether a download asks for notifications first, so its progress shows. */
   val askForNotifications: Boolean = false,
-  /** Set for a book that can be split into the folders and files in it. */
-  val split: Split? = null,
-) {
-
-  data class Split(
-    val count: Int,
-    /** Whether the listener gave the book a name or cover, which the split loses. */
-    val asks: Boolean,
-  )
-}
+)
 
 internal sealed interface BookSource {
   data object Device : BookSource
@@ -52,8 +43,7 @@ enum class BottomSheetItem(
   Edit(StringsR.string.common_action_edit, UiR.drawable.ic_edit),
   InternetCover(StringsR.string.book_edit_cover_internet, UiR.drawable.ic_image_search),
   FileCover(StringsR.string.book_edit_cover_file, UiR.drawable.ic_image),
-  Split(StringsR.string.book_split_confirm_action, UiR.drawable.ic_content_cut),
-  Join(StringsR.string.series_join_action, UiR.drawable.ic_collections_bookmark),
+  SplitOrJoin(StringsR.string.book_split_or_join, UiR.drawable.ic_folder),
   Hide(StringsR.string.book_hide, UiR.drawable.ic_visibility_off),
   Show(StringsR.string.book_show, UiR.drawable.ic_visibility),
   Select(StringsR.string.book_select, UiR.drawable.ic_check_circle),

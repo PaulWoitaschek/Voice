@@ -30,6 +30,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
 import voice.core.documentfile.nameWithoutExtension
+import voice.core.documentfile.walk
 import voice.core.scanner.FoundBook
 import voice.core.scanner.MediaScanTrigger
 import voice.core.scanner.bookCandidates
@@ -61,9 +62,18 @@ class FindBooksViewModel(
   @Assisted private val documentFile: DocumentFile,
   @Assisted private val origin: Origin,
   @Assisted private val added: Boolean,
+  @Assisted private val focus: Uri?,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
+
+  // where the listener came from, to tell how they get to splitting and joining
+  private val from =
+    when {
+      !added -> "add"
+      focus != null -> "library"
+      else -> "settings"
+    }
 
   // what the listener split and joined here, kept with the folder once it's added or saved
   private val answers = mutableStateMapOf<Uri, FolderContent>()
@@ -101,7 +111,7 @@ class FindBooksViewModel(
     answers[folder] = content
     analytics.event(
       if (content == FolderContent.Books) "books_split" else "books_joined",
-      mapOf("from" to "preview"),
+      mapOf("from" to from),
     )
   }
 
@@ -190,6 +200,11 @@ class FindBooksViewModel(
       loading = loaded == null,
       bookCount = loaded?.books?.size ?: 0,
       rows = loaded?.rows.orEmpty(),
+      focusedRow =
+        loaded
+          ?.rows
+          ?.indexOfFirst { it is FindBooksViewState.Entry && it.uri == focus }
+          ?.takeIf { it >= 0 },
       buttons = buttons,
       joinAll = loaded != null && loaded.contents[loaded.added] == FolderContent.Books,
       sheet = sheet,
@@ -233,7 +248,12 @@ class FindBooksViewModel(
         bookCandidates()
           .sortedWith(compareBy(NaturalOrderComparator.stringComparator) { it.name.orEmpty() })
       // the chosen folder shows everything
-      val folded = depth > 0 && entries.size > MAX_ENTRIES && uri !in unfolded
+      val folded =
+        depth > 0 &&
+          entries.size > MAX_ENTRIES &&
+          uri !in unfolded &&
+          // the row the library asked for stays in sight
+          entries.drop(FOLDED_ENTRIES).none { entry -> entry.walk().any { it.uri == focus } }
       val shown = if (folded) entries.take(FOLDED_ENTRIES) else entries
       return shown.flatMap { entry ->
         if (entry.isFile || contents[entry.uri] == FolderContent.Book) {
@@ -315,6 +335,7 @@ class FindBooksViewModel(
       documentFile: DocumentFile,
       origin: Origin,
       added: Boolean,
+      focus: Uri?,
     ): FindBooksViewModel
   }
 }

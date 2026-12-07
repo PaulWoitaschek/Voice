@@ -168,26 +168,6 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     }
   }
   LaunchedEffect(bookOverviewViewModel) {
-    bookOverviewViewModel.splitOrJoined.collect { change ->
-      val count = change.splitInto
-      val message =
-        if (count == null) {
-          resources.getString(StringsR.string.library_books_joined_message)
-        } else {
-          resources.getQuantityString(StringsR.plurals.book_split_action, count, count)
-        }
-      val result =
-        snackbarHostState.showSnackbar(
-          message = message,
-          actionLabel = undoLabel,
-          duration = SnackbarDuration.Short,
-        )
-      if (result == SnackbarResult.ActionPerformed) {
-        bookOverviewViewModel.onUndoSplitOrJoin(change)
-      }
-    }
-  }
-  LaunchedEffect(bookOverviewViewModel) {
     bookOverviewViewModel.selectionRequests.collect(bookOverviewViewModel::onSelectionStart)
   }
 

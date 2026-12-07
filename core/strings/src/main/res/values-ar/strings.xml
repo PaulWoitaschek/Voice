@@ -108,8 +108,7 @@
         <item quantity="other">التقسيم إلى %d كتاب</item>
     </plurals>
     <string name="book.split.confirm.action">تقسيم</string>
-    <string name="book.split.confirm.text">سيضيع الاسم والغلاف اللذان تم تعيينهما.</string>
-    <string name="book.split.confirm.title">تقسيم %s؟</string>
+    <string name="book.split_or_join">تقسيم أو دمج</string>
     <string name="bookmark.action.add_note">إضافة ملاحظة</string>
     <string name="bookmark.add_note_hint">إضافة ملاحظة</string>
     <string name="bookmark.added.snackbar">أضيفت علامة مرجعية</string>
@@ -339,7 +338,6 @@
     <string name="library.book.hidden">مخفي</string>
     <string name="library.book.hidden.message">تم إخفاء %1$s</string>
     <string name="library.book.offline">غير متاح بلا اتصال</string>
-    <string name="library.books.joined.message">تم الدمج في كتاب واحد</string>
     <string name="library.category.completed.title">مكتمل</string>
     <string name="library.category.current.title">الحالي</string>
     <string name="library.category.not_started.title">لم يبدأ بعد</string>
@@ -646,7 +644,6 @@
     <string name="series.join.action">الدمج في كتاب واحد</string>
     <string name="series.join.confirm.action">دمج</string>
     <string name="series.join.confirm.text">ستضيع الأسماء والأغلفة التي تم تعيينها.</string>
-    <string name="series.join.confirm.title">دمج %s في كتاب واحد؟</string>
     <string name="series.mark_completed">وضع علامة «مكتملة»</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="zero">سيضيع موضع استماعك في %d كتاب.</item>

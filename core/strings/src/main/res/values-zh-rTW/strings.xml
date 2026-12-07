@@ -88,8 +88,7 @@
         <item quantity="other">分割成 %d 本書</item>
     </plurals>
     <string name="book.split.confirm.action">分割</string>
-    <string name="book.split.confirm.text">你設定的書名和封面將會遺失。</string>
-    <string name="book.split.confirm.title">要分割 %s 嗎？</string>
+    <string name="book.split_or_join">分割或合併</string>
     <string name="bookmark.action.add_note">新增筆記</string>
     <string name="bookmark.add_note_hint">新增筆記</string>
     <string name="bookmark.added.snackbar">已新增書籤</string>
@@ -249,7 +248,6 @@
     <string name="library.book.hidden">已隱藏</string>
     <string name="library.book.hidden.message">《%1$s》已隱藏</string>
     <string name="library.book.offline">無法離線使用</string>
-    <string name="library.books.joined.message">已合併成一本書</string>
     <string name="library.category.completed.title">已聽完</string>
     <string name="library.category.current.title">收聽中</string>
     <string name="library.category.not_started.title">尚未開始</string>
@@ -476,7 +474,6 @@
     <string name="series.join.action">合併成一本書</string>
     <string name="series.join.confirm.action">合併</string>
     <string name="series.join.confirm.text">你設定的書名和封面將會遺失。</string>
-    <string name="series.join.confirm.title">要將 %s 合併成一本書嗎？</string>
     <string name="series.mark_completed">標示為已聽完</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="other">%d 本書的收聽位置會遺失。</item>

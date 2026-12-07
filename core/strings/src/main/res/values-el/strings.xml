@@ -92,8 +92,7 @@
         <item quantity="other">Διαχωρισμός σε %d βιβλία</item>
     </plurals>
     <string name="book.split.confirm.action">Διαχωρισμός</string>
-    <string name="book.split.confirm.text">Το όνομα και το εξώφυλλο που ορίσατε θα χαθούν.</string>
-    <string name="book.split.confirm.title">Διαχωρισμός του %s;</string>
+    <string name="book.split_or_join">Διαχωρισμός ή συνένωση</string>
     <string name="bookmark.action.add_note">Προσθήκη σημείωσης</string>
     <string name="bookmark.add_note_hint">Προσθέστε σημείωση</string>
     <string name="bookmark.added.snackbar">Ο σελιδοδείκτης προστέθηκε</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">Κρυφό</string>
     <string name="library.book.hidden.message">Το βιβλίο «%1$s» αποκρύφθηκε</string>
     <string name="library.book.offline">Μη διαθέσιμο εκτός σύνδεσης</string>
-    <string name="library.books.joined.message">Συνενώθηκαν σε ένα βιβλίο</string>
     <string name="library.category.completed.title">Ολοκληρωμένα</string>
     <string name="library.category.current.title">Τρέχοντα</string>
     <string name="library.category.not_started.title">Μη διαβασμένα</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">Συνένωση σε ένα βιβλίο</string>
     <string name="series.join.confirm.action">Συνένωση</string>
     <string name="series.join.confirm.text">Τα ονόματα και τα εξώφυλλα που ορίσατε θα χαθούν.</string>
-    <string name="series.join.confirm.title">Συνένωση του %s σε ένα βιβλίο;</string>
     <string name="series.mark_completed">Επισήμανση ως ολοκληρωμένα</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Θα χάσετε το σημείο σας σε %d βιβλίο.</item>

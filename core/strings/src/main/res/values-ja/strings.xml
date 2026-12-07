@@ -88,8 +88,7 @@
         <item quantity="other">%d 冊に分割</item>
     </plurals>
     <string name="book.split.confirm.action">分割</string>
-    <string name="book.split.confirm.text">設定した名前とカバーは失われます。</string>
-    <string name="book.split.confirm.title">%s を分割しますか？</string>
+    <string name="book.split_or_join">分割またはまとめる</string>
     <string name="bookmark.action.add_note">メモを追加</string>
     <string name="bookmark.add_note_hint">メモを追加</string>
     <string name="bookmark.added.snackbar">ブックマークを追加しました</string>
@@ -249,7 +248,6 @@
     <string name="library.book.hidden">非表示</string>
     <string name="library.book.hidden.message">「%1$s」を非表示にしました</string>
     <string name="library.book.offline">オフラインでは利用不可</string>
-    <string name="library.books.joined.message">1冊にまとめました</string>
     <string name="library.category.completed.title">完了</string>
     <string name="library.category.current.title">聴きかけ</string>
     <string name="library.category.not_started.title">未再生</string>
@@ -476,7 +474,6 @@
     <string name="series.join.action">1冊にまとめる</string>
     <string name="series.join.confirm.action">まとめる</string>
     <string name="series.join.confirm.text">設定した名前とカバーは失われます。</string>
-    <string name="series.join.confirm.title">%s を1冊にまとめますか？</string>
     <string name="series.mark_completed">完了としてマーク</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="other">%d 冊の再生位置が失われます。</item>

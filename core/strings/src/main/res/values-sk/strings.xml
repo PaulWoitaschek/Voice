@@ -100,8 +100,7 @@
         <item quantity="other">Rozdeliť na %d kníh</item>
     </plurals>
     <string name="book.split.confirm.action">Rozdeliť</string>
-    <string name="book.split.confirm.text">Názov a obálka, ktoré ste nastavili, sa stratia.</string>
-    <string name="book.split.confirm.title">Rozdeliť %s?</string>
+    <string name="book.split_or_join">Rozdeliť alebo spojiť</string>
     <string name="bookmark.action.add_note">Pridať poznámku</string>
     <string name="bookmark.add_note_hint">Pridajte poznámku</string>
     <string name="bookmark.added.snackbar">Záložka pridaná</string>
@@ -303,7 +302,6 @@
     <string name="library.book.hidden">Skrytá</string>
     <string name="library.book.hidden.message">Kniha „%1$s“ je skrytá</string>
     <string name="library.book.offline">Nie je k dispozícii offline</string>
-    <string name="library.books.joined.message">Spojené do jednej knihy</string>
     <string name="library.category.completed.title">Vypočuté</string>
     <string name="library.category.current.title">Rozpočúvané</string>
     <string name="library.category.not_started.title">Ešte nepočúvané</string>
@@ -578,7 +576,6 @@
     <string name="series.join.action">Spojiť do jednej knihy</string>
     <string name="series.join.confirm.action">Spojiť</string>
     <string name="series.join.confirm.text">Názvy a obálky, ktoré ste nastavili, sa stratia.</string>
-    <string name="series.join.confirm.title">Spojiť %s do jednej knihy?</string>
     <string name="series.mark_completed">Označiť ako vypočutú</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Pri %d knihe stratíte miesto, kde ste skončili.</item>

@@ -92,8 +92,7 @@
         <item quantity="other">Dela upp i %d böcker</item>
     </plurals>
     <string name="book.split.confirm.action">Dela upp</string>
-    <string name="book.split.confirm.text">Namnet och omslaget du har valt går förlorade.</string>
-    <string name="book.split.confirm.title">Dela upp %s?</string>
+    <string name="book.split_or_join">Dela upp eller slå ihop</string>
     <string name="bookmark.action.add_note">Lägg till anteckning</string>
     <string name="bookmark.add_note_hint">Lägg till en anteckning</string>
     <string name="bookmark.added.snackbar">Bokmärke tillagt</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">Dold</string>
     <string name="library.book.hidden.message">%1$s är dold</string>
     <string name="library.book.offline">Inte tillgänglig offline</string>
-    <string name="library.books.joined.message">Sammanslagen till en bok</string>
     <string name="library.category.completed.title">Färdiglyssnade</string>
     <string name="library.category.current.title">Pågående</string>
     <string name="library.category.not_started.title">Inte påbörjade</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">Slå ihop till en bok</string>
     <string name="series.join.confirm.action">Slå ihop</string>
     <string name="series.join.confirm.text">Namnen och omslagen du har valt går förlorade.</string>
-    <string name="series.join.confirm.title">Slå ihop %s till en bok?</string>
     <string name="series.mark_completed">Markera som färdiglyssnad</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Du tappar bort var du var i %d bok.</item>

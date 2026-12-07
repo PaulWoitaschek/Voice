@@ -1,6 +1,5 @@
 package voice.features.bookOverview.series
 
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,10 +17,12 @@ import voice.core.common.MainScope
 import voice.core.data.BookCategory
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
-import voice.core.scanner.BookSplitter
+import voice.core.scanner.FoundBookLocation
+import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.bottomSheet.category
 import voice.features.bookOverview.bottomSheet.markAsItem
+import voice.features.bookOverview.bottomSheet.toDestination
 import voice.features.bookOverview.editBookCategory.BookCategoryChanger
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.overview.SeriesStackViewState
@@ -29,7 +30,6 @@ import voice.features.bookOverview.overview.inSeries
 import voice.features.bookOverview.overview.series
 import voice.features.bookOverview.overview.toStackViewState
 import voice.features.bookOverview.select.BookSelectionRequests
-import voice.features.bookOverview.splitBook.LibrarySplitter
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -40,14 +40,13 @@ class SeriesActionsViewModel(
   private val bookCategoryChanger: BookCategoryChanger,
   private val navigator: Navigator,
   private val bookSelectionRequests: BookSelectionRequests,
-  private val bookSplitter: BookSplitter,
-  private val librarySplitter: LibrarySplitter,
+  private val foundBookLocator: FoundBookLocator,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val name: String,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
-  private var joinFolder: Uri? = null
+  private var location: FoundBookLocation? = null
 
   @Composable
   internal fun state(): SeriesActionsViewState? {
@@ -62,24 +61,17 @@ class SeriesActionsViewModel(
     }
     if (series == null) return null
     val bookIds = series.books.map { it.id }
-    val joinFolder =
-      produceState<JoinFolder?>(initialValue = null, bookIds) {
-          val folder = bookSplitter.joinFolder(bookIds)
-          this@SeriesActionsViewModel.joinFolder = folder
-          value = JoinFolder(folder)
+    val located =
+      produceState<Located?>(initialValue = null, bookIds) {
+          val location = foundBookLocator.locateFolder(bookIds)
+          this@SeriesActionsViewModel.location = location
+          value = Located(location)
         }
         .value ?: return null
     return SeriesActionsViewState(
       series = series.toStackViewState(),
       canSelect = canSelect,
-      join =
-        if (joinFolder.uri == null) {
-          null
-        } else {
-          SeriesActionsViewState.Join(
-            asks = series.books.any { it.custom.name != null || it.custom.cover != null },
-          )
-        },
+      canSplitOrJoin = located.location != null,
       statuses =
         StatusOrder.mapNotNull { category ->
           val changes = series.books.filter { it.category != category }
@@ -105,7 +97,7 @@ class SeriesActionsViewModel(
           BottomSheetItem.Show -> bookHider.showSeries(name)
           BottomSheetItem.Select ->
             bookSelectionRequests.select(repo.all().inSeries(name).map { it.id })
-          BottomSheetItem.Join -> joinFolder?.let { librarySplitter.join(it) }
+          BottomSheetItem.SplitOrJoin -> location?.let { navigator.goTo(it.toDestination()) }
           else -> item.category?.let { markSeries(it) }
         }
       }
@@ -137,21 +129,16 @@ class SeriesActionsViewModel(
 
 private val StatusOrder = listOf(BookCategory.NOT_STARTED, BookCategory.FINISHED)
 
-private class JoinFolder(val uri: Uri?)
+private class Located(val location: FoundBookLocation?)
 
 @Immutable
 internal data class SeriesActionsViewState(
   val series: SeriesStackViewState,
   val statuses: List<Status>,
   val canSelect: Boolean = false,
-  /** Set for a series whose books are all in one folder, which can become one book again. */
-  val join: Join? = null,
+  /** Whether all books of the series are in one folder where Voice found the books. */
+  val canSplitOrJoin: Boolean = false,
 ) {
-
-  data class Join(
-    /** Whether the listener gave one of the books a name or cover, which the join loses. */
-    val asks: Boolean,
-  )
 
   data class Status(
     val item: BottomSheetItem,

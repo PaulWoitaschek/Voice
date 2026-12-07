@@ -92,8 +92,7 @@
         <item quantity="other">Partzi in %d libros</item>
     </plurals>
     <string name="book.split.confirm.action">Partzi</string>
-    <string name="book.split.confirm.text">Su nùmene e sa cobertedda chi as postu s\'ant a pèrdere.</string>
-    <string name="book.split.confirm.title">Partzire %s?</string>
+    <string name="book.split_or_join">Partzi o uni</string>
     <string name="bookmark.action.add_note">Agiunghe una nota</string>
     <string name="bookmark.add_note_hint">Agiunghe una nota</string>
     <string name="bookmark.added.snackbar">Sinnalibru agiuntu</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">Cuadu</string>
     <string name="library.book.hidden.message">As cuadu %1$s</string>
     <string name="library.book.offline">No a disponimentu chene connessione</string>
-    <string name="library.books.joined.message">Unidos in unu libru ebbia</string>
     <string name="library.category.completed.title">Acabbadu</string>
     <string name="library.category.current.title">In cursu</string>
     <string name="library.category.not_started.title">Galu no incumintzadu</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">Uni in unu libru ebbia</string>
     <string name="series.join.confirm.action">Uni</string>
     <string name="series.join.confirm.text">Sos nùmenes e sas coberteddas chi as postu s\'ant a pèrdere.</string>
-    <string name="series.join.confirm.title">Unire %s in unu libru ebbia?</string>
     <string name="series.mark_completed">Marca comente acabbada</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">As a pèrdere in ue fias in %d libru.</item>

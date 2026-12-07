@@ -96,8 +96,7 @@
         <item quantity="other">Divideix en %d llibres</item>
     </plurals>
     <string name="book.split.confirm.action">Divideix</string>
-    <string name="book.split.confirm.text">El nom i la portada que heu definit es perdran.</string>
-    <string name="book.split.confirm.title">Voleu dividir %s?</string>
+    <string name="book.split_or_join">Divideix o uneix</string>
     <string name="bookmark.action.add_note">Afegeix una nota</string>
     <string name="bookmark.add_note_hint">Afegiu una nota</string>
     <string name="bookmark.added.snackbar">S\'ha afegit el punt de llibre</string>
@@ -285,7 +284,6 @@
     <string name="library.book.hidden">Amagat</string>
     <string name="library.book.hidden.message">S\'ha amagat %1$s</string>
     <string name="library.book.offline">No disponible sense connexió</string>
-    <string name="library.books.joined.message">S\'han unit en un sol llibre</string>
     <string name="library.category.completed.title">Completat</string>
     <string name="library.category.current.title">En curs</string>
     <string name="library.category.not_started.title">No començat</string>
@@ -544,7 +542,6 @@
     <string name="series.join.action">Uneix en un sol llibre</string>
     <string name="series.join.confirm.action">Uneix</string>
     <string name="series.join.confirm.text">Els noms i les portades que heu definit es perdran.</string>
-    <string name="series.join.confirm.title">Voleu unir %s en un sol llibre?</string>
     <string name="series.mark_completed">Marca com a completada</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Perdreu per on anàveu en %d llibre.</item>

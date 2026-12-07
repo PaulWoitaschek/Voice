@@ -25,13 +25,14 @@ import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
-import voice.core.scanner.BookSplitter
+import voice.core.scanner.FoundBookLocation
+import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.di.BookActionsScope
 import voice.features.bookOverview.overview.toItemViewState
 import voice.features.bookOverview.select.BookSelectionRequests
-import voice.features.bookOverview.splitBook.LibrarySplitter
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @SingleIn(BookActionsScope::class)
 @Inject
@@ -44,8 +45,7 @@ class BottomSheetViewModel(
   private val navigator: Navigator,
   private val playerController: PlayerController,
   private val bookSelectionRequests: BookSelectionRequests,
-  private val bookSplitter: BookSplitter,
-  private val librarySplitter: LibrarySplitter,
+  private val foundBookLocator: FoundBookLocator,
 ) {
 
   private val scope = MainScope()
@@ -85,9 +85,9 @@ class BottomSheetViewModel(
         }
         .value
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
-    val splitCount =
-      produceState<SplitCount?>(initialValue = null) {
-          value = SplitCount(bookSplitter.splitCount(bookId))
+    val location =
+      produceState<Located?>(initialValue = null) {
+          value = Located(foundBookLocator.locate(bookId))
         }
         .value
     if (
@@ -96,33 +96,26 @@ class BottomSheetViewModel(
         server == null ||
         askForNotifications == null ||
         canSelect == null ||
-        splitCount == null
+        location == null
     ) {
       return null
     }
-    val split =
-      splitCount.count?.let { count ->
-        EditBookBottomSheetState.Split(
-          count = count,
-          asks = book.custom.name != null || book.custom.cover != null,
-        )
-      }
-    val extras =
+    val select =
       listOfNotNull(
         BottomSheetItem.Select.takeIf { canSelect },
-        BottomSheetItem.Split.takeIf { split != null },
+        // only for a book from a folder where Voice found the books
+        BottomSheetItem.SplitOrJoin.takeIf { location.location != null },
       )
     return EditBookBottomSheetState(
       book = book.toItemViewState(),
       category = book.category,
-      items = (items + download?.items().orEmpty() + extras).toSet().sorted(),
+      items = (items + download?.items().orEmpty() + select).toSet().sorted(),
       source = source(server.name, download),
       download = download,
       bookSize =
         book.chapters.takeIf { chapters -> chapters.all { it.fileSize > 0 } }?.sumOf { it.fileSize }
           ?: 0L,
       askForNotifications = askForNotifications,
-      split = split,
     )
   }
 
@@ -170,8 +163,8 @@ class BottomSheetViewModel(
           BottomSheetItem.StopDownload,
           BottomSheetItem.RemoveDownload -> serverDownloads.remove(bookId)
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
-          BottomSheetItem.Split ->
-            bookSplitter.splitCount(bookId)?.let { librarySplitter.split(bookId, it) }
+          BottomSheetItem.SplitOrJoin ->
+            foundBookLocator.locate(bookId)?.let { navigator.goTo(it.toDestination()) }
           else ->
             viewModels.forEach {
               it.onItemClick(bookId, item)
@@ -194,7 +187,11 @@ class BottomSheetViewModel(
 
 private class ServerName(val name: String?)
 
-private class SplitCount(val count: Int?)
+private class Located(val location: FoundBookLocation?)
+
+// the folder as in the folder settings, open at the row of the book or series
+internal fun FoundBookLocation.toDestination(): Destination =
+  Destination.FindBooks(uri = folder, origin = Origin.Default, added = true, focus = row)
 
 private fun BookDownloadState.items(): List<BottomSheetItem> =
   when (this) {

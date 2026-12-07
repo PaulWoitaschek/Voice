@@ -1,5 +1,6 @@
 package voice.features.bookOverview.bottomSheet
 
+import android.net.Uri
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.mockk.coEvery
@@ -7,7 +8,6 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -37,14 +37,15 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
-import voice.core.scanner.BookSplitter
+import voice.core.scanner.FoundBookLocation
+import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
 import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.select.BookSelectionRequests
-import voice.features.bookOverview.splitBook.LibrarySplitter
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BottomSheetViewModelTest {
@@ -78,11 +79,11 @@ class BottomSheetViewModelTest {
     }
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val bookSelectionRequests = BookSelectionRequests()
-  private val bookSplitter =
-    mockk<BookSplitter>(relaxUnitFun = true) {
-      coEvery { splitCount(any()) } returns null
+  private val foundBookLocator =
+    mockk<FoundBookLocator> {
+      coEvery { locate(any()) } returns null
     }
-  private val librarySplitter = mockk<LibrarySplitter>(relaxUnitFun = true)
+  private val location = mockk<FoundBookLocation>()
 
   private val itemViewModel =
     mockk<BottomSheetItemViewModel>(relaxUnitFun = true) {
@@ -292,58 +293,36 @@ class BottomSheetViewModelTest {
     }
 
   @Test
-  fun `the actions of a book with 160 files show split into 160 books`() =
+  fun `in the library, the actions of Die drei, one book with 160 files, show split or join`() =
     runTest(dispatcher) {
-      coEvery { bookSplitter.splitCount(book.id) } returns 160
+      coEvery { foundBookLocator.locate(book.id) } returns location
 
       viewModel().test {
-        val state = awaitLoaded()
-        assertEquals(EditBookBottomSheetState.Split(count = 160, asks = false), state.split)
-        assertTrue(BottomSheetItem.Split in state.items)
+        assertTrue(BottomSheetItem.SplitOrJoin in awaitLoaded().items)
       }
     }
 
   @Test
-  fun `a tap on split into 160 books splits the book without asking`() =
+  fun `a tap on split or join opens the preview of the added folder at the row of the book`() =
     runTest(dispatcher) {
-      coEvery { bookSplitter.splitCount(book.id) } returns 160
-      val viewModel = bottomSheetViewModel()
+      val folder = mockk<Uri>()
+      val row = mockk<Uri>()
+      coEvery { foundBookLocator.locate(book.id) } returns FoundBookLocation(folder, row)
 
-      viewModel.onItemClick(BottomSheetItem.Split)
+      bottomSheetViewModel().onItemClick(BottomSheetItem.SplitOrJoin)
 
-      coVerify { librarySplitter.split(book.id, count = 160) }
-    }
-
-  @Test
-  fun `the actions of a book with a cover of its own ask before the split`() =
-    runTest(dispatcher) {
-      coEvery { bookSplitter.splitCount(book.id) } returns 12
-      storedBook.value = book.copy(custom = book.custom.copy(cover = File("cover.jpg")))
-
-      viewModel().test {
-        assertEquals(EditBookBottomSheetState.Split(count = 12, asks = true), awaitLoaded().split)
-      }
-      coVerify(exactly = 0) { librarySplitter.split(any(), any()) }
-    }
-
-  @Test
-  fun `the actions of a book with a name of its own ask before the split`() =
-    runTest(dispatcher) {
-      coEvery { bookSplitter.splitCount(book.id) } returns 12
-      storedBook.value = book.copy(custom = book.custom.copy(name = "My book"))
-
-      viewModel().test {
-        assertEquals(EditBookBottomSheetState.Split(count = 12, asks = true), awaitLoaded().split)
+      verify {
+        navigator.goTo(
+          Destination.FindBooks(uri = folder, origin = Origin.Default, added = true, focus = row),
+        )
       }
     }
 
   @Test
-  fun `the actions of a book that can't be split have no entry to split`() =
+  fun `the actions of a file added on its own, a book from Audiobookshelf or from a folder with a layout have no split or join`() =
     runTest(dispatcher) {
       viewModel().test {
-        val state = awaitLoaded()
-        assertNull(state.split)
-        assertFalse(BottomSheetItem.Split in state.items)
+        assertFalse(BottomSheetItem.SplitOrJoin in awaitLoaded().items)
       }
     }
 
@@ -360,8 +339,7 @@ class BottomSheetViewModelTest {
       navigator = navigator,
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,
-      bookSplitter = bookSplitter,
-      librarySplitter = librarySplitter,
+      foundBookLocator = foundBookLocator,
     )
 
   private fun TestScope.viewModel(

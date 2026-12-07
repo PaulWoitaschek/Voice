@@ -92,8 +92,7 @@
         <item quantity="other">Jaga %d raamatuks</item>
     </plurals>
     <string name="book.split.confirm.action">Jaga</string>
-    <string name="book.split.confirm.text">Sinu määratud nimi ja kaanepilt lähevad kaotsi.</string>
-    <string name="book.split.confirm.title">Kas jagada %s?</string>
+    <string name="book.split_or_join">Jaga või ühenda</string>
     <string name="bookmark.action.add_note">Lisa märkus</string>
     <string name="bookmark.add_note_hint">Lisa märkus</string>
     <string name="bookmark.added.snackbar">Järjehoidja on lisatud</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">Peidetud</string>
     <string name="library.book.hidden.message">%1$s on peidetud</string>
     <string name="library.book.offline">Pole võrguühenduseta saadaval</string>
-    <string name="library.books.joined.message">Ühendatud üheks raamatuks</string>
     <string name="library.category.completed.title">Kuulatud</string>
     <string name="library.category.current.title">Kuulamisel</string>
     <string name="library.category.not_started.title">Kuulamise ootel</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">Ühenda üheks raamatuks</string>
     <string name="series.join.confirm.action">Ühenda</string>
     <string name="series.join.confirm.text">Sinu määratud nimed ja kaanepildid lähevad kaotsi.</string>
-    <string name="series.join.confirm.title">Kas ühendada %s üheks raamatuks?</string>
     <string name="series.mark_completed">Märgi kuulatuks</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Sa kaotad oma järje %d raamatus.</item>

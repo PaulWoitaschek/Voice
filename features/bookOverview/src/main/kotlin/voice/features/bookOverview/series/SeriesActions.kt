@@ -71,7 +71,6 @@ import voice.core.ui.rememberEntranceState
 import voice.core.ui.segmentedShape
 import voice.features.bookOverview.bottomSheet.ActionRow
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
-import voice.features.bookOverview.bottomSheet.ConfirmAction
 import voice.features.bookOverview.bottomSheet.style
 import voice.features.bookOverview.overview.SeriesStackViewState
 import voice.features.bookOverview.views.CoverStack
@@ -148,7 +147,6 @@ private fun SeriesActionsContent(
 ) {
   val entrance = rememberEntranceState()
   var confirming by rememberSaveable { mutableStateOf<BottomSheetItem?>(null) }
-  var confirmingJoin by rememberSaveable { mutableStateOf(false) }
   Column(
     modifier =
       modifier
@@ -162,17 +160,6 @@ private fun SeriesActionsContent(
       modifier = Modifier.entrance(entrance, 0).padding(horizontal = 8.dp),
     )
     Spacer(Modifier.height(24.dp))
-    if (confirmingJoin) {
-      ConfirmAction(
-        title = stringResource(StringsR.string.series_join_confirm_title, state.series.name),
-        text = stringResource(StringsR.string.series_join_confirm_text),
-        action = stringResource(StringsR.string.series_join_confirm_action),
-        icon = BottomSheetItem.Join.icon,
-        onConfirm = { onItemClick(BottomSheetItem.Join) },
-        onCancel = { confirmingJoin = false },
-      )
-      return@Column
-    }
     AnimatedContent(
       // keyed by the item, so new counts don't swap the step again
       targetState = state.statuses.find { it.item == confirming },
@@ -194,13 +181,7 @@ private fun SeriesActionsContent(
           onStatusClick = { status ->
             if (status.resets > 0) confirming = status.item else onItemClick(status.item)
           },
-          onItemClick = { item ->
-            if (item == BottomSheetItem.Join && state.join?.asks == true) {
-              confirmingJoin = true
-            } else {
-              onItemClick(item)
-            }
-          },
+          onItemClick = onItemClick,
         )
       } else {
         ConfirmStatus(
@@ -240,7 +221,7 @@ private fun SeriesActionRows(
     val items =
       listOfNotNull(
         BottomSheetItem.Select.takeIf { state.canSelect },
-        BottomSheetItem.Join.takeIf { state.join != null },
+        BottomSheetItem.SplitOrJoin.takeIf { state.canSplitOrJoin },
         visibility,
       )
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

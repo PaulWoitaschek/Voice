@@ -92,8 +92,7 @@
         <item quantity="other">Подели на %d книги</item>
     </plurals>
     <string name="book.split.confirm.action">Подели</string>
-    <string name="book.split.confirm.text">Името и корицата што ги поставивте ќе се изгубат.</string>
-    <string name="book.split.confirm.title">Да се подели %s?</string>
+    <string name="book.split_or_join">Подели или спои</string>
     <string name="bookmark.action.add_note">Додај белешка</string>
     <string name="bookmark.add_note_hint">Додајте белешка</string>
     <string name="bookmark.added.snackbar">Обележано</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">Скриена</string>
     <string name="library.book.hidden.message">Книгата „%1$s“ е скриена</string>
     <string name="library.book.offline">Недостапно без интернет</string>
-    <string name="library.books.joined.message">Споено во една книга</string>
     <string name="library.category.completed.title">Завршени</string>
     <string name="library.category.current.title">Тековни</string>
     <string name="library.category.not_started.title">Непочнати</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">Спои во една книга</string>
     <string name="series.join.confirm.action">Спои</string>
     <string name="series.join.confirm.text">Имињата и кориците што ги поставивте ќе се изгубат.</string>
-    <string name="series.join.confirm.title">Да се спои %s во една книга?</string>
     <string name="series.mark_completed">Обележи како завршен</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Во %d книга ќе го изгубите местото каде што застанавте.</item>

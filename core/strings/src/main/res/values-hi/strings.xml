@@ -92,8 +92,7 @@
         <item quantity="other">%d पुस्तकों में बाँटें</item>
     </plurals>
     <string name="book.split.confirm.action">बाँटें</string>
-    <string name="book.split.confirm.text">आपका सेट किया हुआ नाम और कवर खो जाएगा।</string>
-    <string name="book.split.confirm.title">%s को बाँटें?</string>
+    <string name="book.split_or_join">बाँटें या जोड़ें</string>
     <string name="bookmark.action.add_note">नोट जोड़ें</string>
     <string name="bookmark.add_note_hint">नोट जोड़ें</string>
     <string name="bookmark.added.snackbar">बुकमार्क जोड़ा गया</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">छिपी हुई</string>
     <string name="library.book.hidden.message">%1$s को छिपा दिया गया</string>
     <string name="library.book.offline">ऑफ़लाइन उपलब्ध नहीं</string>
-    <string name="library.books.joined.message">एक पुस्तक में जोड़ा गया</string>
     <string name="library.category.completed.title">पूर्ण</string>
     <string name="library.category.current.title">जारी</string>
     <string name="library.category.not_started.title">अभी शुरू नहीं</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">एक पुस्तक में जोड़ें</string>
     <string name="series.join.confirm.action">जोड़ें</string>
     <string name="series.join.confirm.text">आपके सेट किए हुए नाम और कवर खो जाएँगे।</string>
-    <string name="series.join.confirm.title">%s को एक पुस्तक में जोड़ें?</string>
     <string name="series.mark_completed">पूर्ण चिह्नित करें</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d पुस्तक में आपकी जगह खो जाएगी।</item>

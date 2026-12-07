@@ -42,7 +42,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +56,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.Hyphens
@@ -97,7 +95,7 @@ private val EditItems =
     BottomSheetItem.Edit,
     BottomSheetItem.InternetCover,
     BottomSheetItem.FileCover,
-    BottomSheetItem.Split,
+    BottomSheetItem.SplitOrJoin,
     BottomSheetItem.Hide,
     BottomSheetItem.Show,
   )
@@ -121,10 +119,8 @@ internal fun BookActionsContent(
   onItemClick: (BottomSheetItem) -> Unit,
   onStatusChange: (BookCategory) -> Unit,
   modifier: Modifier = Modifier,
-  split: EditBookBottomSheetState.Split? = null,
 ) {
   val entrance = rememberEntranceState()
-  var confirmingSplit by rememberSaveable { mutableStateOf(false) }
   Column(
     modifier =
       modifier
@@ -139,17 +135,6 @@ internal fun BookActionsContent(
       modifier = Modifier.entrance(entrance, 0).padding(horizontal = 8.dp),
     )
     Spacer(Modifier.height(24.dp))
-    if (confirmingSplit) {
-      ConfirmAction(
-        title = stringResource(StringsR.string.book_split_confirm_title, book.name),
-        text = stringResource(StringsR.string.book_split_confirm_text),
-        action = stringResource(StringsR.string.book_split_confirm_action),
-        icon = BottomSheetItem.Split.icon,
-        onConfirm = { onItemClick(BottomSheetItem.Split) },
-        onCancel = { confirmingSplit = false },
-      )
-      return@Column
-    }
     StatusPicker(
       current = category,
       onSelect = onStatusChange,
@@ -164,20 +149,8 @@ internal fun BookActionsContent(
             item = item,
             style = item.style(),
             shape = segmentedShape(index, edits.size),
-            onClick = {
-              if (item == BottomSheetItem.Split && split?.asks == true) {
-                confirmingSplit = true
-              } else {
-                onItemClick(item)
-              }
-            },
+            onClick = { onItemClick(item) },
             modifier = Modifier.entrance(entrance, 2 + index),
-            title =
-              if (item == BottomSheetItem.Split && split != null) {
-                pluralStringResource(StringsR.plurals.book_split_action, split.count, split.count)
-              } else {
-                stringResource(item.titleRes)
-              },
             supportingText = item.supportingText(download, bookSize),
             progress =
               (download as? BookDownloadState.Downloading)?.progress?.takeIf {
@@ -511,8 +484,7 @@ internal fun BottomSheetItem.style(): ActionStyle {
       ActionStyle(MaterialShapes.Ghostish, colors.secondaryContainer, colors.onSecondaryContainer)
     BottomSheetItem.Select ->
       ActionStyle(MaterialShapes.Clover8Leaf, colors.primaryContainer, colors.onPrimaryContainer)
-    BottomSheetItem.Split,
-    BottomSheetItem.Join ->
+    BottomSheetItem.SplitOrJoin ->
       ActionStyle(MaterialShapes.Flower, colors.tertiaryContainer, colors.onTertiaryContainer)
     BottomSheetItem.DeleteBook ->
       ActionStyle(MaterialShapes.Cookie9Sided, colors.errorContainer, colors.onErrorContainer)

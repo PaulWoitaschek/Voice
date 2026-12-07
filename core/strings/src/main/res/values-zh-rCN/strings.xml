@@ -88,8 +88,7 @@
         <item quantity="other">拆分为 %d 本书</item>
     </plurals>
     <string name="book.split.confirm.action">拆分</string>
-    <string name="book.split.confirm.text">您设置的书名和封面将会丢失。</string>
-    <string name="book.split.confirm.title">要拆分 %s 吗？</string>
+    <string name="book.split_or_join">拆分或合并</string>
     <string name="bookmark.action.add_note">添加笔记</string>
     <string name="bookmark.add_note_hint">添加笔记</string>
     <string name="bookmark.added.snackbar">已添加书签</string>
@@ -249,7 +248,6 @@
     <string name="library.book.hidden">已隐藏</string>
     <string name="library.book.hidden.message">《%1$s》已隐藏</string>
     <string name="library.book.offline">离线不可用</string>
-    <string name="library.books.joined.message">已合并为一本书</string>
     <string name="library.category.completed.title">已听完</string>
     <string name="library.category.current.title">在听</string>
     <string name="library.category.not_started.title">未开始</string>
@@ -476,7 +474,6 @@
     <string name="series.join.action">合并为一本书</string>
     <string name="series.join.confirm.action">合并</string>
     <string name="series.join.confirm.text">您设置的书名和封面将会丢失。</string>
-    <string name="series.join.confirm.title">要将 %s 合并为一本书吗？</string>
     <string name="series.mark_completed">标记为已听完</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="other">%d 本书的收听位置会丢失。</item>

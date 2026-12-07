@@ -200,7 +200,6 @@ private fun BookActions(
           bookSize = state.bookSize,
           category = state.category,
           items = state.items,
-          split = state.split,
           onItemClick = { item ->
             if (!closing) {
               if (item == BottomSheetItem.FileCover) {

@@ -92,8 +92,7 @@
         <item quantity="other">%d kitaba böl</item>
     </plurals>
     <string name="book.split.confirm.action">Böl</string>
-    <string name="book.split.confirm.text">Belirlediğiniz ad ve kapak kaybolur.</string>
-    <string name="book.split.confirm.title">%s bölünsün mü?</string>
+    <string name="book.split_or_join">Böl veya birleştir</string>
     <string name="bookmark.action.add_note">Not ekle</string>
     <string name="bookmark.add_note_hint">Not ekleyin</string>
     <string name="bookmark.added.snackbar">Yer imi eklendi</string>
@@ -267,7 +266,6 @@
     <string name="library.book.hidden">Gizli</string>
     <string name="library.book.hidden.message">%1$s gizlendi</string>
     <string name="library.book.offline">Çevrimdışı kullanılamaz</string>
-    <string name="library.books.joined.message">Tek kitapta birleştirildi</string>
     <string name="library.category.completed.title">Tamamlandı</string>
     <string name="library.category.current.title">Dinleniyor</string>
     <string name="library.category.not_started.title">Henüz başlanmadı</string>
@@ -510,7 +508,6 @@
     <string name="series.join.action">Tek kitapta birleştir</string>
     <string name="series.join.confirm.action">Birleştir</string>
     <string name="series.join.confirm.text">Belirlediğiniz adlar ve kapaklar kaybolur.</string>
-    <string name="series.join.confirm.title">%s tek kitapta birleştirilsin mi?</string>
     <string name="series.mark_completed">Tamamlandı olarak işaretle</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d kitapta kaldığınız yeri kaybedersiniz.</item>
