@@ -9,6 +9,7 @@ import app.cash.molecule.launchMolecule
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.mockk.coEvery
+import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
@@ -48,6 +49,7 @@ class FindBooksViewModelTest {
   private val navigator = mockk<Navigator>(relaxed = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
+  private val findBooksExperiment = mockk<FindBooksExperiment>(relaxUnitFun = true)
   private val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
   private val bookPreviewer =
     mockk<BookPreviewer> {
@@ -215,7 +217,10 @@ class FindBooksViewModelTest {
         ),
       actual = folderContents.data.first(),
     )
-    verify { audiobookFolders.add(library.toUri(), FolderType.Auto) }
+    coVerifyOrder {
+      findBooksExperiment.settle(findsOtherBooks = false)
+      audiobookFolders.add(library.toUri(), FolderType.Auto)
+    }
     verify { navigator.setRoot(Destination.BookOverview) }
   }
 
@@ -310,6 +315,7 @@ class FindBooksViewModelTest {
       bookPreviewer = bookPreviewer,
       mediaScanTrigger = mediaScanTrigger,
       analytics = analytics,
+      findBooksExperiment = findBooksExperiment,
       uri = folder.toUri(),
       documentFile = DocumentFile.fromFile(folder),
       origin = Origin.Default,

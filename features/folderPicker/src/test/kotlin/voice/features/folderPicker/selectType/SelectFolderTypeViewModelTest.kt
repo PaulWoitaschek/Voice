@@ -9,6 +9,8 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.mockk.MockKMatcherScope
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
@@ -19,6 +21,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -32,6 +35,7 @@ import voice.core.documentfile.nameWithoutExtension
 import voice.core.scanner.BookPreview
 import voice.core.scanner.BookPreviewer
 import voice.core.scanner.FoundBook
+import voice.features.folderPicker.findBooks.FindBooksExperiment
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -44,6 +48,7 @@ class SelectFolderTypeViewModelTest {
   private val audiobookFolders = mockk<AudiobookFolders>(relaxed = true)
   private val navigator = mockk<Navigator>(relaxed = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
+  private val findBooksExperiment = mockk<FindBooksExperiment>(relaxUnitFun = true)
   private val previewed = mutableListOf<FoundBook>()
   private val bookPreviewer =
     mockk<BookPreviewer> {
@@ -227,6 +232,71 @@ class SelectFolderTypeViewModelTest {
   }
 
   @Test
+  fun `listeners in the other group who switch the layout send that, from the preview`() = runTest {
+    val viewModel = viewModel(library())
+
+    viewStates(viewModel) {
+      assertEquals(expected = FolderMode.Audiobooks, actual = awaitLoaded().selectedMode)
+      viewModel.selectMode(FolderMode.Audiobooks)
+      viewModel.selectMode(FolderMode.SingleBook)
+    }
+
+    verify(exactly = 1) { analytics.event("folder_layout_changed", mapOf("from" to "preview")) }
+  }
+
+  @Test
+  fun `listeners who switch the layout of an added folder send that, from the settings`() =
+    runTest {
+      val viewModel = viewModel(library(), currentType = FolderType.Root)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.selectMode(FolderMode.SingleBook)
+      }
+
+      verify { analytics.event("folder_layout_changed", mapOf("from" to "settings")) }
+    }
+
+  @Test
+  fun `adding the first folder tells the test whether Voice finds other books than the layout`() =
+    runTest {
+      val folder = temporaryFolder.newFolder("authors")
+      with(temporaryFolder) {
+        newFolder("authors", "Discworld", "Discworld 01")
+        newFile("authors/Discworld/Discworld 01/1.mp3")
+        newFolder("authors", "Discworld", "Discworld 02")
+        newFile("authors/Discworld/Discworld 02/1.mp3")
+        newFile("authors/Discworld/intro.mp3")
+        newFile("authors/Hobbit.m4b")
+      }
+      val viewModel = viewModel(folder)
+
+      viewStates(viewModel) {
+        assertEquals(expected = FolderMode.Audiobooks, actual = awaitLoaded().selectedMode)
+      }
+      viewModel.add()
+      runCurrent()
+
+      coVerifyOrder {
+        findBooksExperiment.settle(findsOtherBooks = true)
+        audiobookFolders.add(folder.toUri(), FolderType.Root)
+      }
+    }
+
+  @Test
+  fun `a folder with the same books either way tells the test so`() = runTest {
+    val viewModel = viewModel(library())
+
+    viewStates(viewModel) {
+      awaitLoaded()
+    }
+    viewModel.add()
+    runCurrent()
+
+    coVerify { findBooksExperiment.settle(findsOtherBooks = false) }
+  }
+
+  @Test
   fun `a folder without audiobooks logs no books`() = runTest {
     val viewModel = viewModel(temporaryFolder.newFolder("photos"))
 
@@ -257,6 +327,7 @@ class SelectFolderTypeViewModelTest {
       assertEquals(expected = true, actual = awaitLoaded().onboarding)
     }
     viewModel.add()
+    runCurrent()
 
     verify {
       audiobookFolders.add(folder.toUri(), FolderType.Root)
@@ -320,6 +391,7 @@ class SelectFolderTypeViewModelTest {
       documentFileFactory = FileBasedDocumentFactory,
       bookPreviewer = bookPreviewer,
       analytics = analytics,
+      findBooksExperiment = findBooksExperiment,
       uri = folder.toUri(),
       documentFile = DocumentFile.fromFile(folder),
       origin = origin,

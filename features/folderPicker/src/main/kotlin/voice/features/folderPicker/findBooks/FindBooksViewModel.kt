@@ -35,6 +35,7 @@ import voice.core.scanner.FoundBook
 import voice.core.scanner.MediaScanTrigger
 import voice.core.scanner.findBooks
 import voice.core.scanner.guessContent
+import voice.features.folderPicker.selectType.findsOtherBooks
 import voice.features.folderPicker.selectType.toFolderBook
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -50,6 +51,7 @@ class FindBooksViewModel(
   private val bookPreviewer: BookPreviewer,
   private val mediaScanTrigger: MediaScanTrigger,
   private val analytics: Analytics,
+  private val findBooksExperiment: FindBooksExperiment,
   @Assisted private val uri: Uri,
   @Assisted private val documentFile: DocumentFile,
   @Assisted private val origin: Origin,
@@ -103,6 +105,11 @@ class FindBooksViewModel(
         navigator.goBack()
         return@launch
       }
+      val findsOtherBooks =
+        withContext(dispatcherProvider.io) {
+          documentFileFactory.create(documentFile.uri).findsOtherBooks()
+        }
+      findBooksExperiment.settle(findsOtherBooks)
       val _ = folderContents.updateData { it + contents }
       audiobookFolders.add(uri, FolderType.Auto)
       when (origin) {
