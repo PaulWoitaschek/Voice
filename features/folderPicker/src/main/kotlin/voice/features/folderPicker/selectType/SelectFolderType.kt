@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -412,6 +413,8 @@ private fun PossibleBooksHint(count: Int) {
   }
 }
 
+private val ActionsFade = 24.dp
+
 @Composable
 internal fun ReviewActions(
   loading: Boolean,
@@ -426,17 +429,20 @@ internal fun ReviewActions(
   Box(
     modifier =
       Modifier.fillMaxWidth()
-        // keeps the books scrolling underneath readable
-        .background(
-          Brush.verticalGradient(
-            0F to surface.copy(alpha = 0F),
-            0.3F to surface.copy(alpha = 0.9F),
-          ),
-        )
+        // the books fade out above the button, and nothing of them shows below it
+        .drawBehind {
+          drawRect(
+            Brush.verticalGradient(
+              0F to surface.copy(alpha = 0F),
+              1F to surface,
+              endY = ActionsFade.toPx(),
+            ),
+          )
+        }
         .windowInsetsPadding(
           WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         )
-        .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp),
+        .padding(start = 24.dp, end = 24.dp, top = ActionsFade, bottom = 16.dp),
     contentAlignment = Alignment.Center,
   ) {
     Column(

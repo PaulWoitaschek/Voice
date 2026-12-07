@@ -36,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,10 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -212,25 +211,33 @@ private fun Tree(
     }
   }
   val highlightColor = MaterialTheme.colorScheme.primary
+  val panels = remember(viewState.rows) { viewState.rows.panels() }
+  // quieter than a book card: a hint of a tint and a thin edge
+  val panelTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04F)
+  val panelOutline = MaterialTheme.colorScheme.outlineVariant
+  // the list at its top has nothing to fade, and the title stays at full strength
+  val fadeTop by remember { derivedStateOf { listState.canScrollBackward } }
   LazyColumn(
     state = listState,
-    // the top bar has no background, so the rows end below it and don't scroll through it. They
-    // fade out there, like below the button at the other end.
+    // the top bar has no background, so the rows end below it and don't scroll through it. A short
+    // fade softens that edge.
     modifier =
       Modifier.fillMaxSize()
         .padding(top = contentPadding.calculateTopPadding())
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
           drawContent()
-          drawRect(
-            brush =
-              Brush.verticalGradient(
-                0F to Color.Transparent,
-                1F to Color.Black,
-                endY = TopFade.toPx(),
-              ),
-            blendMode = BlendMode.DstIn,
-          )
+          if (fadeTop) {
+            drawRect(
+              brush =
+                Brush.verticalGradient(
+                  0F to Color.Transparent,
+                  1F to Color.Black,
+                  endY = TopFade.toPx(),
+                ),
+              blendMode = BlendMode.DstIn,
+            )
+          }
         },
     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -254,24 +261,13 @@ private fun Tree(
       }
     } else {
       itemsIndexed(viewState.rows) { index, row ->
-        // from the fourth level on the rows keep their place, so deep folders stay readable
-        val depth = row.depth.coerceAtMost(MAX_INDENTS)
-        val lineColor = MaterialTheme.colorScheme.outlineVariant
         val modifier =
-          ReviewItemModifier
-            // one line for each folder above, so it shows which rows belong to it
-            .drawBehind {
-              repeat(depth) { level ->
-                val x = (Indent * level + Indent / 2).toPx()
-                drawLine(
-                  color = lineColor,
-                  start = Offset(x, 0F),
-                  end = Offset(x, size.height),
-                  strokeWidth = 1.5.dp.toPx(),
-                )
-              }
-            }
-            .padding(start = Indent * depth, bottom = 2.dp)
+          ReviewItemModifier.folderPanels(
+              panels = panels[index],
+              tint = panelTint,
+              outline = panelOutline,
+            )
+            .padding(bottom = 2.dp)
             .then(
               if (index == focusedRow) {
                 // shows for a moment which row the library opened the folder for
@@ -329,9 +325,7 @@ private fun Tree(
   }
 }
 
-private val TopFade = 24.dp
-private val Indent = 20.dp
-private const val MAX_INDENTS = 3
+private val TopFade = 8.dp
 
 @Composable
 private fun EntryRow(
@@ -417,7 +411,8 @@ private fun BookCard(
     }
   }
   val shape = MaterialTheme.shapes.largeIncreased
-  val color = MaterialTheme.colorScheme.surfaceContainerHigh
+  // the lightest surface, so the shape of each initial stands out on its card with every palette
+  val color = MaterialTheme.colorScheme.surfaceContainerLowest
   if (onClick != null) {
     Surface(onClick = onClick, modifier = modifier, shape = shape, color = color, content = content)
   } else {
