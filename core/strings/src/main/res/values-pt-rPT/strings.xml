@@ -201,6 +201,11 @@
         <item quantity="other">Adicionar %d livros</item>
     </plurals>
     <string name="folder.review.action.change">Alterar como os livros são encontrados</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d capítulo</item>
+        <item quantity="many">%d capítulos</item>
+        <item quantity="other">%d capítulos</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Escolha a pasta que contém os seus audiolivros.</string>
     <string name="folder.review.empty.title">Nenhum ficheiro de áudio em %s</string>
     <plurals name="folder.review.folder_count">
@@ -208,13 +213,26 @@
         <item quantity="many">%d pastas</item>
         <item quantity="other">%d pastas</item>
     </plurals>
-    <string name="folder.review.hint">Toque num item para o dividir ou juntar.</string>
+    <string name="folder.review.hint.buttons">Divida um livro que na verdade são vários. Junte uma pasta que na verdade é um só livro.</string>
+    <string name="folder.review.hint.tap">Toque num livro para o dividir, ou numa pasta para juntar os livros dela.</string>
+    <string name="folder.review.join_all">Juntar tudo num só livro</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">O %1$d livro dela passa a ser um só livro com %2$d capítulos.</item>
+        <item quantity="many">Os %1$d livros dela passam a ser um só livro com %2$d capítulos.</item>
+        <item quantity="other">Os %1$d livros dela passam a ser um só livro com %2$d capítulos.</item>
+    </plurals>
     <string name="folder.review.loading">A procurar em %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Parece ser %d livro</item>
         <item quantity="many">Parecem ser %d livros</item>
         <item quantity="other">Parecem ser %d livros</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Mostrar mais %d</item>
+        <item quantity="many">Mostrar mais %d</item>
+        <item quantity="other">Mostrar mais %d</item>
+    </plurals>
+    <string name="folder.review.split_result">Cada um destes passa a ser um livro: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Encontrámos %d livro</item>
         <item quantity="many">Encontrámos %d livros</item>
@@ -267,6 +285,7 @@
     <string name="library.book.hidden">Oculto</string>
     <string name="library.book.hidden.message">Ocultou %1$s</string>
     <string name="library.book.offline">Indisponível sem ligação</string>
+    <string name="library.books.joined.message">Reunidos num só livro</string>
     <string name="library.category.completed.title">Concluído</string>
     <string name="library.category.current.title">Em curso</string>
     <string name="library.category.not_started.title">Ainda não iniciado</string>

@@ -209,6 +209,12 @@
         <item quantity="other">Pridať %d kníh</item>
     </plurals>
     <string name="folder.review.action.change">Zmeniť spôsob hľadania kníh</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d kapitola</item>
+        <item quantity="few">%d kapitoly</item>
+        <item quantity="many">%d kapitol</item>
+        <item quantity="other">%d kapitol</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Vyberte priečinok, v ktorom sú vaše zvukové knihy.</string>
     <string name="folder.review.empty.title">V priečinku %s nie sú žiadne zvukové súbory</string>
     <plurals name="folder.review.folder_count">
@@ -217,7 +223,15 @@
         <item quantity="many">%d priečinkov</item>
         <item quantity="other">%d priečinkov</item>
     </plurals>
-    <string name="folder.review.hint">Ťuknutím položku rozdelíte alebo spojíte.</string>
+    <string name="folder.review.hint.buttons">Rozdeľte knihu, ktorá je v skutočnosti niekoľko kníh. Spojte priečinok, ktorý je v skutočnosti jedna kniha.</string>
+    <string name="folder.review.hint.tap">Ťuknutím knihu rozdelíte, ťuknutím na priečinok spojíte jeho knihy.</string>
+    <string name="folder.review.join_all">Spojiť všetko do jednej knihy</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Jeho %1$d kniha sa stane jednou knihou. Kapitoly: %2$d.</item>
+        <item quantity="few">Jeho %1$d knihy sa stanú jednou knihou. Kapitoly: %2$d.</item>
+        <item quantity="many">Jeho %1$d kníh sa stane jednou knihou. Kapitoly: %2$d.</item>
+        <item quantity="other">Jeho %1$d kníh sa stane jednou knihou. Kapitoly: %2$d.</item>
+    </plurals>
     <string name="folder.review.loading">Prehľadávame %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Vyzerá to na %d knihu</item>
@@ -225,6 +239,13 @@
         <item quantity="many">Vyzerá to na %d kníh</item>
         <item quantity="other">Vyzerá to na %d kníh</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Zobraziť %d ďalšiu</item>
+        <item quantity="few">Zobraziť %d ďalšie</item>
+        <item quantity="many">Zobraziť %d ďalších</item>
+        <item quantity="other">Zobraziť %d ďalších</item>
+    </plurals>
+    <string name="folder.review.split_result">Z každej z týchto položiek bude kniha: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Našli sme %d knihu</item>
         <item quantity="few">Našli sme %d knihy</item>
@@ -282,6 +303,7 @@
     <string name="library.book.hidden">Skrytá</string>
     <string name="library.book.hidden.message">Kniha „%1$s“ je skrytá</string>
     <string name="library.book.offline">Nie je k dispozícii offline</string>
+    <string name="library.books.joined.message">Spojené do jednej knihy</string>
     <string name="library.category.completed.title">Vypočuté</string>
     <string name="library.category.current.title">Rozpočúvané</string>
     <string name="library.category.not_started.title">Ešte nepočúvané</string>

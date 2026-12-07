@@ -185,16 +185,28 @@
         <item quantity="other">新增 %d 本書</item>
     </plurals>
     <string name="folder.review.action.change">變更尋找書籍的方式</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="other">%d 章</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">請選擇存放有聲書的資料夾。</string>
     <string name="folder.review.empty.title">%s 中沒有音訊檔案</string>
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d 個資料夾</item>
     </plurals>
-    <string name="folder.review.hint">輕觸任一項目即可分割或合併。</string>
+    <string name="folder.review.hint.buttons">把其實包含多本書的書分割開，把其實是一本書的資料夾合併起來。</string>
+    <string name="folder.review.hint.tap">輕觸一本書即可分割，輕觸資料夾即可合併其中的書。</string>
+    <string name="folder.review.join_all">全部合併成一本書</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="other">其中的 %1$d 本書將合併成一本共 %2$d 章的書。</item>
+    </plurals>
     <string name="folder.review.loading">正在查看 %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="other">看起來像 %d 本書</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="other">再顯示 %d 項</item>
+    </plurals>
+    <string name="folder.review.split_result">以下每一項都會成為一本書：%s</string>
     <plurals name="folder.review.title">
         <item quantity="other">找到 %d 本書</item>
     </plurals>
@@ -237,6 +249,7 @@
     <string name="library.book.hidden">已隱藏</string>
     <string name="library.book.hidden.message">《%1$s》已隱藏</string>
     <string name="library.book.offline">無法離線使用</string>
+    <string name="library.books.joined.message">已合併成一本書</string>
     <string name="library.category.completed.title">已聽完</string>
     <string name="library.category.current.title">收聽中</string>
     <string name="library.category.not_started.title">尚未開始</string>

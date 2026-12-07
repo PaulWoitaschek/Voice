@@ -56,7 +56,7 @@ internal class FolderBook(
   val book: SelectFolderTypeViewState.Book,
 )
 
-internal fun CachedDocumentFile.toFolderBook(author: String?): FolderBook {
+private fun CachedDocumentFile.toFolderBook(author: String?): FolderBook {
   val (parts, books) = audioFolders().partition { it.isPartFolder() }
   return FolderBook(
     file = this,

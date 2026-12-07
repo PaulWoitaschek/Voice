@@ -230,7 +230,7 @@ private fun ReviewContent(
           book = book,
           index = index,
           count = viewState.books.size,
-          onClick = onBookClick.takeIf { book.possibleBookCount > 0 },
+          onClick = onBookClick,
           modifier = itemModifier.padding(bottom = 2.dp),
         )
       }
@@ -249,7 +249,7 @@ internal fun ReviewHeader(
   loading: Boolean,
   folderName: String,
   bookCount: Int,
-  subtitle: String?,
+  subtitle: String,
   modifier: Modifier = Modifier,
 ) {
   val empty = !loading && bookCount == 0
@@ -267,12 +267,11 @@ internal fun ReviewHeader(
       style = MaterialTheme.typography.displaySmallEmphasized,
       textAlign = TextAlign.Center,
     )
-    val shownSubtitle =
-      if (empty) stringResource(StringsR.string.folder_review_empty_subtitle) else subtitle
-    if (!loading && shownSubtitle != null) {
+    if (!loading) {
       Spacer(Modifier.height(12.dp))
       Text(
-        text = shownSubtitle,
+        text =
+          if (empty) stringResource(StringsR.string.folder_review_empty_subtitle) else subtitle,
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -282,13 +281,12 @@ internal fun ReviewHeader(
 }
 
 @Composable
-internal fun BookRow(
+private fun BookRow(
   book: SelectFolderTypeViewState.Book,
   index: Int,
   count: Int,
-  onClick: (() -> Unit)?,
+  onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  details: String = book.details(),
 ) {
   val shape = segmentedShape(index, count)
   val content: @Composable () -> Unit = {
@@ -310,7 +308,7 @@ internal fun BookRow(
           overflow = TextOverflow.Ellipsis,
         )
         Text(
-          text = details,
+          text = book.details(),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 2,
@@ -324,7 +322,7 @@ internal fun BookRow(
     }
   }
   val color = MaterialTheme.colorScheme.surfaceContainerHigh
-  if (onClick != null) {
+  if (book.possibleBookCount > 0) {
     Surface(onClick = onClick, modifier = modifier, shape = shape, color = color, content = content)
   } else {
     Surface(modifier = modifier, shape = shape, color = color, content = content)
@@ -374,7 +372,7 @@ private val initialShapes =
 
 /** The first letter of a book on a playful shape, standing in for a cover we don't have yet. */
 @Composable
-private fun BookInitial(
+internal fun BookInitial(
   name: String,
   index: Int,
 ) {

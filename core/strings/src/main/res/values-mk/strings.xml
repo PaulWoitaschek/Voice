@@ -193,18 +193,33 @@
         <item quantity="other">Додај %d книги</item>
     </plurals>
     <string name="folder.review.action.change">Промени како се пронаоѓаат книгите</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d поглавје</item>
+        <item quantity="other">%d поглавја</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Изберете го фолдерот во кој се наоѓаат вашите аудио книги.</string>
     <string name="folder.review.empty.title">Нема аудио датотеки во %s</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d фолдер</item>
         <item quantity="other">%d фолдери</item>
     </plurals>
-    <string name="folder.review.hint">Допрете една за да ја поделите или споите.</string>
+    <string name="folder.review.hint.buttons">Поделете книга што всушност е повеќе книги. Споете фолдер што всушност е една книга.</string>
+    <string name="folder.review.hint.tap">Допрете книга за да ја поделите, или фолдер за да ги споите неговите книги.</string>
+    <string name="folder.review.join_all">Спои сè во една книга</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Неговата %1$d книга станува една книга со %2$d поглавја.</item>
+        <item quantity="other">Неговите %1$d книги стануваат една книга со %2$d поглавја.</item>
+    </plurals>
     <string name="folder.review.loading">Пребарување низ %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Изгледа како %d книга</item>
         <item quantity="other">Изгледа како %d книги</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Прикажи уште %d</item>
+        <item quantity="other">Прикажи уште %d</item>
+    </plurals>
+    <string name="folder.review.split_result">Секое од овие станува книга: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Најдовме %d книга</item>
         <item quantity="other">Најдовме %d книги</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Скриена</string>
     <string name="library.book.hidden.message">Книгата „%1$s“ е скриена</string>
     <string name="library.book.offline">Недостапно без интернет</string>
+    <string name="library.books.joined.message">Споено во една книга</string>
     <string name="library.category.completed.title">Завршени</string>
     <string name="library.category.current.title">Тековни</string>
     <string name="library.category.not_started.title">Непочнати</string>

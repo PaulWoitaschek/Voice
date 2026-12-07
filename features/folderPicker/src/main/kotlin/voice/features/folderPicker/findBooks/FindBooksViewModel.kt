@@ -2,7 +2,6 @@ package voice.features.folderPicker.findBooks
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -14,44 +13,49 @@ import androidx.documentfile.provider.DocumentFile
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
+import voice.core.common.comparator.NaturalOrderComparator
+import voice.core.data.BookId
+import voice.core.data.audioFileCount
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderContent
 import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
+import voice.core.data.repo.BookRepository
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
 import voice.core.documentfile.nameWithoutExtension
-import voice.core.logging.api.Logger
-import voice.core.scanner.BookPreview
-import voice.core.scanner.BookPreviewer
 import voice.core.scanner.FoundBook
 import voice.core.scanner.MediaScanTrigger
+import voice.core.scanner.bookCandidates
 import voice.core.scanner.findBooks
 import voice.core.scanner.guessContent
 import voice.features.folderPicker.selectType.findsOtherBooks
-import voice.features.folderPicker.selectType.toFolderBook
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
+
+// a folder inside the chosen one with more entries shows only its first ones
+private const val MAX_ENTRIES = 8
+private const val FOLDED_ENTRIES = 3
 
 @AssistedInject
 class FindBooksViewModel(
   private val dispatcherProvider: DispatcherProvider,
   private val audiobookFolders: AudiobookFolders,
   private val folderContents: FolderContentStore,
+  private val bookRepository: BookRepository,
   private val navigator: Navigator,
   private val documentFileFactory: CachedDocumentFileFactory,
-  private val bookPreviewer: BookPreviewer,
   private val mediaScanTrigger: MediaScanTrigger,
   private val analytics: Analytics,
   private val findBooksExperiment: FindBooksExperiment,
+  private val buttonsFlag: FindBooksButtonsFeatureFlag,
   @Assisted private val uri: Uri,
   @Assisted private val documentFile: DocumentFile,
   @Assisted private val origin: Origin,
@@ -60,38 +64,37 @@ class FindBooksViewModel(
 
   private val scope = MainScope(dispatcherProvider)
 
-  // what the listener picked here, kept with the folder once it's added or saved
+  // what the listener split and joined here, kept with the folder once it's added or saved
   private val answers = mutableStateMapOf<Uri, FolderContent>()
+  private val unfolded = mutableStateSetOf<Uri>()
   private var found: Found? = null
   private var sheetFolder by mutableStateOf<Uri?>(null)
+  private var confirmSave by mutableStateOf(false)
 
-  // books without playable files map to null
-  private val previews = mutableStateMapOf<Uri, BookPreview?>()
-
-  // books whose analysis failed keep showing what their files tell
-  private val failedPreviews = mutableStateSetOf<Uri>()
-
-  internal fun onEntryClick(entry: FindBooksViewState.Entry) {
-    sheetFolder = entry.folder
-  }
-
-  internal fun onFolderOptionClick() {
-    sheetFolder = found?.added
-  }
-
-  internal fun joinParent() {
-    val parent = found?.parents?.get(sheetFolder) ?: return
-    sheetFolder = null
-    answers[parent.uri] = FolderContent.Book
-    analytics.event("books_joined", mapOf("from" to "preview"))
+  internal fun onRowClick(entry: FindBooksViewState.Entry) {
+    if (entry.action != null) sheetFolder = entry.uri
   }
 
   internal fun onSheetDismiss() {
     sheetFolder = null
   }
 
-  internal fun select(content: FolderContent) {
-    val folder = sheetFolder ?: return
+  internal fun onShowMore(row: FindBooksViewState.More) {
+    unfolded += row.folder
+  }
+
+  internal fun split(folder: Uri) = set(folder, FolderContent.Books)
+
+  internal fun join(folder: Uri) = set(folder, FolderContent.Book)
+
+  internal fun joinAll() {
+    found?.let { join(it.added) }
+  }
+
+  private fun set(
+    folder: Uri,
+    content: FolderContent,
+  ) {
     sheetFolder = null
     if (found?.contents?.get(folder) == content) return
     answers[folder] = content
@@ -105,10 +108,19 @@ class FindBooksViewModel(
     navigator.goBack()
   }
 
+  internal fun onConfirmSaveDismiss() {
+    confirmSave = false
+  }
+
   internal fun add() {
-    val contents = found?.contents ?: return
+    val found = found ?: return
     scope.launch {
       if (added) {
+        if (!confirmSave && found.losesEdits()) {
+          confirmSave = true
+          return@launch
+        }
+        confirmSave = false
         if (answers.isNotEmpty()) {
           val _ = folderContents.updateData { it + answers }
           mediaScanTrigger.scan(restartIfScanning = true)
@@ -116,17 +128,25 @@ class FindBooksViewModel(
         navigator.goBack()
         return@launch
       }
-      val findsOtherBooks =
-        withContext(dispatcherProvider.io) {
-          documentFileFactory.create(documentFile.uri).findsOtherBooks()
-        }
+      val folder = documentFileFactory.create(documentFile.uri)
+      val findsOtherBooks = withContext(dispatcherProvider.io) { folder.findsOtherBooks() }
       findBooksExperiment.settle(findsOtherBooks)
-      val _ = folderContents.updateData { it + contents }
+      // also what is below a joined folder, so a later split brings it back as it was
+      val _ = folderContents.updateData { it + answers + found.contents }
       audiobookFolders.add(uri, FolderType.Auto)
       when (origin) {
         Origin.Default -> navigator.setRoot(Destination.BookOverview)
         Origin.Onboarding -> navigator.goTo(Destination.OnboardingCompletion)
       }
+    }
+  }
+
+  // a book that is gone after the change loses the name and cover the listener set
+  private suspend fun Found.losesEdits(): Boolean {
+    val kept = books.map { it.file.uri }.toSet()
+    return (booksBefore - kept).any { gone ->
+      val custom = bookRepository.get(BookId(gone))?.custom
+      custom?.name != null || custom?.cover != null
     }
   }
 
@@ -139,24 +159,19 @@ class FindBooksViewModel(
       produceState(initialValue = "") {
         value = withContext(dispatcherProvider.io) { folder.nameWithoutExtension() }
       }
+    val buttons = remember { buttonsFlag.get() }
     val answers = answers.toMap()
+    val unfolded = unfolded.toSet()
     val found by
-      produceState<Found?>(initialValue = null, answers) {
+      produceState<Found?>(initialValue = null, answers, unfolded) {
         val stored = folderContents.data.first()
-        val loaded = withContext(dispatcherProvider.io) { folder.find(stored + answers) }
+        val loaded = withContext(dispatcherProvider.io) { folder.find(stored, answers, unfolded) }
         if (value == null && !added) {
           analytics.event("folder_review", mapOf("books" to loaded.books.size.toString()))
         }
         this@FindBooksViewModel.found = loaded
         value = loaded
       }
-    val books = found?.books.orEmpty().filter { it.series == null }
-    LaunchedEffect(books) {
-      analyze(books)
-    }
-    // the books are analyzed from the top, so this is the one in the works
-    val analyzing = books.firstOrNull { !it.isAnalyzed() }?.file?.uri
-    val entries = found?.entries.orEmpty().mapNotNull { it.withPreview(analyzing) }
     val sheet by
       produceState<FindBooksViewState.Sheet?>(initialValue = null, sheetFolder, found) {
         val sheetFolder = sheetFolder
@@ -168,128 +183,128 @@ class FindBooksViewModel(
             withContext(dispatcherProvider.io) { loaded.sheet(sheetFolder) }
           }
       }
+    val loaded = found
     return FindBooksViewState(
       folderName = folderName,
-      loading = found == null,
-      bookCount = entries.sumOf { if (it is FindBooksViewState.Series) it.bookCount else 1 },
-      entries = entries,
+      loading = loaded == null,
+      bookCount = loaded?.books?.size ?: 0,
+      rows = loaded?.rows.orEmpty(),
+      buttons = buttons,
+      joinAll = loaded != null && loaded.contents[loaded.added] == FolderContent.Books,
       sheet = sheet,
-      hint = entries.any { it.folder != null },
-      folderOption = found?.let { it.contents[it.added] } == FolderContent.Books,
+      confirmSave = confirmSave,
       editing = added,
       onboarding = origin == Origin.Onboarding && !added,
     )
   }
 
-  // one book after the other, so the books on top fill in first
-  private suspend fun analyze(books: List<FoundBook>) {
-    books.forEach { book ->
-      if (book.isAnalyzed()) return@forEach
-      val uri = book.file.uri
-      try {
-        previews[uri] =
-          withContext(dispatcherProvider.io) {
-            bookPreviewer.preview(book)
-          }
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        Logger.w(e, "Could not preview a book")
-        failedPreviews += uri
-      }
-    }
-  }
-
-  private fun FoundBook.isAnalyzed(): Boolean = file.uri in previews || file.uri in failedPreviews
-
-  // books without playable files are left out, the scan skips them as well
-  private fun FoundEntry.withPreview(analyzing: Uri?): FindBooksViewState.Entry? {
-    val book = entry as? FindBooksViewState.Book ?: return entry
-    if (uri !in previews) return book.copy(book = book.book.copy(analyzing = uri == analyzing))
-    val preview = previews[uri] ?: return null
-    return book.copy(
-      book =
-        book.book.copy(name = preview.name, author = preview.author, duration = preview.duration),
-    )
-  }
-
-  private fun CachedDocumentFile.find(answers: Map<Uri, FolderContent>): Found {
+  private fun CachedDocumentFile.find(
+    stored: Map<Uri, FolderContent>,
+    answers: Map<Uri, FolderContent>,
+    unfolded: Set<Uri>,
+  ): Found {
     val contents = mutableMapOf<Uri, FolderContent>()
     val folders = mutableMapOf<Uri, CachedDocumentFile>()
+    fun contentOf(
+      folder: CachedDocumentFile,
+      answers: Map<Uri, FolderContent>,
+    ): FolderContent = answers[folder.uri] ?: stored[folder.uri] ?: folder.guessContent()
     val books = findBooks { folder ->
       folders[folder.uri] = folder
-      contents.getOrPut(folder.uri) { answers[folder.uri] ?: folder.guessContent() }
+      contents.getOrPut(folder.uri) { contentOf(folder, answers) }
     }
-    val entries =
-      books
-        .groupBy { book -> book.folder?.uri.takeIf { book.series != null } ?: book.file.uri }
-        .map { (uri, books) ->
-          val book = books.first()
-          val entry =
-            if (book.series == null) {
-              FindBooksViewState.Book(
-                book = book.file.toFolderBook(book.author).book.copy(possibleBookCount = 0),
-                folder = book.askedFolder(added = this),
-              )
-            } else {
-              FindBooksViewState.Series(
-                name = book.series.orEmpty(),
-                author = book.author,
-                bookCount = books.size,
-                folder = uri,
-              )
-            }
-          FoundEntry(uri, entry)
+    val series = books.filter { it.series != null }.mapNotNull { it.folder?.uri }.toSet()
+
+    fun CachedDocumentFile.bookRow(depth: Int): FindBooksViewState.Entry {
+      return FindBooksViewState.Entry(
+        uri = uri,
+        name = nameWithoutExtension(),
+        depth = depth,
+        content =
+          if (isFile) FindBooksViewState.Content.File
+          else FindBooksViewState.Content.Book(chapters = audioFileCount()),
+        action = FindBooksViewState.Action.Split.takeIf { bookCandidates().size > 1 },
+      )
+    }
+
+    fun CachedDocumentFile.rowsInside(depth: Int): List<FindBooksViewState.Row> {
+      val entries =
+        bookCandidates()
+          .sortedWith(compareBy(NaturalOrderComparator.stringComparator) { it.name.orEmpty() })
+      // the chosen folder shows everything
+      val folded = depth > 0 && entries.size > MAX_ENTRIES && uri !in unfolded
+      val shown = if (folded) entries.take(FOLDED_ENTRIES) else entries
+      return shown.flatMap { entry ->
+        if (entry.isFile || contents[entry.uri] == FolderContent.Book) {
+          listOf(entry.bookRow(depth))
+        } else {
+          val inside = entry.findBooks { contents[it.uri] ?: contentOf(it, answers) }
+          listOf(
+            FindBooksViewState.Entry(
+              uri = entry.uri,
+              name = entry.nameWithoutExtension(),
+              depth = depth,
+              content =
+                FindBooksViewState.Content.Books(
+                  count = inside.size,
+                  series = entry.uri in series,
+                ),
+              action = FindBooksViewState.Action.Join,
+            ),
+          ) + entry.rowsInside(depth + 1)
         }
-    val parents =
-      folders.values
-        .filter { it.uri != uri && contents[it.uri] == FolderContent.Books }
-        .flatMap { parent -> parent.children.filter { it.uri in folders }.map { it.uri to parent } }
-        .toMap()
+      } +
+        listOfNotNull(
+          FindBooksViewState.More(uri, entries.size - shown.size, depth).takeIf { folded },
+        )
+    }
+
     return Found(
       added = uri,
       books = books,
-      entries = entries,
+      booksBefore = findBooks { contentOf(it, emptyMap()) }.map { it.file.uri }.toSet(),
+      rows =
+        when {
+          books.isEmpty() -> emptyList()
+          contents[uri] == FolderContent.Book -> listOf(bookRow(depth = 0))
+          else -> rowsInside(depth = 0)
+        },
       contents = contents,
       folders = folders,
-      parents = parents,
     )
-  }
-
-  // a file directly in the chosen folder has nothing to ask about
-  private fun FoundBook.askedFolder(added: CachedDocumentFile): Uri? {
-    return if (file.isDirectory) file.uri else folder?.uri.takeIf { it != added.uri }
   }
 
   private fun Found.sheet(uri: Uri): FindBooksViewState.Sheet? {
     val folder = folders[uri] ?: return null
-    return FindBooksViewState.Sheet(
-      folderName = folder.nameWithoutExtension(),
-      selected = contents.getValue(uri),
-      guessed = folder.guessContent(),
-      books =
-        folder
-          .findBooks {
-            if (it.uri == uri) FolderContent.Books else contents[it.uri] ?: it.guessContent()
-          }
-          .map { it.file.nameWithoutExtension() },
-      parentName = parents[uri]?.nameWithoutExtension(),
-    )
+    val name = folder.nameWithoutExtension()
+    return if (contents[uri] == FolderContent.Book) {
+      FindBooksViewState.Sheet.Split(
+        uri = uri,
+        name = name,
+        books =
+          folder
+            .bookCandidates()
+            .map { it.nameWithoutExtension() }
+            .sortedWith(NaturalOrderComparator.stringComparator),
+      )
+    } else {
+      FindBooksViewState.Sheet.Join(
+        uri = uri,
+        name = name,
+        books = folder.findBooks { contents[it.uri] ?: it.guessContent() }.size,
+        chapters = folder.audioFileCount(),
+      )
+    }
   }
 
   private class Found(
     val added: Uri,
     val books: List<FoundBook>,
-    val entries: List<FoundEntry>,
+    // the books before the listener split or joined anything here
+    val booksBefore: Set<Uri>,
+    val rows: List<FindBooksViewState.Row>,
     val contents: Map<Uri, FolderContent>,
     val folders: Map<Uri, CachedDocumentFile>,
-    // the folder with books around a folder, without the chosen folder
-    val parents: Map<Uri, CachedDocumentFile>,
-  )
-
-  private class FoundEntry(
-    val uri: Uri,
-    val entry: FindBooksViewState.Entry,
   )
 
   @AssistedFactory

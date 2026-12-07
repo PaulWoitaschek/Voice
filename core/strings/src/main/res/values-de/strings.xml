@@ -193,18 +193,33 @@
         <item quantity="other">%d Bücher hinzufügen</item>
     </plurals>
     <string name="folder.review.action.change">Ändern, wie Bücher erkannt werden</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d Kapitel</item>
+        <item quantity="other">%d Kapitel</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Wähle den Ordner, in dem Deine Hörbücher liegen.</string>
     <string name="folder.review.empty.title">Keine Audiodateien in %s</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d Ordner</item>
         <item quantity="other">%d Ordner</item>
     </plurals>
-    <string name="folder.review.hint">Tippe auf einen Eintrag, um ihn zu teilen oder zusammenzufügen.</string>
+    <string name="folder.review.hint.buttons">Teile ein Buch, das eigentlich mehrere ist. Füge einen Ordner zusammen, der eigentlich ein Buch ist.</string>
+    <string name="folder.review.hint.tap">Tippe auf ein Buch, um es zu teilen, oder auf einen Ordner, um seine Bücher zusammenzufügen.</string>
+    <string name="folder.review.join_all">Alles zu einem Buch zusammenfügen</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Sein %1$d Buch wird ein Buch mit %2$d Kapiteln.</item>
+        <item quantity="other">Seine %1$d Bücher werden ein Buch mit %2$d Kapiteln.</item>
+    </plurals>
     <string name="folder.review.loading">Durchsuche %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Sieht nach %d Buch aus</item>
         <item quantity="other">Sieht nach %d Büchern aus</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">%d weiteres anzeigen</item>
+        <item quantity="other">%d weitere anzeigen</item>
+    </plurals>
+    <string name="folder.review.split_result">Jedes davon wird ein Buch: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Wir haben %d Buch gefunden</item>
         <item quantity="other">Wir haben %d Bücher gefunden</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Ausgeblendet</string>
     <string name="library.book.hidden.message">%1$s ist ausgeblendet</string>
     <string name="library.book.offline">Offline nicht verfügbar</string>
+    <string name="library.books.joined.message">Zu einem Buch zusammengefügt</string>
     <string name="library.category.completed.title">Abgeschlossen</string>
     <string name="library.category.current.title">Aktuell</string>
     <string name="library.category.not_started.title">Neu</string>

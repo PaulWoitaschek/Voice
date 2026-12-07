@@ -10,12 +10,12 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -25,17 +25,20 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
+import voice.core.data.Book
+import voice.core.data.BookId
+import voice.core.data.CustomMetadata
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderContent
 import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
+import voice.core.data.repo.BookRepository
 import voice.core.documentfile.FileBasedDocumentFactory
-import voice.core.documentfile.nameWithoutExtension
-import voice.core.scanner.BookPreview
-import voice.core.scanner.BookPreviewer
-import voice.core.scanner.FoundBook
+import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.scanner.MediaScanTrigger
 import voice.features.folderPicker.MemoryDataStore
+import voice.features.folderPicker.findBooks.FindBooksViewState.Action
+import voice.features.folderPicker.findBooks.FindBooksViewState.Content
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -51,257 +54,326 @@ class FindBooksViewModelTest {
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val findBooksExperiment = mockk<FindBooksExperiment>(relaxUnitFun = true)
   private val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
-  private val bookPreviewer =
-    mockk<BookPreviewer> {
-      coEvery { preview(any()) } answers
-        {
-          val book = firstArg<FoundBook>()
-          BookPreview(
-            name = book.file.nameWithoutExtension(),
-            author = book.author,
-            duration = 2.hours,
-          )
-        }
+  private val buttons = MemoryFeatureFlag(false)
+  private val bookRepository =
+    mockk<BookRepository>().also { repo ->
+      coEvery { repo.get(any()) } returns null
     }
 
-  @Test
-  fun `the preview shows the books and series Voice found`() = runTest {
-    val library =
-      library(
-        "Hobbit.m4b",
-        "Woolf/Mrs Dalloway/01.mp3",
-        "Rowling/Harry Potter/1 Philosopher's Stone/01.mp3",
-        "Rowling/Harry Potter/2 Chamber of Secrets/01.mp3",
-      )
-
-    viewStates(viewModel(library)) {
-      val viewState = awaitAnalyzed()
-      assertEquals(expected = 4, actual = viewState.bookCount)
-      assertEquals(
-        expected =
-          setOf(
-            "Hobbit" to null,
-            "Mrs Dalloway" to "Woolf",
-            "Series Harry Potter, 2 books" to "Rowling",
-          ),
-        actual = viewState.entries.map { it.name() to it.author() }.toSet(),
-      )
-    }
-  }
+  private val fantasy =
+    arrayOf(
+      "Fantasy/Sanderson/Mistborn/1.m4b",
+      "Fantasy/Sanderson/Mistborn/2.m4b",
+      "Fantasy/Sanderson/Elantris/01.mp3",
+      "Fantasy/Sanderson/Elantris/02.mp3",
+      "Fantasy/Sanderson/Elantris/03.mp3",
+    )
+  private val episodes =
+    (1..160).map { "Die drei/Folge ${it.toString().padStart(3, '0')}.mp3" }.toTypedArray()
 
   @Test
-  fun `in the preview, a tap on a series by accident and choosing one book makes it one book`() =
+  fun `the preview of Fantasy, Sanderson with Mistborn 1 and 2 and Elantris 01 to 03 shows the folders as a tree`() =
     runTest {
-      val library =
-        library("The Swarm/Part 1 - The Beginning/01.mp3", "The Swarm/Part 2 - The Escape/01.mp3")
-      val viewModel = viewModel(library)
-
-      viewStates(viewModel) {
-        val series = awaitAnalyzed().entries.single()
-        assertEquals(expected = "Series The Swarm, 2 books", actual = series.name())
-
-        viewModel.onEntryClick(series)
-        val sheet = awaitSheet()
+      viewStates(viewModel(library(*fantasy))) {
+        val viewState = awaitLoaded()
+        assertEquals(expected = 3, actual = viewState.bookCount)
         assertEquals(
           expected =
-            FindBooksViewState.Sheet(
-              folderName = "The Swarm",
-              selected = FolderContent.Books,
-              guessed = FolderContent.Books,
-              books = listOf("Part 1 - The Beginning", "Part 2 - The Escape"),
+            listOf(
+              "Fantasy · 3 books · Join",
+              "  Sanderson · 3 books · Join",
+              "    Elantris · 3 chapters · Split",
+              "    Mistborn · Series · 2 books · Join",
+              "      1 · 1 file",
+              "      2 · 1 file",
             ),
-          actual = sheet.copy(books = sheet.books.sorted()),
+          actual = viewState.tree(),
         )
-        viewModel.select(FolderContent.Book)
-
-        assertEquals(
-          expected = listOf("The Swarm"),
-          actual = awaitBooks(1).entries.map { it.name() },
-        )
-      }
-      verify { analytics.event("books_joined", mapOf("from" to "preview")) }
-    }
-
-  @Test
-  fun `in the preview, a tap on a book with 160 episodes and choosing every folder or file is a book makes 160 books`() =
-    runTest {
-      val episodes = (1..160).map { "Die drei/Folge ${it.toString().padStart(3, '0')}.mp3" }
-      val viewModel = viewModel(library(*episodes.toTypedArray()))
-
-      viewStates(viewModel) {
-        val book = awaitAnalyzed().entries.single()
-        assertEquals(expected = "Die drei", actual = book.name())
-
-        viewModel.onEntryClick(book)
-        val sheet = awaitSheet()
-        assertEquals(expected = FolderContent.Book, actual = sheet.selected)
-        assertEquals(expected = FolderContent.Book, actual = sheet.guessed)
-        assertEquals(expected = 160, actual = sheet.books.size)
-        viewModel.select(FolderContent.Books)
-
-        val viewState = awaitBooks(160)
-        assertEquals(
-          expected = listOf("Series Die drei, 160 books"),
-          actual = viewState.entries.map { it.name() },
-        )
-      }
-      verify { analytics.event("books_split", mapOf("from" to "preview")) }
-    }
-
-  @Test
-  fun `in the preview, a folder split by accident is one book again after choosing one book again`() =
-    runTest {
-      val viewModel = viewModel(library("Emma/Intro.mp3", "Emma/Story.mp3", "Emma/Outro.mp3"))
-
-      viewStates(viewModel) {
-        viewModel.onEntryClick(awaitAnalyzed().entries.single())
-        awaitSheet()
-        viewModel.select(FolderContent.Books)
-        val split = awaitBooks(3)
-
-        viewModel.onEntryClick(split.entries.first())
-        val sheet = awaitSheet()
-        assertEquals(expected = "Emma", actual = sheet.folderName)
-        assertEquals(expected = FolderContent.Book, actual = sheet.guessed)
-        viewModel.select(FolderContent.Book)
-
-        assertEquals(expected = listOf("Emma"), actual = awaitBooks(1).entries.map { it.name() })
       }
     }
 
   @Test
-  fun `in the preview, a tap on one of ten loose files directly in the chosen folder does nothing, and there is no hint to tap`() =
+  fun `in the preview, a tap on one of ten loose files directly in the chosen folder does nothing, and the row has no button`() =
     runTest {
       val viewModel = viewModel(library(*(1..10).map { "Book $it.m4b" }.toTypedArray()))
 
       viewStates(viewModel) {
-        val viewState = awaitAnalyzed()
-        assertEquals(expected = 10, actual = viewState.entries.size)
-        assertEquals(
-          expected = listOf<Uri?>(null),
-          actual = viewState.entries.map { it.folder }.distinct(),
-        )
-        assertEquals(expected = false, actual = viewState.hint)
+        val viewState = awaitLoaded()
+        assertEquals(expected = (1..10).map { "Book $it · 1 file" }, actual = viewState.tree())
 
-        viewModel.onEntryClick(viewState.entries.first())
+        viewModel.onRowClick(viewState.rows.first() as FindBooksViewState.Entry)
         expectNoEvents()
       }
     }
 
   @Test
-  fun `in the preview, a tap on the folder is one book below ten loose files asks how the chosen folder is organized`() =
+  fun `in the preview, Split on Die drei, one book with 160 files, makes a series with 160 books, 3 episodes and Show 157 more`() =
     runTest {
-      val viewModel = viewModel(library(*(1..10).map { "Book $it.m4b" }.toTypedArray()))
+      val library = library(*episodes)
+      val viewModel = viewModel(library)
 
       viewStates(viewModel) {
-        assertEquals(expected = true, actual = awaitAnalyzed().folderOption)
+        assertEquals(
+          expected = listOf("Die drei · 160 chapters · Split"),
+          actual = awaitLoaded().tree(),
+        )
 
-        viewModel.onFolderOptionClick()
-        val sheet = awaitSheet()
-        assertEquals(expected = "audiobooks", actual = sheet.folderName)
-        assertEquals(expected = FolderContent.Books, actual = sheet.selected)
-        assertEquals(expected = null, actual = sheet.parentName)
+        viewModel.split(File(library, "Die drei").toUri())
+
+        val viewState = awaitBooks(160)
+        assertEquals(
+          expected =
+            listOf(
+              "Die drei · Series · 160 books · Join",
+              "  Folge 001 · 1 file",
+              "  Folge 002 · 1 file",
+              "  Folge 003 · 1 file",
+              "  Show 157 more",
+            ),
+          actual = viewState.tree(),
+        )
+
+        viewModel.onShowMore(viewState.rows.last() as FindBooksViewState.More)
+        assertEquals(expected = 161, actual = awaitItem().rows.size)
       }
+      verify { analytics.event("books_split", mapOf("from" to "preview")) }
     }
 
   @Test
-  fun `in the preview, a tap on the book when the chosen folder is one book asks how the chosen folder is organized, and there is no button below the list`() =
+  fun `in the preview, Join on the series The Swarm by accident makes The Swarm one book with 6 chapters`() =
     runTest {
-      val viewModel = viewModel(library("01.mp3", "02.mp3"))
+      val library =
+        library(
+          *(1..3).map { "The Swarm/Part 1 - The Beginning/0$it.mp3" }.toTypedArray(),
+          *(1..3).map { "The Swarm/Part 2 - The Escape/0$it.mp3" }.toTypedArray(),
+        )
+      val viewModel = viewModel(library)
 
       viewStates(viewModel) {
-        val viewState = awaitAnalyzed()
-        assertEquals(expected = false, actual = viewState.folderOption)
-        assertEquals(expected = true, actual = viewState.hint)
+        assertEquals(
+          expected = "The Swarm · Series · 2 books · Join",
+          actual = awaitLoaded().tree().first(),
+        )
 
-        viewModel.onEntryClick(viewState.entries.single())
-        assertEquals(expected = "audiobooks", actual = awaitSheet().folderName)
-      }
-    }
+        viewModel.join(File(library, "The Swarm").toUri())
 
-  @Test
-  fun `in the preview, a tap on Mrs Dalloway in Woolf asks how Mrs Dalloway is organized, with the third option Woolf is one book`() =
-    runTest {
-      val viewModel =
-        viewModel(library("Woolf/Mrs Dalloway/01.mp3", "Woolf/To the Lighthouse/01.mp3"))
-
-      viewStates(viewModel) {
-        viewModel.onEntryClick(awaitAnalyzed().entries.first { it.name() == "Mrs Dalloway" })
-
-        val sheet = awaitSheet()
-        assertEquals(expected = "Mrs Dalloway", actual = sheet.folderName)
-        assertEquals(expected = "Woolf", actual = sheet.parentName)
-      }
-    }
-
-  @Test
-  fun `in the preview, a tap on Mrs Dalloway in Woolf and choosing Woolf is one book makes one book Woolf`() =
-    runTest {
-      val viewModel =
-        viewModel(library("Woolf/Mrs Dalloway/01.mp3", "Woolf/To the Lighthouse/01.mp3"))
-
-      viewStates(viewModel) {
-        viewModel.onEntryClick(awaitAnalyzed().entries.first { it.name() == "Mrs Dalloway" })
-        awaitSheet()
-        viewModel.joinParent()
-
-        assertEquals(expected = listOf("Woolf"), actual = awaitBooks(1).entries.map { it.name() })
+        assertEquals(
+          expected = listOf("The Swarm · 6 chapters · Split"),
+          actual = awaitBooks(1).tree(),
+        )
       }
       verify { analytics.event("books_joined", mapOf("from" to "preview")) }
     }
 
   @Test
-  fun `in the preview, a tap on Orlando m4b in Woolf asks how Woolf is organized`() = runTest {
-    val viewModel = viewModel(library("Woolf/Mrs Dalloway/01.mp3", "Woolf/Orlando.m4b"))
-
-    viewStates(viewModel) {
-      viewModel.onEntryClick(awaitAnalyzed().entries.first { it.name() == "Orlando" })
-
-      val sheet = awaitSheet()
-      assertEquals(expected = "Woolf", actual = sheet.folderName)
-      assertEquals(expected = null, actual = sheet.parentName)
-    }
-  }
-
-  @Test
-  fun `in the preview, a tap on Dune directly in the chosen folder asks how Dune is organized, with two options`() =
+  fun `in the preview, Join on Sanderson with Mistborn and Elantris makes Sanderson one book`() =
     runTest {
-      val viewModel = viewModel(library("Dune/01.mp3", "Dune/02.mp3", "Hobbit.m4b"))
+      val library = library(*fantasy)
+      val viewModel = viewModel(library)
 
       viewStates(viewModel) {
-        viewModel.onEntryClick(awaitAnalyzed().entries.first { it.name() == "Dune" })
+        awaitLoaded()
+        viewModel.join(File(library, "Fantasy/Sanderson").toUri())
 
-        val sheet = awaitSheet()
-        assertEquals(expected = "Dune", actual = sheet.folderName)
-        assertEquals(expected = null, actual = sheet.parentName)
+        assertEquals(
+          expected = listOf("Fantasy · 1 books · Join", "  Sanderson · 5 chapters · Split"),
+          actual = awaitBooks(1).tree(),
+        )
       }
     }
 
   @Test
-  fun `in the preview, a series in a folder with books can join that folder too`() = runTest {
-    val viewModel =
-      viewModel(
-        library("Rowling/Harry Potter/1 Stone/01.mp3", "Rowling/Harry Potter/2 Chamber/01.mp3"),
-      )
+  fun `in the preview, Split on the joined Sanderson makes Mistborn a series with two books again, and Elantris a book`() =
+    runTest {
+      val library = library(*fantasy)
+      val sanderson = File(library, "Fantasy/Sanderson").toUri()
+      val viewModel = viewModel(library)
 
-    viewStates(viewModel) {
-      viewModel.onEntryClick(awaitAnalyzed().entries.single())
+      viewStates(viewModel) {
+        val before = awaitLoaded().tree()
+        viewModel.join(sanderson)
+        awaitBooks(1)
+        viewModel.split(sanderson)
 
-      val sheet = awaitSheet()
-      assertEquals(expected = "Harry Potter", actual = sheet.folderName)
-      assertEquals(expected = "Rowling", actual = sheet.parentName)
+        assertEquals(expected = before, actual = awaitBooks(3).tree())
+      }
+    }
+
+  @Test
+  fun `in the preview, a folder below a joined folder is as the listener left it after Split`() =
+    runTest {
+      val library = library(*fantasy)
+      val sanderson = File(library, "Fantasy/Sanderson").toUri()
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.join(File(library, "Fantasy/Sanderson/Mistborn").toUri())
+        awaitBooks(2)
+        viewModel.join(sanderson)
+        awaitBooks(1)
+        viewModel.split(sanderson)
+
+        assertEquals(
+          expected =
+            listOf(
+              "Fantasy · 2 books · Join",
+              "  Sanderson · 2 books · Join",
+              "    Elantris · 3 chapters · Split",
+              "    Mistborn · 2 chapters · Split",
+            ),
+          actual = awaitBooks(2).tree(),
+        )
+      }
+    }
+
+  @Test
+  fun `in the preview, Join on Fantasy that holds only Sanderson makes Fantasy one book`() =
+    runTest {
+      val library = library(*fantasy)
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.join(File(library, "Fantasy").toUri())
+
+        assertEquals(expected = listOf("Fantasy · 5 chapters"), actual = awaitBooks(1).tree())
+      }
+    }
+
+  @Test
+  fun `in the preview, Join everything into one book on a chosen folder with three M4B files makes one book with the name of the chosen folder, with Split`() =
+    runTest {
+      val viewModel = viewModel(library("Hobbit.m4b", "Dune.m4b", "Emma.m4b"))
+
+      viewStates(viewModel) {
+        assertEquals(expected = true, actual = awaitLoaded().joinAll)
+
+        viewModel.joinAll()
+
+        val viewState = awaitBooks(1)
+        assertEquals(
+          expected = listOf("audiobooks · 3 chapters · Split"),
+          actual = viewState.tree(),
+        )
+        assertEquals(expected = false, actual = viewState.joinAll)
+      }
+    }
+
+  @Test
+  fun `the preview of a chosen folder that is one book shows one row, and no Join everything into one book`() =
+    runTest {
+      viewStates(viewModel(library("01.mp3", "02.mp3"))) {
+        val viewState = awaitLoaded()
+        assertEquals(
+          expected = listOf("audiobooks · 2 chapters · Split"),
+          actual = viewState.tree(),
+        )
+        assertEquals(expected = false, actual = viewState.joinAll)
+      }
+    }
+
+  @Test
+  fun `in the preview with taps, a tap on the row Die drei opens a sheet with Split into 160 books and the first names`() =
+    runTest {
+      val viewModel = viewModel(library(*episodes))
+
+      viewStates(viewModel) {
+        val viewState = awaitLoaded()
+        assertEquals(expected = false, actual = viewState.buttons)
+
+        viewModel.onRowClick(viewState.rows.single() as FindBooksViewState.Entry)
+
+        val sheet = awaitSheet() as FindBooksViewState.Sheet.Split
+        assertEquals(expected = "Die drei", actual = sheet.name)
+        assertEquals(expected = 160, actual = sheet.books.size)
+        assertEquals(
+          expected = listOf("Folge 001", "Folge 002", "Folge 003"),
+          actual = sheet.books.take(3),
+        )
+
+        viewModel.split(sheet.uri)
+        assertEquals(expected = null, actual = awaitBooks(160).sheet)
+      }
+    }
+
+  @Test
+  fun `in the preview with taps, a tap on the row Sanderson opens a sheet with Join into one book, its 3 books and 5 chapters`() =
+    runTest {
+      val library = library(*fantasy)
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        val sanderson =
+          awaitLoaded().rows.filterIsInstance<FindBooksViewState.Entry>().first {
+            it.name == "Sanderson"
+          }
+
+        viewModel.onRowClick(sanderson)
+
+        assertEquals(
+          expected =
+            FindBooksViewState.Sheet.Join(
+              uri = File(library, "Fantasy/Sanderson").toUri(),
+              name = "Sanderson",
+              books = 3,
+              chapters = 5,
+            ),
+          actual = awaitSheet(),
+        )
+      }
+    }
+
+  @Test
+  fun `in the preview with buttons, the rows have buttons and open no sheet`() = runTest {
+    buttons.value = true
+
+    viewStates(viewModel(library(*episodes))) {
+      assertEquals(expected = true, actual = awaitLoaded().buttons)
     }
   }
 
   @Test
-  fun `adding keeps what Voice found and what the listener picked for each folder`() = runTest {
+  fun `the preview of files with the album tag Dream in a Boat in the folder Dune names the row Dune`() =
+    runTest {
+      viewStates(viewModel(library("Dune/01.mp3", "Dune/02.mp3", "Hobbit.m4b"))) {
+        assertEquals(
+          expected = listOf("Dune · 2 chapters · Split", "Hobbit · 1 file"),
+          actual = awaitLoaded().tree(),
+        )
+      }
+    }
+
+  @Test
+  fun `a folder in the chosen folder with more than 8 entries shows 3, the chosen folder shows everything`() =
+    runTest {
+      val authors = (1..9).map { "Author/Book $it.m4b" } + (1..9).map { "Loose $it.m4b" }
+
+      viewStates(viewModel(library(*authors.toTypedArray()))) {
+        val tree = awaitLoaded().tree()
+        assertEquals(
+          expected =
+            listOf(
+              "Author · Series · 9 books · Join",
+              "  Book 1 · 1 file",
+              "  Book 2 · 1 file",
+              "  Book 3 · 1 file",
+              "  Show 6 more",
+            ),
+          actual = tree.take(5),
+        )
+        assertEquals(expected = 14, actual = tree.size)
+      }
+    }
+
+  @Test
+  fun `adding keeps what Voice found and what the listener changed for each folder`() = runTest {
     val library = library("Hobbit.m4b", "Emma/01.mp3", "Emma/02.mp3", "Emma/03.mp3")
     val viewModel = viewModel(library)
 
     viewStates(viewModel) {
-      viewModel.onEntryClick(awaitAnalyzed().entries.first { it.name() == "Emma" })
-      awaitSheet()
-      viewModel.select(FolderContent.Books)
+      awaitLoaded()
+      viewModel.split(File(library, "Emma").toUri())
       awaitBooks(4)
     }
     viewModel.add()
@@ -328,10 +400,7 @@ class FindBooksViewModelTest {
     val viewModel = viewModel(library)
 
     viewStates(viewModel) {
-      assertEquals(
-        expected = listOf("audiobooks"),
-        actual = awaitAnalyzed().entries.map { it.name() },
-      )
+      awaitLoaded()
     }
     viewModel.add()
     runCurrent()
@@ -343,16 +412,18 @@ class FindBooksViewModelTest {
   }
 
   @Test
-  fun `saving an added folder keeps the pick and scans`() = runTest {
+  fun `in the folder settings, the preview takes effect with Save`() = runTest {
     val library = library("Emma/01.mp3", "Emma/02.mp3")
     val viewModel = viewModel(library, added = true)
 
     viewStates(viewModel) {
-      viewModel.onEntryClick(awaitAnalyzed().entries.single())
-      awaitSheet()
-      viewModel.select(FolderContent.Books)
+      assertEquals(expected = true, actual = awaitLoaded().editing)
+      viewModel.split(File(library, "Emma").toUri())
       awaitBooks(2)
     }
+    assertEquals(expected = emptyMap(), actual = folderContents.data.first())
+    verify(exactly = 0) { mediaScanTrigger.scan(any()) }
+
     viewModel.add()
     runCurrent()
 
@@ -363,31 +434,80 @@ class FindBooksViewModelTest {
     verify { mediaScanTrigger.scan(restartIfScanning = true) }
     verify { navigator.goBack() }
     verify(exactly = 0) { audiobookFolders.add(any(), any()) }
+    verify(exactly = 0) { analytics.event("folder_review", any()) }
   }
 
   @Test
-  fun `an added folder shows what the listener picked before`() = runTest {
-    val library = library("Emma/01.mp3", "Emma/02.mp3")
-    folderContents.updateData { mapOf(File(library, "Emma").toUri() to FolderContent.Books) }
+  fun `in the folder settings, Save asks once when a name the listener set gets lost`() = runTest {
+    val library = library("Emma/01.mp3", "Emma/02.mp3", "Hobbit.m4b")
+    val emma = File(library, "Emma").toUri()
+    val book =
+      mockk<Book> {
+        every { custom } returns CustomMetadata(BookId(emma), name = "My Emma")
+      }
+    coEvery { bookRepository.get(BookId(emma)) } returns book
+    val viewModel = viewModel(library, added = true)
 
-    viewStates(viewModel(library, added = true)) {
-      val viewState = awaitBooks(2)
-      assertEquals(expected = true, actual = viewState.editing)
+    viewStates(viewModel) {
+      awaitLoaded()
+      viewModel.split(emma)
+      awaitBooks(3)
+
+      viewModel.add()
+      assertEquals(expected = true, actual = awaitItem().confirmSave)
+      assertEquals(expected = emptyMap(), actual = folderContents.data.first())
+
+      viewModel.add()
+      assertEquals(expected = false, actual = awaitItem().confirmSave)
     }
-    verify(exactly = 0) { analytics.event(any(), any()) }
+
+    assertEquals(
+      expected = mapOf(emma to FolderContent.Books),
+      actual = folderContents.data.first(),
+    )
+    verify(exactly = 1) { navigator.goBack() }
   }
 
-  private fun FindBooksViewState.Entry.name(): String =
-    when (this) {
-      is FindBooksViewState.Book -> book.name
-      is FindBooksViewState.Series -> "Series $name, $bookCount books"
+  @Test
+  fun `in the folder settings, Save asks nothing when no name or cover gets lost`() = runTest {
+    val library = library("Emma/01.mp3", "Emma/02.mp3")
+    val viewModel = viewModel(library, added = true)
+
+    viewStates(viewModel) {
+      awaitLoaded()
+      viewModel.split(File(library, "Emma").toUri())
+      awaitBooks(2)
+      viewModel.add()
+      runCurrent()
+      expectNoEvents()
     }
 
-  private fun FindBooksViewState.Entry.author(): String? =
-    when (this) {
-      is FindBooksViewState.Book -> book.author
-      is FindBooksViewState.Series -> author
-    }
+    verify { navigator.goBack() }
+  }
+
+  private fun FindBooksViewState.tree(): List<String> = rows.map { row ->
+    val text =
+      when (row) {
+        is FindBooksViewState.More -> "Show ${row.count} more"
+        is FindBooksViewState.Entry ->
+          listOfNotNull(
+              row.name,
+              when (val content = row.content) {
+                Content.File -> "1 file"
+                is Content.Book -> "${content.chapters} chapters"
+                is Content.Books ->
+                  (if (content.series) "Series · " else "") + "${content.count} books"
+              },
+              when (row.action) {
+                Action.Split -> "Split"
+                Action.Join -> "Join"
+                null -> null
+              },
+            )
+            .joinToString(" · ")
+      }
+    "  ".repeat(row.depth) + text
+  }
 
   private fun library(vararg paths: String): File {
     val folder = temporaryFolder.newFolder("audiobooks")
@@ -408,12 +528,13 @@ class FindBooksViewModelTest {
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
       audiobookFolders = audiobookFolders,
       folderContents = folderContents,
+      bookRepository = bookRepository,
       navigator = navigator,
       documentFileFactory = FileBasedDocumentFactory,
-      bookPreviewer = bookPreviewer,
       mediaScanTrigger = mediaScanTrigger,
       analytics = analytics,
       findBooksExperiment = findBooksExperiment,
+      buttonsFlag = FindBooksButtonsFeatureFlag(buttons),
       uri = folder.toUri(),
       documentFile = DocumentFile.fromFile(folder),
       origin = Origin.Default,
@@ -444,11 +565,10 @@ class FindBooksViewModelTest {
     return viewState
   }
 
-  private suspend fun ReceiveTurbine<FindBooksViewState>.awaitAnalyzed(): FindBooksViewState =
-    awaitUntil { viewState ->
-      !viewState.loading &&
-        viewState.folderName.isNotEmpty() &&
-        viewState.entries.none { it is FindBooksViewState.Book && it.book.duration == null }
+  @IgnorableReturnValue
+  private suspend fun ReceiveTurbine<FindBooksViewState>.awaitLoaded(): FindBooksViewState =
+    awaitUntil {
+      !it.loading && it.folderName.isNotEmpty()
     }
 
   @IgnorableReturnValue
@@ -458,7 +578,6 @@ class FindBooksViewModelTest {
     !it.loading && it.bookCount == count && it.sheet == null
   }
 
-  @IgnorableReturnValue
   private suspend fun ReceiveTurbine<FindBooksViewState>.awaitSheet(): FindBooksViewState.Sheet =
     awaitUntil { it.sheet != null }.sheet!!
 }

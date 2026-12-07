@@ -193,18 +193,33 @@
         <item quantity="other">Agiunghe %d libros</item>
     </plurals>
     <string name="folder.review.action.change">Càmbia sa manera de agatare sos libros</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d capìtulu</item>
+        <item quantity="other">%d capìtulos</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Issèbera sa cartella chi cuntenet sos audiolibros tuos.</string>
     <string name="folder.review.empty.title">Perunu documentu àudio in %s</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d cartella</item>
         <item quantity="other">%d cartellas</item>
     </plurals>
-    <string name="folder.review.hint">Toca·nde unu pro lu partzire o pro l\'unire.</string>
+    <string name="folder.review.hint.buttons">Partzi unu libru chi in realidade sunt prus de unu. Uni una cartella chi in realidade est unu libru ebbia.</string>
+    <string name="folder.review.hint.tap">Toca unu libru pro lu partzire, o una cartella pro unire sos libros suos.</string>
+    <string name="folder.review.join_all">Uni totu in unu libru ebbia</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Su libru suo (%1$d) divenit unu libru ebbia cun %2$d capìtulos.</item>
+        <item quantity="other">Sos %1$d libros suos divenint unu libru ebbia cun %2$d capìtulos.</item>
+    </plurals>
     <string name="folder.review.loading">Chirchende in %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Paret %d libru</item>
         <item quantity="other">Parent %d libros</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Mustra·nde àteros %d</item>
+        <item quantity="other">Mustra·nde àteros %d</item>
+    </plurals>
+    <string name="folder.review.split_result">Cada unu de custos divenit unu libru: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Amus agatadu %d libru</item>
         <item quantity="other">Amus agatadu %d libros</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Cuadu</string>
     <string name="library.book.hidden.message">As cuadu %1$s</string>
     <string name="library.book.offline">No a disponimentu chene connessione</string>
+    <string name="library.books.joined.message">Unidos in unu libru ebbia</string>
     <string name="library.category.completed.title">Acabbadu</string>
     <string name="library.category.current.title">In cursu</string>
     <string name="library.category.not_started.title">Galu no incumintzadu</string>

@@ -201,6 +201,11 @@
         <item quantity="other">Afegeix %d llibres</item>
     </plurals>
     <string name="folder.review.action.change">Canvia com es troben els llibres</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d capítol</item>
+        <item quantity="many">%d capítols</item>
+        <item quantity="other">%d capítols</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Trieu la carpeta que conté els vostres audiollibres.</string>
     <string name="folder.review.empty.title">No hi ha fitxers d\'àudio a %s</string>
     <plurals name="folder.review.folder_count">
@@ -208,13 +213,26 @@
         <item quantity="many">%d carpetes</item>
         <item quantity="other">%d carpetes</item>
     </plurals>
-    <string name="folder.review.hint">Toqueu-ne un per dividir-lo o unir-lo.</string>
+    <string name="folder.review.hint.buttons">Dividiu un llibre que en realitat en són uns quants. Uniu una carpeta que en realitat és un sol llibre.</string>
+    <string name="folder.review.hint.tap">Toqueu un llibre per dividir-lo, o una carpeta per unir-ne els llibres.</string>
+    <string name="folder.review.join_all">Uneix-ho tot en un sol llibre</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">El seu %1$d llibre es convertirà en un sol llibre amb %2$d capítols.</item>
+        <item quantity="many">Els seus %1$d llibres es convertiran en un sol llibre amb %2$d capítols.</item>
+        <item quantity="other">Els seus %1$d llibres es convertiran en un sol llibre amb %2$d capítols.</item>
+    </plurals>
     <string name="folder.review.loading">S\'està cercant a %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Sembla que hi ha %d llibre</item>
         <item quantity="many">Sembla que hi ha %d llibres</item>
         <item quantity="other">Sembla que hi ha %d llibres</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Mostra\'n %d més</item>
+        <item quantity="many">Mostra\'n %d més</item>
+        <item quantity="other">Mostra\'n %d més</item>
+    </plurals>
+    <string name="folder.review.split_result">Cadascun d\'aquests es convertirà en un llibre: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Hem trobat %d llibre</item>
         <item quantity="many">Hem trobat %d llibres</item>
@@ -267,6 +285,7 @@
     <string name="library.book.hidden">Amagat</string>
     <string name="library.book.hidden.message">S\'ha amagat %1$s</string>
     <string name="library.book.offline">No disponible sense connexió</string>
+    <string name="library.books.joined.message">S\'han unit en un sol llibre</string>
     <string name="library.category.completed.title">Completat</string>
     <string name="library.category.current.title">En curs</string>
     <string name="library.category.not_started.title">No començat</string>

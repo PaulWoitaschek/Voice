@@ -193,18 +193,33 @@
         <item quantity="other">Lägg till %d böcker</item>
     </plurals>
     <string name="folder.review.action.change">Ändra hur böcker hittas</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d kapitel</item>
+        <item quantity="other">%d kapitel</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Välj mappen där dina ljudböcker finns.</string>
     <string name="folder.review.empty.title">Inga ljudfiler i %s</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d mapp</item>
         <item quantity="other">%d mappar</item>
     </plurals>
-    <string name="folder.review.hint">Tryck på en för att dela upp den eller slå ihop den.</string>
+    <string name="folder.review.hint.buttons">Dela upp en bok som egentligen är flera. Slå ihop en mapp som egentligen är en bok.</string>
+    <string name="folder.review.hint.tap">Tryck på en bok för att dela upp den, eller på en mapp för att slå ihop dess böcker.</string>
+    <string name="folder.review.join_all">Slå ihop allt till en bok</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Dess %1$d bok blir en bok med %2$d kapitel.</item>
+        <item quantity="other">Dess %1$d böcker blir en bok med %2$d kapitel.</item>
+    </plurals>
     <string name="folder.review.loading">Söker igenom %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Ser ut som %d bok</item>
         <item quantity="other">Ser ut som %d böcker</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Visa %d till</item>
+        <item quantity="other">Visa %d till</item>
+    </plurals>
+    <string name="folder.review.split_result">Var och en av dessa blir en bok: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Vi hittade %d bok</item>
         <item quantity="other">Vi hittade %d böcker</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Dold</string>
     <string name="library.book.hidden.message">%1$s är dold</string>
     <string name="library.book.offline">Inte tillgänglig offline</string>
+    <string name="library.books.joined.message">Sammanslagen till en bok</string>
     <string name="library.category.completed.title">Färdiglyssnade</string>
     <string name="library.category.current.title">Pågående</string>
     <string name="library.category.not_started.title">Inte påbörjade</string>

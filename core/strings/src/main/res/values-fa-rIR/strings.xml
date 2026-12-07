@@ -193,18 +193,33 @@
         <item quantity="other">افزودن %d کتاب</item>
     </plurals>
     <string name="folder.review.action.change">تغییر نحوه‌ی پیدا کردن کتاب‌ها</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d فصل</item>
+        <item quantity="other">%d فصل</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">پوشه‌ای را انتخاب کنید که کتاب‌های صوتی شما در آن است.</string>
     <string name="folder.review.empty.title">هیچ فایل صوتی در %s نیست</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d پوشه</item>
         <item quantity="other">%d پوشه</item>
     </plurals>
-    <string name="folder.review.hint">برای تقسیم یا ادغام، روی یکی بزنید.</string>
+    <string name="folder.review.hint.buttons">کتابی را که در واقع چند کتاب است تقسیم کنید. پوشه‌ای را که در واقع یک کتاب است ادغام کنید.</string>
+    <string name="folder.review.hint.tap">برای تقسیم روی یک کتاب بزنید، یا برای ادغام کتاب‌های یک پوشه روی آن بزنید.</string>
+    <string name="folder.review.join_all">ادغام همه در یک کتاب</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">%1$d کتاب آن به یک کتاب با %2$d فصل تبدیل می‌شود.</item>
+        <item quantity="other">%1$d کتاب آن به یک کتاب با %2$d فصل تبدیل می‌شود.</item>
+    </plurals>
     <string name="folder.review.loading">در حال جستجو در %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">احتمالاً %d کتاب</item>
         <item quantity="other">احتمالاً %d کتاب</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">نمایش %d مورد دیگر</item>
+        <item quantity="other">نمایش %d مورد دیگر</item>
+    </plurals>
+    <string name="folder.review.split_result">هر یک از این‌ها یک کتاب می‌شود: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">%d کتاب پیدا کردیم</item>
         <item quantity="other">%d کتاب پیدا کردیم</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">پنهان</string>
     <string name="library.book.hidden.message">کتاب %1$s پنهان شد</string>
     <string name="library.book.offline">آفلاین در دسترس نیست</string>
+    <string name="library.books.joined.message">در یک کتاب ادغام شد</string>
     <string name="library.category.completed.title">تمام‌شده</string>
     <string name="library.category.current.title">جاری</string>
     <string name="library.category.not_started.title">هنوز شروع نشده</string>

@@ -209,6 +209,12 @@
         <item quantity="other">Добавить %d книг</item>
     </plurals>
     <string name="folder.review.action.change">Изменить способ поиска книг</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d глава</item>
+        <item quantity="few">%d главы</item>
+        <item quantity="many">%d глав</item>
+        <item quantity="other">%d глав</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Выберите папку, в которой лежат ваши аудиокниги.</string>
     <string name="folder.review.empty.title">В папке «%s» нет аудиофайлов</string>
     <plurals name="folder.review.folder_count">
@@ -217,7 +223,15 @@
         <item quantity="many">%d папок</item>
         <item quantity="other">%d папок</item>
     </plurals>
-    <string name="folder.review.hint">Нажмите на элемент, чтобы разделить или объединить его.</string>
+    <string name="folder.review.hint.buttons">Разделите книгу, в которой на самом деле несколько книг. Объедините папку, которая на самом деле одна книга.</string>
+    <string name="folder.review.hint.tap">Нажмите на книгу, чтобы разделить её, или на папку, чтобы объединить её книги.</string>
+    <string name="folder.review.join_all">Объединить всё в одну книгу</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Её %1$d книга станет одной книгой. Глав: %2$d.</item>
+        <item quantity="few">Её %1$d книги станут одной книгой. Глав: %2$d.</item>
+        <item quantity="many">Её %1$d книг станут одной книгой. Глав: %2$d.</item>
+        <item quantity="other">Её %1$d книг станут одной книгой. Глав: %2$d.</item>
+    </plurals>
     <string name="folder.review.loading">Просматриваем папку «%s»…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Похоже, здесь %d книга</item>
@@ -225,6 +239,13 @@
         <item quantity="many">Похоже, здесь %d книг</item>
         <item quantity="other">Похоже, здесь %d книг</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Показать ещё %d</item>
+        <item quantity="few">Показать ещё %d</item>
+        <item quantity="many">Показать ещё %d</item>
+        <item quantity="other">Показать ещё %d</item>
+    </plurals>
+    <string name="folder.review.split_result">Каждый из этих элементов станет книгой: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Мы нашли %d книгу</item>
         <item quantity="few">Мы нашли %d книги</item>
@@ -282,6 +303,7 @@
     <string name="library.book.hidden">Скрыта</string>
     <string name="library.book.hidden.message">Книга «%1$s» скрыта</string>
     <string name="library.book.offline">Недоступно офлайн</string>
+    <string name="library.books.joined.message">Объединено в одну книгу</string>
     <string name="library.category.completed.title">Прослушанные</string>
     <string name="library.category.current.title">Слушаю</string>
     <string name="library.category.not_started.title">Непрослушанные</string>

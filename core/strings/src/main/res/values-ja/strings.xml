@@ -185,16 +185,28 @@
         <item quantity="other">%d 冊のブックを追加</item>
     </plurals>
     <string name="folder.review.action.change">ブックの検出方法を変更</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="other">%d チャプター</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">オーディオブックが入ったフォルダーを選んでください。</string>
     <string name="folder.review.empty.title">%s に音声ファイルがありません</string>
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d 個のフォルダー</item>
     </plurals>
-    <string name="folder.review.hint">タップすると分割や結合ができます。</string>
+    <string name="folder.review.hint.buttons">ブックが実は複数なら分割、フォルダーが実は1冊ならまとめましょう。</string>
+    <string name="folder.review.hint.tap">ブックをタップすると分割、フォルダーをタップすると中のブックを1冊にまとめられます。</string>
+    <string name="folder.review.join_all">すべてを1冊にまとめる</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="other">中の %1$d 冊が、%2$d チャプターの1冊になります。</item>
+    </plurals>
     <string name="folder.review.loading">%s を検索中…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="other">%d 冊のブックのようです</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="other">あと %d 件を表示</item>
+    </plurals>
+    <string name="folder.review.split_result">それぞれが1冊のブックになります：%s</string>
     <plurals name="folder.review.title">
         <item quantity="other">%d 冊のブックが見つかりました</item>
     </plurals>
@@ -237,6 +249,7 @@
     <string name="library.book.hidden">非表示</string>
     <string name="library.book.hidden.message">「%1$s」を非表示にしました</string>
     <string name="library.book.offline">オフラインでは利用不可</string>
+    <string name="library.books.joined.message">1冊にまとめました</string>
     <string name="library.category.completed.title">完了</string>
     <string name="library.category.current.title">聴きかけ</string>
     <string name="library.category.not_started.title">未再生</string>

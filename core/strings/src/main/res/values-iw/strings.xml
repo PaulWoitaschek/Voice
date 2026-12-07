@@ -201,6 +201,11 @@
         <item quantity="other">הוספת %d ספרים</item>
     </plurals>
     <string name="folder.review.action.change">שינוי אופן זיהוי הספרים</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d פרק</item>
+        <item quantity="two">%d פרקים</item>
+        <item quantity="other">%d פרקים</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">בחרו את התיקייה שבה נמצאים הקולספרים שלכם.</string>
     <string name="folder.review.empty.title">אין קבצי שמע ב-%s</string>
     <plurals name="folder.review.folder_count">
@@ -208,13 +213,26 @@
         <item quantity="two">%d תיקיות</item>
         <item quantity="other">%d תיקיות</item>
     </plurals>
-    <string name="folder.review.hint">הקישו על פריט כדי לפצל או לאחד אותו.</string>
+    <string name="folder.review.hint.buttons">אפשר לפצל ספר שהוא בעצם כמה ספרים, ולאחד תיקייה שהיא בעצם ספר אחד.</string>
+    <string name="folder.review.hint.tap">הקישו על ספר כדי לפצל אותו, או על תיקייה כדי לאחד את הספרים שבה.</string>
+    <string name="folder.review.join_all">איחוד הכול לספר אחד</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">הספרים שבה (%1$d) יהפכו לספר אחד. פרקים: %2$d.</item>
+        <item quantity="two">הספרים שבה (%1$d) יהפכו לספר אחד. פרקים: %2$d.</item>
+        <item quantity="other">הספרים שבה (%1$d) יהפכו לספר אחד. פרקים: %2$d.</item>
+    </plurals>
     <string name="folder.review.loading">סורקים את %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">נראה כמו %d ספר</item>
         <item quantity="two">נראה כמו %d ספרים</item>
         <item quantity="other">נראה כמו %d ספרים</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">הצגת %d נוסף</item>
+        <item quantity="two">הצגת %d נוספים</item>
+        <item quantity="other">הצגת %d נוספים</item>
+    </plurals>
+    <string name="folder.review.split_result">כל אחד מאלה יהפוך לספר: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">מצאנו %d ספר</item>
         <item quantity="two">מצאנו %d ספרים</item>
@@ -267,6 +285,7 @@
     <string name="library.book.hidden">מוסתר</string>
     <string name="library.book.hidden.message">הספר %1$s הוסתר</string>
     <string name="library.book.offline">לא זמין אופליין</string>
+    <string name="library.books.joined.message">אוחדו לספר אחד</string>
     <string name="library.category.completed.title">הושלמו</string>
     <string name="library.category.current.title">בהאזנה</string>
     <string name="library.category.not_started.title">טרם הותחלו</string>

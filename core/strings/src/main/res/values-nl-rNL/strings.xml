@@ -193,18 +193,33 @@
         <item quantity="other">%d boeken toevoegen</item>
     </plurals>
     <string name="folder.review.action.change">Wijzigen hoe boeken worden gevonden</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d hoofdstuk</item>
+        <item quantity="other">%d hoofdstukken</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Kies de map waarin je luisterboeken staan.</string>
     <string name="folder.review.empty.title">Geen audiobestanden in %s</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d map</item>
         <item quantity="other">%d mappen</item>
     </plurals>
-    <string name="folder.review.hint">Tik op een item om het te splitsen of samen te voegen.</string>
+    <string name="folder.review.hint.buttons">Splits een boek dat eigenlijk uit meerdere bestaat. Voeg een map samen die eigenlijk één boek is.</string>
+    <string name="folder.review.hint.tap">Tik op een boek om het te splitsen, of op een map om de boeken erin samen te voegen.</string>
+    <string name="folder.review.join_all">Alles samenvoegen tot één boek</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Het %1$d boek erin wordt één boek met %2$d hoofdstukken.</item>
+        <item quantity="other">De %1$d boeken erin worden één boek met %2$d hoofdstukken.</item>
+    </plurals>
     <string name="folder.review.loading">%s doorzoeken…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Lijkt %d boek te zijn</item>
         <item quantity="other">Lijken %d boeken te zijn</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Nog %d tonen</item>
+        <item quantity="other">Nog %d tonen</item>
+    </plurals>
+    <string name="folder.review.split_result">Elk hiervan wordt een boek: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">We hebben %d boek gevonden</item>
         <item quantity="other">We hebben %d boeken gevonden</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Verborgen</string>
     <string name="library.book.hidden.message">%1$s is verborgen</string>
     <string name="library.book.offline">Niet offline beschikbaar</string>
+    <string name="library.books.joined.message">Samengevoegd tot één boek</string>
     <string name="library.category.completed.title">Voltooid</string>
     <string name="library.category.current.title">Huidig</string>
     <string name="library.category.not_started.title">Nog niet begonnen</string>

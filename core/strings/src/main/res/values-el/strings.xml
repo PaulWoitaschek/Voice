@@ -193,18 +193,33 @@
         <item quantity="other">Προσθήκη %d βιβλίων</item>
     </plurals>
     <string name="folder.review.action.change">Αλλαγή τρόπου εύρεσης βιβλίων</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d κεφάλαιο</item>
+        <item quantity="other">%d κεφάλαια</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Επιλέξτε τον φάκελο που περιέχει τα ηχητικά σας βιβλία.</string>
     <string name="folder.review.empty.title">Δεν υπάρχουν αρχεία ήχου στο %s</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d φάκελος</item>
         <item quantity="other">%d φάκελοι</item>
     </plurals>
-    <string name="folder.review.hint">Πατήστε ένα για διαχωρισμό ή συνένωση.</string>
+    <string name="folder.review.hint.buttons">Διαχωρίστε ένα βιβλίο που στην πραγματικότητα είναι πολλά. Συνενώστε έναν φάκελο που στην πραγματικότητα είναι ένα βιβλίο.</string>
+    <string name="folder.review.hint.tap">Πατήστε ένα βιβλίο για να το διαχωρίσετε ή έναν φάκελο για να συνενώσετε τα βιβλία του.</string>
+    <string name="folder.review.join_all">Συνένωση όλων σε ένα βιβλίο</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Το %1$d βιβλίο του γίνεται ένα βιβλίο με %2$d κεφάλαια.</item>
+        <item quantity="other">Τα %1$d βιβλία του γίνονται ένα βιβλίο με %2$d κεφάλαια.</item>
+    </plurals>
     <string name="folder.review.loading">Αναζήτηση στο %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Μοιάζει με %d βιβλίο</item>
         <item quantity="other">Μοιάζει με %d βιβλία</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Εμφάνιση %d ακόμη</item>
+        <item quantity="other">Εμφάνιση %d ακόμη</item>
+    </plurals>
+    <string name="folder.review.split_result">Καθένα από αυτά γίνεται βιβλίο: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Βρήκαμε %d βιβλίο</item>
         <item quantity="other">Βρήκαμε %d βιβλία</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Κρυφό</string>
     <string name="library.book.hidden.message">Το βιβλίο «%1$s» αποκρύφθηκε</string>
     <string name="library.book.offline">Μη διαθέσιμο εκτός σύνδεσης</string>
+    <string name="library.books.joined.message">Συνενώθηκαν σε ένα βιβλίο</string>
     <string name="library.category.completed.title">Ολοκληρωμένα</string>
     <string name="library.category.current.title">Τρέχοντα</string>
     <string name="library.category.not_started.title">Μη διαβασμένα</string>

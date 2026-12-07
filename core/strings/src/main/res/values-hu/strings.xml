@@ -193,18 +193,33 @@
         <item quantity="other">%d könyv hozzáadása</item>
     </plurals>
     <string name="folder.review.action.change">Könyvkeresés módosítása</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d fejezet</item>
+        <item quantity="other">%d fejezet</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Válassza ki azt a mappát, amelyben a hangoskönyvei vannak.</string>
     <string name="folder.review.empty.title">Nincsenek hangfájlok itt: %s</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d mappa</item>
         <item quantity="other">%d mappa</item>
     </plurals>
-    <string name="folder.review.hint">Koppintson egy elemre a felosztásához vagy egyesítéséhez.</string>
+    <string name="folder.review.hint.buttons">Ossza fel azt a könyvet, amely valójában több könyv. Egyesítse azt a mappát, amely valójában egy könyv.</string>
+    <string name="folder.review.hint.tap">Koppintson egy könyvre a felosztásához, vagy egy mappára a könyvei egyesítéséhez.</string>
+    <string name="folder.review.join_all">Minden egyesítése egy könyvvé</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">A benne lévő %1$d könyvből egy könyv lesz, %2$d fejezettel.</item>
+        <item quantity="other">A benne lévő %1$d könyvből egy könyv lesz, %2$d fejezettel.</item>
+    </plurals>
     <string name="folder.review.loading">Keresés itt: %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Úgy tűnik, %d könyv</item>
         <item quantity="other">Úgy tűnik, %d könyv</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">További %d megjelenítése</item>
+        <item quantity="other">További %d megjelenítése</item>
+    </plurals>
+    <string name="folder.review.split_result">Ezek mindegyike könyv lesz: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">%d könyvet találtunk</item>
         <item quantity="other">%d könyvet találtunk</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Rejtett</string>
     <string name="library.book.hidden.message">„%1$s” elrejtve</string>
     <string name="library.book.offline">Offline nem érhető el</string>
+    <string name="library.books.joined.message">Egy könyvvé egyesítve</string>
     <string name="library.category.completed.title">Befejezett</string>
     <string name="library.category.current.title">Aktuális</string>
     <string name="library.category.not_started.title">Még nem elkezdett</string>

@@ -193,18 +193,33 @@
         <item quantity="other">Legg til %d bøker</item>
     </plurals>
     <string name="folder.review.action.change">Endre hvordan bøker blir funnet</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d kapittel</item>
+        <item quantity="other">%d kapitler</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Velg mappen som inneholder lydbøkene dine.</string>
     <string name="folder.review.empty.title">Ingen lydfiler i %s</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d mappe</item>
         <item quantity="other">%d mapper</item>
     </plurals>
-    <string name="folder.review.hint">Trykk på en for å dele den opp eller slå den sammen.</string>
+    <string name="folder.review.hint.buttons">Del opp en bok som egentlig er flere. Slå sammen en mappe som egentlig er én bok.</string>
+    <string name="folder.review.hint.tap">Trykk på en bok for å dele den opp, eller på en mappe for å slå sammen bøkene i den.</string>
+    <string name="folder.review.join_all">Slå sammen alt til én bok</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Den %1$d boken i den blir til én bok med %2$d kapitler.</item>
+        <item quantity="other">De %1$d bøkene i den blir til én bok med %2$d kapitler.</item>
+    </plurals>
     <string name="folder.review.loading">Ser gjennom %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Ser ut som %d bok</item>
         <item quantity="other">Ser ut som %d bøker</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Vis %d til</item>
+        <item quantity="other">Vis %d til</item>
+    </plurals>
+    <string name="folder.review.split_result">Hver av disse blir en bok: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Vi fant %d bok</item>
         <item quantity="other">Vi fant %d bøker</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Skjult</string>
     <string name="library.book.hidden.message">%1$s er skjult</string>
     <string name="library.book.offline">Ikke tilgjengelig uten nett</string>
+    <string name="library.books.joined.message">Slått sammen til én bok</string>
     <string name="library.category.completed.title">Fullført</string>
     <string name="library.category.current.title">Pågående</string>
     <string name="library.category.not_started.title">Ikke startet enda</string>

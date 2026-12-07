@@ -1,25 +1,45 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package voice.features.folderPicker.findBooks
 
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SheetValue.Expanded
+import androidx.compose.material3.SheetValue.Hidden
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
@@ -29,21 +49,15 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
-import kotlin.time.Duration.Companion.hours
 import voice.core.common.rootGraphAs
-import voice.core.data.folders.FolderContent
-import voice.core.data.folders.FolderType
 import voice.core.strings.R as StringsR
+import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
-import voice.features.folderPicker.selectType.BookRow
-import voice.features.folderPicker.selectType.FolderModeOption
-import voice.features.folderPicker.selectType.FolderOptionsSheet
+import voice.features.folderPicker.selectType.BookInitial
 import voice.features.folderPicker.selectType.ReviewActions
 import voice.features.folderPicker.selectType.ReviewHeader
 import voice.features.folderPicker.selectType.ReviewItemModifier
 import voice.features.folderPicker.selectType.ReviewScaffold
-import voice.features.folderPicker.selectType.SelectFolderTypeViewState
-import voice.features.folderPicker.selectType.examples
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.navigation.Origin
@@ -85,26 +99,42 @@ private fun FindBooks(
           added = added,
         )
     }
+  val viewState = viewModel.viewState()
   FindBooks(
-    viewState = viewModel.viewState(),
-    onEntryClick = viewModel::onEntryClick,
-    onContentSelect = viewModel::select,
-    onParentJoin = viewModel::joinParent,
-    onFolderOptionClick = viewModel::onFolderOptionClick,
-    onSheetDismiss = viewModel::onSheetDismiss,
+    viewState = viewState,
+    onRowClick = viewModel::onRowClick,
+    onSplit = viewModel::split,
+    onJoin = viewModel::join,
+    onJoinAll = viewModel::joinAll,
+    onShowMore = viewModel::onShowMore,
     onAddClick = viewModel::add,
     onBackClick = viewModel::onCloseClick,
   )
+  val sheet = viewState.sheet
+  if (sheet != null) {
+    SplitOrJoinSheet(
+      sheet = sheet,
+      onConfirm = {
+        val folder = sheet.folder
+        if (sheet is FindBooksViewState.Sheet.Split) viewModel.split(folder)
+        else viewModel.join(folder)
+      },
+      onDismiss = viewModel::onSheetDismiss,
+    )
+  }
+  if (viewState.confirmSave) {
+    ConfirmSaveSheet(onConfirm = viewModel::add, onDismiss = viewModel::onConfirmSaveDismiss)
+  }
 }
 
 @Composable
 private fun FindBooks(
   viewState: FindBooksViewState,
-  onEntryClick: (FindBooksViewState.Entry) -> Unit,
-  onContentSelect: (FolderContent) -> Unit,
-  onParentJoin: () -> Unit,
-  onFolderOptionClick: () -> Unit,
-  onSheetDismiss: () -> Unit,
+  onRowClick: (FindBooksViewState.Entry) -> Unit,
+  onSplit: (Uri) -> Unit,
+  onJoin: (Uri) -> Unit,
+  onJoinAll: () -> Unit,
+  onShowMore: (FindBooksViewState.More) -> Unit,
   onAddClick: () -> Unit,
   onBackClick: () -> Unit,
 ) {
@@ -122,56 +152,27 @@ private fun FindBooks(
       )
     },
   ) { contentPadding ->
-    Entries(
+    Tree(
       contentPadding = contentPadding,
       viewState = viewState,
-      onEntryClick = onEntryClick,
-      onFolderOptionClick = onFolderOptionClick,
+      onRowClick = onRowClick,
+      onSplit = onSplit,
+      onJoin = onJoin,
+      onJoinAll = onJoinAll,
+      onShowMore = onShowMore,
     )
-  }
-  val sheet = viewState.sheet
-  if (sheet != null) {
-    FolderOptionsSheet(folderName = sheet.folderName, onDismiss = onSheetDismiss) {
-      FolderModeOption(
-        title = stringResource(StringsR.string.folder_mode_single_option, sheet.folderName),
-        summary = stringResource(StringsR.string.folder_mode_single_summary),
-        bookCount = 1,
-        folderType = FolderType.SingleFolder,
-        selected = sheet.selected == FolderContent.Book,
-        guessed = sheet.guessed == FolderContent.Book,
-        onClick = { onContentSelect(FolderContent.Book) },
-      )
-      FolderModeOption(
-        title = stringResource(StringsR.string.folder_mode_root_option, sheet.folderName),
-        summary = examples(sheet.books),
-        bookCount = sheet.books.size,
-        folderType = FolderType.Root,
-        selected = sheet.selected == FolderContent.Books,
-        guessed = sheet.guessed == FolderContent.Books,
-        onClick = { onContentSelect(FolderContent.Books) },
-      )
-      if (sheet.parentName != null) {
-        FolderModeOption(
-          title = stringResource(StringsR.string.folder_mode_single_option, sheet.parentName),
-          summary = stringResource(StringsR.string.folder_mode_single_summary),
-          bookCount = 1,
-          folderType = FolderType.SingleFolder,
-          selected = false,
-          guessed = false,
-          onClick = onParentJoin,
-        )
-      }
-    }
   }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Entries(
+private fun Tree(
   contentPadding: PaddingValues,
   viewState: FindBooksViewState,
-  onEntryClick: (FindBooksViewState.Entry) -> Unit,
-  onFolderOptionClick: () -> Unit,
+  onRowClick: (FindBooksViewState.Entry) -> Unit,
+  onSplit: (Uri) -> Unit,
+  onJoin: (Uri) -> Unit,
+  onJoinAll: () -> Unit,
+  onShowMore: (FindBooksViewState.More) -> Unit,
 ) {
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
@@ -183,7 +184,11 @@ private fun Entries(
         loading = viewState.loading,
         folderName = viewState.folderName,
         bookCount = viewState.bookCount,
-        subtitle = stringResource(StringsR.string.folder_review_hint).takeIf { viewState.hint },
+        subtitle =
+          stringResource(
+            if (viewState.buttons) StringsR.string.folder_review_hint_buttons
+            else StringsR.string.folder_review_hint_tap,
+          ),
         modifier = ReviewItemModifier,
       )
     }
@@ -192,34 +197,43 @@ private fun Entries(
         LoadingIndicator(Modifier.size(64.dp))
       }
     } else {
-      itemsIndexed(viewState.entries) { index, entry ->
-        val onClick = { onEntryClick(entry) }.takeIf { entry.folder != null }
-        val modifier = ReviewItemModifier.padding(bottom = 2.dp)
-        when (entry) {
-          is FindBooksViewState.Book ->
-            BookRow(
-              book = entry.book,
+      itemsIndexed(viewState.rows) { index, row ->
+        // from the fourth level on the rows keep their place, so deep folders stay readable
+        val modifier =
+          ReviewItemModifier.padding(start = 20.dp * row.depth.coerceAtMost(3), bottom = 2.dp)
+        when (row) {
+          is FindBooksViewState.Entry ->
+            EntryRow(
+              entry = row,
               index = index,
-              count = viewState.entries.size,
-              onClick = onClick,
+              buttons = viewState.buttons,
+              onClick = { onRowClick(row) },
+              onAction = {
+                when (row.action) {
+                  FindBooksViewState.Action.Split -> onSplit(row.uri)
+                  FindBooksViewState.Action.Join -> onJoin(row.uri)
+                  null -> {}
+                }
+              },
               modifier = modifier,
             )
-          is FindBooksViewState.Series ->
-            BookRow(
-              book = entry.asBook(),
-              index = index,
-              count = viewState.entries.size,
-              onClick = onClick,
-              modifier = modifier,
-              details = entry.details(),
-            )
+          is FindBooksViewState.More ->
+            TextButton(onClick = { onShowMore(row) }, modifier = modifier) {
+              Text(
+                pluralStringResource(
+                  StringsR.plurals.folder_review_show_more,
+                  row.count,
+                  row.count,
+                ),
+              )
+            }
         }
       }
-    }
-    if (viewState.folderOption) {
-      item(key = "folderOption") {
-        TextButton(onClick = onFolderOptionClick, modifier = ReviewItemModifier) {
-          Text(stringResource(StringsR.string.folder_mode_single_option, viewState.folderName))
+      if (viewState.joinAll) {
+        item(key = "joinAll") {
+          TextButton(onClick = onJoinAll, modifier = ReviewItemModifier.padding(top = 8.dp)) {
+            Text(stringResource(StringsR.string.folder_review_join_all))
+          }
         }
       }
     }
@@ -229,86 +243,240 @@ private fun Entries(
   }
 }
 
-private fun FindBooksViewState.Series.asBook() =
-  SelectFolderTypeViewState.Book(
-    name = name,
-    author = author,
-    fileCount = 0,
-    partCount = 0,
-    possibleBookCount = 0,
-  )
-
-// "Series · Rowling · 2 books"
 @Composable
-private fun FindBooksViewState.Series.details(): String {
-  return listOfNotNull(
-      stringResource(StringsR.string.book_edit_series_label),
-      author,
-      pluralStringResource(StringsR.plurals.folder_mode_book_count, bookCount, bookCount),
-    )
-    .joinToString(separator = " · ")
+private fun EntryRow(
+  entry: FindBooksViewState.Entry,
+  index: Int,
+  buttons: Boolean,
+  onClick: () -> Unit,
+  onAction: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val isFolder = entry.content is FindBooksViewState.Content.Books
+  val content: @Composable () -> Unit = {
+    Row(
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      if (isFolder) {
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+          Icon(
+            painter = painterResource(UiR.drawable.ic_folder),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      } else {
+        BookInitial(name = entry.name, index = index)
+      }
+      Spacer(Modifier.size(16.dp))
+      Column(Modifier.weight(1F)) {
+        Text(
+          text = entry.name,
+          style = MaterialTheme.typography.titleMedium,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          text = entry.content.label(),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      if (buttons && entry.action != null) {
+        Spacer(Modifier.size(12.dp))
+        FilledTonalButton(onClick = onAction, shapes = ButtonDefaults.shapes()) {
+          Text(stringResource(entry.action.label()))
+        }
+      }
+    }
+  }
+  val shape = MaterialTheme.shapes.largeIncreased
+  // a folder is a quiet heading for the rows below it
+  val color =
+    if (isFolder) MaterialTheme.colorScheme.surfaceContainerLow
+    else MaterialTheme.colorScheme.surfaceContainerHigh
+  if (!buttons && entry.action != null) {
+    Surface(onClick = onClick, modifier = modifier, shape = shape, color = color, content = content)
+  } else {
+    Surface(modifier = modifier, shape = shape, color = color, content = content)
+  }
+}
+
+private fun FindBooksViewState.Action.label(): Int =
+  when (this) {
+    FindBooksViewState.Action.Split -> StringsR.string.book_split_confirm_action
+    FindBooksViewState.Action.Join -> StringsR.string.series_join_confirm_action
+  }
+
+@Composable
+private fun FindBooksViewState.Content.label(): String =
+  when (this) {
+    FindBooksViewState.Content.File ->
+      pluralStringResource(StringsR.plurals.folder_type_file_count, 1, 1)
+    is FindBooksViewState.Content.Book ->
+      pluralStringResource(StringsR.plurals.folder_review_chapter_count, chapters, chapters)
+    is FindBooksViewState.Content.Books -> {
+      val books = pluralStringResource(StringsR.plurals.folder_mode_book_count, count, count)
+      if (series) "${stringResource(StringsR.string.book_edit_series_label)} · $books" else books
+    }
+  }
+
+private val FindBooksViewState.Sheet.folder: Uri
+  get() =
+    when (this) {
+      is FindBooksViewState.Sheet.Split -> uri
+      is FindBooksViewState.Sheet.Join -> uri
+    }
+
+// The tap variant: what a tap on a row offers, with what it leads to.
+@Composable
+private fun SplitOrJoinSheet(
+  sheet: FindBooksViewState.Sheet,
+  onConfirm: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState =
+      rememberBottomSheetState(initialValue = Hidden, enabledValues = setOf(Hidden, Expanded)),
+  ) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+      Text(text = sheet.name, style = MaterialTheme.typography.headlineSmallEmphasized)
+      Spacer(Modifier.height(8.dp))
+      Text(
+        text =
+          when (sheet) {
+            is FindBooksViewState.Sheet.Split -> {
+              val names = sheet.books.take(3).joinToString(separator = ", ")
+              stringResource(
+                StringsR.string.folder_review_split_result,
+                if (sheet.books.size > 3) "$names, …" else names,
+              )
+            }
+            is FindBooksViewState.Sheet.Join ->
+              pluralStringResource(
+                StringsR.plurals.folder_review_join_result,
+                sheet.books,
+                sheet.books,
+                sheet.chapters,
+              )
+          },
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Spacer(Modifier.height(24.dp))
+      Button(
+        onClick = onConfirm,
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+      ) {
+        Text(
+          when (sheet) {
+            is FindBooksViewState.Sheet.Split ->
+              pluralStringResource(
+                StringsR.plurals.book_split_action,
+                sheet.books.size,
+                sheet.books.size,
+              )
+            is FindBooksViewState.Sheet.Join -> stringResource(StringsR.string.series_join_action)
+          },
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun ConfirmSaveSheet(
+  onConfirm: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState =
+      rememberBottomSheetState(initialValue = Hidden, enabledValues = setOf(Hidden, Expanded)),
+  ) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+      Text(
+        text = stringResource(StringsR.string.series_join_confirm_text),
+        style = MaterialTheme.typography.bodyLarge,
+      )
+      Spacer(Modifier.height(24.dp))
+      Button(
+        onClick = onConfirm,
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+      ) {
+        Text(stringResource(StringsR.string.common_action_save))
+      }
+      Spacer(Modifier.height(8.dp))
+      OutlinedButton(
+        onClick = onDismiss,
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+      ) {
+        Text(stringResource(StringsR.string.common_dialog_cancel))
+      }
+    }
+  }
 }
 
 @Preview
 @Composable
 private fun FindBooksPreview() {
+  fun entry(
+    name: String,
+    depth: Int,
+    content: FindBooksViewState.Content,
+    action: FindBooksViewState.Action?,
+  ) = FindBooksViewState.Entry(Uri.EMPTY, name, depth, content, action)
   VoiceTheme {
     FindBooks(
       viewState =
         FindBooksViewState(
           folderName = "Audiobooks",
           loading = false,
-          bookCount = 5,
-          entries =
+          bookCount = 164,
+          rows =
             listOf(
-              FindBooksViewState.Book(
-                book =
-                  SelectFolderTypeViewState.Book(
-                    name = "Mrs Dalloway",
-                    author = "Woolf",
-                    fileCount = 12,
-                    partCount = 0,
-                    possibleBookCount = 0,
-                    duration = 7.hours,
-                  ),
-                folder = Uri.EMPTY,
+              entry("Hobbit", 0, FindBooksViewState.Content.File, null),
+              entry("Dune", 0, FindBooksViewState.Content.Book(5), FindBooksViewState.Action.Split),
+              entry(
+                "Rowling",
+                0,
+                FindBooksViewState.Content.Books(2, series = false),
+                FindBooksViewState.Action.Join,
               ),
-              FindBooksViewState.Series(
-                name = "Harry Potter",
-                author = "Rowling",
-                bookCount = 2,
-                folder = Uri.EMPTY,
+              entry(
+                "Harry Potter",
+                1,
+                FindBooksViewState.Content.Books(2, series = true),
+                FindBooksViewState.Action.Join,
               ),
-              FindBooksViewState.Book(
-                book =
-                  SelectFolderTypeViewState.Book(
-                    name = "Die drei ???",
-                    author = null,
-                    fileCount = 160,
-                    partCount = 0,
-                    possibleBookCount = 0,
-                    analyzing = true,
-                  ),
-                folder = Uri.EMPTY,
+              entry("1 Philosopher's Stone", 2, FindBooksViewState.Content.Book(4), null),
+              entry("2 Chamber of Secrets", 2, FindBooksViewState.Content.Book(3), null),
+              entry(
+                "Die drei ???",
+                0,
+                FindBooksViewState.Content.Books(160, series = true),
+                FindBooksViewState.Action.Join,
               ),
-              FindBooksViewState.Series(
-                name = "The Swarm",
-                author = null,
-                bookCount = 2,
-                folder = Uri.EMPTY,
-              ),
+              entry("Folge 001", 1, FindBooksViewState.Content.File, null),
+              FindBooksViewState.More(Uri.EMPTY, 157, 1),
             ),
+          buttons = true,
+          joinAll = true,
           sheet = null,
-          hint = true,
-          folderOption = true,
+          confirmSave = false,
           editing = false,
           onboarding = true,
         ),
-      onEntryClick = {},
-      onContentSelect = {},
-      onParentJoin = {},
-      onFolderOptionClick = {},
-      onSheetDismiss = {},
+      onRowClick = {},
+      onSplit = {},
+      onJoin = {},
+      onJoinAll = {},
+      onShowMore = {},
       onAddClick = {},
       onBackClick = {},
     )

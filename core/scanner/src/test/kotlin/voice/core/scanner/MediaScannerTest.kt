@@ -954,7 +954,7 @@ class MediaScannerTest {
   }
 
   @Test
-  fun `a series by accident that is set to one book in the preview is one book`() = test {
+  fun `a series by accident that is joined in the preview is one book`() = test {
     val library = folder("audiobooks")
     val swarm = File(library, "The Swarm")
     audioFile(File(swarm, "Part 1 - The Beginning"), "01.mp3")
@@ -969,30 +969,29 @@ class MediaScannerTest {
   }
 
   @Test
-  fun `a book with 160 episodes that is set to every folder or file is a book in the preview is 160 books`() =
-    test {
-      val library = folder("audiobooks")
-      val episodes = File(library, "Die drei")
-      repeat(160) { audioFile(episodes, "Folge ${(it + 1).toString().padStart(3, '0')}.mp3") }
-      series = null
-      part = null
-      scan(FolderType.Auto, library)
-      assertEquals(
-        expected = listOf(BookId(episodes.toUri())),
-        actual = bookRepo.all().map { it.id },
-      )
+  fun `a book with 160 episodes that is split in the preview is 160 books`() = test {
+    val library = folder("audiobooks")
+    val episodes = File(library, "Die drei")
+    repeat(160) { audioFile(episodes, "Folge ${(it + 1).toString().padStart(3, '0')}.mp3") }
+    series = null
+    part = null
+    scan(FolderType.Auto, library)
+    assertEquals(
+      expected = listOf(BookId(episodes.toUri())),
+      actual = bookRepo.all().map { it.id },
+    )
 
-      folderContents.updateData { it + (episodes.toUri() to FolderContent.Books) }
-      scan(FolderType.Auto, library)
+    folderContents.updateData { it + (episodes.toUri() to FolderContent.Books) }
+    scan(FolderType.Auto, library)
 
-      val books = bookRepo.all()
-      assertEquals(expected = 160, actual = books.size)
-      assertEquals(expected = setOf<String?>("Die drei"), actual = books.map { it.series }.toSet())
-      assertEquals(
-        expected = (1..160).map { it.toString() }.toSet(),
-        actual = books.map { it.part }.toSet(),
-      )
-    }
+    val books = bookRepo.all()
+    assertEquals(expected = 160, actual = books.size)
+    assertEquals(expected = setOf<String?>("Die drei"), actual = books.map { it.series }.toSet())
+    assertEquals(
+      expected = (1..160).map { it.toString() }.toSet(),
+      actual = books.map { it.part }.toSet(),
+    )
+  }
 
   @Test
   fun `the book of the playing file plays on at its place when its folder is split in the preview`() =
@@ -1022,7 +1021,7 @@ class MediaScannerTest {
     }
 
   @Test
-  fun `a folder split by accident that is set to one book again is back at its place`() = test {
+  fun `a folder split by accident that is joined in the preview is back at its place`() = test {
     val library = folder("audiobooks")
     val book = File(library, "Emma")
     audioFile(book, "01.mp3")

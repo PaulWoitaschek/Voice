@@ -193,18 +193,33 @@
         <item quantity="other">%d kitap ekle</item>
     </plurals>
     <string name="folder.review.action.change">Kitapların nasıl bulunacağını değiştir</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d bölüm</item>
+        <item quantity="other">%d bölüm</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Sesli kitaplarınızın bulunduğu klasörü seçin.</string>
     <string name="folder.review.empty.title">%s içinde ses dosyası yok</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d klasör</item>
         <item quantity="other">%d klasör</item>
     </plurals>
-    <string name="folder.review.hint">Bölmek veya birleştirmek için birine dokunun.</string>
+    <string name="folder.review.hint.buttons">Aslında birkaç kitap olan bir kitabı bölün. Aslında tek kitap olan bir klasörü birleştirin.</string>
+    <string name="folder.review.hint.tap">Bölmek için bir kitaba, kitaplarını birleştirmek için bir klasöre dokunun.</string>
+    <string name="folder.review.join_all">Hepsini tek kitapta birleştir</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">İçindeki %1$d kitap, %2$d bölümlü tek bir kitap olur.</item>
+        <item quantity="other">İçindeki %1$d kitap, %2$d bölümlü tek bir kitap olur.</item>
+    </plurals>
     <string name="folder.review.loading">%s taranıyor…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">%d kitap gibi görünüyor</item>
         <item quantity="other">%d kitap gibi görünüyor</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">%d tane daha göster</item>
+        <item quantity="other">%d tane daha göster</item>
+    </plurals>
+    <string name="folder.review.split_result">Bunların her biri bir kitap olur: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">%d kitap bulduk</item>
         <item quantity="other">%d kitap bulduk</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Gizli</string>
     <string name="library.book.hidden.message">%1$s gizlendi</string>
     <string name="library.book.offline">Çevrimdışı kullanılamaz</string>
+    <string name="library.books.joined.message">Tek kitapta birleştirildi</string>
     <string name="library.category.completed.title">Tamamlandı</string>
     <string name="library.category.current.title">Dinleniyor</string>
     <string name="library.category.not_started.title">Henüz başlanmadı</string>

@@ -171,7 +171,7 @@ class BookFinderTest {
   }
 
   @Test
-  fun `a folder that is set to one book stays one book when files come in`() = runTest {
+  fun `a folder joined in the preview stays one book when files come in`() = runTest {
     val library = folder("Swarm/Part 1 - The Beginning/01.mp3", "Swarm/Part 2 - The Escape/01.mp3")
     contents.updateData { mapOf(File(library, "Swarm").toUri() to FolderContent.Book) }
     assertBooks(library, Found("Swarm"))

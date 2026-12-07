@@ -193,18 +193,33 @@
         <item quantity="other">Lisää %d kirjaa</item>
     </plurals>
     <string name="folder.review.action.change">Muuta, miten kirjat löydetään</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d luku</item>
+        <item quantity="other">%d lukua</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Valitse kansio, jossa äänikirjasi ovat.</string>
     <string name="folder.review.empty.title">Kansiossa %s ei ole äänitiedostoja</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d kansio</item>
         <item quantity="other">%d kansiota</item>
     </plurals>
-    <string name="folder.review.hint">Napauta kohdetta jakaaksesi tai yhdistääksesi sen.</string>
+    <string name="folder.review.hint.buttons">Jaa kirja, joka on oikeasti useita. Yhdistä kansio, joka on oikeasti yksi kirja.</string>
+    <string name="folder.review.hint.tap">Napauta kirjaa jakaaksesi sen tai kansiota yhdistääksesi sen kirjat.</string>
+    <string name="folder.review.join_all">Yhdistä kaikki yhdeksi kirjaksi</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Sen %1$d kirjasta tulee yksi kirja, jossa on %2$d lukua.</item>
+        <item quantity="other">Sen %1$d kirjasta tulee yksi kirja, jossa on %2$d lukua.</item>
+    </plurals>
     <string name="folder.review.loading">Käydään läpi kansiota %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Näyttää olevan %d kirja</item>
         <item quantity="other">Näyttää olevan %d kirjaa</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Näytä %d lisää</item>
+        <item quantity="other">Näytä %d lisää</item>
+    </plurals>
+    <string name="folder.review.split_result">Jokaisesta näistä tulee kirja: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Löysimme %d kirjan</item>
         <item quantity="other">Löysimme %d kirjaa</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Piilotettu</string>
     <string name="library.book.hidden.message">%1$s on piilotettu</string>
     <string name="library.book.offline">Ei saatavilla offline-tilassa</string>
+    <string name="library.books.joined.message">Yhdistetty yhdeksi kirjaksi</string>
     <string name="library.category.completed.title">Kuunneltu</string>
     <string name="library.category.current.title">Nykyinen</string>
     <string name="library.category.not_started.title">Ei vielä aloitettu</string>

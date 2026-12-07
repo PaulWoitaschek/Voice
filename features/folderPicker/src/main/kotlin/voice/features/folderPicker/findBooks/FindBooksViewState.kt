@@ -1,47 +1,75 @@
 package voice.features.folderPicker.findBooks
 
 import android.net.Uri
-import voice.core.data.folders.FolderContent
-import voice.features.folderPicker.selectType.SelectFolderTypeViewState
 
 internal data class FindBooksViewState(
   val folderName: String,
   val loading: Boolean,
   val bookCount: Int,
-  val entries: List<Entry>,
+  val rows: List<Row>,
+  // whether the rows have a button, or open a sheet on a tap
+  val buttons: Boolean,
+  // whether the chosen folder holds books, so all of it can become one book
+  val joinAll: Boolean,
   val sheet: Sheet?,
-  // whether a row can be tapped, so the hint to tap one makes sense
-  val hint: Boolean,
-  // whether the chosen folder holds books, so the button below the list can make it one book
-  val folderOption: Boolean,
+  // asks before a saved change loses a name or cover the listener set
+  val confirmSave: Boolean,
   val editing: Boolean,
   val onboarding: Boolean,
 ) {
 
-  sealed interface Entry {
-    // the folder a tap asks about, null for a file directly in the chosen folder
-    val folder: Uri?
+  sealed interface Row {
+    // how deep the row is in the chosen folder, 0 for what is directly in it
+    val depth: Int
   }
 
-  data class Book(
-    val book: SelectFolderTypeViewState.Book,
-    override val folder: Uri?,
-  ) : Entry
-
-  data class Series(
+  data class Entry(
+    val uri: Uri,
     val name: String,
-    val author: String?,
-    val bookCount: Int,
-    override val folder: Uri,
-  ) : Entry
+    override val depth: Int,
+    val content: Content,
+    // null for a single file and for a book with nothing to split
+    val action: Action?,
+  ) : Row
 
-  data class Sheet(
-    val folderName: String,
-    val selected: FolderContent,
-    val guessed: FolderContent,
-    // the books the folder splits into
-    val books: List<String>,
-    // the folder with books around it, which can become one book. Never the chosen folder.
-    val parentName: String? = null,
-  )
+  // the rest of a long folder
+  data class More(
+    val folder: Uri,
+    val count: Int,
+    override val depth: Int,
+  ) : Row
+
+  sealed interface Content {
+    data object File : Content
+
+    data class Book(val chapters: Int) : Content
+
+    data class Books(
+      val count: Int,
+      val series: Boolean,
+    ) : Content
+  }
+
+  enum class Action {
+    Split,
+    Join,
+  }
+
+  sealed interface Sheet {
+    val name: String
+
+    data class Split(
+      val uri: Uri,
+      override val name: String,
+      // the folders and files that become books
+      val books: List<String>,
+    ) : Sheet
+
+    data class Join(
+      val uri: Uri,
+      override val name: String,
+      val books: Int,
+      val chapters: Int,
+    ) : Sheet
+  }
 }

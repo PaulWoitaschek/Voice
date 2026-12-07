@@ -193,18 +193,33 @@
         <item quantity="other">Lisa %d raamatut</item>
     </plurals>
     <string name="folder.review.action.change">Muuda, kuidas raamatuid leitakse</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d peatükk</item>
+        <item quantity="other">%d peatükki</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Vali kaust, milles on sinu heliraamatud.</string>
     <string name="folder.review.empty.title">Kaustas %s pole helifaile</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d kaust</item>
         <item quantity="other">%d kausta</item>
     </plurals>
-    <string name="folder.review.hint">Jagamiseks või ühendamiseks puuduta kirjet.</string>
+    <string name="folder.review.hint.buttons">Jaga raamat, mis on tegelikult mitu. Ühenda kaust, mis on tegelikult üks raamat.</string>
+    <string name="folder.review.hint.tap">Puuduta raamatut selle jagamiseks või kausta selle raamatute ühendamiseks.</string>
+    <string name="folder.review.join_all">Ühenda kõik üheks raamatuks</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Selle %1$d raamatust saab üks raamat, peatükke: %2$d.</item>
+        <item quantity="other">Selle %1$d raamatust saab üks raamat, peatükke: %2$d.</item>
+    </plurals>
     <string name="folder.review.loading">Otsime kaustast %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Näib olevat %d raamat</item>
         <item quantity="other">Näib olevat %d raamatut</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Näita veel %d</item>
+        <item quantity="other">Näita veel %d</item>
+    </plurals>
+    <string name="folder.review.split_result">Igaühest neist saab raamat: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Leidsime %d raamatu</item>
         <item quantity="other">Leidsime %d raamatut</item>
@@ -252,6 +267,7 @@
     <string name="library.book.hidden">Peidetud</string>
     <string name="library.book.hidden.message">%1$s on peidetud</string>
     <string name="library.book.offline">Pole võrguühenduseta saadaval</string>
+    <string name="library.books.joined.message">Ühendatud üheks raamatuks</string>
     <string name="library.category.completed.title">Kuulatud</string>
     <string name="library.category.current.title">Kuulamisel</string>
     <string name="library.category.not_started.title">Kuulamise ootel</string>
