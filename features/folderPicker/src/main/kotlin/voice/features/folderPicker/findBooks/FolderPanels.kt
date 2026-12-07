@@ -7,13 +7,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 
 /**
- * A folder with books is a faint panel around its heading and all that is in it. The list is lazy,
- * so each row draws its own piece of the panels it is in.
+ * A folder with books is a panel around its heading and all that is in it, one tone away from what
+ * it lies on. The list is lazy, so each row draws its own piece of the panels it is in.
  */
 internal data class RowPanels(
   // how many panels are around the row. A folder heading is the top of its own panel.
@@ -36,44 +37,54 @@ internal fun List<FindBooksViewState.Row>.panels(): List<RowPanels> {
 // from the fourth panel on the rows keep their width, so deep folders stay readable
 private const val MAX_PANELS = 3
 private val Inset = 8.dp
-private val PanelEnd = 8.dp
-private val PanelGap = 6.dp
-private val PanelCorner = 24.dp
+private val PanelGap = 4.dp
+private val HeadingGap = 6.dp
+private val CardCorner = 20.dp
+private val MinCardCorner = 10.dp
 
+// each panel is rounder than what is in it by the inset between them
+private fun panelCorner(level: Int): Dp = 32.dp - Inset * (level - 1)
+
+// the corner of a book card in this many panels
+internal fun cardCorner(level: Int): Dp {
+  val drawn = level.coerceAtMost(MAX_PANELS)
+  return if (drawn == 0) CardCorner
+  else (panelCorner(drawn) - Inset).coerceIn(MinCardCorner, CardCorner)
+}
+
+/** [tones] are the opaque colors of the panels, from the outermost in. */
 internal fun Modifier.folderPanels(
   panels: RowPanels,
-  tint: Color,
-  outline: Color,
+  tones: List<Color>,
+  // for a row that brings its own space below, like a text button
+  flush: Boolean = false,
 ): Modifier {
   val drawn = panels.level.coerceAtMost(MAX_PANELS)
   val endsFrom = panels.endsFrom?.takeIf { it <= drawn }
   val ended = if (endsFrom == null) 0 else drawn - endsFrom + 1
+  val opens = panels.opens && panels.level <= MAX_PANELS
   // the heading sits on the edge of its own panel, all other rows inside of theirs
-  val inset = Inset * (if (panels.opens && panels.level <= MAX_PANELS) drawn - 1 else drawn)
+  val inset = Inset * (if (opens) drawn - 1 else drawn)
   return drawBehind {
-      val corner = PanelCorner.toPx()
-      val radius = CornerRadius(corner)
       for (level in 1..drawn) {
+        val corner = panelCorner(level).toPx()
         val x = Inset.toPx() * (level - 1)
         // a little space above, so the panel doesn't touch the row before it
-        val top = if (panels.opens && level == panels.level) PanelGap.toPx() else -corner
+        val top = if (opens && level == drawn) HeadingGap.toPx() else -corner
+        // panels that end together end as one nested corner, each inside the next by the inset
         val bottom =
           if (endsFrom != null && level >= endsFrom) {
-            size.height - PanelGap.toPx() - (level - endsFrom) * (PanelEnd + PanelGap).toPx()
+            size.height - PanelGap.toPx() - (level - endsFrom) * Inset.toPx()
           } else {
             size.height + corner
           }
-        val topLeft = Offset(x, top)
-        val panelSize = Size(size.width - 2 * x, bottom - top)
         // the pieces of the rows above and below go on outside of this row
         clipRect {
-          drawRoundRect(color = tint, topLeft = topLeft, size = panelSize, cornerRadius = radius)
           drawRoundRect(
-            color = outline,
-            topLeft = topLeft,
-            size = panelSize,
-            cornerRadius = radius,
-            style = Stroke(width = 1.dp.toPx()),
+            color = tones[level - 1],
+            topLeft = Offset(x, top),
+            size = Size(size.width - 2 * x, bottom - top),
+            cornerRadius = CornerRadius(corner),
           )
         }
       }
@@ -81,7 +92,7 @@ internal fun Modifier.folderPanels(
     .padding(
       start = inset,
       end = inset,
-      top = if (panels.opens && panels.level <= MAX_PANELS) PanelGap else 0.dp,
-      bottom = (PanelEnd + PanelGap) * ended,
+      top = if (opens) HeadingGap else 0.dp,
+      bottom = if (ended == 0) 0.dp else Inset * (if (flush) ended - 1 else ended) + PanelGap,
     )
 }

@@ -244,9 +244,15 @@ class FindBooksViewModel(
     }
 
     fun CachedDocumentFile.rowsInside(depth: Int): List<FindBooksViewState.Row> {
+      // books first, so nothing of a folder follows its last folder and their panels end together
       val entries =
         bookCandidates()
-          .sortedWith(compareBy(NaturalOrderComparator.stringComparator) { it.name.orEmpty() })
+          .sortedWith(
+            compareBy<CachedDocumentFile> {
+                it.isDirectory && contents[it.uri] != FolderContent.Book
+              }
+              .thenBy(NaturalOrderComparator.stringComparator) { it.name.orEmpty() },
+          )
       // the chosen folder shows everything
       val folded =
         depth > 0 &&

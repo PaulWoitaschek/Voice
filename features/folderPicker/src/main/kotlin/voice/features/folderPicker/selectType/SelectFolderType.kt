@@ -376,13 +376,24 @@ private val initialShapes =
 internal fun BookInitial(
   name: String,
   index: Int,
+  // The containers are close to a surface with some palettes, which hides the shape on a light
+  // card. The fixed colors keep the same strong tone in light and dark.
+  vivid: Boolean = false,
 ) {
   val colorScheme = MaterialTheme.colorScheme
   val (container, content) =
-    when (index % 3) {
-      0 -> colorScheme.primaryContainer to colorScheme.onPrimaryContainer
-      1 -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
-      else -> colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+    if (vivid) {
+      when (index % 3) {
+        0 -> colorScheme.primaryFixedDim to colorScheme.onPrimaryFixed
+        1 -> colorScheme.tertiaryFixedDim to colorScheme.onTertiaryFixed
+        else -> colorScheme.secondaryFixedDim to colorScheme.onSecondaryFixed
+      }
+    } else {
+      when (index % 3) {
+        0 -> colorScheme.primaryContainer to colorScheme.onPrimaryContainer
+        1 -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
+        else -> colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+      }
     }
   Box(
     modifier =
@@ -424,8 +435,9 @@ internal fun ReviewActions(
   // null where a tap on a book changes how its books are found
   onChangeClick: (() -> Unit)?,
   onChooseAnotherFolder: () -> Unit,
+  // what the list lies on, so it fades into the same tone
+  surface: Color = MaterialTheme.colorScheme.surface,
 ) {
-  val surface = MaterialTheme.colorScheme.surface
   Box(
     modifier =
       Modifier.fillMaxWidth()

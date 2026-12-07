@@ -374,6 +374,36 @@ class FindBooksViewModelTest {
     }
 
   @Test
+  fun `a folder shows its books first and then its folders, also the chosen folder`() = runTest {
+    val library =
+      library(
+        "Authors/Woolf/Orlando.m4b",
+        "Authors/Woolf/Diaries/1915.m4b",
+        "Authors/Woolf/Diaries/1916.m4b",
+        "Authors/Woolf/Mrs Dalloway/01.mp3",
+        "Authors/Woolf/Mrs Dalloway/02.mp3",
+        "Zebra.m4b",
+      )
+
+    viewStates(viewModel(library)) {
+      assertEquals(
+        expected =
+          listOf(
+            "Zebra · 1 file",
+            "Authors · 4 books · Join",
+            "  Woolf · 4 books · Join",
+            "    Mrs Dalloway · 2 chapters · Split",
+            "    Orlando · 1 file",
+            "    Diaries · Series · 2 books · Join",
+            "      1915 · 1 file",
+            "      1916 · 1 file",
+          ),
+        actual = awaitLoaded().tree(),
+      )
+    }
+  }
+
+  @Test
   fun `a folder in the chosen folder with more than 8 entries shows 3, the chosen folder shows everything`() =
     runTest {
       val authors = (1..9).map { "Author/Book $it.m4b" } + (1..9).map { "Loose $it.m4b" }
@@ -389,7 +419,7 @@ class FindBooksViewModelTest {
               "  Book 3 · 1 file",
               "  Show 6 more",
             ),
-          actual = tree.take(5),
+          actual = tree.takeLast(5),
         )
         assertEquals(expected = 14, actual = tree.size)
       }

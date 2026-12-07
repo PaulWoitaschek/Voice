@@ -2,6 +2,7 @@
 
 package voice.features.folderPicker.findBooks
 
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -46,14 +48,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -172,6 +179,8 @@ private fun FindBooks(
         onAddClick = onAddClick,
         onChangeClick = null,
         onChooseAnotherFolder = onBackClick,
+        surface =
+          if (viewState.rows.isEmpty()) MaterialTheme.colorScheme.surface else treeTones().sheet,
       )
     },
   ) { contentPadding ->
@@ -205,16 +214,15 @@ private fun Tree(
     if (focusedRow != null && !focused) {
       focused = true
       // the header comes first, and a row above stays in sight so the place is clear
-      listState.scrollToItem(focusedRow.coerceAtLeast(1))
+      listState.scrollToItem(focusedRow + SHEET_ITEM)
       highlight.snapTo(1F)
       highlight.animateTo(0F, tween(durationMillis = 600, delayMillis = 1200))
     }
   }
   val highlightColor = MaterialTheme.colorScheme.primary
   val panels = remember(viewState.rows) { viewState.rows.panels() }
-  // quieter than a book card: a hint of a tint and a thin edge
-  val panelTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04F)
-  val panelOutline = MaterialTheme.colorScheme.outlineVariant
+  val tones = treeTones()
+  val hasRows = viewState.rows.isNotEmpty()
   // the list at its top has nothing to fade, and the title stays at full strength
   val fadeTop by remember { derivedStateOf { listState.canScrollBackward } }
   LazyColumn(
@@ -225,6 +233,27 @@ private fun Tree(
       Modifier.fillMaxSize()
         .padding(top = contentPadding.calculateTopPadding())
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        // The rows lie on one sheet that starts below the header and scrolls with them, so the
+        // stars of the background stay with the header and never show between the rows.
+        .drawBehind {
+          if (!hasRows) return@drawBehind
+          val first = listState.layoutInfo.visibleItemsInfo.firstOrNull() ?: return@drawBehind
+          val top =
+            if (first.index >= SHEET_ITEM) {
+              -SheetCorner.toPx()
+            } else {
+              listState.layoutInfo.visibleItemsInfo
+                .find { it.index == SHEET_ITEM }
+                ?.offset
+                ?.toFloat() ?: return@drawBehind
+            }
+          drawRoundRect(
+            color = tones.sheet,
+            topLeft = Offset(0F, top),
+            size = Size(size.width, size.height - top + SheetCorner.toPx()),
+            cornerRadius = CornerRadius(SheetCorner.toPx()),
+          )
+        }
         .drawWithContent {
           drawContent()
           if (fadeTop) {
@@ -260,14 +289,19 @@ private fun Tree(
         LoadingIndicator(Modifier.size(64.dp))
       }
     } else {
+      if (hasRows) {
+        item(key = "sheetTop") {
+          Spacer(Modifier.height(16.dp))
+        }
+      }
       itemsIndexed(viewState.rows) { index, row ->
         val modifier =
           ReviewItemModifier.folderPanels(
               panels = panels[index],
-              tint = panelTint,
-              outline = panelOutline,
+              tones = tones.panels,
+              flush = row is FindBooksViewState.More,
             )
-            .padding(bottom = 2.dp)
+            .padding(bottom = if (row is FindBooksViewState.More) 0.dp else 2.dp)
             .then(
               if (index == focusedRow) {
                 // shows for a moment which row the library opened the folder for
@@ -275,7 +309,7 @@ private fun Tree(
                   drawContent()
                   drawRoundRect(
                     color = highlightColor.copy(alpha = highlight.value),
-                    cornerRadius = CornerRadius(20.dp.toPx()),
+                    cornerRadius = CornerRadius(cardCorner(panels[index].level).toPx()),
                     style = Stroke(width = 3.dp.toPx()),
                   )
                 }
@@ -288,6 +322,8 @@ private fun Tree(
             EntryRow(
               entry = row,
               index = index,
+              cardColor = tones.card,
+              cardShape = RoundedCornerShape(cardCorner(panels[index].level)),
               buttons = viewState.buttons,
               onClick = { onRowClick(row) },
               onAction = {
@@ -326,11 +362,53 @@ private fun Tree(
 }
 
 private val TopFade = 8.dp
+private val SheetCorner = 28.dp
+
+// the item of the list where the sheet starts, after the header
+private const val SHEET_ITEM = 1
+
+private class TreeTones(
+  val sheet: Color,
+  // from the outermost folder in
+  val panels: List<Color>,
+  val card: Color,
+)
+
+/**
+ * Opaque steps of the surface: each folder is one step away from what it lies on, and the book
+ * cards are the one tone that stands apart from all of them. In dark the steps go up from the
+ * surface, so the cards are raised there and no black holes.
+ */
+@Composable
+private fun treeTones(): TreeTones {
+  val colors = MaterialTheme.colorScheme
+  return if (colors.surface.luminance() < 0.5F) {
+    TreeTones(
+      sheet = colors.surface,
+      panels =
+        listOf(colors.surfaceContainerLow, colors.surfaceContainer, colors.surfaceContainerHigh),
+      card = colors.surfaceBright,
+    )
+  } else {
+    TreeTones(
+      sheet = colors.surfaceContainerLow,
+      panels =
+        listOf(
+          colors.surfaceContainer,
+          colors.surfaceContainerHigh,
+          colors.surfaceContainerHighest,
+        ),
+      card = colors.surfaceContainerLowest,
+    )
+  }
+}
 
 @Composable
 private fun EntryRow(
   entry: FindBooksViewState.Entry,
   index: Int,
+  cardColor: Color,
+  cardShape: Shape,
   buttons: Boolean,
   onClick: () -> Unit,
   onAction: () -> Unit,
@@ -371,6 +449,8 @@ private fun EntryRow(
     BookCard(
       entry = entry,
       index = index,
+      color = cardColor,
+      shape = cardShape,
       onClick = onClick.takeIf { tap },
       modifier = modifier,
       trailing = trailing,
@@ -383,6 +463,8 @@ private fun EntryRow(
 private fun BookCard(
   entry: FindBooksViewState.Entry,
   index: Int,
+  color: Color,
+  shape: Shape,
   onClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
   trailing: @Composable () -> Unit,
@@ -392,7 +474,7 @@ private fun BookCard(
       modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      BookInitial(name = entry.name, index = index)
+      BookInitial(name = entry.name, index = index, vivid = true)
       Spacer(Modifier.size(16.dp))
       Column(Modifier.weight(1F)) {
         Text(
@@ -410,9 +492,6 @@ private fun BookCard(
       trailing()
     }
   }
-  val shape = MaterialTheme.shapes.largeIncreased
-  // the lightest surface, so the shape of each initial stands out on its card with every palette
-  val color = MaterialTheme.colorScheme.surfaceContainerLowest
   if (onClick != null) {
     Surface(onClick = onClick, modifier = modifier, shape = shape, color = color, content = content)
   } else {
@@ -583,6 +662,8 @@ private fun ConfirmSaveSheet(
 }
 
 @PreviewLightDark
+@Preview(heightDp = 1500, name = "all rows")
+@Preview(heightDp = 1500, name = "all rows, dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun FindBooksTapPreview() {
   FindBooksPreview(buttons = false)
@@ -614,15 +695,21 @@ private fun FindBooksPreview(buttons: Boolean) {
           focusedRow = null,
           rows =
             listOf(
-              entry("Hobbit", 0, FindBooksViewState.Content.File),
               entry("Dune", 0, FindBooksViewState.Content.Book(5), split),
+              entry("Hobbit", 0, FindBooksViewState.Content.File),
+              entry("Die drei ???", 0, FindBooksViewState.Content.Books(160, series = true), join),
+              entry("Folge 001", 1, FindBooksViewState.Content.File),
+              entry("Folge 002", 1, FindBooksViewState.Content.File),
+              FindBooksViewState.More(Uri.EMPTY, 158, 1),
+              entry("Fantasy", 0, FindBooksViewState.Content.Books(3, series = false), join),
+              entry("Sanderson", 1, FindBooksViewState.Content.Books(3, series = false), join),
+              entry("Elantris", 2, FindBooksViewState.Content.Book(3), split),
+              entry("Mistborn", 2, FindBooksViewState.Content.Books(2, series = true), join),
+              entry("1 The Final Empire", 3, FindBooksViewState.Content.File),
+              entry("2 The Well of Ascension", 3, FindBooksViewState.Content.File),
               entry("Rowling", 0, FindBooksViewState.Content.Books(2, series = false), join),
               entry("Harry Potter", 1, FindBooksViewState.Content.Books(2, series = true), join),
               entry("1 Philosopher's Stone", 2, FindBooksViewState.Content.Book(4), split),
-              entry("2 Chamber of Secrets", 2, FindBooksViewState.Content.Book(3), split),
-              entry("Die drei ???", 0, FindBooksViewState.Content.Books(160, series = true), join),
-              entry("Folge 001", 1, FindBooksViewState.Content.File),
-              FindBooksViewState.More(Uri.EMPTY, 157, 1),
             ),
           buttons = buttons,
           joinAll = true,
