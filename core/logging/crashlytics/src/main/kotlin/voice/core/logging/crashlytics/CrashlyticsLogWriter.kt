@@ -26,7 +26,7 @@ internal class CrashlyticsLogWriter : LogWriter {
 }
 
 // exception messages carry file paths, server addresses and responses, so only the types go into
-// the log
+// the log. The size of a failed allocation shows if the code that ran out of memory also filled it.
 internal fun crashlyticsMessage(
   message: String?,
   throwable: Throwable?,
@@ -34,7 +34,15 @@ internal fun crashlyticsMessage(
   val types =
     generateSequence(throwable) { it.cause }
       .take(5)
-      .joinToString(separator = " caused by ") { it.javaClass.name }
+      .joinToString(separator = " caused by ") { it.javaClass.name + it.allocationSize() }
   return listOfNotNull(message?.ifEmpty { null }, types.ifEmpty { null })
     .joinToString(separator = ": ")
+}
+
+private val allocationSize = Regex("""^Failed to allocate a (\d+) byte allocation""")
+
+private fun Throwable.allocationSize(): String {
+  if (this !is OutOfMemoryError) return ""
+  val size = message?.let { allocationSize.find(it) }?.groupValues?.get(1) ?: return ""
+  return " ($size bytes)"
 }
