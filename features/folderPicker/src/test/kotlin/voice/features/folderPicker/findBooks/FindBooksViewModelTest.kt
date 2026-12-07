@@ -170,28 +170,126 @@ class FindBooksViewModelTest {
     }
 
   @Test
-  fun `in the preview, the book folders of a folder the listener split join it again`() = runTest {
-    val library = library("Woolf/Mrs Dalloway/01.mp3", "Woolf/To the Lighthouse/01.mp3")
-    folderContents.updateData { mapOf(File(library, "Woolf").toUri() to FolderContent.Books) }
-    File(library, "Woolf/Mrs Dalloway").renameTo(File(library, "Woolf/CD 1"))
-    File(library, "Woolf/To the Lighthouse").renameTo(File(library, "Woolf/CD 2"))
-    val viewModel = viewModel(library)
+  fun `in the preview, a tap on one of ten loose files directly in the chosen folder does nothing, and there is no hint to tap`() =
+    runTest {
+      val viewModel = viewModel(library(*(1..10).map { "Book $it.m4b" }.toTypedArray()))
+
+      viewStates(viewModel) {
+        val viewState = awaitAnalyzed()
+        assertEquals(expected = 10, actual = viewState.entries.size)
+        assertEquals(
+          expected = listOf<Uri?>(null),
+          actual = viewState.entries.map { it.folder }.distinct(),
+        )
+        assertEquals(expected = false, actual = viewState.hint)
+
+        viewModel.onEntryClick(viewState.entries.first())
+        expectNoEvents()
+      }
+    }
+
+  @Test
+  fun `in the preview, a tap on the folder is one book below ten loose files asks how the chosen folder is organized`() =
+    runTest {
+      val viewModel = viewModel(library(*(1..10).map { "Book $it.m4b" }.toTypedArray()))
+
+      viewStates(viewModel) {
+        assertEquals(expected = true, actual = awaitAnalyzed().folderOption)
+
+        viewModel.onFolderOptionClick()
+        val sheet = awaitSheet()
+        assertEquals(expected = "audiobooks", actual = sheet.folderName)
+        assertEquals(expected = FolderContent.Books, actual = sheet.selected)
+        assertEquals(expected = null, actual = sheet.parentName)
+      }
+    }
+
+  @Test
+  fun `in the preview, a tap on the book when the chosen folder is one book asks how the chosen folder is organized, and there is no button below the list`() =
+    runTest {
+      val viewModel = viewModel(library("01.mp3", "02.mp3"))
+
+      viewStates(viewModel) {
+        val viewState = awaitAnalyzed()
+        assertEquals(expected = false, actual = viewState.folderOption)
+        assertEquals(expected = true, actual = viewState.hint)
+
+        viewModel.onEntryClick(viewState.entries.single())
+        assertEquals(expected = "audiobooks", actual = awaitSheet().folderName)
+      }
+    }
+
+  @Test
+  fun `in the preview, a tap on Mrs Dalloway in Woolf asks how Mrs Dalloway is organized, with the third option Woolf is one book`() =
+    runTest {
+      val viewModel =
+        viewModel(library("Woolf/Mrs Dalloway/01.mp3", "Woolf/To the Lighthouse/01.mp3"))
+
+      viewStates(viewModel) {
+        viewModel.onEntryClick(awaitAnalyzed().entries.first { it.name() == "Mrs Dalloway" })
+
+        val sheet = awaitSheet()
+        assertEquals(expected = "Mrs Dalloway", actual = sheet.folderName)
+        assertEquals(expected = "Woolf", actual = sheet.parentName)
+      }
+    }
+
+  @Test
+  fun `in the preview, a tap on Mrs Dalloway in Woolf and choosing Woolf is one book makes one book Woolf`() =
+    runTest {
+      val viewModel =
+        viewModel(library("Woolf/Mrs Dalloway/01.mp3", "Woolf/To the Lighthouse/01.mp3"))
+
+      viewStates(viewModel) {
+        viewModel.onEntryClick(awaitAnalyzed().entries.first { it.name() == "Mrs Dalloway" })
+        awaitSheet()
+        viewModel.joinParent()
+
+        assertEquals(expected = listOf("Woolf"), actual = awaitBooks(1).entries.map { it.name() })
+      }
+      verify { analytics.event("books_joined", mapOf("from" to "preview")) }
+    }
+
+  @Test
+  fun `in the preview, a tap on Orlando m4b in Woolf asks how Woolf is organized`() = runTest {
+    val viewModel = viewModel(library("Woolf/Mrs Dalloway/01.mp3", "Woolf/Orlando.m4b"))
 
     viewStates(viewModel) {
-      viewModel.onEntryClick(awaitBooks(2).entries.first())
+      viewModel.onEntryClick(awaitAnalyzed().entries.first { it.name() == "Orlando" })
 
-      assertEquals(expected = "Woolf", actual = awaitSheet().folderName)
+      val sheet = awaitSheet()
+      assertEquals(expected = "Woolf", actual = sheet.folderName)
+      assertEquals(expected = null, actual = sheet.parentName)
     }
   }
 
   @Test
-  fun `a tap on a file opens the folder that holds it`() = runTest {
-    val viewModel = viewModel(library("Hobbit.m4b", "Dune.m4b"))
+  fun `in the preview, a tap on Dune directly in the chosen folder asks how Dune is organized, with two options`() =
+    runTest {
+      val viewModel = viewModel(library("Dune/01.mp3", "Dune/02.mp3", "Hobbit.m4b"))
+
+      viewStates(viewModel) {
+        viewModel.onEntryClick(awaitAnalyzed().entries.first { it.name() == "Dune" })
+
+        val sheet = awaitSheet()
+        assertEquals(expected = "Dune", actual = sheet.folderName)
+        assertEquals(expected = null, actual = sheet.parentName)
+      }
+    }
+
+  @Test
+  fun `in the preview, a series in a folder with books can join that folder too`() = runTest {
+    val viewModel =
+      viewModel(
+        library("Rowling/Harry Potter/1 Stone/01.mp3", "Rowling/Harry Potter/2 Chamber/01.mp3"),
+      )
 
     viewStates(viewModel) {
-      viewModel.onEntryClick(awaitAnalyzed().entries.first())
+      viewModel.onEntryClick(awaitAnalyzed().entries.single())
 
-      assertEquals(expected = "audiobooks", actual = awaitSheet().folderName)
+      val sheet = awaitSheet()
+      assertEquals(expected = "Harry Potter", actual = sheet.folderName)
+      assertEquals(expected = "Rowling", actual = sheet.parentName)
     }
   }
 

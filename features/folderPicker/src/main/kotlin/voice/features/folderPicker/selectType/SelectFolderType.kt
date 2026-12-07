@@ -249,7 +249,7 @@ internal fun ReviewHeader(
   loading: Boolean,
   folderName: String,
   bookCount: Int,
-  subtitle: String,
+  subtitle: String?,
   modifier: Modifier = Modifier,
 ) {
   val empty = !loading && bookCount == 0
@@ -267,11 +267,12 @@ internal fun ReviewHeader(
       style = MaterialTheme.typography.displaySmallEmphasized,
       textAlign = TextAlign.Center,
     )
-    if (!loading) {
+    val shownSubtitle =
+      if (empty) stringResource(StringsR.string.folder_review_empty_subtitle) else subtitle
+    if (!loading && shownSubtitle != null) {
       Spacer(Modifier.height(12.dp))
       Text(
-        text =
-          if (empty) stringResource(StringsR.string.folder_review_empty_subtitle) else subtitle,
+        text = shownSubtitle,
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

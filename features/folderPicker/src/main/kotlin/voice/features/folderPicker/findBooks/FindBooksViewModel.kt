@@ -75,6 +75,17 @@ class FindBooksViewModel(
     sheetFolder = entry.folder
   }
 
+  internal fun onFolderOptionClick() {
+    sheetFolder = found?.added
+  }
+
+  internal fun joinParent() {
+    val parent = found?.parents?.get(sheetFolder) ?: return
+    sheetFolder = null
+    answers[parent.uri] = FolderContent.Book
+    analytics.event("books_joined", mapOf("from" to "preview"))
+  }
+
   internal fun onSheetDismiss() {
     sheetFolder = null
   }
@@ -163,6 +174,8 @@ class FindBooksViewModel(
       bookCount = entries.sumOf { if (it is FindBooksViewState.Series) it.bookCount else 1 },
       entries = entries,
       sheet = sheet,
+      hint = entries.any { it.folder != null },
+      folderOption = found?.let { it.contents[it.added] } == FolderContent.Books,
       editing = added,
       onboarding = origin == Origin.Onboarding && !added,
     )
@@ -216,7 +229,7 @@ class FindBooksViewModel(
             if (book.series == null) {
               FindBooksViewState.Book(
                 book = book.file.toFolderBook(book.author).book.copy(possibleBookCount = 0),
-                folder = book.splitOrJoinFolder(added = this),
+                folder = book.askedFolder(added = this),
               )
             } else {
               FindBooksViewState.Series(
@@ -228,18 +241,24 @@ class FindBooksViewModel(
             }
           FoundEntry(uri, entry)
         }
-    return Found(books = books, entries = entries, contents = contents, folders = folders)
+    val parents =
+      folders.values
+        .filter { it.uri != uri && contents[it.uri] == FolderContent.Books }
+        .flatMap { parent -> parent.children.filter { it.uri in folders }.map { it.uri to parent } }
+        .toMap()
+    return Found(
+      added = uri,
+      books = books,
+      entries = entries,
+      contents = contents,
+      folders = folders,
+      parents = parents,
+    )
   }
 
-  private fun FoundBook.splitOrJoinFolder(added: CachedDocumentFile): Uri? {
-    val folder = folder
-    return when {
-      // the books of a folder the listener split bring it back together
-      folder != null && folder.uri != added.uri && folder.guessContent() == FolderContent.Book ->
-        folder.uri
-      file.isDirectory -> file.uri
-      else -> folder?.uri
-    }
+  // a file directly in the chosen folder has nothing to ask about
+  private fun FoundBook.askedFolder(added: CachedDocumentFile): Uri? {
+    return if (file.isDirectory) file.uri else folder?.uri.takeIf { it != added.uri }
   }
 
   private fun Found.sheet(uri: Uri): FindBooksViewState.Sheet? {
@@ -254,14 +273,18 @@ class FindBooksViewModel(
             if (it.uri == uri) FolderContent.Books else contents[it.uri] ?: it.guessContent()
           }
           .map { it.file.nameWithoutExtension() },
+      parentName = parents[uri]?.nameWithoutExtension(),
     )
   }
 
   private class Found(
+    val added: Uri,
     val books: List<FoundBook>,
     val entries: List<FoundEntry>,
     val contents: Map<Uri, FolderContent>,
     val folders: Map<Uri, CachedDocumentFile>,
+    // the folder with books around a folder, without the chosen folder
+    val parents: Map<Uri, CachedDocumentFile>,
   )
 
   private class FoundEntry(

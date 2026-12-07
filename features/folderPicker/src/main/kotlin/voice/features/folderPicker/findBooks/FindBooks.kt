@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
@@ -87,6 +89,8 @@ private fun FindBooks(
     viewState = viewModel.viewState(),
     onEntryClick = viewModel::onEntryClick,
     onContentSelect = viewModel::select,
+    onParentJoin = viewModel::joinParent,
+    onFolderOptionClick = viewModel::onFolderOptionClick,
     onSheetDismiss = viewModel::onSheetDismiss,
     onAddClick = viewModel::add,
     onBackClick = viewModel::onCloseClick,
@@ -98,6 +102,8 @@ private fun FindBooks(
   viewState: FindBooksViewState,
   onEntryClick: (FindBooksViewState.Entry) -> Unit,
   onContentSelect: (FolderContent) -> Unit,
+  onParentJoin: () -> Unit,
+  onFolderOptionClick: () -> Unit,
   onSheetDismiss: () -> Unit,
   onAddClick: () -> Unit,
   onBackClick: () -> Unit,
@@ -116,7 +122,12 @@ private fun FindBooks(
       )
     },
   ) { contentPadding ->
-    Entries(contentPadding = contentPadding, viewState = viewState, onEntryClick = onEntryClick)
+    Entries(
+      contentPadding = contentPadding,
+      viewState = viewState,
+      onEntryClick = onEntryClick,
+      onFolderOptionClick = onFolderOptionClick,
+    )
   }
   val sheet = viewState.sheet
   if (sheet != null) {
@@ -139,6 +150,17 @@ private fun FindBooks(
         guessed = sheet.guessed == FolderContent.Books,
         onClick = { onContentSelect(FolderContent.Books) },
       )
+      if (sheet.parentName != null) {
+        FolderModeOption(
+          title = stringResource(StringsR.string.folder_mode_single_option, sheet.parentName),
+          summary = stringResource(StringsR.string.folder_mode_single_summary),
+          bookCount = 1,
+          folderType = FolderType.SingleFolder,
+          selected = false,
+          guessed = false,
+          onClick = onParentJoin,
+        )
+      }
     }
   }
 }
@@ -149,6 +171,7 @@ private fun Entries(
   contentPadding: PaddingValues,
   viewState: FindBooksViewState,
   onEntryClick: (FindBooksViewState.Entry) -> Unit,
+  onFolderOptionClick: () -> Unit,
 ) {
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
@@ -160,7 +183,7 @@ private fun Entries(
         loading = viewState.loading,
         folderName = viewState.folderName,
         bookCount = viewState.bookCount,
-        subtitle = stringResource(StringsR.string.folder_review_hint),
+        subtitle = stringResource(StringsR.string.folder_review_hint).takeIf { viewState.hint },
         modifier = ReviewItemModifier,
       )
     }
@@ -190,6 +213,13 @@ private fun Entries(
               modifier = modifier,
               details = entry.details(),
             )
+        }
+      }
+    }
+    if (viewState.folderOption) {
+      item(key = "folderOption") {
+        TextButton(onClick = onFolderOptionClick, modifier = ReviewItemModifier) {
+          Text(stringResource(StringsR.string.folder_mode_single_option, viewState.folderName))
         }
       }
     }
@@ -269,11 +299,15 @@ private fun FindBooksPreview() {
               ),
             ),
           sheet = null,
+          hint = true,
+          folderOption = true,
           editing = false,
           onboarding = true,
         ),
       onEntryClick = {},
       onContentSelect = {},
+      onParentJoin = {},
+      onFolderOptionClick = {},
       onSheetDismiss = {},
       onAddClick = {},
       onBackClick = {},
