@@ -101,6 +101,11 @@ public fun CachedDocumentFile.bookCandidates(): List<CachedDocumentFile> {
   return children.filter { it.isAudioFile() } + audioFolders()
 }
 
+// a folder in it is enough, so each join can be taken back
+public fun CachedDocumentFile.canSplit(): Boolean {
+  return audioFolders().isNotEmpty() || children.count { it.isAudioFile() } > 1
+}
+
 private fun CachedDocumentFile.audioFolders(): List<CachedDocumentFile> {
   return children.filter { it.isDirectory && it.audioFileCount() > 0 }
 }

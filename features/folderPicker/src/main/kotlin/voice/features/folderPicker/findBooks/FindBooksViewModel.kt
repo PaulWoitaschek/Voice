@@ -33,6 +33,7 @@ import voice.core.documentfile.nameWithoutExtension
 import voice.core.scanner.FoundBook
 import voice.core.scanner.MediaScanTrigger
 import voice.core.scanner.bookCandidates
+import voice.core.scanner.canSplit
 import voice.core.scanner.findBooks
 import voice.core.scanner.guessContent
 import voice.features.folderPicker.selectType.findsOtherBooks
@@ -223,7 +224,7 @@ class FindBooksViewModel(
         content =
           if (isFile) FindBooksViewState.Content.File
           else FindBooksViewState.Content.Book(chapters = audioFileCount()),
-        action = FindBooksViewState.Action.Split.takeIf { bookCandidates().size > 1 },
+        action = FindBooksViewState.Action.Split.takeIf { canSplit() },
       )
     }
 

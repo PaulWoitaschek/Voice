@@ -237,9 +237,38 @@ class FindBooksViewModelTest {
         awaitLoaded()
         viewModel.join(File(library, "Fantasy").toUri())
 
-        assertEquals(expected = listOf("Fantasy · 5 chapters"), actual = awaitBooks(1).tree())
+        assertEquals(
+          expected = listOf("Fantasy · 5 chapters · Split"),
+          actual = awaitBooks(1).tree(),
+        )
       }
     }
+
+  @Test
+  fun `in the preview, Split on the joined Fantasy that holds only Sanderson makes Fantasy hold Sanderson again, as before`() =
+    runTest {
+      val library = library(*fantasy)
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        val before = awaitLoaded().tree()
+        viewModel.join(File(library, "Fantasy").toUri())
+        awaitBooks(1)
+        viewModel.split(File(library, "Fantasy").toUri())
+
+        assertEquals(expected = before, actual = awaitBooks(3).tree())
+      }
+    }
+
+  @Test
+  fun `in the preview, a book with one file and no folder has no Split`() = runTest {
+    viewStates(viewModel(library("Emma/01.mp3", "Hobbit.m4b"))) {
+      assertEquals(
+        expected = listOf("Emma · 1 chapters", "Hobbit · 1 file"),
+        actual = awaitLoaded().tree(),
+      )
+    }
+  }
 
   @Test
   fun `in the preview, Join everything into one book on a chosen folder with three M4B files makes one book with the name of the chosen folder, with Split`() =

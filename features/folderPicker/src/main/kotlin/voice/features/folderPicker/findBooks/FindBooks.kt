@@ -3,7 +3,7 @@
 package voice.features.folderPicker.findBooks
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,12 +35,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.retain.retain
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import androidx.navigation3.runtime.NavEntry
@@ -199,8 +204,23 @@ private fun Tree(
     } else {
       itemsIndexed(viewState.rows) { index, row ->
         // from the fourth level on the rows keep their place, so deep folders stay readable
+        val depth = row.depth.coerceAtMost(MAX_INDENTS)
+        val lineColor = MaterialTheme.colorScheme.outlineVariant
         val modifier =
-          ReviewItemModifier.padding(start = 20.dp * row.depth.coerceAtMost(3), bottom = 2.dp)
+          ReviewItemModifier
+            // one line for each folder above, so it shows which rows belong to it
+            .drawBehind {
+              repeat(depth) { level ->
+                val x = (Indent * level + Indent / 2).toPx()
+                drawLine(
+                  color = lineColor,
+                  start = Offset(x, 0F),
+                  end = Offset(x, size.height),
+                  strokeWidth = 1.5.dp.toPx(),
+                )
+              }
+            }
+            .padding(start = Indent * depth, bottom = 2.dp)
         when (row) {
           is FindBooksViewState.Entry ->
             EntryRow(
@@ -243,6 +263,9 @@ private fun Tree(
   }
 }
 
+private val Indent = 20.dp
+private const val MAX_INDENTS = 3
+
 @Composable
 private fun EntryRow(
   entry: FindBooksViewState.Entry,
@@ -252,23 +275,62 @@ private fun EntryRow(
   onAction: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val isFolder = entry.content is FindBooksViewState.Content.Books
+  val action = entry.action
+  val trailing: @Composable () -> Unit = {
+    when {
+      action == null -> {}
+      buttons -> {
+        Spacer(Modifier.size(12.dp))
+        FilledTonalButton(onClick = onAction, shapes = ButtonDefaults.shapes()) {
+          Text(stringResource(action.label()))
+        }
+      }
+      // tells that a tap on the row does something, and what
+      else -> {
+        Spacer(Modifier.size(12.dp))
+        Icon(
+          painter = painterResource(action.icon()),
+          contentDescription = null,
+          modifier = Modifier.size(20.dp),
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+    }
+  }
+  val tap = !buttons && action != null
+  if (entry.content is FindBooksViewState.Content.Books) {
+    FolderHeading(
+      entry = entry,
+      onClick = onClick.takeIf { tap },
+      modifier = modifier,
+      trailing = trailing,
+    )
+  } else {
+    BookCard(
+      entry = entry,
+      index = index,
+      onClick = onClick.takeIf { tap },
+      modifier = modifier,
+      trailing = trailing,
+    )
+  }
+}
+
+// the books are what this screen is about, so they are the cards
+@Composable
+private fun BookCard(
+  entry: FindBooksViewState.Entry,
+  index: Int,
+  onClick: (() -> Unit)?,
+  modifier: Modifier = Modifier,
+  trailing: @Composable () -> Unit,
+) {
   val content: @Composable () -> Unit = {
     Row(
       modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      if (isFolder) {
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-          Icon(
-            painter = painterResource(UiR.drawable.ic_folder),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
-      } else {
-        BookInitial(name = entry.name, index = index)
-      }
+      BookInitial(name = entry.name, index = index)
       Spacer(Modifier.size(16.dp))
       Column(Modifier.weight(1F)) {
         Text(
@@ -283,25 +345,62 @@ private fun EntryRow(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-      if (buttons && entry.action != null) {
-        Spacer(Modifier.size(12.dp))
-        FilledTonalButton(onClick = onAction, shapes = ButtonDefaults.shapes()) {
-          Text(stringResource(entry.action.label()))
-        }
-      }
+      trailing()
     }
   }
   val shape = MaterialTheme.shapes.largeIncreased
-  // a folder is a quiet heading for the rows below it
-  val color =
-    if (isFolder) MaterialTheme.colorScheme.surfaceContainerLow
-    else MaterialTheme.colorScheme.surfaceContainerHigh
-  if (!buttons && entry.action != null) {
+  val color = MaterialTheme.colorScheme.surfaceContainerHigh
+  if (onClick != null) {
     Surface(onClick = onClick, modifier = modifier, shape = shape, color = color, content = content)
   } else {
     Surface(modifier = modifier, shape = shape, color = color, content = content)
   }
 }
+
+// a folder is structure, so it is a quiet heading above its rows and no card
+@Composable
+private fun FolderHeading(
+  entry: FindBooksViewState.Entry,
+  onClick: (() -> Unit)?,
+  modifier: Modifier = Modifier,
+  trailing: @Composable () -> Unit,
+) {
+  Row(
+    modifier =
+      modifier
+        .clip(MaterialTheme.shapes.small)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+        .semantics(mergeDescendants = true) {}
+        .heightIn(min = 40.dp)
+        // the icon at the end lines up with the ones on the book cards
+        .padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Icon(
+      painter = painterResource(UiR.drawable.ic_folder),
+      contentDescription = null,
+      modifier = Modifier.size(18.dp),
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.size(8.dp))
+    Text(
+      modifier = Modifier.weight(1F),
+      text = "${entry.name} · ${entry.content.label()}",
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis,
+    )
+    trailing()
+  }
+}
+
+// the icons of Split and Join in the library
+private fun FindBooksViewState.Action.icon(): Int =
+  when (this) {
+    FindBooksViewState.Action.Split -> UiR.drawable.ic_content_cut
+    FindBooksViewState.Action.Join -> UiR.drawable.ic_collections_bookmark
+  }
 
 private fun FindBooksViewState.Action.label(): Int =
   when (this) {
@@ -374,11 +473,16 @@ private fun SplitOrJoinSheet(
         Text(
           when (sheet) {
             is FindBooksViewState.Sheet.Split ->
-              pluralStringResource(
-                StringsR.plurals.book_split_action,
-                sheet.books.size,
-                sheet.books.size,
-              )
+              // one folder can hold several books, so its number would say the wrong thing
+              if (sheet.books.size == 1) {
+                stringResource(StringsR.string.book_split_confirm_action)
+              } else {
+                pluralStringResource(
+                  StringsR.plurals.book_split_action,
+                  sheet.books.size,
+                  sheet.books.size,
+                )
+              }
             is FindBooksViewState.Sheet.Join -> stringResource(StringsR.string.series_join_action)
           },
         )
@@ -422,15 +526,28 @@ private fun ConfirmSaveSheet(
   }
 }
 
+@PreviewLightDark
+@Composable
+private fun FindBooksTapPreview() {
+  FindBooksPreview(buttons = false)
+}
+
 @Preview
 @Composable
-private fun FindBooksPreview() {
+private fun FindBooksButtonsPreview() {
+  FindBooksPreview(buttons = true)
+}
+
+@Composable
+private fun FindBooksPreview(buttons: Boolean) {
   fun entry(
     name: String,
     depth: Int,
     content: FindBooksViewState.Content,
-    action: FindBooksViewState.Action?,
+    action: FindBooksViewState.Action? = null,
   ) = FindBooksViewState.Entry(Uri.EMPTY, name, depth, content, action)
+  val split = FindBooksViewState.Action.Split
+  val join = FindBooksViewState.Action.Join
   VoiceTheme {
     FindBooks(
       viewState =
@@ -440,32 +557,17 @@ private fun FindBooksPreview() {
           bookCount = 164,
           rows =
             listOf(
-              entry("Hobbit", 0, FindBooksViewState.Content.File, null),
-              entry("Dune", 0, FindBooksViewState.Content.Book(5), FindBooksViewState.Action.Split),
-              entry(
-                "Rowling",
-                0,
-                FindBooksViewState.Content.Books(2, series = false),
-                FindBooksViewState.Action.Join,
-              ),
-              entry(
-                "Harry Potter",
-                1,
-                FindBooksViewState.Content.Books(2, series = true),
-                FindBooksViewState.Action.Join,
-              ),
-              entry("1 Philosopher's Stone", 2, FindBooksViewState.Content.Book(4), null),
-              entry("2 Chamber of Secrets", 2, FindBooksViewState.Content.Book(3), null),
-              entry(
-                "Die drei ???",
-                0,
-                FindBooksViewState.Content.Books(160, series = true),
-                FindBooksViewState.Action.Join,
-              ),
-              entry("Folge 001", 1, FindBooksViewState.Content.File, null),
+              entry("Hobbit", 0, FindBooksViewState.Content.File),
+              entry("Dune", 0, FindBooksViewState.Content.Book(5), split),
+              entry("Rowling", 0, FindBooksViewState.Content.Books(2, series = false), join),
+              entry("Harry Potter", 1, FindBooksViewState.Content.Books(2, series = true), join),
+              entry("1 Philosopher's Stone", 2, FindBooksViewState.Content.Book(4), split),
+              entry("2 Chamber of Secrets", 2, FindBooksViewState.Content.Book(3), split),
+              entry("Die drei ???", 0, FindBooksViewState.Content.Books(160, series = true), join),
+              entry("Folge 001", 1, FindBooksViewState.Content.File),
               FindBooksViewState.More(Uri.EMPTY, 157, 1),
             ),
-          buttons = true,
+          buttons = buttons,
           joinAll = true,
           sheet = null,
           confirmSave = false,
