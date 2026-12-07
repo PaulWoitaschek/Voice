@@ -2,10 +2,13 @@ package voice.app.playback
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.zacsweers.metro.createGraphFactory
+import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -34,5 +37,22 @@ class PlaybackServiceTest {
     val service = Robolectric.buildService(PlaybackService::class.java).create().get()
 
     assertSame(service.player, service.session.player)
+  }
+
+  // During a backup, Android starts the process with a plain Application, so App.onCreate never
+  // sets the root graph.
+  @Test
+  fun `the service declines controllers and stops when Android starts it during a backup`() {
+    Class.forName("voice.core.common.RootGraphKt")
+      .getDeclaredField("rootGraph")
+      .apply { isAccessible = true }
+      .set(null, null)
+
+    val controller = Robolectric.buildService(PlaybackService::class.java).create()
+    val service = controller.get()
+
+    assertTrue(shadowOf(service).isStoppedBySelf)
+    assertNull(service.onBind(Intent("android.media.browse.MediaBrowserService")))
+    controller.destroy()
   }
 }

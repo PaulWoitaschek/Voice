@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import voice.core.common.rootGraphAs
+import voice.core.common.rootGraphIsReady
 import voice.core.playback.di.PlaybackGraph
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
@@ -24,9 +25,17 @@ class PlaybackService : MediaLibraryService() {
 
   @Inject lateinit var listeningSessionRecorder: ListeningSessionRecorder
 
+  private var injected = false
+
   override fun onCreate() {
     super.onCreate()
+    // During a backup, Android starts the process without App.onCreate. Voice can't play then.
+    if (!rootGraphIsReady) {
+      stopSelf()
+      return
+    }
     rootGraphAs<PlaybackGraph.Provider>().playbackGraphFactory.create(this).inject(this)
+    injected = true
   }
 
   private fun release() {
@@ -41,10 +50,12 @@ class PlaybackService : MediaLibraryService() {
   }
 
   override fun onDestroy() {
-    release()
+    if (injected) {
+      release()
+    }
     super.onDestroy()
   }
 
-  override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession =
-    session
+  override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
+    if (injected) session else null
 }
