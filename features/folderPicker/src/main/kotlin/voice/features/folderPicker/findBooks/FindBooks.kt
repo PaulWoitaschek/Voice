@@ -37,7 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -181,8 +187,23 @@ private fun Tree(
 ) {
   LazyColumn(
     // the top bar has no background, so the rows end below it and don't scroll through it. They
-    // do scroll below the button, which fades them out.
-    modifier = Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding()),
+    // fade out there, like below the button at the other end.
+    modifier =
+      Modifier.fillMaxSize()
+        .padding(top = contentPadding.calculateTopPadding())
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+          drawContent()
+          drawRect(
+            brush =
+              Brush.verticalGradient(
+                0F to Color.Transparent,
+                1F to Color.Black,
+                endY = TopFade.toPx(),
+              ),
+            blendMode = BlendMode.DstIn,
+          )
+        },
     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
@@ -265,6 +286,7 @@ private fun Tree(
   }
 }
 
+private val TopFade = 24.dp
 private val Indent = 20.dp
 private const val MAX_INDENTS = 3
 
