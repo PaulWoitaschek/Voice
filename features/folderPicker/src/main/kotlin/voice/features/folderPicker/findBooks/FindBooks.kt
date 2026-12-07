@@ -180,8 +180,10 @@ private fun Tree(
   onShowMore: (FindBooksViewState.More) -> Unit,
 ) {
   LazyColumn(
-    modifier = Modifier.fillMaxSize(),
-    contentPadding = contentPadding,
+    // the top bar has no background, so the rows end below it and don't scroll through it. They
+    // do scroll below the button, which fades them out.
+    modifier = Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding()),
+    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     item(key = "header") {
@@ -285,14 +287,15 @@ private fun EntryRow(
           Text(stringResource(action.label()))
         }
       }
-      // tells that a tap on the row does something, and what
+      // tells what a tap on the row does. The row is the tap target, so this is no button.
       else -> {
         Spacer(Modifier.size(12.dp))
-        Icon(
-          painter = painterResource(action.icon()),
-          contentDescription = null,
-          modifier = Modifier.size(20.dp),
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text(
+          text = stringResource(action.label()),
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.primary,
+          maxLines = 1,
+          softWrap = false,
         )
       }
     }
@@ -394,13 +397,6 @@ private fun FolderHeading(
     trailing()
   }
 }
-
-// the icons of Split and Join in the library
-private fun FindBooksViewState.Action.icon(): Int =
-  when (this) {
-    FindBooksViewState.Action.Split -> UiR.drawable.ic_content_cut
-    FindBooksViewState.Action.Join -> UiR.drawable.ic_collections_bookmark
-  }
 
 private fun FindBooksViewState.Action.label(): Int =
   when (this) {
