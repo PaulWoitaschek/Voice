@@ -27,11 +27,11 @@ import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
-import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.FileBasedDocumentFactory
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.scanner.BookPreview
 import voice.core.scanner.BookPreviewer
+import voice.core.scanner.FoundBook
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -44,7 +44,7 @@ class SelectFolderTypeViewModelTest {
   private val audiobookFolders = mockk<AudiobookFolders>(relaxed = true)
   private val navigator = mockk<Navigator>(relaxed = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
-  private val previewed = mutableListOf<CachedDocumentFile>()
+  private val previewed = mutableListOf<FoundBook>()
   private val bookPreviewer =
     mockk<BookPreviewer> {
       coEvery { preview(capture(previewed)) } answers { tagged(firstArg()) }
@@ -209,7 +209,7 @@ class SelectFolderTypeViewModelTest {
 
     assertEquals(
       expected = listOf("FirstBook", "SecondBook", "audiobooks"),
-      actual = previewed.map { it.nameWithoutExtension() }.sorted(),
+      actual = previewed.map { it.file.nameWithoutExtension() }.sorted(),
     )
   }
 
@@ -365,15 +365,15 @@ class SelectFolderTypeViewModelTest {
     return books.map { it.copy(analyzing = false) }.sortedBy { it.name }
   }
 
-  private fun tagged(file: CachedDocumentFile) =
+  private fun tagged(book: FoundBook) =
     BookPreview(
-      name = "Tagged ${file.nameWithoutExtension()}",
+      name = "Tagged ${book.file.nameWithoutExtension()}",
       author = "Author",
       duration = 2.hours,
     )
 
   private fun MockKMatcherScope.named(name: String) =
-    match<CachedDocumentFile> { it.nameWithoutExtension() == name }
+    match<FoundBook> { it.file.nameWithoutExtension() == name }
 
   private fun book(
     name: String,

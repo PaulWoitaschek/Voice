@@ -39,6 +39,7 @@ class AudiobookFoldersImplTest {
       singleFileAudiobookFoldersStore =
         SingleFileAudiobookFoldersStore(stores.getValue(FolderType.SingleFile)),
       authorAudiobookFoldersStore = AuthorAudiobookFoldersStore(stores.getValue(FolderType.Author)),
+      autoAudiobookFoldersStore = AutoAudiobookFoldersStore(stores.getValue(FolderType.Auto)),
       context = context,
       cachedDocumentFileFactory =
         mockk {
@@ -67,6 +68,7 @@ class AudiobookFoldersImplTest {
           FolderType.SingleFolder to emptySet(),
           FolderType.Root to setOf(uri),
           FolderType.Author to emptySet(),
+          FolderType.Auto to emptySet(),
         ),
       actual = stores.mapValues { it.value.data.first() },
     )

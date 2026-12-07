@@ -5,4 +5,7 @@ public enum class FolderType {
   SingleFolder,
   Root,
   Author,
+
+  // Voice finds the books itself, see FolderContent
+  Auto,
 }

@@ -17,7 +17,8 @@ internal enum class FolderMode {
 
 internal fun FolderType.toFolderMode(): FolderMode? =
   when (this) {
-    FolderType.SingleFile -> null
+    FolderType.SingleFile,
+    FolderType.Auto -> null
     FolderType.SingleFolder -> FolderMode.SingleBook
     FolderType.Root -> FolderMode.Audiobooks
     FolderType.Author -> FolderMode.Authors

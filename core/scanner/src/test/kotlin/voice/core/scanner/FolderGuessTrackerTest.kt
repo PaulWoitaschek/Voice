@@ -14,6 +14,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
+import voice.core.data.folders.FolderContent
+import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.FileBasedDocumentFile
@@ -26,7 +28,12 @@ class FolderGuessTrackerTest {
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val consent = AnalyticsConsentStore(MemoryDataStore(true))
   private val tracker =
-    FolderGuessTracker(analytics, consent, ReportedFoldersStore(MemoryDataStore(emptySet<Uri>())))
+    FolderGuessTracker(
+      analytics,
+      consent,
+      ReportedFoldersStore(MemoryDataStore(emptySet<Uri>())),
+      BookFinder(FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))),
+    )
 
   @Test
   fun `a listener who agrees to analytics later sends the result then`() = runTest {

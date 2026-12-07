@@ -24,12 +24,15 @@ internal class MediaScanner(
   private val deviceHasPermissionBug: DeviceHasStoragePermissionBug,
   private val progressCarryOver: ProgressCarryOver,
   private val chapterRepo: ChapterRepo,
+  private val bookFinder: BookFinder,
 ) {
 
   suspend fun scan(folders: Map<FolderType, List<CachedDocumentFile>>) {
-    val files = folders.flatMap { (folderType, files) -> files.flatMap { it.books(folderType) } }
+    val books = folders.flatMap { (folderType, files) ->
+      files.flatMap { bookFinder.books(folderType, it) }
+    }
 
-    val bookIds = files.map { BookId(it.uri) }
+    val bookIds = books.map { BookId(it.file.uri) }
     // before the books found again become active, so they can be told apart from the books still in
     // the library
     val previousBooks =
@@ -50,8 +53,8 @@ internal class MediaScanner(
 
     val parallelBooks = Semaphore(5)
     coroutineScope {
-      files.forEach { file ->
-        launch { parallelBooks.withPermit { scan(file, previousBooks) } }
+      books.forEach { book ->
+        launch { parallelBooks.withPermit { scan(book, previousBooks) } }
       }
     }
   }
@@ -65,9 +68,10 @@ internal class MediaScanner(
   }
 
   private suspend fun scan(
-    file: CachedDocumentFile,
+    book: FoundBook,
     previousBooks: PreviousBooks,
   ) {
+    val file = book.file
     val parseResult = chapterParser.parse(file)
     val chapters = parseResult.chapters
     if (chapters.isEmpty()) {
@@ -87,7 +91,7 @@ internal class MediaScanner(
       return
     }
 
-    val content = bookParser.parseAndStore(chapters, file, parseResult.firstChapterMetadata)
+    val content = bookParser.parseAndStore(chapters, book, parseResult.firstChapterMetadata)
 
     val currentChapterGone = content.currentChapter !in chapterIds
     val currentChapter = if (currentChapterGone) chapterIds.first() else content.currentChapter

@@ -42,7 +42,7 @@ class BookParserTest {
         chapters = chapters,
         id = BookId(bookFolder.toUri()),
         analyzed = metadata(album = null, title = "First Chapter Title"),
-        file = FileBasedDocumentFile(bookFolder),
+        book = FoundBook(FileBasedDocumentFile(bookFolder)),
       )
 
     assertEquals(expected = "My Audiobook", actual = content.metadata.name)
@@ -58,7 +58,7 @@ class BookParserTest {
         chapters = chapters,
         id = BookId(bookFolder.toUri()),
         analyzed = metadata(album = null, title = "Track Title"),
-        file = FileBasedDocumentFile(bookFolder),
+        book = FoundBook(FileBasedDocumentFile(bookFolder)),
       )
 
     assertEquals(expected = "Harry Potter 3", actual = content.metadata.name)
@@ -74,7 +74,7 @@ class BookParserTest {
         chapters = chapters,
         id = BookId(bookFile.toUri()),
         analyzed = metadata(album = null, title = "The Title"),
-        file = FileBasedDocumentFile(bookFile),
+        book = FoundBook(FileBasedDocumentFile(bookFile)),
       )
 
     assertEquals(expected = "The Title", actual = content.metadata.name)
@@ -94,7 +94,7 @@ class BookParserTest {
         chapters = chapters,
         id = BookId(bookFolder.toUri()),
         analyzed = metadata(album = "Album Name", title = "First Chapter Title"),
-        file = FileBasedDocumentFile(bookFolder),
+        book = FoundBook(FileBasedDocumentFile(bookFolder)),
       )
 
     assertEquals(expected = "Album Name", actual = content.metadata.name)
@@ -114,7 +114,7 @@ class BookParserTest {
         chapters = chapters,
         id = BookId(bookFolder.toUri()),
         analyzed = null,
-        file = FileBasedDocumentFile(bookFolder),
+        book = FoundBook(FileBasedDocumentFile(bookFolder)),
       )
 
     assertEquals(expected = "Fallback Folder", actual = content.metadata.name)

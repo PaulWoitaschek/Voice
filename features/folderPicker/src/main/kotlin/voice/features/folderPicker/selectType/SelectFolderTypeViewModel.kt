@@ -25,6 +25,7 @@ import voice.core.documentfile.nameWithoutExtension
 import voice.core.logging.api.Logger
 import voice.core.scanner.BookPreview
 import voice.core.scanner.BookPreviewer
+import voice.core.scanner.FoundBook
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -144,7 +145,7 @@ class SelectFolderTypeViewModel(
       try {
         previews[uri] =
           withContext(dispatcherProvider.io) {
-            bookPreviewer.preview(book.file)
+            bookPreviewer.preview(FoundBook(book.file))
           }
       } catch (e: CancellationException) {
         throw e

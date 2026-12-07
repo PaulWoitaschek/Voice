@@ -44,7 +44,8 @@ internal fun rememberAllowAccess(
         FolderType.SingleFile -> fileLauncher.launch(item.id)
         FolderType.SingleFolder,
         FolderType.Root,
-        FolderType.Author -> {
+        FolderType.Author,
+        FolderType.Auto -> {
           // the picker ignores a tree uri as the place to start
           treeLauncher.launch(
             DocumentsContract.buildDocumentUriUsingTree(
