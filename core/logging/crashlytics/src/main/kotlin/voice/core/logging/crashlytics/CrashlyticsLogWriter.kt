@@ -27,8 +27,7 @@ internal class CrashlyticsLogWriter : LogWriter {
 
 // exception messages carry file paths, server addresses and responses, so only the types go into
 // the log. A large failed allocation names the code that fills the memory, a small one only the
-// place
-// where it ran out.
+// place where it ran out.
 internal fun crashlyticsMessage(
   message: String?,
   throwable: Throwable?,
