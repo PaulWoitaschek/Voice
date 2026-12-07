@@ -87,6 +87,13 @@
     <string name="book.show">Visa i biblioteket</string>
     <string name="book.source.device">På den här enheten</string>
     <string name="book.source.server_downloaded">%s · nedladdad</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Dela upp i %d bok</item>
+        <item quantity="other">Dela upp i %d böcker</item>
+    </plurals>
+    <string name="book.split.confirm.action">Dela upp</string>
+    <string name="book.split.confirm.text">Namnet och omslaget du har valt går förlorade.</string>
+    <string name="book.split.confirm.title">Dela upp %s?</string>
     <string name="bookmark.action.add_note">Lägg till anteckning</string>
     <string name="bookmark.add_note_hint">Lägg till en anteckning</string>
     <string name="bookmark.added.snackbar">Bokmärke tillagt</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d mapp</item>
         <item quantity="other">%d mappar</item>
     </plurals>
+    <string name="folder.review.hint">Tryck på en för att dela upp den eller slå ihop den.</string>
     <string name="folder.review.loading">Söker igenom %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Ser ut som %d bok</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Tack!</string>
     <string name="series.continue">Fortsätt lyssna</string>
     <string name="series.continue_book">Fortsätt med bok %s</string>
+    <string name="series.join.action">Slå ihop till en bok</string>
+    <string name="series.join.confirm.action">Slå ihop</string>
+    <string name="series.join.confirm.text">Namnen och omslagen du har valt går förlorade.</string>
+    <string name="series.join.confirm.title">Slå ihop %s till en bok?</string>
     <string name="series.mark_completed">Markera som färdiglyssnad</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Du tappar bort var du var i %d bok.</item>

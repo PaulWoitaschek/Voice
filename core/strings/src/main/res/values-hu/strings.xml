@@ -87,6 +87,13 @@
     <string name="book.show">Megjelenítés a könyvtárban</string>
     <string name="book.source.device">Ezen az eszközön</string>
     <string name="book.source.server_downloaded">%s · letöltve</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Felosztás %d könyvre</item>
+        <item quantity="other">Felosztás %d könyvre</item>
+    </plurals>
+    <string name="book.split.confirm.action">Felosztás</string>
+    <string name="book.split.confirm.text">Az Ön által megadott név és borító elvész.</string>
+    <string name="book.split.confirm.title">Felosztja ezt: %s?</string>
     <string name="bookmark.action.add_note">Jegyzet hozzáadása</string>
     <string name="bookmark.add_note_hint">Jegyzet hozzáadása</string>
     <string name="bookmark.added.snackbar">Könyvjelző hozzáadva</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d mappa</item>
         <item quantity="other">%d mappa</item>
     </plurals>
+    <string name="folder.review.hint">Koppintson egy elemre a felosztásához vagy egyesítéséhez.</string>
     <string name="folder.review.loading">Keresés itt: %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Úgy tűnik, %d könyv</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Köszönjük!</string>
     <string name="series.continue">Folytatás</string>
     <string name="series.continue_book">%s. könyv folytatása</string>
+    <string name="series.join.action">Egyesítés egy könyvvé</string>
+    <string name="series.join.confirm.action">Egyesítés</string>
+    <string name="series.join.confirm.text">Az Ön által megadott nevek és borítók elvesznek.</string>
+    <string name="series.join.confirm.title">Egy könyvvé egyesíti ezt: %s?</string>
     <string name="series.mark_completed">Megjelölés befejezettként</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d könyvnél elveszíti, hol tartott.</item>

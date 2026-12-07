@@ -93,6 +93,15 @@
     <string name="book.show">Pokaż w bibliotece</string>
     <string name="book.source.device">Na tym urządzeniu</string>
     <string name="book.source.server_downloaded">%s · pobrano</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Podziel na %d książkę</item>
+        <item quantity="few">Podziel na %d książki</item>
+        <item quantity="many">Podziel na %d książek</item>
+        <item quantity="other">Podziel na %d książek</item>
+    </plurals>
+    <string name="book.split.confirm.action">Podziel</string>
+    <string name="book.split.confirm.text">Stracisz ustawioną nazwę i okładkę.</string>
+    <string name="book.split.confirm.title">Podzielić %s?</string>
     <string name="bookmark.action.add_note">Dodaj notatkę</string>
     <string name="bookmark.add_note_hint">Dodaj notatkę</string>
     <string name="bookmark.added.snackbar">Zakładka dodana</string>
@@ -208,6 +217,7 @@
         <item quantity="many">%d folderów</item>
         <item quantity="other">%d folderów</item>
     </plurals>
+    <string name="folder.review.hint">Dotknij pozycji, aby ją podzielić lub połączyć.</string>
     <string name="folder.review.loading">Przeszukiwanie folderu %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Wygląda na %d książkę</item>
@@ -543,6 +553,10 @@
     <string name="review.prompt.thanks.title">Dziękujemy!</string>
     <string name="series.continue">Kontynuuj</string>
     <string name="series.continue_book">Kontynuuj książkę %s</string>
+    <string name="series.join.action">Połącz w jedną książkę</string>
+    <string name="series.join.confirm.action">Połącz</string>
+    <string name="series.join.confirm.text">Stracisz ustawione nazwy i okładki.</string>
+    <string name="series.join.confirm.title">Połączyć %s w jedną książkę?</string>
     <string name="series.mark_completed">Oznacz jako ukończoną</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Stracisz miejsce słuchania w %d książce.</item>

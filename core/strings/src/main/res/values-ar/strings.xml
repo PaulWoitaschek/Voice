@@ -99,6 +99,17 @@
     <string name="book.show">إظهار في المكتبة</string>
     <string name="book.source.device">على هذا الجهاز</string>
     <string name="book.source.server_downloaded">تم التنزيل من %s</string>
+    <plurals name="book.split.action">
+        <item quantity="zero">التقسيم إلى %d كتاب</item>
+        <item quantity="one">التقسيم إلى %d كتاب</item>
+        <item quantity="two">التقسيم إلى %d كتابين</item>
+        <item quantity="few">التقسيم إلى %d كتب</item>
+        <item quantity="many">التقسيم إلى %d كتابًا</item>
+        <item quantity="other">التقسيم إلى %d كتاب</item>
+    </plurals>
+    <string name="book.split.confirm.action">تقسيم</string>
+    <string name="book.split.confirm.text">سيضيع الاسم والغلاف اللذان تم تعيينهما.</string>
+    <string name="book.split.confirm.title">تقسيم %s؟</string>
     <string name="bookmark.action.add_note">إضافة ملاحظة</string>
     <string name="bookmark.add_note_hint">إضافة ملاحظة</string>
     <string name="bookmark.added.snackbar">أضيفت علامة مرجعية</string>
@@ -224,6 +235,7 @@
         <item quantity="many">%d مجلدًا</item>
         <item quantity="other">%d مجلد</item>
     </plurals>
+    <string name="folder.review.hint">يمكنك النقر على عنصر لتقسيمه أو دمجه.</string>
     <string name="folder.review.loading">جارٍ البحث في %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="zero">يبدو أنه %d كتاب</item>
@@ -603,6 +615,10 @@
     <string name="review.prompt.thanks.title">شكرًا لك!</string>
     <string name="series.continue">متابعة</string>
     <string name="series.continue_book">متابعة الكتاب %s</string>
+    <string name="series.join.action">الدمج في كتاب واحد</string>
+    <string name="series.join.confirm.action">دمج</string>
+    <string name="series.join.confirm.text">ستضيع الأسماء والأغلفة التي تم تعيينها.</string>
+    <string name="series.join.confirm.title">دمج %s في كتاب واحد؟</string>
     <string name="series.mark_completed">وضع علامة «مكتملة»</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="zero">سيضيع موضع استماعك في %d كتاب.</item>

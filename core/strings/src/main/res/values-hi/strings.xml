@@ -87,6 +87,13 @@
     <string name="book.show">लाइब्रेरी में दिखाएँ</string>
     <string name="book.source.device">इस डिवाइस पर</string>
     <string name="book.source.server_downloaded">%s · डाउनलोड की गई</string>
+    <plurals name="book.split.action">
+        <item quantity="one">%d पुस्तक में बाँटें</item>
+        <item quantity="other">%d पुस्तकों में बाँटें</item>
+    </plurals>
+    <string name="book.split.confirm.action">बाँटें</string>
+    <string name="book.split.confirm.text">आपका सेट किया हुआ नाम और कवर खो जाएगा।</string>
+    <string name="book.split.confirm.title">%s को बाँटें?</string>
     <string name="bookmark.action.add_note">नोट जोड़ें</string>
     <string name="bookmark.add_note_hint">नोट जोड़ें</string>
     <string name="bookmark.added.snackbar">बुकमार्क जोड़ा गया</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d फ़ोल्डर</item>
         <item quantity="other">%d फ़ोल्डर</item>
     </plurals>
+    <string name="folder.review.hint">बाँटने या जोड़ने के लिए किसी एक पर टैप करें।</string>
     <string name="folder.review.loading">%s में ढूँढ रहे हैं…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">%d पुस्तक लगती है</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">धन्यवाद!</string>
     <string name="series.continue">जारी रखें</string>
     <string name="series.continue_book">पुस्तक %s जारी रखें</string>
+    <string name="series.join.action">एक पुस्तक में जोड़ें</string>
+    <string name="series.join.confirm.action">जोड़ें</string>
+    <string name="series.join.confirm.text">आपके सेट किए हुए नाम और कवर खो जाएँगे।</string>
+    <string name="series.join.confirm.title">%s को एक पुस्तक में जोड़ें?</string>
     <string name="series.mark_completed">पूर्ण चिह्नित करें</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d पुस्तक में आपकी जगह खो जाएगी।</item>

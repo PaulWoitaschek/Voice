@@ -87,6 +87,13 @@
     <string name="book.show">Näytä kirjastossa</string>
     <string name="book.source.device">Tällä laitteella</string>
     <string name="book.source.server_downloaded">%s · ladattu</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Jaa %d kirjaksi</item>
+        <item quantity="other">Jaa %d kirjaksi</item>
+    </plurals>
+    <string name="book.split.confirm.action">Jaa</string>
+    <string name="book.split.confirm.text">Asettamasi nimi ja kansi menetetään.</string>
+    <string name="book.split.confirm.title">Jaetaanko %s?</string>
     <string name="bookmark.action.add_note">Lisää muistiinpano</string>
     <string name="bookmark.add_note_hint">Lisää muistiinpano</string>
     <string name="bookmark.added.snackbar">Kirjanmerkki lisätty</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d kansio</item>
         <item quantity="other">%d kansiota</item>
     </plurals>
+    <string name="folder.review.hint">Napauta kohdetta jakaaksesi tai yhdistääksesi sen.</string>
     <string name="folder.review.loading">Käydään läpi kansiota %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Näyttää olevan %d kirja</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Kiitos!</string>
     <string name="series.continue">Jatka</string>
     <string name="series.continue_book">Jatka kirjaa %s</string>
+    <string name="series.join.action">Yhdistä yhdeksi kirjaksi</string>
+    <string name="series.join.confirm.action">Yhdistä</string>
+    <string name="series.join.confirm.text">Asettamasi nimet ja kannet menetetään.</string>
+    <string name="series.join.confirm.title">Yhdistetäänkö %s yhdeksi kirjaksi?</string>
     <string name="series.mark_completed">Merkitse kuunnelluksi</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Menetät kuuntelukohtasi %d kirjassa.</item>

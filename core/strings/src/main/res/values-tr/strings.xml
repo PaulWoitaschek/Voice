@@ -87,6 +87,13 @@
     <string name="book.show">Kitaplıkta göster</string>
     <string name="book.source.device">Bu cihazda</string>
     <string name="book.source.server_downloaded">%s · indirildi</string>
+    <plurals name="book.split.action">
+        <item quantity="one">%d kitaba böl</item>
+        <item quantity="other">%d kitaba böl</item>
+    </plurals>
+    <string name="book.split.confirm.action">Böl</string>
+    <string name="book.split.confirm.text">Belirlediğiniz ad ve kapak kaybolur.</string>
+    <string name="book.split.confirm.title">%s bölünsün mü?</string>
     <string name="bookmark.action.add_note">Not ekle</string>
     <string name="bookmark.add_note_hint">Not ekleyin</string>
     <string name="bookmark.added.snackbar">Yer imi eklendi</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d klasör</item>
         <item quantity="other">%d klasör</item>
     </plurals>
+    <string name="folder.review.hint">Bölmek veya birleştirmek için birine dokunun.</string>
     <string name="folder.review.loading">%s taranıyor…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">%d kitap gibi görünüyor</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Teşekkürler!</string>
     <string name="series.continue">Devam et</string>
     <string name="series.continue_book">Kitap %s ile devam et</string>
+    <string name="series.join.action">Tek kitapta birleştir</string>
+    <string name="series.join.confirm.action">Birleştir</string>
+    <string name="series.join.confirm.text">Belirlediğiniz adlar ve kapaklar kaybolur.</string>
+    <string name="series.join.confirm.title">%s tek kitapta birleştirilsin mi?</string>
     <string name="series.mark_completed">Tamamlandı olarak işaretle</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d kitapta kaldığınız yeri kaybedersiniz.</item>

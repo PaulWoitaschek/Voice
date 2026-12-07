@@ -93,6 +93,15 @@
     <string name="book.show">Показать в библиотеке</string>
     <string name="book.source.device">На этом устройстве</string>
     <string name="book.source.server_downloaded">%s · скачано</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Разделить на %d книгу</item>
+        <item quantity="few">Разделить на %d книги</item>
+        <item quantity="many">Разделить на %d книг</item>
+        <item quantity="other">Разделить на %d книг</item>
+    </plurals>
+    <string name="book.split.confirm.action">Разделить</string>
+    <string name="book.split.confirm.text">Заданные вами название и обложка будут потеряны.</string>
+    <string name="book.split.confirm.title">Разделить «%s»?</string>
     <string name="bookmark.action.add_note">Добавить заметку</string>
     <string name="bookmark.add_note_hint">Добавьте заметку</string>
     <string name="bookmark.added.snackbar">Закладка добавлена</string>
@@ -208,6 +217,7 @@
         <item quantity="many">%d папок</item>
         <item quantity="other">%d папок</item>
     </plurals>
+    <string name="folder.review.hint">Нажмите на элемент, чтобы разделить или объединить его.</string>
     <string name="folder.review.loading">Просматриваем папку «%s»…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Похоже, здесь %d книга</item>
@@ -543,6 +553,10 @@
     <string name="review.prompt.thanks.title">Спасибо!</string>
     <string name="series.continue">Продолжить</string>
     <string name="series.continue_book">Продолжить книгу %s</string>
+    <string name="series.join.action">Объединить в одну книгу</string>
+    <string name="series.join.confirm.action">Объединить</string>
+    <string name="series.join.confirm.text">Заданные вами названия и обложки будут потеряны.</string>
+    <string name="series.join.confirm.title">Объединить «%s» в одну книгу?</string>
     <string name="series.mark_completed">Пометить как прослушанную</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Вы потеряете место, где остановились, в %d книге.</item>

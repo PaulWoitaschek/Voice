@@ -87,6 +87,13 @@
     <string name="book.show">Εμφάνιση στη βιβλιοθήκη</string>
     <string name="book.source.device">Σε αυτή τη συσκευή</string>
     <string name="book.source.server_downloaded">%s · έγινε λήψη</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Διαχωρισμός σε %d βιβλίο</item>
+        <item quantity="other">Διαχωρισμός σε %d βιβλία</item>
+    </plurals>
+    <string name="book.split.confirm.action">Διαχωρισμός</string>
+    <string name="book.split.confirm.text">Το όνομα και το εξώφυλλο που ορίσατε θα χαθούν.</string>
+    <string name="book.split.confirm.title">Διαχωρισμός του %s;</string>
     <string name="bookmark.action.add_note">Προσθήκη σημείωσης</string>
     <string name="bookmark.add_note_hint">Προσθέστε σημείωση</string>
     <string name="bookmark.added.snackbar">Ο σελιδοδείκτης προστέθηκε</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d φάκελος</item>
         <item quantity="other">%d φάκελοι</item>
     </plurals>
+    <string name="folder.review.hint">Πατήστε ένα για διαχωρισμό ή συνένωση.</string>
     <string name="folder.review.loading">Αναζήτηση στο %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Μοιάζει με %d βιβλίο</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Ευχαριστούμε!</string>
     <string name="series.continue">Συνέχεια</string>
     <string name="series.continue_book">Συνέχεια βιβλίου %s</string>
+    <string name="series.join.action">Συνένωση σε ένα βιβλίο</string>
+    <string name="series.join.confirm.action">Συνένωση</string>
+    <string name="series.join.confirm.text">Τα ονόματα και τα εξώφυλλα που ορίσατε θα χαθούν.</string>
+    <string name="series.join.confirm.title">Συνένωση του %s σε ένα βιβλίο;</string>
     <string name="series.mark_completed">Επισήμανση ως ολοκληρωμένα</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Θα χάσετε το σημείο σας σε %d βιβλίο.</item>

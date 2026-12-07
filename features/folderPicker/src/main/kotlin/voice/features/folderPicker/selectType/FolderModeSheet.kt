@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import voice.core.data.folders.FolderType
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 import voice.features.folderPicker.FolderTypeIcon
@@ -44,6 +45,27 @@ internal fun FolderModeSheet(
   viewState: SelectFolderTypeViewState,
   onModeSelect: (FolderMode) -> Unit,
   onDismiss: () -> Unit,
+) {
+  FolderOptionsSheet(folderName = viewState.folderName, onDismiss = onDismiss) {
+    viewState.options.forEach { option ->
+      FolderModeOption(
+        title = option.mode.optionTitle(viewState.folderName),
+        summary = option.summary(),
+        bookCount = option.books.size,
+        folderType = option.mode.toFolderType(),
+        selected = option.mode == viewState.selectedMode,
+        guessed = option.mode == viewState.guessedMode,
+        onClick = { onModeSelect(option.mode) },
+      )
+    }
+  }
+}
+
+@Composable
+internal fun FolderOptionsSheet(
+  folderName: String,
+  onDismiss: () -> Unit,
+  options: @Composable () -> Unit,
 ) {
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -62,7 +84,7 @@ internal fun FolderModeSheet(
     ) {
       Text(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        text = stringResource(StringsR.string.folder_mode_sheet_title, viewState.folderName),
+        text = stringResource(StringsR.string.folder_mode_sheet_title, folderName),
         style = MaterialTheme.typography.headlineSmallEmphasized,
         textAlign = TextAlign.Center,
       )
@@ -71,24 +93,18 @@ internal fun FolderModeSheet(
         modifier = Modifier.selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        viewState.options.forEach { option ->
-          FolderModeOption(
-            option = option,
-            folderName = viewState.folderName,
-            selected = option.mode == viewState.selectedMode,
-            guessed = option.mode == viewState.guessedMode,
-            onClick = { onModeSelect(option.mode) },
-          )
-        }
+        options()
       }
     }
   }
 }
 
 @Composable
-private fun FolderModeOption(
-  option: SelectFolderTypeViewState.Option,
-  folderName: String,
+internal fun FolderModeOption(
+  title: String,
+  summary: String,
+  bookCount: Int,
+  folderType: FolderType,
   selected: Boolean,
   guessed: Boolean,
   onClick: () -> Unit,
@@ -118,27 +134,23 @@ private fun FolderModeOption(
           Spacer(Modifier.height(6.dp))
         }
         Text(
-          text = option.mode.optionTitle(folderName),
+          text = title,
           style = MaterialTheme.typography.titleMediumEmphasized,
         )
         Spacer(Modifier.height(2.dp))
         Text(
-          text = option.summary(),
+          text = summary,
           style = MaterialTheme.typography.bodyMedium,
           color = colorScheme.onSurfaceVariant,
           maxLines = 2,
         )
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-          FolderTypeIcon(folderType = option.mode.toFolderType(), modifier = Modifier.size(18.dp))
+          FolderTypeIcon(folderType = folderType, modifier = Modifier.size(18.dp))
           Spacer(Modifier.size(6.dp))
           Text(
             text =
-              pluralStringResource(
-                StringsR.plurals.folder_mode_book_count,
-                option.books.size,
-                option.books.size,
-              ),
+              pluralStringResource(StringsR.plurals.folder_mode_book_count, bookCount, bookCount),
             style = MaterialTheme.typography.labelLarge,
           )
         }
@@ -177,11 +189,13 @@ private fun SelectFolderTypeViewState.Option.summary(): String {
   return when (mode) {
     FolderMode.SingleBook -> stringResource(StringsR.string.folder_mode_single_summary)
     FolderMode.Audiobooks,
-    FolderMode.Authors -> {
-      val examples = books.take(3).joinToString(separator = ", ") { it.name }
-      if (books.size > 3) "$examples, …" else examples
-    }
+    FolderMode.Authors -> examples(books.map { it.name })
   }
+}
+
+internal fun examples(names: List<String>): String {
+  val examples = names.take(3).joinToString(separator = ", ")
+  return if (names.size > 3) "$examples, …" else examples
 }
 
 @Composable

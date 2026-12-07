@@ -93,6 +93,15 @@
     <string name="book.show">Zobrazit v knihovně</string>
     <string name="book.source.device">Na tomto zařízení</string>
     <string name="book.source.server_downloaded">%s · staženo</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Rozdělit na %d knihu</item>
+        <item quantity="few">Rozdělit na %d knihy</item>
+        <item quantity="many">Rozdělit na %d knih</item>
+        <item quantity="other">Rozdělit na %d knih</item>
+    </plurals>
+    <string name="book.split.confirm.action">Rozdělit</string>
+    <string name="book.split.confirm.text">Název a obal, které jste nastavili, se ztratí.</string>
+    <string name="book.split.confirm.title">Rozdělit %s?</string>
     <string name="bookmark.action.add_note">Přidat poznámku</string>
     <string name="bookmark.add_note_hint">Přidat poznámku</string>
     <string name="bookmark.added.snackbar">Záložka přidána</string>
@@ -208,6 +217,7 @@
         <item quantity="many">%d složek</item>
         <item quantity="other">%d složek</item>
     </plurals>
+    <string name="folder.review.hint">Klepnutím položku rozdělíte nebo spojíte.</string>
     <string name="folder.review.loading">Prohledáváme složku %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Vypadá jako %d kniha</item>
@@ -543,6 +553,10 @@
     <string name="review.prompt.thanks.title">Děkujeme!</string>
     <string name="series.continue">Pokračovat</string>
     <string name="series.continue_book">Pokračovat v knize %s</string>
+    <string name="series.join.action">Spojit do jedné knihy</string>
+    <string name="series.join.confirm.action">Spojit</string>
+    <string name="series.join.confirm.text">Názvy a obaly, které jste nastavili, se ztratí.</string>
+    <string name="series.join.confirm.title">Spojit %s do jedné knihy?</string>
     <string name="series.mark_completed">Označit jako dokončenou</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">U %d knihy přijdete o místo, kde jste skončili.</item>

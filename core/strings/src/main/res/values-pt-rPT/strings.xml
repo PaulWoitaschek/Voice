@@ -90,6 +90,14 @@
     <string name="book.show">Mostrar na biblioteca</string>
     <string name="book.source.device">Neste dispositivo</string>
     <string name="book.source.server_downloaded">%s · transferido</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Dividir em %d livro</item>
+        <item quantity="many">Dividir em %d livros</item>
+        <item quantity="other">Dividir em %d livros</item>
+    </plurals>
+    <string name="book.split.confirm.action">Dividir</string>
+    <string name="book.split.confirm.text">O nome e a capa que definiu serão perdidos.</string>
+    <string name="book.split.confirm.title">Dividir %s?</string>
     <string name="bookmark.action.add_note">Adicionar nota</string>
     <string name="bookmark.add_note_hint">Adicionar uma nota</string>
     <string name="bookmark.added.snackbar">Marcador adicionado</string>
@@ -200,6 +208,7 @@
         <item quantity="many">%d pastas</item>
         <item quantity="other">%d pastas</item>
     </plurals>
+    <string name="folder.review.hint">Toque num item para o dividir ou juntar.</string>
     <string name="folder.review.loading">A procurar em %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Parece ser %d livro</item>
@@ -513,6 +522,10 @@
     <string name="review.prompt.thanks.title">Obrigado!</string>
     <string name="series.continue">Continuar</string>
     <string name="series.continue_book">Continuar o livro %s</string>
+    <string name="series.join.action">Juntar num só livro</string>
+    <string name="series.join.confirm.action">Juntar</string>
+    <string name="series.join.confirm.text">Os nomes e as capas que definiu serão perdidos.</string>
+    <string name="series.join.confirm.title">Juntar %s num só livro?</string>
     <string name="series.mark_completed">Marcar como concluída</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Perderá o ponto onde ia em %d livro.</item>

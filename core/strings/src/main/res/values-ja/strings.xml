@@ -84,6 +84,12 @@
     <string name="book.show">ライブラリに表示</string>
     <string name="book.source.device">この端末</string>
     <string name="book.source.server_downloaded">%s · ダウンロード済み</string>
+    <plurals name="book.split.action">
+        <item quantity="other">%d 冊に分割</item>
+    </plurals>
+    <string name="book.split.confirm.action">分割</string>
+    <string name="book.split.confirm.text">設定した名前とカバーは失われます。</string>
+    <string name="book.split.confirm.title">%s を分割しますか？</string>
     <string name="bookmark.action.add_note">メモを追加</string>
     <string name="bookmark.add_note_hint">メモを追加</string>
     <string name="bookmark.added.snackbar">ブックマークを追加しました</string>
@@ -184,6 +190,7 @@
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d 個のフォルダー</item>
     </plurals>
+    <string name="folder.review.hint">タップすると分割や結合ができます。</string>
     <string name="folder.review.loading">%s を検索中…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="other">%d 冊のブックのようです</item>
@@ -453,6 +460,10 @@
     <string name="review.prompt.thanks.title">ありがとうございます！</string>
     <string name="series.continue">続きを聴く</string>
     <string name="series.continue_book">第%s巻の続きを聴く</string>
+    <string name="series.join.action">1冊にまとめる</string>
+    <string name="series.join.confirm.action">まとめる</string>
+    <string name="series.join.confirm.text">設定した名前とカバーは失われます。</string>
+    <string name="series.join.confirm.title">%s を1冊にまとめますか？</string>
     <string name="series.mark_completed">完了としてマーク</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="other">%d 冊の再生位置が失われます。</item>

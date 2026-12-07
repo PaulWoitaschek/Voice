@@ -87,6 +87,13 @@
     <string name="book.show">Mustra in sa biblioteca</string>
     <string name="book.source.device">In custu dispositivu</string>
     <string name="book.source.server_downloaded">%s · iscarrigadu</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Partzi in %d libru</item>
+        <item quantity="other">Partzi in %d libros</item>
+    </plurals>
+    <string name="book.split.confirm.action">Partzi</string>
+    <string name="book.split.confirm.text">Su nùmene e sa cobertedda chi as postu s\'ant a pèrdere.</string>
+    <string name="book.split.confirm.title">Partzire %s?</string>
     <string name="bookmark.action.add_note">Agiunghe una nota</string>
     <string name="bookmark.add_note_hint">Agiunghe una nota</string>
     <string name="bookmark.added.snackbar">Sinnalibru agiuntu</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d cartella</item>
         <item quantity="other">%d cartellas</item>
     </plurals>
+    <string name="folder.review.hint">Toca·nde unu pro lu partzire o pro l\'unire.</string>
     <string name="folder.review.loading">Chirchende in %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Paret %d libru</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Gràtzias!</string>
     <string name="series.continue">Sighi</string>
     <string name="series.continue_book">Sighi su libru %s</string>
+    <string name="series.join.action">Uni in unu libru ebbia</string>
+    <string name="series.join.confirm.action">Uni</string>
+    <string name="series.join.confirm.text">Sos nùmenes e sas coberteddas chi as postu s\'ant a pèrdere.</string>
+    <string name="series.join.confirm.title">Unire %s in unu libru ebbia?</string>
     <string name="series.mark_completed">Marca comente acabbada</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">As a pèrdere in ue fias in %d libru.</item>

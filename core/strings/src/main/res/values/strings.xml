@@ -169,6 +169,17 @@
     <string name="book.source.device">On this device</string>
     <!-- Shown under the title in the book actions sheet for a downloaded server book. %s is the address of the server, like audiobooks.example.com. -->
     <string name="book.source.server_downloaded">%s · downloaded</string>
+    <!-- Action in the book actions sheet, for a book that is a folder with several folders or audio files in it. Each of them becomes a book of its own. %d is how many, always 2 or more. -->
+    <plurals name="book.split.action">
+        <item quantity="one">Split into %d book</item>
+        <item quantity="other">Split into %d books</item>
+    </plurals>
+    <!-- Button that confirms splitting a book into several books. Next to it is "Cancel". -->
+    <string name="book.split.confirm.action">Split</string>
+    <!-- Shown below "Split %s?" before a book is split into several books, when the listener gave the book a name or a cover of their own. -->
+    <string name="book.split.confirm.text">The name and cover you set will be lost.</string>
+    <!-- Question before a book is split into several books. %s is the name of the book. -->
+    <string name="book.split.confirm.title">Split %s?</string>
     <string name="bookmark.action.add_note">Add note</string>
     <string name="bookmark.add_note_hint">Add a note</string>
     <!-- Snackbar message shown after creating a bookmark. -->
@@ -334,6 +345,8 @@
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
     </plurals>
+    <!-- Hint below the title "We found 8 books", above the list of books and series found in a picked folder. A tap on a book splits its folder into several books, a tap on a series joins its books into one book. -->
+    <string name="folder.review.hint">Tap one to split or join it.</string>
     <!-- Title while Voice looks for books in a picked folder. %s is the folder name. -->
     <string name="folder.review.loading">Looking through %s…</string>
     <!-- Hint on a book whose subfolders look like books of their own. Tapping it shows the options for how books are found. -->
@@ -831,6 +844,14 @@
     <string name="series.continue">Continue</string>
     <!-- Button on the screen of a series, for a book in progress. %s is its number in the series, e.g. "Continue book 2". It may also be a number like 2.5 or a word. -->
     <string name="series.continue_book">Continue book %s</string>
+    <!-- Action in the sheet of a book series whose books are all in one folder. The books of the series become one book again, with their files as chapters. -->
+    <string name="series.join.action">Join into one book</string>
+    <!-- Button that confirms joining the books of a series into one book. Next to it is "Cancel". -->
+    <string name="series.join.confirm.action">Join</string>
+    <!-- Shown below "Join %s into one book?" before the books of a series are joined into one book, when the listener gave one of the books a name or a cover of their own. -->
+    <string name="series.join.confirm.text">The names and covers you set will be lost.</string>
+    <!-- Question before the books of a series are joined into one book. %s is the name of the series. -->
+    <string name="series.join.confirm.title">Join %s into one book?</string>
     <!-- Action in the sheet of a book series. Marks every book of the series as completed, at the end of each book. -->
     <string name="series.mark_completed">Mark as completed</string>
     <!-- Shown in the sheet of a book series after a tap on "Mark as completed", while books of the series are in progress. Each of them jumps to its end, so the listener loses the place they were at. Below it are the buttons "Mark as completed" and "Cancel". -->

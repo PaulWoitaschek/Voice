@@ -87,6 +87,13 @@
     <string name="book.show">Прикажи во библиотеката</string>
     <string name="book.source.device">На овој уред</string>
     <string name="book.source.server_downloaded">%s · преземено</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Подели на %d книга</item>
+        <item quantity="other">Подели на %d книги</item>
+    </plurals>
+    <string name="book.split.confirm.action">Подели</string>
+    <string name="book.split.confirm.text">Името и корицата што ги поставивте ќе се изгубат.</string>
+    <string name="book.split.confirm.title">Да се подели %s?</string>
     <string name="bookmark.action.add_note">Додај белешка</string>
     <string name="bookmark.add_note_hint">Додајте белешка</string>
     <string name="bookmark.added.snackbar">Обележано</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d фолдер</item>
         <item quantity="other">%d фолдери</item>
     </plurals>
+    <string name="folder.review.hint">Допрете една за да ја поделите или споите.</string>
     <string name="folder.review.loading">Пребарување низ %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Изгледа како %d книга</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Ви благодариме!</string>
     <string name="series.continue">Продолжи</string>
     <string name="series.continue_book">Продолжи со книга %s</string>
+    <string name="series.join.action">Спои во една книга</string>
+    <string name="series.join.confirm.action">Спои</string>
+    <string name="series.join.confirm.text">Имињата и кориците што ги поставивте ќе се изгубат.</string>
+    <string name="series.join.confirm.title">Да се спои %s во една книга?</string>
     <string name="series.mark_completed">Обележи како завршен</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Во %d книга ќе го изгубите местото каде што застанавте.</item>

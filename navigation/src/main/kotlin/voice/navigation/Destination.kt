@@ -140,6 +140,16 @@ sealed interface Destination {
   }
 
   @Serializable
+  data class FindBooks(
+    val uri: @Serializable(with = UriSerializer::class) Uri,
+    val origin: Origin,
+    // set for a folder that was added before
+    val added: Boolean = false,
+  ) : Compose {
+    override val trackingName: String = "FindBooks"
+  }
+
+  @Serializable
   data object OnboardingWelcome : Compose {
     override val trackingName: String
       get() = "OnboardingWelcome"

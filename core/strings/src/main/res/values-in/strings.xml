@@ -84,6 +84,12 @@
     <string name="book.show">Tampilkan di pustaka</string>
     <string name="book.source.device">Di perangkat ini</string>
     <string name="book.source.server_downloaded">%s · sudah diunduh</string>
+    <plurals name="book.split.action">
+        <item quantity="other">Pisahkan menjadi %d buku</item>
+    </plurals>
+    <string name="book.split.confirm.action">Pisahkan</string>
+    <string name="book.split.confirm.text">Nama dan sampul yang Anda atur akan hilang.</string>
+    <string name="book.split.confirm.title">Pisahkan %s?</string>
     <string name="bookmark.action.add_note">Tambah catatan</string>
     <string name="bookmark.add_note_hint">Tambahkan catatan</string>
     <string name="bookmark.added.snackbar">Markah ditambahkan</string>
@@ -184,6 +190,7 @@
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d folder</item>
     </plurals>
+    <string name="folder.review.hint">Ketuk salah satu untuk memisahkan atau menggabungkannya.</string>
     <string name="folder.review.loading">Mencari di %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="other">Sepertinya %d buku</item>
@@ -453,6 +460,10 @@
     <string name="review.prompt.thanks.title">Terima kasih!</string>
     <string name="series.continue">Lanjutkan</string>
     <string name="series.continue_book">Lanjutkan buku %s</string>
+    <string name="series.join.action">Gabungkan menjadi satu buku</string>
+    <string name="series.join.confirm.action">Gabungkan</string>
+    <string name="series.join.confirm.text">Nama dan sampul yang Anda atur akan hilang.</string>
+    <string name="series.join.confirm.title">Gabungkan %s menjadi satu buku?</string>
     <string name="series.mark_completed">Tandai selesai</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="other">Anda akan kehilangan posisi terakhir di %d buku.</item>

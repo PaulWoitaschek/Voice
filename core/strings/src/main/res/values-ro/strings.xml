@@ -90,6 +90,14 @@
     <string name="book.show">Afișează în bibliotecă</string>
     <string name="book.source.device">Pe acest dispozitiv</string>
     <string name="book.source.server_downloaded">%s · descărcată</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Împarte în %d carte</item>
+        <item quantity="few">Împarte în %d cărți</item>
+        <item quantity="other">Împarte în %d de cărți</item>
+    </plurals>
+    <string name="book.split.confirm.action">Împarte</string>
+    <string name="book.split.confirm.text">Numele și coperta pe care le-ai setat se vor pierde.</string>
+    <string name="book.split.confirm.title">Împarți %s?</string>
     <string name="bookmark.action.add_note">Adaugă notă</string>
     <string name="bookmark.add_note_hint">Adaugă o notă</string>
     <string name="bookmark.added.snackbar">Semn de carte adăugat</string>
@@ -200,6 +208,7 @@
         <item quantity="few">%d directoare</item>
         <item quantity="other">%d de directoare</item>
     </plurals>
+    <string name="folder.review.hint">Atinge un element ca să-l împarți sau să-l unești.</string>
     <string name="folder.review.loading">Se caută în %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Pare a fi %d carte</item>
@@ -513,6 +522,10 @@
     <string name="review.prompt.thanks.title">Mulțumim!</string>
     <string name="series.continue">Continuă</string>
     <string name="series.continue_book">Continuă cartea %s</string>
+    <string name="series.join.action">Unește într-o singură carte</string>
+    <string name="series.join.confirm.action">Unește</string>
+    <string name="series.join.confirm.text">Numele și copertele pe care le-ai setat se vor pierde.</string>
+    <string name="series.join.confirm.title">Unești %s într-o singură carte?</string>
     <string name="series.mark_completed">Marchează ca terminată</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Vei pierde locul unde ai rămas în %d carte.</item>

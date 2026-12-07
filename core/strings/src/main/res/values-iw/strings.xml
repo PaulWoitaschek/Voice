@@ -90,6 +90,14 @@
     <string name="book.show">הצגה בספרייה</string>
     <string name="book.source.device">במכשיר הזה</string>
     <string name="book.source.server_downloaded">%s · ההורדה הושלמה</string>
+    <plurals name="book.split.action">
+        <item quantity="one">פיצול ל-%d ספר</item>
+        <item quantity="two">פיצול ל-%d ספרים</item>
+        <item quantity="other">פיצול ל-%d ספרים</item>
+    </plurals>
+    <string name="book.split.confirm.action">פיצול</string>
+    <string name="book.split.confirm.text">השם והעטיפה שהגדרתם יאבדו.</string>
+    <string name="book.split.confirm.title">לפצל את %s?</string>
     <string name="bookmark.action.add_note">הוספת הערה</string>
     <string name="bookmark.add_note_hint">הוספת הערה</string>
     <string name="bookmark.added.snackbar">סימנייה נוספה</string>
@@ -200,6 +208,7 @@
         <item quantity="two">%d תיקיות</item>
         <item quantity="other">%d תיקיות</item>
     </plurals>
+    <string name="folder.review.hint">הקישו על פריט כדי לפצל או לאחד אותו.</string>
     <string name="folder.review.loading">סורקים את %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">נראה כמו %d ספר</item>
@@ -513,6 +522,10 @@
     <string name="review.prompt.thanks.title">תודה!</string>
     <string name="series.continue">המשך</string>
     <string name="series.continue_book">המשך האזנה לספר %s</string>
+    <string name="series.join.action">איחוד לספר אחד</string>
+    <string name="series.join.confirm.action">איחוד</string>
+    <string name="series.join.confirm.text">השמות והעטיפות שהגדרתם יאבדו.</string>
+    <string name="series.join.confirm.title">לאחד את %s לספר אחד?</string>
     <string name="series.mark_completed">סימון כהושלמה</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">תאבדו את המקום שבו עצרתם ב-%d ספר.</item>

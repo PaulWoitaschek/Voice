@@ -87,6 +87,13 @@
     <string name="book.show">Näita raamatukogus</string>
     <string name="book.source.device">Selles seadmes</string>
     <string name="book.source.server_downloaded">%s · alla laaditud</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Jaga %d raamatuks</item>
+        <item quantity="other">Jaga %d raamatuks</item>
+    </plurals>
+    <string name="book.split.confirm.action">Jaga</string>
+    <string name="book.split.confirm.text">Sinu määratud nimi ja kaanepilt lähevad kaotsi.</string>
+    <string name="book.split.confirm.title">Kas jagada %s?</string>
     <string name="bookmark.action.add_note">Lisa märkus</string>
     <string name="bookmark.add_note_hint">Lisa märkus</string>
     <string name="bookmark.added.snackbar">Järjehoidja on lisatud</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d kaust</item>
         <item quantity="other">%d kausta</item>
     </plurals>
+    <string name="folder.review.hint">Jagamiseks või ühendamiseks puuduta kirjet.</string>
     <string name="folder.review.loading">Otsime kaustast %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Näib olevat %d raamat</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Aitäh!</string>
     <string name="series.continue">Jätka</string>
     <string name="series.continue_book">Jätka raamatut %s</string>
+    <string name="series.join.action">Ühenda üheks raamatuks</string>
+    <string name="series.join.confirm.action">Ühenda</string>
+    <string name="series.join.confirm.text">Sinu määratud nimed ja kaanepildid lähevad kaotsi.</string>
+    <string name="series.join.confirm.title">Kas ühendada %s üheks raamatuks?</string>
     <string name="series.mark_completed">Märgi kuulatuks</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Sa kaotad oma järje %d raamatus.</item>

@@ -90,6 +90,14 @@
     <string name="book.show">Mostra nella libreria</string>
     <string name="book.source.device">Su questo dispositivo</string>
     <string name="book.source.server_downloaded">%s · scaricato</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Dividi in %d libro</item>
+        <item quantity="many">Dividi in %d libri</item>
+        <item quantity="other">Dividi in %d libri</item>
+    </plurals>
+    <string name="book.split.confirm.action">Dividi</string>
+    <string name="book.split.confirm.text">Il nome e la copertina che hai impostato andranno persi.</string>
+    <string name="book.split.confirm.title">Dividere %s?</string>
     <string name="bookmark.action.add_note">Aggiungi nota</string>
     <string name="bookmark.add_note_hint">Aggiungi una nota</string>
     <string name="bookmark.added.snackbar">Segnalibro aggiunto</string>
@@ -200,6 +208,7 @@
         <item quantity="many">%d cartelle</item>
         <item quantity="other">%d cartelle</item>
     </plurals>
+    <string name="folder.review.hint">Tocca un elemento per dividerlo o unirlo.</string>
     <string name="folder.review.loading">Ricerca in %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Sembra contenere %d libro</item>
@@ -513,6 +522,10 @@
     <string name="review.prompt.thanks.title">Grazie!</string>
     <string name="series.continue">Continua</string>
     <string name="series.continue_book">Continua il libro %s</string>
+    <string name="series.join.action">Unisci in un solo libro</string>
+    <string name="series.join.confirm.action">Unisci</string>
+    <string name="series.join.confirm.text">I nomi e le copertine che hai impostato andranno persi.</string>
+    <string name="series.join.confirm.title">Unire %s in un solo libro?</string>
     <string name="series.mark_completed">Segna come completata</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Perderai il segno in %d libro.</item>

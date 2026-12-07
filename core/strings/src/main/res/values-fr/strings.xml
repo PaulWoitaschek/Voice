@@ -90,6 +90,14 @@
     <string name="book.show">Afficher dans la bibliothèque</string>
     <string name="book.source.device">Sur cet appareil</string>
     <string name="book.source.server_downloaded">%s · téléchargé</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Diviser en %d livre</item>
+        <item quantity="many">Diviser en %d livres</item>
+        <item quantity="other">Diviser en %d livres</item>
+    </plurals>
+    <string name="book.split.confirm.action">Diviser</string>
+    <string name="book.split.confirm.text">Le nom et la couverture que vous avez définis seront perdus.</string>
+    <string name="book.split.confirm.title">Diviser %s ?</string>
     <string name="bookmark.action.add_note">Ajouter une note</string>
     <string name="bookmark.add_note_hint">Ajouter une note</string>
     <string name="bookmark.added.snackbar">Marque-page ajouté</string>
@@ -200,6 +208,7 @@
         <item quantity="many">%d dossiers</item>
         <item quantity="other">%d dossiers</item>
     </plurals>
+    <string name="folder.review.hint">Touchez un élément pour le diviser ou le regrouper.</string>
     <string name="folder.review.loading">Recherche dans %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Semble contenir %d livre</item>
@@ -513,6 +522,10 @@
     <string name="review.prompt.thanks.title">Merci !</string>
     <string name="series.continue">Reprendre</string>
     <string name="series.continue_book">Reprendre le livre %s</string>
+    <string name="series.join.action">Regrouper en un seul livre</string>
+    <string name="series.join.confirm.action">Regrouper</string>
+    <string name="series.join.confirm.text">Les noms et les couvertures que vous avez définis seront perdus.</string>
+    <string name="series.join.confirm.title">Regrouper %s en un seul livre ?</string>
     <string name="series.mark_completed">Marquer comme terminée</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Vous perdrez votre position dans %d livre.</item>

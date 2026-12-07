@@ -87,6 +87,13 @@
     <string name="book.show">نمایش در کتابخانه</string>
     <string name="book.source.device">در این دستگاه</string>
     <string name="book.source.server_downloaded">%s · دانلودشده</string>
+    <plurals name="book.split.action">
+        <item quantity="one">تقسیم به %d کتاب</item>
+        <item quantity="other">تقسیم به %d کتاب</item>
+    </plurals>
+    <string name="book.split.confirm.action">تقسیم</string>
+    <string name="book.split.confirm.text">نام و کاوری که تنظیم کرده‌اید از دست می‌رود.</string>
+    <string name="book.split.confirm.title">آیا %s تقسیم شود؟</string>
     <string name="bookmark.action.add_note">افزودن یادداشت</string>
     <string name="bookmark.add_note_hint">یادداشتی اضافه کنید</string>
     <string name="bookmark.added.snackbar">نشانه‌گذاری انجام شد</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d پوشه</item>
         <item quantity="other">%d پوشه</item>
     </plurals>
+    <string name="folder.review.hint">برای تقسیم یا ادغام، روی یکی بزنید.</string>
     <string name="folder.review.loading">در حال جستجو در %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">احتمالاً %d کتاب</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">ممنون!</string>
     <string name="series.continue">ادامه</string>
     <string name="series.continue_book">ادامهٔ کتاب %s</string>
+    <string name="series.join.action">ادغام در یک کتاب</string>
+    <string name="series.join.confirm.action">ادغام</string>
+    <string name="series.join.confirm.text">نام‌ها و کاورهایی که تنظیم کرده‌اید از دست می‌روند.</string>
+    <string name="series.join.confirm.title">آیا %s در یک کتاب ادغام شود؟</string>
     <string name="series.mark_completed">علامت زدن به عنوان تمام‌شده</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">جایی را که در %d کتاب بودید از دست می‌دهید.</item>

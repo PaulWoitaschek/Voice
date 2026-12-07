@@ -87,6 +87,13 @@
     <string name="book.show">In der Bibliothek anzeigen</string>
     <string name="book.source.device">Auf diesem Gerät</string>
     <string name="book.source.server_downloaded">%s · heruntergeladen</string>
+    <plurals name="book.split.action">
+        <item quantity="one">In %d Buch teilen</item>
+        <item quantity="other">In %d Bücher teilen</item>
+    </plurals>
+    <string name="book.split.confirm.action">Teilen</string>
+    <string name="book.split.confirm.text">Der Name und das Cover, die Du gesetzt hast, gehen verloren.</string>
+    <string name="book.split.confirm.title">%s teilen?</string>
     <string name="bookmark.action.add_note">Notiz hinzufügen</string>
     <string name="bookmark.add_note_hint">Notiz hinzufügen</string>
     <string name="bookmark.added.snackbar">Lesezeichen hinzugefügt</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d Ordner</item>
         <item quantity="other">%d Ordner</item>
     </plurals>
+    <string name="folder.review.hint">Tippe auf einen Eintrag, um ihn zu teilen oder zusammenzufügen.</string>
     <string name="folder.review.loading">Durchsuche %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Sieht nach %d Buch aus</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Danke!</string>
     <string name="series.continue">Weiterhören</string>
     <string name="series.continue_book">Buch %s weiterhören</string>
+    <string name="series.join.action">Zu einem Buch zusammenfügen</string>
+    <string name="series.join.confirm.action">Zusammenfügen</string>
+    <string name="series.join.confirm.text">Die Namen und Cover, die Du gesetzt hast, gehen verloren.</string>
+    <string name="series.join.confirm.title">%s zu einem Buch zusammenfügen?</string>
     <string name="series.mark_completed">Als „Abgeschlossen“ markieren</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Du verlierst Deine Stelle in %d Buch.</item>

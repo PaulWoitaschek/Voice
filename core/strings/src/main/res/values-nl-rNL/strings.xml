@@ -87,6 +87,13 @@
     <string name="book.show">Tonen in bibliotheek</string>
     <string name="book.source.device">Op dit apparaat</string>
     <string name="book.source.server_downloaded">%s · gedownload</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Splitsen in %d boek</item>
+        <item quantity="other">Splitsen in %d boeken</item>
+    </plurals>
+    <string name="book.split.confirm.action">Splitsen</string>
+    <string name="book.split.confirm.text">De naam en omslag die je hebt ingesteld, gaan verloren.</string>
+    <string name="book.split.confirm.title">%s splitsen?</string>
     <string name="bookmark.action.add_note">Notitie toevoegen</string>
     <string name="bookmark.add_note_hint">Voeg een notitie toe</string>
     <string name="bookmark.added.snackbar">De bladwijzer is toegevoegd</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d map</item>
         <item quantity="other">%d mappen</item>
     </plurals>
+    <string name="folder.review.hint">Tik op een item om het te splitsen of samen te voegen.</string>
     <string name="folder.review.loading">%s doorzoeken…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Lijkt %d boek te zijn</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">Bedankt!</string>
     <string name="series.continue">Verder luisteren</string>
     <string name="series.continue_book">Verder met boek %s</string>
+    <string name="series.join.action">Samenvoegen tot één boek</string>
+    <string name="series.join.confirm.action">Samenvoegen</string>
+    <string name="series.join.confirm.text">De namen en omslagen die je hebt ingesteld, gaan verloren.</string>
+    <string name="series.join.confirm.title">%s samenvoegen tot één boek?</string>
     <string name="series.mark_completed">Markeren als voltooid</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Je raakt je plek kwijt in %d boek.</item>

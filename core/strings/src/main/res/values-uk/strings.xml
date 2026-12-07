@@ -93,6 +93,15 @@
     <string name="book.show">Показати в бібліотеці</string>
     <string name="book.source.device">На цьому пристрої</string>
     <string name="book.source.server_downloaded">%s · завантажено</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Розділити на %d книгу</item>
+        <item quantity="few">Розділити на %d книги</item>
+        <item quantity="many">Розділити на %d книг</item>
+        <item quantity="other">Розділити на %d книг</item>
+    </plurals>
+    <string name="book.split.confirm.action">Розділити</string>
+    <string name="book.split.confirm.text">Задані вами назва й обкладинка зникнуть.</string>
+    <string name="book.split.confirm.title">Розділити «%s»?</string>
     <string name="bookmark.action.add_note">Додати нотатку</string>
     <string name="bookmark.add_note_hint">Додайте нотатку</string>
     <string name="bookmark.added.snackbar">Закладку додано</string>
@@ -208,6 +217,7 @@
         <item quantity="many">%d папок</item>
         <item quantity="other">%d папок</item>
     </plurals>
+    <string name="folder.review.hint">Натисніть на елемент, щоб розділити або об’єднати його.</string>
     <string name="folder.review.loading">Переглядаємо папку «%s»…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Схоже, тут %d книга</item>
@@ -543,6 +553,10 @@
     <string name="review.prompt.thanks.title">Дякуємо!</string>
     <string name="series.continue">Продовжити</string>
     <string name="series.continue_book">Продовжити книгу %s</string>
+    <string name="series.join.action">Об’єднати в одну книгу</string>
+    <string name="series.join.confirm.action">Об’єднати</string>
+    <string name="series.join.confirm.text">Задані вами назви й обкладинки зникнуть.</string>
+    <string name="series.join.confirm.title">Об’єднати «%s» в одну книгу?</string>
     <string name="series.mark_completed">Позначити як завершену</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Ви втратите місце, де зупинилися, у %d книзі.</item>

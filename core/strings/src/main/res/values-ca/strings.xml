@@ -90,6 +90,14 @@
     <string name="book.show">Mostra a la biblioteca</string>
     <string name="book.source.device">En aquest dispositiu</string>
     <string name="book.source.server_downloaded">%s · baixat</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Divideix en %d llibre</item>
+        <item quantity="many">Divideix en %d llibres</item>
+        <item quantity="other">Divideix en %d llibres</item>
+    </plurals>
+    <string name="book.split.confirm.action">Divideix</string>
+    <string name="book.split.confirm.text">El nom i la portada que heu definit es perdran.</string>
+    <string name="book.split.confirm.title">Voleu dividir %s?</string>
     <string name="bookmark.action.add_note">Afegeix una nota</string>
     <string name="bookmark.add_note_hint">Afegiu una nota</string>
     <string name="bookmark.added.snackbar">S\'ha afegit el punt de llibre</string>
@@ -200,6 +208,7 @@
         <item quantity="many">%d carpetes</item>
         <item quantity="other">%d carpetes</item>
     </plurals>
+    <string name="folder.review.hint">Toqueu-ne un per dividir-lo o unir-lo.</string>
     <string name="folder.review.loading">S\'està cercant a %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Sembla que hi ha %d llibre</item>
@@ -513,6 +522,10 @@
     <string name="review.prompt.thanks.title">Gràcies!</string>
     <string name="series.continue">Continua</string>
     <string name="series.continue_book">Continua el llibre %s</string>
+    <string name="series.join.action">Uneix en un sol llibre</string>
+    <string name="series.join.confirm.action">Uneix</string>
+    <string name="series.join.confirm.text">Els noms i les portades que heu definit es perdran.</string>
+    <string name="series.join.confirm.title">Voleu unir %s en un sol llibre?</string>
     <string name="series.mark_completed">Marca com a completada</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Perdreu per on anàveu en %d llibre.</item>

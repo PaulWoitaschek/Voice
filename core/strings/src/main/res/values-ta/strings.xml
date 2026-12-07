@@ -87,6 +87,13 @@
     <string name="book.show">நூலகத்தில் காட்டு</string>
     <string name="book.source.device">இந்தச் சாதனத்தில்</string>
     <string name="book.source.server_downloaded">%s · பதிவிறக்கப்பட்டது</string>
+    <plurals name="book.split.action">
+        <item quantity="one">%d புத்தகமாகப் பிரிக்கவும்</item>
+        <item quantity="other">%d புத்தகங்களாகப் பிரிக்கவும்</item>
+    </plurals>
+    <string name="book.split.confirm.action">பிரிக்கவும்</string>
+    <string name="book.split.confirm.text">நீங்கள் அமைத்த பெயரும் அட்டைப்படமும் இழக்கப்படும்.</string>
+    <string name="book.split.confirm.title">%s-ஐப் பிரிக்கவா?</string>
     <string name="bookmark.action.add_note">குறிப்பைச் சேர்</string>
     <string name="bookmark.add_note_hint">ஒரு குறிப்பைச் சேர்க்கவும்</string>
     <string name="bookmark.added.snackbar">புக்மார்க் சேர்க்கப்பட்டது</string>
@@ -192,6 +199,7 @@
         <item quantity="one">%d கோப்புறை</item>
         <item quantity="other">%d கோப்புறைகள்</item>
     </plurals>
+    <string name="folder.review.hint">பிரிக்க அல்லது இணைக்க ஒன்றைத் தட்டவும்.</string>
     <string name="folder.review.loading">%s இல் தேடுகிறது…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">%d புத்தகம் போல் தெரிகிறது</item>
@@ -483,6 +491,10 @@
     <string name="review.prompt.thanks.title">நன்றி!</string>
     <string name="series.continue">தொடர்க</string>
     <string name="series.continue_book">புத்தகம் %s-ஐத் தொடர்க</string>
+    <string name="series.join.action">ஒரே புத்தகமாக இணைக்கவும்</string>
+    <string name="series.join.confirm.action">இணைக்கவும்</string>
+    <string name="series.join.confirm.text">நீங்கள் அமைத்த பெயர்களும் அட்டைப்படங்களும் இழக்கப்படும்.</string>
+    <string name="series.join.confirm.title">%s-ஐ ஒரே புத்தகமாக இணைக்கவா?</string>
     <string name="series.mark_completed">முடித்ததாகக் குறி</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d புத்தகத்தில் நீங்கள் நிறுத்திய இடத்தை இழப்பீர்கள்.</item>
