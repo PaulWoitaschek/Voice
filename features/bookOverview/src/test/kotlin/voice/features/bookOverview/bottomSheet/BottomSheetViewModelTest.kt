@@ -28,7 +28,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
@@ -39,11 +38,11 @@ import voice.core.data.repo.BookRepository
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.scanner.BookSplitter
-import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
 import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.select.BookSelectionRequests
+import voice.features.bookOverview.splitBook.LibrarySplitter
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -83,8 +82,7 @@ class BottomSheetViewModelTest {
     mockk<BookSplitter>(relaxUnitFun = true) {
       coEvery { splitCount(any()) } returns null
     }
-  private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
-  private val analytics = mockk<Analytics>(relaxUnitFun = true)
+  private val librarySplitter = mockk<LibrarySplitter>(relaxUnitFun = true)
 
   private val itemViewModel =
     mockk<BottomSheetItemViewModel>(relaxUnitFun = true) {
@@ -313,9 +311,7 @@ class BottomSheetViewModelTest {
 
       viewModel.onItemClick(BottomSheetItem.Split)
 
-      coVerify { bookSplitter.split(book.id) }
-      verify { analytics.event("books_split", mapOf("from" to "library")) }
-      verify { mediaScanTrigger.scan(restartIfScanning = true) }
+      coVerify { librarySplitter.split(book.id, count = 160) }
     }
 
   @Test
@@ -327,7 +323,7 @@ class BottomSheetViewModelTest {
       viewModel().test {
         assertEquals(EditBookBottomSheetState.Split(count = 12, asks = true), awaitLoaded().split)
       }
-      coVerify(exactly = 0) { bookSplitter.split(any()) }
+      coVerify(exactly = 0) { librarySplitter.split(any(), any()) }
     }
 
   @Test
@@ -365,8 +361,7 @@ class BottomSheetViewModelTest {
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,
       bookSplitter = bookSplitter,
-      mediaScanTrigger = mediaScanTrigger,
-      analytics = analytics,
+      librarySplitter = librarySplitter,
     )
 
   private fun TestScope.viewModel(

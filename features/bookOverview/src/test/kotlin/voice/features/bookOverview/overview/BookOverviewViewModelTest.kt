@@ -185,6 +185,7 @@ class BookOverviewViewModelTest {
         selectedBooksEditor = SelectedBooksEditor(mockk(), serverLibrary),
         weekListening = weekListening(),
         supportCard = supportCard(),
+        librarySplitter = mockk(relaxed = true),
       )
 
     backgroundScope
@@ -301,6 +302,7 @@ class BookOverviewViewModelTest {
         selectedBooksEditor = SelectedBooksEditor(mockk(), serverLibrary),
         weekListening = weekListening(),
         supportCard = supportCard(),
+        librarySplitter = mockk(relaxed = true),
       )
 
     backgroundScope
@@ -2009,6 +2011,7 @@ class BookOverviewViewModelTest {
       selectedBooksEditor = SelectedBooksEditor(repo, serverLibrary),
       weekListening = weekListening(listenedThisWeek),
       supportCard = supportCard,
+      librarySplitter = mockk(relaxed = true),
     )
   }
 

@@ -24,7 +24,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
-import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -35,7 +34,6 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.scanner.BookSplitter
-import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
@@ -43,6 +41,7 @@ import voice.features.bookOverview.editBookCategory.BookCategoryChanger
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
 import voice.features.bookOverview.select.BookSelectionRequests
+import voice.features.bookOverview.splitBook.LibrarySplitter
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -71,8 +70,7 @@ class SeriesActionsViewModelTest {
     mockk<BookSplitter>(relaxUnitFun = true) {
       coEvery { joinFolder(any()) } returns null
     }
-  private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
-  private val analytics = mockk<Analytics>(relaxUnitFun = true)
+  private val librarySplitter = mockk<LibrarySplitter>(relaxUnitFun = true)
   private val viewModel =
     SeriesActionsViewModel(
       repo,
@@ -81,8 +79,7 @@ class SeriesActionsViewModelTest {
       navigator,
       bookSelectionRequests,
       bookSplitter,
-      mediaScanTrigger,
-      analytics,
+      librarySplitter,
       dispatcherProvider,
       "Saga",
     )
@@ -238,8 +235,7 @@ class SeriesActionsViewModelTest {
           navigator,
           bookSelectionRequests,
           bookSplitter,
-          mediaScanTrigger,
-          analytics,
+          librarySplitter,
           dispatcherProvider,
           "Saga",
         )
@@ -315,9 +311,7 @@ class SeriesActionsViewModelTest {
         }
       viewModel.onItemClick(BottomSheetItem.Join)
 
-      coVerify { bookSplitter.join(folder) }
-      verify { analytics.event("books_joined", mapOf("from" to "library")) }
-      verify { mediaScanTrigger.scan(restartIfScanning = true) }
+      coVerify { librarySplitter.join(folder) }
     }
 
   @Test
@@ -353,7 +347,7 @@ class SeriesActionsViewModelTest {
         }
       viewModel.onItemClick(BottomSheetItem.Join)
 
-      coVerify(exactly = 0) { bookSplitter.join(any()) }
+      coVerify(exactly = 0) { librarySplitter.join(any()) }
     }
 
   private fun TestScope.statuses(): Flow<List<SeriesActionsViewState.Status>?> =

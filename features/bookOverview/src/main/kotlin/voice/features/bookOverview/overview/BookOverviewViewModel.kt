@@ -66,6 +66,8 @@ import voice.features.bookOverview.select.SelectedBooksEditor
 import voice.features.bookOverview.select.SelectionEditViewState
 import voice.features.bookOverview.select.SelectionViewState
 import voice.features.bookOverview.select.of
+import voice.features.bookOverview.splitBook.LibrarySplitter
+import voice.features.bookOverview.splitBook.SplitOrJoined
 import voice.features.bookOverview.stats.WeekListening
 import voice.features.bookOverview.support.SupportCard
 import voice.features.bookOverview.support.SupportCardLook
@@ -102,6 +104,7 @@ class BookOverviewViewModel(
   private val selectedBooksEditor: SelectedBooksEditor,
   private val weekListening: WeekListening,
   private val supportCard: SupportCard,
+  private val librarySplitter: LibrarySplitter,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
@@ -498,6 +501,15 @@ class BookOverviewViewModel(
   ) {
     scope.launch {
       hiddenSourcesStore.updateData { hidden -> if (show) hidden - source else hidden + source }
+    }
+  }
+
+  internal val splitOrJoined: Flow<SplitOrJoined>
+    get() = librarySplitter.changes
+
+  internal fun onUndoSplitOrJoin(change: SplitOrJoined) {
+    scope.launch {
+      librarySplitter.undo(change)
     }
   }
 

@@ -13,14 +13,12 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesTo
 import kotlinx.coroutines.launch
-import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.BookCategory
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.scanner.BookSplitter
-import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.bottomSheet.category
 import voice.features.bookOverview.bottomSheet.markAsItem
@@ -31,6 +29,7 @@ import voice.features.bookOverview.overview.inSeries
 import voice.features.bookOverview.overview.series
 import voice.features.bookOverview.overview.toStackViewState
 import voice.features.bookOverview.select.BookSelectionRequests
+import voice.features.bookOverview.splitBook.LibrarySplitter
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -42,8 +41,7 @@ class SeriesActionsViewModel(
   private val navigator: Navigator,
   private val bookSelectionRequests: BookSelectionRequests,
   private val bookSplitter: BookSplitter,
-  private val mediaScanTrigger: MediaScanTrigger,
-  private val analytics: Analytics,
+  private val librarySplitter: LibrarySplitter,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val name: String,
 ) {
@@ -107,12 +105,7 @@ class SeriesActionsViewModel(
           BottomSheetItem.Show -> bookHider.showSeries(name)
           BottomSheetItem.Select ->
             bookSelectionRequests.select(repo.all().inSeries(name).map { it.id })
-          BottomSheetItem.Join ->
-            joinFolder?.let { folder ->
-              bookSplitter.join(folder)
-              analytics.event("books_joined", mapOf("from" to "library"))
-              mediaScanTrigger.scan(restartIfScanning = true)
-            }
+          BottomSheetItem.Join -> joinFolder?.let { librarySplitter.join(it) }
           else -> item.category?.let { markSeries(it) }
         }
       }

@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
@@ -27,10 +26,10 @@ import voice.core.data.repo.BookRepository
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
 import voice.core.scanner.BookSplitter
-import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.di.BookActionsScope
 import voice.features.bookOverview.overview.toItemViewState
 import voice.features.bookOverview.select.BookSelectionRequests
+import voice.features.bookOverview.splitBook.LibrarySplitter
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -46,8 +45,7 @@ class BottomSheetViewModel(
   private val playerController: PlayerController,
   private val bookSelectionRequests: BookSelectionRequests,
   private val bookSplitter: BookSplitter,
-  private val mediaScanTrigger: MediaScanTrigger,
-  private val analytics: Analytics,
+  private val librarySplitter: LibrarySplitter,
 ) {
 
   private val scope = MainScope()
@@ -172,11 +170,8 @@ class BottomSheetViewModel(
           BottomSheetItem.StopDownload,
           BottomSheetItem.RemoveDownload -> serverDownloads.remove(bookId)
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
-          BottomSheetItem.Split -> {
-            bookSplitter.split(bookId)
-            analytics.event("books_split", mapOf("from" to "library"))
-            mediaScanTrigger.scan(restartIfScanning = true)
-          }
+          BottomSheetItem.Split ->
+            bookSplitter.splitCount(bookId)?.let { librarySplitter.split(bookId, it) }
           else ->
             viewModels.forEach {
               it.onItemClick(bookId, item)
