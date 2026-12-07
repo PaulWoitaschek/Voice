@@ -7,6 +7,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -27,6 +28,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
@@ -36,6 +38,8 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
+import voice.core.scanner.BookSplitter
+import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
 import voice.features.bookOverview.launchStartedMolecule
@@ -75,6 +79,12 @@ class BottomSheetViewModelTest {
     }
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val bookSelectionRequests = BookSelectionRequests()
+  private val bookSplitter =
+    mockk<BookSplitter>(relaxUnitFun = true) {
+      coEvery { splitCount(any()) } returns null
+    }
+  private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
+  private val analytics = mockk<Analytics>(relaxUnitFun = true)
 
   private val itemViewModel =
     mockk<BottomSheetItemViewModel>(relaxUnitFun = true) {
@@ -283,6 +293,64 @@ class BottomSheetViewModelTest {
       verify { navigator.remove(Destination.BookActions(book.id)) }
     }
 
+  @Test
+  fun `the actions of a book with 160 files show split into 160 books`() =
+    runTest(dispatcher) {
+      coEvery { bookSplitter.splitCount(book.id) } returns 160
+
+      viewModel().test {
+        val state = awaitLoaded()
+        assertEquals(EditBookBottomSheetState.Split(count = 160, asks = false), state.split)
+        assertTrue(BottomSheetItem.Split in state.items)
+      }
+    }
+
+  @Test
+  fun `a tap on split into 160 books splits the book without asking`() =
+    runTest(dispatcher) {
+      coEvery { bookSplitter.splitCount(book.id) } returns 160
+      val viewModel = bottomSheetViewModel()
+
+      viewModel.onItemClick(BottomSheetItem.Split)
+
+      coVerify { bookSplitter.split(book.id) }
+      verify { analytics.event("books_split", mapOf("from" to "library")) }
+      verify { mediaScanTrigger.scan(restartIfScanning = true) }
+    }
+
+  @Test
+  fun `the actions of a book with a cover of its own ask before the split`() =
+    runTest(dispatcher) {
+      coEvery { bookSplitter.splitCount(book.id) } returns 12
+      storedBook.value = book.copy(custom = book.custom.copy(cover = File("cover.jpg")))
+
+      viewModel().test {
+        assertEquals(EditBookBottomSheetState.Split(count = 12, asks = true), awaitLoaded().split)
+      }
+      coVerify(exactly = 0) { bookSplitter.split(any()) }
+    }
+
+  @Test
+  fun `the actions of a book with a name of its own ask before the split`() =
+    runTest(dispatcher) {
+      coEvery { bookSplitter.splitCount(book.id) } returns 12
+      storedBook.value = book.copy(custom = book.custom.copy(name = "My book"))
+
+      viewModel().test {
+        assertEquals(EditBookBottomSheetState.Split(count = 12, asks = true), awaitLoaded().split)
+      }
+    }
+
+  @Test
+  fun `the actions of a book that can't be split have no entry to split`() =
+    runTest(dispatcher) {
+      viewModel().test {
+        val state = awaitLoaded()
+        assertNull(state.split)
+        assertFalse(BottomSheetItem.Split in state.items)
+      }
+    }
+
   private fun bottomSheetViewModel(
     itemViewModels: Set<BottomSheetItemViewModel> = setOf(itemViewModel),
     bookId: BookId = book.id,
@@ -296,6 +364,9 @@ class BottomSheetViewModelTest {
       navigator = navigator,
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,
+      bookSplitter = bookSplitter,
+      mediaScanTrigger = mediaScanTrigger,
+      analytics = analytics,
     )
 
   private fun TestScope.viewModel(

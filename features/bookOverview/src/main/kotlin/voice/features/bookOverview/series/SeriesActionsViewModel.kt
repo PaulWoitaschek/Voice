@@ -1,9 +1,11 @@
 package voice.features.bookOverview.series
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
@@ -11,11 +13,14 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesTo
 import kotlinx.coroutines.launch
+import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.BookCategory
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
+import voice.core.scanner.BookSplitter
+import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.bottomSheet.category
 import voice.features.bookOverview.bottomSheet.markAsItem
@@ -36,11 +41,15 @@ class SeriesActionsViewModel(
   private val bookCategoryChanger: BookCategoryChanger,
   private val navigator: Navigator,
   private val bookSelectionRequests: BookSelectionRequests,
+  private val bookSplitter: BookSplitter,
+  private val mediaScanTrigger: MediaScanTrigger,
+  private val analytics: Analytics,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val name: String,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
+  private var joinFolder: Uri? = null
 
   @Composable
   internal fun state(): SeriesActionsViewState? {
@@ -54,9 +63,25 @@ class SeriesActionsViewModel(
       if (series == null) onClose()
     }
     if (series == null) return null
+    val bookIds = series.books.map { it.id }
+    val joinFolder =
+      produceState<JoinFolder?>(initialValue = null, bookIds) {
+          val folder = bookSplitter.joinFolder(bookIds)
+          this@SeriesActionsViewModel.joinFolder = folder
+          value = JoinFolder(folder)
+        }
+        .value ?: return null
     return SeriesActionsViewState(
       series = series.toStackViewState(),
       canSelect = canSelect,
+      join =
+        if (joinFolder.uri == null) {
+          null
+        } else {
+          SeriesActionsViewState.Join(
+            asks = series.books.any { it.custom.name != null || it.custom.cover != null },
+          )
+        },
       statuses =
         StatusOrder.mapNotNull { category ->
           val changes = series.books.filter { it.category != category }
@@ -82,6 +107,12 @@ class SeriesActionsViewModel(
           BottomSheetItem.Show -> bookHider.showSeries(name)
           BottomSheetItem.Select ->
             bookSelectionRequests.select(repo.all().inSeries(name).map { it.id })
+          BottomSheetItem.Join ->
+            joinFolder?.let { folder ->
+              bookSplitter.join(folder)
+              analytics.event("books_joined", mapOf("from" to "library"))
+              mediaScanTrigger.scan(restartIfScanning = true)
+            }
           else -> item.category?.let { markSeries(it) }
         }
       }
@@ -113,12 +144,21 @@ class SeriesActionsViewModel(
 
 private val StatusOrder = listOf(BookCategory.NOT_STARTED, BookCategory.FINISHED)
 
+private class JoinFolder(val uri: Uri?)
+
 @Immutable
 internal data class SeriesActionsViewState(
   val series: SeriesStackViewState,
   val statuses: List<Status>,
   val canSelect: Boolean = false,
+  /** Set for a series whose books are all in one folder, which can become one book again. */
+  val join: Join? = null,
 ) {
+
+  data class Join(
+    /** Whether the listener gave one of the books a name or cover, which the join loses. */
+    val asks: Boolean,
+  )
 
   data class Status(
     val item: BottomSheetItem,

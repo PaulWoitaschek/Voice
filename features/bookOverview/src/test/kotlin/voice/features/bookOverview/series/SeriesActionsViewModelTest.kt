@@ -1,5 +1,7 @@
 package voice.features.bookOverview.series
 
+import androidx.core.net.toUri
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.molecule.RecompositionMode
 import app.cash.molecule.launchMolecule
 import app.cash.turbine.test
@@ -21,6 +23,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -30,6 +34,8 @@ import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.scanner.BookSplitter
+import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
@@ -40,6 +46,7 @@ import voice.features.bookOverview.select.BookSelectionRequests
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
+@RunWith(AndroidJUnit4::class)
 class SeriesActionsViewModelTest {
 
   private val testDispatcher = UnconfinedTestDispatcher()
@@ -60,6 +67,12 @@ class SeriesActionsViewModelTest {
   private val bookHider = BookHider(repo)
   private val bookCategoryChanger = mockk<BookCategoryChanger>(relaxUnitFun = true)
   private val bookSelectionRequests = BookSelectionRequests()
+  private val bookSplitter =
+    mockk<BookSplitter>(relaxUnitFun = true) {
+      coEvery { joinFolder(any()) } returns null
+    }
+  private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
+  private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val viewModel =
     SeriesActionsViewModel(
       repo,
@@ -67,6 +80,9 @@ class SeriesActionsViewModelTest {
       bookCategoryChanger,
       navigator,
       bookSelectionRequests,
+      bookSplitter,
+      mediaScanTrigger,
+      analytics,
       dispatcherProvider,
       "Saga",
     )
@@ -221,6 +237,9 @@ class SeriesActionsViewModelTest {
           ),
           navigator,
           bookSelectionRequests,
+          bookSplitter,
+          mediaScanTrigger,
+          analytics,
           dispatcherProvider,
           "Saga",
         )
@@ -276,6 +295,66 @@ class SeriesActionsViewModelTest {
       actual = requests.single().toSet(),
     )
   }
+
+  @Test
+  fun `the menu of a series from one folder shows join into one book, and a tap joins it`() =
+    runTest {
+      val folder = "file:///audiobooks/Saga".toUri()
+      coEvery { bookSplitter.joinFolder(listOf(first.id, second.id, hidden.id)) } returns folder
+
+      backgroundScope
+        .launchMolecule(RecompositionMode.Immediate) {
+          viewModel.state()
+        }
+        .test {
+          assertEquals(expected = null, actual = awaitItem())
+          assertEquals(
+            expected = SeriesActionsViewState.Join(asks = false),
+            actual = awaitItem()!!.join,
+          )
+        }
+      viewModel.onItemClick(BottomSheetItem.Join)
+
+      coVerify { bookSplitter.join(folder) }
+      verify { analytics.event("books_joined", mapOf("from" to "library")) }
+      verify { mediaScanTrigger.scan(restartIfScanning = true) }
+    }
+
+  @Test
+  fun `the menu of a series with a book that has a name of its own asks before the join`() =
+    runTest {
+      coEvery { bookSplitter.joinFolder(any()) } returns "file:///audiobooks/Saga".toUri()
+      books.value =
+        listOf(first, second.copy(custom = second.custom.copy(name = "My book")), hidden, other)
+
+      backgroundScope
+        .launchMolecule(RecompositionMode.Immediate) {
+          viewModel.state()
+        }
+        .test {
+          assertEquals(expected = null, actual = awaitItem())
+          assertEquals(
+            expected = SeriesActionsViewState.Join(asks = true),
+            actual = awaitItem()!!.join,
+          )
+        }
+    }
+
+  @Test
+  fun `the menu of a series from tags with books in two folders has no join into one book`() =
+    runTest {
+      backgroundScope
+        .launchMolecule(RecompositionMode.Immediate) {
+          viewModel.state()
+        }
+        .test {
+          assertEquals(expected = null, actual = awaitItem())
+          assertEquals(expected = null, actual = awaitItem()!!.join)
+        }
+      viewModel.onItemClick(BottomSheetItem.Join)
+
+      coVerify(exactly = 0) { bookSplitter.join(any()) }
+    }
 
   private fun TestScope.statuses(): Flow<List<SeriesActionsViewState.Status>?> =
     backgroundScope

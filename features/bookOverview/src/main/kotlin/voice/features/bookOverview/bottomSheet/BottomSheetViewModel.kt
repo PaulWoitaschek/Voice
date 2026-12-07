@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
@@ -25,6 +26,8 @@ import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
+import voice.core.scanner.BookSplitter
+import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.di.BookActionsScope
 import voice.features.bookOverview.overview.toItemViewState
 import voice.features.bookOverview.select.BookSelectionRequests
@@ -42,6 +45,9 @@ class BottomSheetViewModel(
   private val navigator: Navigator,
   private val playerController: PlayerController,
   private val bookSelectionRequests: BookSelectionRequests,
+  private val bookSplitter: BookSplitter,
+  private val mediaScanTrigger: MediaScanTrigger,
+  private val analytics: Analytics,
 ) {
 
   private val scope = MainScope()
@@ -81,26 +87,44 @@ class BottomSheetViewModel(
         }
         .value
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
+    val splitCount =
+      produceState<SplitCount?>(initialValue = null) {
+          value = SplitCount(bookSplitter.splitCount(bookId))
+        }
+        .value
     if (
       book == null ||
         items == null ||
         server == null ||
         askForNotifications == null ||
-        canSelect == null
+        canSelect == null ||
+        splitCount == null
     ) {
       return null
     }
-    val select = listOfNotNull(BottomSheetItem.Select.takeIf { canSelect })
+    val split =
+      splitCount.count?.let { count ->
+        EditBookBottomSheetState.Split(
+          count = count,
+          asks = book.custom.name != null || book.custom.cover != null,
+        )
+      }
+    val extras =
+      listOfNotNull(
+        BottomSheetItem.Select.takeIf { canSelect },
+        BottomSheetItem.Split.takeIf { split != null },
+      )
     return EditBookBottomSheetState(
       book = book.toItemViewState(),
       category = book.category,
-      items = (items + download?.items().orEmpty() + select).toSet().sorted(),
+      items = (items + download?.items().orEmpty() + extras).toSet().sorted(),
       source = source(server.name, download),
       download = download,
       bookSize =
         book.chapters.takeIf { chapters -> chapters.all { it.fileSize > 0 } }?.sumOf { it.fileSize }
           ?: 0L,
       askForNotifications = askForNotifications,
+      split = split,
     )
   }
 
@@ -148,6 +172,11 @@ class BottomSheetViewModel(
           BottomSheetItem.StopDownload,
           BottomSheetItem.RemoveDownload -> serverDownloads.remove(bookId)
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
+          BottomSheetItem.Split -> {
+            bookSplitter.split(bookId)
+            analytics.event("books_split", mapOf("from" to "library"))
+            mediaScanTrigger.scan(restartIfScanning = true)
+          }
           else ->
             viewModels.forEach {
               it.onItemClick(bookId, item)
@@ -169,6 +198,8 @@ class BottomSheetViewModel(
 }
 
 private class ServerName(val name: String?)
+
+private class SplitCount(val count: Int?)
 
 private fun BookDownloadState.items(): List<BottomSheetItem> =
   when (this) {
