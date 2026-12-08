@@ -14,6 +14,7 @@ import androidx.documentfile.provider.DocumentFile
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -87,6 +88,10 @@ class FindBooksViewModel(
   private val answers = mutableStateMapOf<Uri, FolderContent>()
   private val unfolded = mutableStateSetOf<Uri>()
   private var found: Found? = null
+
+  // The order of each folder's rows as the listener saw it first. A row that changes between book
+  // and folder keeps its place while the preview is open.
+  private val shownOrder = ConcurrentHashMap<Uri, List<Uri>>()
   private var sheetFolder by mutableStateOf<Uri?>(null)
   private var confirmSave by mutableStateOf(false)
 
@@ -143,6 +148,8 @@ class FindBooksViewModel(
   ) {
     sheetFolder = null
     if (found?.contents?.get(folder) == content) return
+    // what is inside a folder that is split now shows its books first
+    if (content == FolderContent.Books) shownOrder.remove(folder)
     answers[folder] = content
     analytics.event(
       if (content == FolderContent.Books) "books_split" else "books_joined",
@@ -287,7 +294,7 @@ class FindBooksViewModel(
 
     fun CachedDocumentFile.rowsInside(depth: Int): List<FindBooksViewState.Row> {
       // books first, so nothing of a folder follows its last folder and their panels end together
-      val entries =
+      val booksFirst =
         bookCandidates()
           .sortedWith(
             compareBy<CachedDocumentFile> {
@@ -295,6 +302,11 @@ class FindBooksViewModel(
               }
               .thenBy(NaturalOrderComparator.stringComparator) { it.name.orEmpty() },
           )
+      val order = shownOrder.getOrPut(uri) { booksFirst.map { it.uri } }
+      // a stable sort, so an entry that is new keeps its place among the new ones, after the others
+      val entries = booksFirst.sortedBy { entry ->
+        order.indexOf(entry.uri).takeIf { it >= 0 } ?: Int.MAX_VALUE
+      }
       // the chosen folder shows everything
       val folded =
         depth > 0 &&

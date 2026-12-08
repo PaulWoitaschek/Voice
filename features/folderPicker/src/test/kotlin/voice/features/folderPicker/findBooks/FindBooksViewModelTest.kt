@@ -569,6 +569,89 @@ class FindBooksViewModelTest {
     }
   }
 
+  private val woolf =
+    arrayOf(
+      "Mrs Dalloway/01.mp3",
+      "Mrs Dalloway/02.mp3",
+      "Orlando.m4b",
+      "Diaries/1915.m4b",
+      "Diaries/1916.m4b",
+    )
+
+  @Test
+  fun `in the open preview, Join on Diaries below the books keeps the row Diaries in its place`() =
+    runTest {
+      val library = library(*woolf)
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.join(File(library, "Diaries").toUri())
+
+        assertEquals(
+          expected =
+            listOf(
+              "Mrs Dalloway · 2 chapters · Split",
+              "Orlando · 1 file",
+              "Diaries · 2 chapters · Split",
+            ),
+          actual = awaitBooks(3).tree(),
+        )
+      }
+    }
+
+  @Test
+  fun `in the open preview, Split on Mrs Dalloway above Orlando keeps the row Mrs Dalloway in its place, with its books below it`() =
+    runTest {
+      val library = library(*woolf)
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.split(File(library, "Mrs Dalloway").toUri())
+
+        assertEquals(
+          expected =
+            listOf(
+              "Mrs Dalloway · Series · 2 books · Join",
+              "  01 · 1 file",
+              "  02 · 1 file",
+              "Orlando · 1 file",
+              "Diaries · Series · 2 books · Join",
+              "  1915 · 1 file",
+              "  1916 · 1 file",
+            ),
+          actual = awaitBooks(5).tree(),
+        )
+      }
+    }
+
+  @Test
+  fun `a preview that is opened again after Join on Diaries shows the book Diaries first, with the books`() =
+    runTest {
+      val library = library(*woolf)
+      val viewModel = viewModel(library, added = true)
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.join(File(library, "Diaries").toUri())
+        awaitBooks(3)
+      }
+      viewModel.add()
+      runCurrent()
+
+      viewStates(viewModel(library, added = true)) {
+        assertEquals(
+          expected =
+            listOf(
+              "Diaries · 2 chapters · Split",
+              "Mrs Dalloway · 2 chapters · Split",
+              "Orlando · 1 file",
+            ),
+          actual = awaitLoaded().tree(),
+        )
+      }
+    }
+
   @Test
   fun `a folder in the chosen folder with more than 8 entries shows 3, the chosen folder shows everything`() =
     runTest {
