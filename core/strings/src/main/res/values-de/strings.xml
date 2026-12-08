@@ -203,7 +203,7 @@
         <item quantity="one">%d Ordner</item>
         <item quantity="other">%d Ordner</item>
     </plurals>
-    <string name="folder.review.hint.tap">Tippe auf ein Buch, um es aufzuteilen, oder auf einen Ordner, um seine Bücher zusammenzufügen.</string>
+    <string name="folder.review.hint.tap">Tippe ein Buch an, um es aufzuteilen, oder einen Ordner, um ihn zusammenzufügen.</string>
     <string name="folder.review.join_all">Alles zu einem Buch zusammenfügen</string>
     <plurals name="folder.review.join_result">
         <item quantity="one">Sein %1$d Buch wird ein Buch mit %2$d Kapiteln.</item>
