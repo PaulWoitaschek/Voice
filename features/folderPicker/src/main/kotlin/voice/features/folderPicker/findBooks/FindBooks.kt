@@ -519,11 +519,12 @@ private fun BookCard(
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
+        // one line before and after, so the row keeps its height
         Text(
           text = entry.details(),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 2,
+          maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
       }

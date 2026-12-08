@@ -28,13 +28,14 @@ public class FoundBookLocator(
 
   // without a walk through the files, as the book actions wait for it
   public suspend fun locate(id: BookId): FoundBookLocation? {
-    val added = addedFolderOf(id) ?: return null
+    val added = autoFolders().addedFolderOf(id) ?: return null
     return FoundBookLocation(added.uri, id.toUri())
   }
 
   // the folder that holds all of these books, null when they are in more than one
   public suspend fun locateFolder(ids: List<BookId>): FoundBookLocation? {
-    val added = ids.map { addedFolderOf(it) }.distinct().singleOrNull() ?: return null
+    val folders = autoFolders()
+    val added = ids.map { folders.addedFolderOf(it) }.distinct().singleOrNull() ?: return null
     val stored = contents.data.first()
     val books =
       withContext(dispatcherProvider.io) {
@@ -50,10 +51,11 @@ public class FoundBookLocator(
     return FoundBookLocation(added.uri, folder)
   }
 
+  private suspend fun autoFolders(): List<DocumentFileWithUri> =
+    audiobookFolders.all().first()[FolderType.Auto].orEmpty()
+
   // a book's uri starts with the uri of the folder it was found in
-  private suspend fun addedFolderOf(id: BookId): DocumentFileWithUri? {
-    return audiobookFolders.all().first()[FolderType.Auto].orEmpty().find {
-      id.value.startsWith("${it.uri}/")
-    }
+  private fun List<DocumentFileWithUri>.addedFolderOf(id: BookId): DocumentFileWithUri? {
+    return find { id.value.startsWith("${it.uri}/") }
   }
 }
