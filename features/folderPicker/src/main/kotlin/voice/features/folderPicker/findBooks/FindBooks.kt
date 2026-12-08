@@ -383,8 +383,8 @@ private class TreeTones(
 
 /**
  * The sheet has a tint of the primary color, and each folder is a deeper step of that tint. The
- * book cards are the one tone that stands apart from all of them: white in light, and in dark a
- * tone raised above the deepest folder.
+ * book cards are the one tone that stands apart from all of them: nearly white in light, and in
+ * dark a tone raised above the deepest folder.
  */
 @Composable
 private fun treeTones(): TreeTones {
@@ -401,9 +401,10 @@ private fun treeTones(): TreeTones {
     )
   } else {
     TreeTones(
-      sheet = tinted(colors.surface, 0.10F),
-      panels = listOf(0.20F, 0.30F, 0.40F).map { tinted(colors.surface, it) },
-      card = colors.surfaceContainerLowest,
+      sheet = tinted(colors.surface, 0.16F),
+      panels = listOf(0.25F, 0.33F, 0.40F).map { tinted(colors.surface, it) },
+      // a pure white card is harsh on the tinted sheet
+      card = tinted(colors.surfaceContainerLowest, 0.06F),
     )
   }
 }
