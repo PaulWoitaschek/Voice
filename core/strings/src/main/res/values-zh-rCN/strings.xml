@@ -193,7 +193,6 @@
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d 个文件夹</item>
     </plurals>
-    <string name="folder.review.hint.buttons">把其实包含多本书的书拆分开，把其实是一本书的文件夹合并起来。</string>
     <string name="folder.review.hint.tap">轻点一本书可将其拆分，轻点文件夹可合并其中的书。</string>
     <string name="folder.review.join_all">全部合并为一本书</string>
     <plurals name="folder.review.join_result">

@@ -203,7 +203,6 @@
         <item quantity="one">%d map</item>
         <item quantity="other">%d mappen</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Splits een boek dat eigenlijk uit meerdere bestaat. Voeg een map samen die eigenlijk één boek is.</string>
     <string name="folder.review.hint.tap">Tik op een boek om het te splitsen, of op een map om de boeken erin samen te voegen.</string>
     <string name="folder.review.join_all">Alles samenvoegen tot één boek</string>
     <plurals name="folder.review.join_result">

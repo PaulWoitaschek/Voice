@@ -213,7 +213,6 @@
         <item quantity="many">%d dossiers</item>
         <item quantity="other">%d dossiers</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Divisez un livre qui en contient en réalité plusieurs. Regroupez un dossier qui est en réalité un seul livre.</string>
     <string name="folder.review.hint.tap">Touchez un livre pour le diviser, ou un dossier pour regrouper ses livres.</string>
     <string name="folder.review.join_all">Tout regrouper en un seul livre</string>
     <plurals name="folder.review.join_result">

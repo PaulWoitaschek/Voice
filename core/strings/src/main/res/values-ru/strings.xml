@@ -223,7 +223,6 @@
         <item quantity="many">%d папок</item>
         <item quantity="other">%d папок</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Разделите книгу, в которой на самом деле несколько книг. Объедините папку, которая на самом деле одна книга.</string>
     <string name="folder.review.hint.tap">Нажмите на книгу, чтобы разделить её, или на папку, чтобы объединить её книги.</string>
     <string name="folder.review.join_all">Объединить всё в одну книгу</string>
     <plurals name="folder.review.join_result">

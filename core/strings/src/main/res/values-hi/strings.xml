@@ -203,7 +203,6 @@
         <item quantity="one">%d फ़ोल्डर</item>
         <item quantity="other">%d फ़ोल्डर</item>
     </plurals>
-    <string name="folder.review.hint.buttons">ऐसी पुस्तक को विभाजित करें जो असल में कई पुस्तकें हैं। ऐसे फ़ोल्डर को जोड़ें जो असल में एक पुस्तक है।</string>
     <string name="folder.review.hint.tap">किसी पुस्तक को विभाजित करने के लिए उस पर टैप करें, या किसी फ़ोल्डर की पुस्तकें जोड़ने के लिए उस पर टैप करें।</string>
     <string name="folder.review.join_all">सब कुछ एक पुस्तक में जोड़ें</string>
     <plurals name="folder.review.join_result">

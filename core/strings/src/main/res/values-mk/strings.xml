@@ -203,7 +203,6 @@
         <item quantity="one">%d фолдер</item>
         <item quantity="other">%d фолдери</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Разделете книга што всушност е повеќе книги. Споете фолдер што всушност е една книга.</string>
     <string name="folder.review.hint.tap">Допрете книга за да ја разделите, или фолдер за да ги споите неговите книги.</string>
     <string name="folder.review.join_all">Спои сè во една книга</string>
     <plurals name="folder.review.join_result">

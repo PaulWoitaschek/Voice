@@ -203,7 +203,6 @@
         <item quantity="one">%d kaust</item>
         <item quantity="other">%d kausta</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Jaota raamat, mis on tegelikult mitu. Ühenda kaust, mis on tegelikult üks raamat.</string>
     <string name="folder.review.hint.tap">Puuduta raamatut selle jaotamiseks või kausta selle raamatute ühendamiseks.</string>
     <string name="folder.review.join_all">Ühenda kõik üheks raamatuks</string>
     <plurals name="folder.review.join_result">

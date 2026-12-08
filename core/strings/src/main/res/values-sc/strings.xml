@@ -203,7 +203,6 @@
         <item quantity="one">%d cartella</item>
         <item quantity="other">%d cartellas</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Partzi unu libru chi in realidade sunt prus de unu. Uni una cartella chi in realidade est unu libru ebbia.</string>
     <string name="folder.review.hint.tap">Toca unu libru pro lu partzire, o una cartella pro unire sos libros suos.</string>
     <string name="folder.review.join_all">Uni totu in unu libru ebbia</string>
     <plurals name="folder.review.join_result">

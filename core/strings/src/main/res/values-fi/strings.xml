@@ -203,7 +203,6 @@
         <item quantity="one">%d kansio</item>
         <item quantity="other">%d kansiota</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Jaa osiin kirja, joka on oikeasti useita. Yhdistä kansio, joka on oikeasti yksi kirja.</string>
     <string name="folder.review.hint.tap">Napauta kirjaa jakaaksesi sen osiin tai kansiota yhdistääksesi sen kirjat.</string>
     <string name="folder.review.join_all">Yhdistä kaikki yhdeksi kirjaksi</string>
     <plurals name="folder.review.join_result">

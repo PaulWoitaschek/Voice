@@ -66,7 +66,6 @@ class FindBooksViewModel(
   private val mediaScanTrigger: MediaScanTrigger,
   private val analytics: Analytics,
   private val findBooksExperiment: FindBooksExperiment,
-  private val buttonsFlag: FindBooksButtonsFeatureFlag,
   @Assisted private val uri: Uri,
   @Assisted private val documentFile: DocumentFile,
   @Assisted private val origin: Origin,
@@ -227,7 +226,6 @@ class FindBooksViewModel(
       produceState(initialValue = "") {
         value = withContext(dispatcherProvider.io) { folder.nameWithoutExtension() }
       }
-    val buttons = remember { buttonsFlag.get() }
     val answers = answers.toMap()
     val unfolded = unfolded.toSet()
     val found by
@@ -273,7 +271,6 @@ class FindBooksViewModel(
           ?.rows
           ?.indexOfFirst { it is FindBooksViewState.Entry && it.uri == focus }
           ?.takeIf { it >= 0 },
-      buttons = buttons,
       fixing = fixing,
       joinAll = fixing && loaded != null && loaded.contents[loaded.added] == FolderContent.Books,
       sheet = sheet,

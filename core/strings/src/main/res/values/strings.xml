@@ -350,8 +350,6 @@
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
     </plurals>
-    <!-- Hint below the title "We found 8 books", above the tree of folders and books found in a picked folder. Each book that is a folder has a button "Split", each folder that holds books has a button "Join". -->
-    <string name="folder.review.hint.buttons">Split a book that is really several. Join a folder that is really one book.</string>
     <!-- Hint below the title "We found 8 books", above the tree of folders and books found in a picked folder. A tap on a book offers to split it into several books, a tap on a folder that holds books offers to join them into one book. -->
     <string name="folder.review.hint.tap">Tap a book to split it, or a folder to join its books.</string>
     <!-- Text button below the tree of folders and books found in a picked folder. Makes the whole picked folder one book, with all its audio files as chapters. -->

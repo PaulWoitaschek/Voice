@@ -213,7 +213,6 @@
         <item quantity="many">%d carpetes</item>
         <item quantity="other">%d carpetes</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Dividiu un llibre que en realitat en són uns quants. Uniu una carpeta que en realitat és un sol llibre.</string>
     <string name="folder.review.hint.tap">Toqueu un llibre per dividir-lo, o una carpeta per unir-ne els llibres.</string>
     <string name="folder.review.join_all">Uneix-ho tot en un sol llibre</string>
     <plurals name="folder.review.join_result">

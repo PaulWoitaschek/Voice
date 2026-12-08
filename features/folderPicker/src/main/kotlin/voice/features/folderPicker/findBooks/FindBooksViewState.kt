@@ -12,8 +12,6 @@ internal data class FindBooksViewState(
   val focusedRow: Int?,
   // whether the rows offer Split and Join. Else they only show the books.
   val fixing: Boolean,
-  // whether the rows have a button, or open a sheet on a tap
-  val buttons: Boolean,
   // whether the chosen folder holds books, so all of it can become one book
   val joinAll: Boolean,
   val sheet: Sheet?,

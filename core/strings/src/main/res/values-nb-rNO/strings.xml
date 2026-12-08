@@ -203,7 +203,6 @@
         <item quantity="one">%d mappe</item>
         <item quantity="other">%d mapper</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Del opp en bok som egentlig er flere. Slå sammen en mappe som egentlig er én bok.</string>
     <string name="folder.review.hint.tap">Trykk på en bok for å dele den opp, eller på en mappe for å slå sammen bøkene i den.</string>
     <string name="folder.review.join_all">Slå sammen alt til én bok</string>
     <plurals name="folder.review.join_result">

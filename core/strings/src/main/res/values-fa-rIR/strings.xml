@@ -203,7 +203,6 @@
         <item quantity="one">%d پوشه</item>
         <item quantity="other">%d پوشه</item>
     </plurals>
-    <string name="folder.review.hint.buttons">کتابی را که در واقع چند کتاب است تقسیم کنید. پوشه‌ای را که در واقع یک کتاب است ادغام کنید.</string>
     <string name="folder.review.hint.tap">برای تقسیم روی یک کتاب بزنید، یا برای ادغام کتاب‌های یک پوشه روی آن بزنید.</string>
     <string name="folder.review.join_all">ادغام همه در یک کتاب</string>
     <plurals name="folder.review.join_result">

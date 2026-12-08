@@ -39,7 +39,6 @@ import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookRepository
 import voice.core.documentfile.FileBasedDocumentFactory
 import voice.core.documentfile.nameWithoutExtension
-import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.scanner.BookPreview
 import voice.core.scanner.BookPreviewer
 import voice.core.scanner.FoundBook
@@ -62,7 +61,6 @@ class FindBooksViewModelTest {
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val findBooksExperiment = mockk<FindBooksExperiment>(relaxUnitFun = true)
   private val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
-  private val buttons = MemoryFeatureFlag(false)
   private val tags = mutableMapOf<Uri, BookPreview>()
   private val bookPreviewer =
     mockk<BookPreviewer>().also { previewer ->
@@ -331,14 +329,12 @@ class FindBooksViewModelTest {
     }
 
   @Test
-  fun `in the preview with taps, a tap on the row Die drei opens a sheet with Split into 160 books and the first names`() =
+  fun `in the preview, a tap on the row Die drei opens a sheet with Split into 160 books and the first names`() =
     runTest {
       val viewModel = viewModel(library(*episodes))
 
       viewStates(viewModel) {
         val viewState = awaitLoaded()
-        assertEquals(expected = false, actual = viewState.buttons)
-
         viewModel.onRowClick(viewState.rows.single() as FindBooksViewState.Entry)
 
         val sheet = awaitSheet() as FindBooksViewState.Sheet.Split
@@ -355,7 +351,7 @@ class FindBooksViewModelTest {
     }
 
   @Test
-  fun `in the preview with taps, a tap on the row Sanderson opens a sheet with Join into one book, its 3 books and 5 chapters`() =
+  fun `in the preview, a tap on the row Sanderson opens a sheet with Join into one book, its 3 books and 5 chapters`() =
     runTest {
       val library = library(*fantasy)
       val viewModel = viewModel(library)
@@ -380,15 +376,6 @@ class FindBooksViewModelTest {
         )
       }
     }
-
-  @Test
-  fun `in the preview with buttons, the rows have buttons and open no sheet`() = runTest {
-    buttons.value = true
-
-    viewStates(viewModel(library(*episodes))) {
-      assertEquals(expected = true, actual = awaitLoaded().buttons)
-    }
-  }
 
   @Test
   fun `the preview of DungeonCrawlerCarl_ep7 with the title tag Dungeon Crawler Carl by Matt Dinniman shows the file name first, then the title with author and duration`() =
@@ -1134,7 +1121,6 @@ class FindBooksViewModelTest {
         mediaScanTrigger = mediaScanTrigger,
         analytics = analytics,
         findBooksExperiment = findBooksExperiment,
-        buttonsFlag = FindBooksButtonsFeatureFlag(buttons),
         uri = folder.toUri(),
         documentFile = DocumentFile.fromFile(folder),
         origin = Origin.Default,

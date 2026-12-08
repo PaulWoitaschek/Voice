@@ -203,7 +203,6 @@
         <item quantity="one">%d mappe</item>
         <item quantity="other">%d mapper</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Opdel en bog, der egentlig er flere. Saml en mappe, der egentlig er én bog.</string>
     <string name="folder.review.hint.tap">Tryk på en bog for at opdele den, eller på en mappe for at samle dens bøger.</string>
     <string name="folder.review.join_all">Saml alt til én bog</string>
     <plurals name="folder.review.join_result">

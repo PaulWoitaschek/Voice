@@ -203,7 +203,6 @@
         <item quantity="one">%d கோப்புறை</item>
         <item quantity="other">%d கோப்புறைகள்</item>
     </plurals>
-    <string name="folder.review.hint.buttons">உண்மையில் பல புத்தகங்களாக உள்ள ஒரு புத்தகத்தைப் பிரிக்கவும். உண்மையில் ஒரே புத்தகமாக உள்ள கோப்புறையை இணைக்கவும்.</string>
     <string name="folder.review.hint.tap">ஒரு புத்தகத்தைப் பிரிக்க அதைத் தட்டவும், அல்லது ஒரு கோப்புறையின் புத்தகங்களை இணைக்க அதைத் தட்டவும்.</string>
     <string name="folder.review.join_all">அனைத்தையும் ஒரே புத்தகமாக இணைக்கவும்</string>
     <plurals name="folder.review.join_result">

@@ -223,7 +223,6 @@
         <item quantity="many">%d složek</item>
         <item quantity="other">%d složek</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Rozdělte knihu, která je ve skutečnosti několik knih. Spojte složku, která je ve skutečnosti jedna kniha.</string>
     <string name="folder.review.hint.tap">Klepnutím knihu rozdělíte, klepnutím na složku spojíte její knihy.</string>
     <string name="folder.review.join_all">Spojit vše do jedné knihy</string>
     <plurals name="folder.review.join_result">

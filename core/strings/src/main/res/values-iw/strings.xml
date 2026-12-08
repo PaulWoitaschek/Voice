@@ -213,7 +213,6 @@
         <item quantity="two">%d תיקיות</item>
         <item quantity="other">%d תיקיות</item>
     </plurals>
-    <string name="folder.review.hint.buttons">אפשר לפצל ספר שהוא בעצם כמה ספרים, ולאחד תיקייה שהיא בעצם ספר אחד.</string>
     <string name="folder.review.hint.tap">הקישו על ספר כדי לפצל אותו, או על תיקייה כדי לאחד את הספרים שבה.</string>
     <string name="folder.review.join_all">איחוד הכול לספר אחד</string>
     <plurals name="folder.review.join_result">

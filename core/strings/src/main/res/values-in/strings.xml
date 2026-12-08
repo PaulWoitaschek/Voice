@@ -193,7 +193,6 @@
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d folder</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Pisahkan buku yang sebenarnya beberapa buku. Gabungkan folder yang sebenarnya satu buku.</string>
     <string name="folder.review.hint.tap">Ketuk buku untuk memisahkannya, atau folder untuk menggabungkan buku-bukunya.</string>
     <string name="folder.review.join_all">Gabungkan semuanya menjadi satu buku</string>
     <plurals name="folder.review.join_result">

@@ -223,7 +223,6 @@
         <item quantity="many">%d priečinkov</item>
         <item quantity="other">%d priečinkov</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Rozdeľte knihu, ktorá je v skutočnosti niekoľko kníh. Spojte priečinok, ktorý je v skutočnosti jedna kniha.</string>
     <string name="folder.review.hint.tap">Ťuknutím knihu rozdelíte, ťuknutím na priečinok spojíte jeho knihy.</string>
     <string name="folder.review.join_all">Spojiť všetko do jednej knihy</string>
     <plurals name="folder.review.join_result">

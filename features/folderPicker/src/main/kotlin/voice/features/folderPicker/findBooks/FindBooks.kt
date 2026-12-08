@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -147,8 +146,6 @@ private fun FindBooks(
     viewState = viewState,
     onRowClick = viewModel::onRowClick,
     onBooksVisible = viewModel::onBooksVisible,
-    onSplit = viewModel::split,
-    onJoin = viewModel::join,
     onJoinAll = viewModel::joinAll,
     onShowMore = viewModel::onShowMore,
     onAddClick = viewModel::add,
@@ -178,8 +175,6 @@ private fun FindBooks(
   viewState: FindBooksViewState,
   onRowClick: (FindBooksViewState.Entry) -> Unit,
   onBooksVisible: (Set<Uri>) -> Unit,
-  onSplit: (Uri) -> Unit,
-  onJoin: (Uri) -> Unit,
   onJoinAll: () -> Unit,
   onShowMore: (FindBooksViewState.More) -> Unit,
   onAddClick: () -> Unit,
@@ -212,8 +207,6 @@ private fun FindBooks(
       viewState = viewState,
       onRowClick = onRowClick,
       onBooksVisible = onBooksVisible,
-      onSplit = onSplit,
-      onJoin = onJoin,
       onJoinAll = onJoinAll,
       onShowMore = onShowMore,
     )
@@ -226,8 +219,6 @@ private fun Tree(
   viewState: FindBooksViewState,
   onRowClick: (FindBooksViewState.Entry) -> Unit,
   onBooksVisible: (Set<Uri>) -> Unit,
-  onSplit: (Uri) -> Unit,
-  onJoin: (Uri) -> Unit,
   onJoinAll: () -> Unit,
   onShowMore: (FindBooksViewState.More) -> Unit,
 ) {
@@ -315,14 +306,7 @@ private fun Tree(
         bookCount = viewState.bookCount,
         // the hint tells how to split and join, so it shows only where the rows offer that
         subtitle =
-          if (viewState.fixing) {
-            stringResource(
-              if (viewState.buttons) StringsR.string.folder_review_hint_buttons
-              else StringsR.string.folder_review_hint_tap,
-            )
-          } else {
-            null
-          },
+          if (viewState.fixing) stringResource(StringsR.string.folder_review_hint_tap) else null,
         modifier = ReviewItemModifier,
       )
     }
@@ -378,15 +362,7 @@ private fun Tree(
               headingInset = if (panels[index].level <= MAX_PANELS) PanelInset else 0.dp,
               headingTop = headingTop(panels[index].level),
               cardShape = RoundedCornerShape(cardCorner(panels[index].level)),
-              buttons = viewState.buttons,
               onClick = { onRowClick(row) },
-              onAction = {
-                when (row.action) {
-                  FindBooksViewState.Action.Split -> onSplit(row.uri)
-                  FindBooksViewState.Action.Join -> onJoin(row.uri)
-                  null -> {}
-                }
-              },
               modifier = modifier,
             )
           is FindBooksViewState.More ->
@@ -467,35 +443,24 @@ private fun EntryRow(
   headingInset: Dp,
   headingTop: Dp,
   cardShape: Shape,
-  buttons: Boolean,
   onClick: () -> Unit,
-  onAction: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val action = entry.action
   val trailing: @Composable () -> Unit = {
-    when {
-      action == null -> {}
-      buttons -> {
-        Spacer(Modifier.size(12.dp))
-        FilledTonalButton(onClick = onAction, shapes = ButtonDefaults.shapes()) {
-          Text(stringResource(action.label()))
-        }
-      }
-      // tells what a tap on the row does. The row is the tap target, so this is no button.
-      else -> {
-        Spacer(Modifier.size(12.dp))
-        Text(
-          text = stringResource(action.label()),
-          style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.primary,
-          maxLines = 1,
-          softWrap = false,
-        )
-      }
+    // tells what a tap on the row does. The row is the tap target, so this is no button.
+    if (action != null) {
+      Spacer(Modifier.size(12.dp))
+      Text(
+        text = stringResource(action.label()),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        softWrap = false,
+      )
     }
   }
-  val tap = !buttons && action != null
+  val tap = action != null
   if (entry.content is FindBooksViewState.Content.Books) {
     FolderHeading(
       entry = entry,
@@ -679,7 +644,7 @@ private val FindBooksViewState.Sheet.folder: Uri
       is FindBooksViewState.Sheet.Join -> uri
     }
 
-// The tap variant: what a tap on a row offers, with what it leads to.
+// What a tap on a row offers, with what it leads to.
 @Composable
 private fun SplitOrJoinSheet(
   sheet: FindBooksViewState.Sheet,
@@ -781,27 +746,18 @@ private fun ConfirmSaveSheet(
 @Preview(heightDp = 1500, name = "all rows")
 @Preview(heightDp = 1500, name = "all rows, dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun FindBooksTapPreview() {
-  FindBooksPreview(buttons = false)
+private fun FindBooksFixingPreview() {
+  FindBooksPreview(fixing = true)
 }
 
 @PreviewLightDark
 @Composable
 private fun FindBooksViewingPreview() {
-  FindBooksPreview(buttons = false, fixing = false)
-}
-
-@Preview
-@Composable
-private fun FindBooksButtonsPreview() {
-  FindBooksPreview(buttons = true)
+  FindBooksPreview(fixing = false)
 }
 
 @Composable
-private fun FindBooksPreview(
-  buttons: Boolean,
-  fixing: Boolean = true,
-) {
+private fun FindBooksPreview(fixing: Boolean) {
   fun entry(
     name: String,
     depth: Int,
@@ -837,7 +793,6 @@ private fun FindBooksPreview(
               entry("1 Philosopher's Stone", 2, FindBooksViewState.Content.Book(4), split),
             ),
           fixing = fixing,
-          buttons = buttons,
           joinAll = fixing,
           sheet = null,
           confirmSave = false,
@@ -846,8 +801,6 @@ private fun FindBooksPreview(
         ),
       onRowClick = {},
       onBooksVisible = {},
-      onSplit = {},
-      onJoin = {},
       onJoinAll = {},
       onShowMore = {},
       onAddClick = {},

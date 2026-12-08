@@ -213,7 +213,6 @@
         <item quantity="many">%d pastas</item>
         <item quantity="other">%d pastas</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Divida um livro que na verdade são vários. Junte uma pasta que na verdade é um só livro.</string>
     <string name="folder.review.hint.tap">Toque num livro para o dividir, ou numa pasta para juntar os livros dela.</string>
     <string name="folder.review.join_all">Juntar tudo num só livro</string>
     <plurals name="folder.review.join_result">

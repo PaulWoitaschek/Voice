@@ -203,7 +203,6 @@
         <item quantity="one">%d φάκελος</item>
         <item quantity="other">%d φάκελοι</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Διαχωρίστε ένα βιβλίο που στην πραγματικότητα είναι πολλά. Συνενώστε έναν φάκελο που στην πραγματικότητα είναι ένα βιβλίο.</string>
     <string name="folder.review.hint.tap">Πατήστε ένα βιβλίο για να το διαχωρίσετε ή έναν φάκελο για να συνενώσετε τα βιβλία του.</string>
     <string name="folder.review.join_all">Συνένωση όλων σε ένα βιβλίο</string>
     <plurals name="folder.review.join_result">

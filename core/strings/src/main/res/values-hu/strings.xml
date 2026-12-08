@@ -203,7 +203,6 @@
         <item quantity="one">%d mappa</item>
         <item quantity="other">%d mappa</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Ossza fel azt a könyvet, amely valójában több könyv. Egyesítse azt a mappát, amely valójában egy könyv.</string>
     <string name="folder.review.hint.tap">Koppintson egy könyvre a felosztásához, vagy egy mappára a könyvei egyesítéséhez.</string>
     <string name="folder.review.join_all">Minden egyesítése egy könyvvé</string>
     <plurals name="folder.review.join_result">

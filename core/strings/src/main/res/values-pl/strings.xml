@@ -223,7 +223,6 @@
         <item quantity="many">%d folderów</item>
         <item quantity="other">%d folderów</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Podziel książkę, która tak naprawdę jest kilkoma. Połącz folder, który tak naprawdę jest jedną książką.</string>
     <string name="folder.review.hint.tap">Dotknij książki, aby ją podzielić, albo folderu, aby połączyć jego książki.</string>
     <string name="folder.review.join_all">Połącz wszystko w jedną książkę</string>
     <plurals name="folder.review.join_result">

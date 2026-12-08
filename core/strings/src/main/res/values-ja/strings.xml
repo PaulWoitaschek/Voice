@@ -193,7 +193,6 @@
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d 個のフォルダー</item>
     </plurals>
-    <string name="folder.review.hint.buttons">ブックが実は複数なら分割、フォルダーが実は1冊ならまとめましょう。</string>
     <string name="folder.review.hint.tap">ブックをタップすると分割、フォルダーをタップすると中のブックを1冊にまとめられます。</string>
     <string name="folder.review.join_all">すべてを1冊にまとめる</string>
     <plurals name="folder.review.join_result">

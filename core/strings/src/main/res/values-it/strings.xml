@@ -213,7 +213,6 @@
         <item quantity="many">%d cartelle</item>
         <item quantity="other">%d cartelle</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Dividi un libro che in realtà sono più libri. Unisci una cartella che in realtà è un solo libro.</string>
     <string name="folder.review.hint.tap">Tocca un libro per dividerlo, o una cartella per unirne i libri.</string>
     <string name="folder.review.join_all">Unisci tutto in un solo libro</string>
     <plurals name="folder.review.join_result">

@@ -243,7 +243,6 @@
         <item quantity="many">%d مجلدًا</item>
         <item quantity="other">%d مجلد</item>
     </plurals>
-    <string name="folder.review.hint.buttons">يمكنك تقسيم كتاب هو في الحقيقة عدة كتب، ودمج مجلد هو في الحقيقة كتاب واحد.</string>
     <string name="folder.review.hint.tap">يمكنك النقر على كتاب لتقسيمه، أو على مجلد لدمج كتبه.</string>
     <string name="folder.review.join_all">دمج الكل في كتاب واحد</string>
     <plurals name="folder.review.join_result">
