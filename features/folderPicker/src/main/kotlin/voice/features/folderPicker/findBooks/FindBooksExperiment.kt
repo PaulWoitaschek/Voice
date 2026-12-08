@@ -78,7 +78,7 @@ class FindBooksExperiment(
 
   suspend fun group(): FindBooksGroup {
     val flag = flag.flow.first()
-    // the developer settings pick the group, also for a listener who has one
+    // the developer settings win over a stored group
     if (flag.isOverridden) return flag.value
     return store.data.first()
       ?: if (audiobookFolders.hasAnyFolders()) FindBooksGroup.None else flag.value
@@ -98,8 +98,8 @@ class FindBooksExperiment(
   /**
    * Call before the first folder or file is added, as the group stays from then on.
    *
-   * @param preview whether the listener adds the folder in the preview, null for a single file.
-   *   Remote Config can answer while they look at the layouts, so the screen they saw decides.
+   * @param preview null for a single file. The screen the listener saw decides, as Remote Config
+   *   can answer while they look at the layouts.
    */
   suspend fun settle(
     findsOtherBooks: Boolean?,
@@ -119,8 +119,7 @@ class FindBooksExperiment(
   }
 }
 
-// set at every start, as Firebase drops user properties while the listener hasn't agreed to
-// analytics
+// at every start, as Firebase drops user properties without analytics consent
 @ContributesIntoSet(AppScope::class)
 @Inject
 class FindBooksUserProperty(

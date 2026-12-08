@@ -143,9 +143,9 @@ sealed interface Destination {
   data class FindBooks(
     val uri: @Serializable(with = UriSerializer::class) Uri,
     val origin: Origin,
-    // set for a folder that was added before
+    // the folder is in the library already
     val added: Boolean = false,
-    // the book or folder the library opens the folder at
+    // the row to show first
     val focus: @Serializable(with = UriSerializer::class) Uri? = null,
   ) : Compose {
     override val trackingName: String = "FindBooks"

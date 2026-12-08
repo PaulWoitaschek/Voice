@@ -34,7 +34,6 @@ internal fun FolderType.icon(): Int =
     FolderType.Auto -> UiR.drawable.ic_auto_awesome
   }
 
-// a folder where Voice finds the books has no layout to name, so it tells how many it found
 @Composable
 internal fun FolderType.label(bookCount: Int): String {
   val res =

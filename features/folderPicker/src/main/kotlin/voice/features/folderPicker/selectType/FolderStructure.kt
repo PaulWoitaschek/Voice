@@ -44,7 +44,7 @@ internal fun CachedDocumentFile.books(mode: FolderMode): List<FolderBook> {
   }.filter { it.book.fileCount > 0 }
 }
 
-/** Whether the folder has other books without layouts than with the layout Voice guesses. */
+/** Whether finding the books gives other books than the guessed layout. */
 internal fun CachedDocumentFile.findsOtherBooks(): Boolean {
   val found = findBooks { it.guessContent() }.map { it.file.uri }.toSet()
   return found != books(guessFolderMode()).map { it.file.uri }.toSet()

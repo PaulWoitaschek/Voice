@@ -143,7 +143,7 @@ private fun FindBooks(
         )
     }
   val viewState = viewModel.viewState()
-  // back from fixing a folder that is being added shows its books again
+  // back from fixing returns to the books
   BackHandler(enabled = viewState.fixing && !viewState.editing, onBack = viewModel::onCloseClick)
   FindBooks(
     viewState = viewState,
@@ -185,7 +185,7 @@ private fun FindBooks(
   onDoneClick: () -> Unit,
   onBackClick: () -> Unit,
 ) {
-  // a folder that is being added is added from its books, and fixing leads back to them
+  // fixing a folder that is being added leads back to its books
   val done = viewState.fixing && !viewState.editing
   ReviewScaffold(
     onboarding = viewState.onboarding,
@@ -226,7 +226,7 @@ private fun Tree(
   onShowMore: (FindBooksViewState.More) -> Unit,
 ) {
   val listState = rememberLazyListState()
-  // tells which books are on screen, so only those are read
+  // only the books on screen are read
   val rows by rememberUpdatedState(viewState.rows)
   LaunchedEffect(listState) {
     snapshotFlow {
@@ -244,7 +244,7 @@ private fun Tree(
   LaunchedEffect(focusedRow) {
     if (focusedRow != null && !focused) {
       focused = true
-      // the header comes first, and a row above stays in sight so the place is clear
+      // one row above stays in sight, so the place is clear
       listState.scrollToItem(focusedRow + ROW_ITEM - 1)
       highlight.snapTo(1F)
       highlight.animateTo(0F, tween(durationMillis = 600, delayMillis = 1200))
@@ -254,18 +254,16 @@ private fun Tree(
   val panels = remember(viewState.rows) { viewState.rows.panels() }
   val tones = treeTones()
   val hasRows = viewState.rows.isNotEmpty()
-  // the list at its top has nothing to fade, and the title stays at full strength
+  // at its top, the list doesn't fade the title
   val fadeTop by remember { derivedStateOf { listState.canScrollBackward } }
   LazyColumn(
     state = listState,
-    // the top bar has no background, so the rows end below it and don't scroll through it. A short
-    // fade softens that edge.
+    // the top bar has no background, so the rows end below it with a short fade
     modifier =
       Modifier.fillMaxSize()
         .padding(top = contentPadding.calculateTopPadding())
         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-        // The rows lie on one sheet that starts below the header and scrolls with them, so the
-        // stars of the background stay with the header and never show between the rows.
+        // one sheet behind all rows, so the stars of the background never show between them
         .drawBehind {
           if (!hasRows) return@drawBehind
           val first = listState.layoutInfo.visibleItemsInfo.firstOrNull() ?: return@drawBehind
@@ -307,7 +305,6 @@ private fun Tree(
         loading = viewState.loading,
         folderName = viewState.folderName,
         bookCount = viewState.bookCount,
-        // the hint tells how to split and join, so it shows only where the rows offer that
         subtitle =
           if (viewState.fixing) stringResource(StringsR.string.folder_review_hint_tap) else null,
         modifier = ReviewItemModifier,
@@ -323,7 +320,7 @@ private fun Tree(
           Spacer(Modifier.height(16.dp))
         }
       }
-      // keyed, so a row keeps its height when rows above it come and go
+      // keyed, so a card keeps its height when rows above it change
       itemsIndexed(
         items = viewState.rows,
         key = { _, row ->
@@ -342,7 +339,6 @@ private fun Tree(
             .padding(bottom = if (row is FindBooksViewState.More) 0.dp else 2.dp)
             .then(
               if (index == focusedRow) {
-                // shows for a moment which row the library opened the folder for
                 Modifier.drawWithContent {
                   drawContent()
                   drawRoundRect(
@@ -361,7 +357,6 @@ private fun Tree(
               entry = row,
               index = index,
               cardColor = tones.card,
-              // the heading sits on the edge of its panel, the cards in it one inset further in
               headingInset = if (panels[index].level <= MAX_PANELS) PanelInset else 0.dp,
               headingTop = headingTop(panels[index].level),
               cardShape = RoundedCornerShape(cardCorner(panels[index].level)),
@@ -397,10 +392,8 @@ private fun Tree(
 private val TopFade = 8.dp
 private val SheetCorner = 28.dp
 
-// the item of the list where the sheet starts, after the header
+// the list items are the header, the top of the sheet, then the rows
 private const val SHEET_ITEM = 1
-
-// the item of the first row, after the top of the sheet
 private const val ROW_ITEM = SHEET_ITEM + 1
 
 private class TreeTones(
@@ -410,11 +403,7 @@ private class TreeTones(
   val card: Color,
 )
 
-/**
- * The sheet has a tint of the primary color, and each folder is a deeper step of that tint. The
- * book cards are the one tone that stands apart from all of them: nearly white in light, and in
- * dark a tone raised above the deepest folder.
- */
+// the book cards stand apart from the sheet and from every folder tone
 @Composable
 private fun treeTones(): TreeTones {
   val colors = MaterialTheme.colorScheme
@@ -451,7 +440,7 @@ private fun EntryRow(
 ) {
   val action = entry.action
   val trailing: @Composable () -> Unit = {
-    // tells what a tap on the row does. The row is the tap target, so this is no button.
+    // no button, as the whole row is the tap target
     if (action != null) {
       Spacer(Modifier.size(12.dp))
       Text(
@@ -486,7 +475,6 @@ private fun EntryRow(
   }
 }
 
-// the books are what this screen is about, so they are the cards
 @Composable
 private fun BookCard(
   entry: FindBooksViewState.Entry,
@@ -497,8 +485,7 @@ private fun BookCard(
   modifier: Modifier = Modifier,
   trailing: @Composable () -> Unit,
 ) {
-  // A long file name can turn into a short title once the book is read. The card keeps the height
-  // it had, so the rows below it don't jump.
+  // a long file name can turn into a short title, and the rows below must not jump
   var minHeight by remember { mutableIntStateOf(0) }
   val density = LocalDensity.current
   val content: @Composable () -> Unit = {
@@ -512,14 +499,13 @@ private fun BookCard(
       BookInitial(name = entry.preview?.name ?: entry.name, index = index, vivid = true)
       Spacer(Modifier.size(CardPadding))
       Column(Modifier.weight(1F)) {
-        // the name and details the library will show replace the file's once the book is read
         Text(
           text = entry.preview?.name ?: entry.name,
           style = MaterialTheme.typography.titleMedium.bookText(),
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        // one line before and after, so the row keeps its height
+        // one line, so the row keeps its height when the book is read
         Text(
           text = entry.details(),
           style = MaterialTheme.typography.bodyMedium,
@@ -538,7 +524,7 @@ private fun BookCard(
   }
 }
 
-// The rounder the top of a panel, the more room its heading needs to clear the corners.
+// the rounder the top of a panel, the more room its heading needs to clear the corners
 private fun headingTop(level: Int): Dp =
   when (level) {
     1 -> 14.dp
@@ -549,11 +535,7 @@ private fun headingTop(level: Int): Dp =
 private val CardPadding = 16.dp
 private val InitialSize = 44.dp
 
-/**
- * A folder is structure, so it is a quiet heading above its rows and no card. It shares the lines
- * of the cards below it: the icon is centered on their initials, the name starts with their titles,
- * and the action ends with theirs. [inset] is how far those cards are in from the heading.
- */
+/** Lines up with the cards below it. [inset] is how far those cards are in from the heading. */
 @Composable
 private fun FolderHeading(
   entry: FindBooksViewState.Entry,
@@ -581,7 +563,6 @@ private fun FolderHeading(
       )
     }
     Spacer(Modifier.size(CardPadding))
-    // two lines like a card, in smaller type, so the count never wraps into the name
     Column(Modifier.weight(1F)) {
       Text(
         text = entry.name,
@@ -641,7 +622,6 @@ private val FindBooksViewState.Sheet.folder: Uri
       is FindBooksViewState.Sheet.Join -> uri
     }
 
-// What a tap on a row offers, with what it leads to.
 @Composable
 private fun SplitOrJoinSheet(
   sheet: FindBooksViewState.Sheet,

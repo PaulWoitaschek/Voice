@@ -8,21 +8,19 @@ internal data class FindBooksViewState(
   val loading: Boolean,
   val bookCount: Int,
   val rows: List<Row>,
-  // the row of the book or series the library opened the folder for
   val focusedRow: Int?,
-  // whether the rows offer Split and Join. Else they only show the books.
+  // the rows offer Split and Join
   val fixing: Boolean,
-  // whether the chosen folder holds books, so all of it can become one book
+  // the whole folder can become one book
   val joinAll: Boolean,
   val sheet: Sheet?,
-  // asks before a saved change loses a name or cover the listener set
   val confirmSave: Boolean,
   val editing: Boolean,
   val onboarding: Boolean,
 ) {
 
   sealed interface Row {
-    // how deep the row is in the chosen folder, 0 for what is directly in it
+    // 0 for what is directly in the chosen folder
     val depth: Int
   }
 
@@ -31,9 +29,8 @@ internal data class FindBooksViewState(
     val name: String,
     override val depth: Int,
     val content: Content,
-    // null for a single file and for a book with nothing to split
     val action: Action?,
-    // what the library will show for a book, once Voice read its files
+    // null until Voice read the book
     val preview: BookPreview? = null,
   ) : Row
 
@@ -66,7 +63,6 @@ internal data class FindBooksViewState(
     data class Split(
       val uri: Uri,
       override val name: String,
-      // the folders and files that become books
       val books: List<String>,
     ) : Sheet
 

@@ -104,7 +104,7 @@ internal class BookParser(
     analyzed: Metadata?,
   ): BookMetadata {
     val file = book.file
-    // the tags come first, and a series from the tags keeps its own part
+    // a series from the tags keeps its own part
     val folderSeries = book.takeIf { analyzed?.series == null }
     return BookMetadata(
         name =

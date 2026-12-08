@@ -12,12 +12,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 
-/**
- * A folder with books is a panel around its heading and all that is in it, one tone away from what
- * it lies on. The list is lazy, so each row draws its own piece of the panels it is in.
- */
+// the list is lazy, so each row draws its own piece of the folder panels around it
 internal data class RowPanels(
-  // how many panels are around the row. A folder heading is the top of its own panel.
+  // a folder heading counts its own panel
   val level: Int,
   val opens: Boolean,
   // the outermost panel that ends below this row, null when all of them go on
@@ -45,14 +42,13 @@ private val MinCardCorner = 10.dp
 // each panel is rounder than what is in it by the inset between them
 private fun panelCorner(level: Int): Dp = 32.dp - PanelInset * (level - 1)
 
-// the corner of a book card in this many panels
 internal fun cardCorner(level: Int): Dp {
   val drawn = level.coerceAtMost(MAX_PANELS)
   return if (drawn == 0) CardCorner
   else (panelCorner(drawn) - PanelInset).coerceIn(MinCardCorner, CardCorner)
 }
 
-/** [tones] are the opaque colors of the panels, from the outermost in. */
+/** [tones] go from the outermost panel in. */
 internal fun Modifier.folderPanels(
   panels: RowPanels,
   tones: List<Color>,
@@ -69,7 +65,6 @@ internal fun Modifier.folderPanels(
       for (level in 1..drawn) {
         val corner = panelCorner(level).toPx()
         val x = PanelInset.toPx() * (level - 1)
-        // a little space above, so the panel doesn't touch the row before it
         val top = if (opens && level == drawn) HeadingGap.toPx() else -corner
         // panels that end together end as one nested corner, each inside the next by the inset
         val bottom =

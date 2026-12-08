@@ -1288,7 +1288,7 @@ class MediaScannerTest {
     var artist: String? = "Author"
     var series: String? = "Series"
 
-    // the tags of single files, by file name
+    // by file name
     val albums = mutableMapOf<String, String?>()
     val titles = mutableMapOf<String, String?>()
     var part: String? = "Part"
@@ -1409,7 +1409,6 @@ class MediaScannerTest {
         }
     }
 
-    // a single file next to another one in a folder where Voice finds the books
     suspend fun nameOfSingleFile(
       album: String?,
       title: String?,

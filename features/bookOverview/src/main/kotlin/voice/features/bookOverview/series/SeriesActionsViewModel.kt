@@ -61,7 +61,7 @@ class SeriesActionsViewModel(
     }
     if (series == null) return null
     val bookIds = series.books.map { it.id }
-    // finding the folder can take a while in a large folder, so the menu doesn't wait for it
+    // can take a while in a large folder, so the menu doesn't wait for it
     val location =
       produceState<FoundBookLocation?>(initialValue = null, bookIds) {
           value = foundBookLocator.locateFolder(bookIds)
@@ -134,7 +134,6 @@ internal data class SeriesActionsViewState(
   val series: SeriesStackViewState,
   val statuses: List<Status>,
   val canSelect: Boolean = false,
-  /** Whether all books of the series are in one folder where Voice found the books. */
   val canSplitOrJoin: Boolean = false,
 ) {
 

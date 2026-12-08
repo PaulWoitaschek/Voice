@@ -202,8 +202,7 @@ private fun SeriesActionRows(
   onItemClick: (BottomSheetItem) -> Unit,
 ) {
   Column {
-    // first, as it shows up a moment later, and the sheet grows upwards from there without moving
-    // the rows below
+    // first, as it shows up a moment later and the sheet then grows without moving the rows below
     if (state.canSplitOrJoin) {
       ActionRow(
         item = BottomSheetItem.SplitOrJoin,

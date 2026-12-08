@@ -14,7 +14,6 @@ data class FolderPickerViewState(
     val id: Uri,
     val folderType: FolderType,
     val hasAccess: Boolean = true,
-    // the books Voice found in a folder without a layout
     val bookCount: Int = 0,
   ) : Comparable<Item> {
     override fun compareTo(other: Item): Int {

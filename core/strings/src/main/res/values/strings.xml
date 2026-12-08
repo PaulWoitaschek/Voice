@@ -169,14 +169,14 @@
     <string name="book.source.device">On this device</string>
     <!-- Shown under the title in the book actions sheet for a downloaded server book. %s is the address of the server, like audiobooks.example.com. -->
     <string name="book.source.server_downloaded">%s · downloaded</string>
-    <!-- Button in a sheet for a book that is a folder with several folders or audio files in it, in the tree of folders and books found in a picked folder. Each of them becomes a book of its own. %d is how many, always 2 or more. -->
+    <!-- Button in a sheet for a book that is a folder. Each folder or audio file in it becomes a book. %d is how many, always 2 or more. -->
     <plurals name="book.split.action">
         <item quantity="one">Split into %d book</item>
         <item quantity="other">Split into %d books</item>
     </plurals>
-    <!-- Short label or button on a book that is a folder, in the tree of folders and books found in a picked folder. It turns the book into several books, one for each folder or file in it. Keep it short. -->
+    <!-- Label on a book that is a folder, in the tree of found books. Turns it into one book per folder or file in it. Keep it short. -->
     <string name="book.split.confirm.action">Split</string>
-    <!-- Action in the book actions sheet and in the sheet of a book series. Opens the tree of the folder the books are in, where the listener can split a book into several books or join several books into one. -->
+    <!-- Action in the sheet of a book or a series. Opens the folder of the books, where the listener can split or join them. -->
     <string name="book.split_or_join">Split or join</string>
     <string name="bookmark.action.add_note">Add note</string>
     <string name="bookmark.add_note_hint">Add a note</string>
@@ -334,7 +334,7 @@
     </plurals>
     <!-- Text button that opens the options for how books are found in a picked folder. -->
     <string name="folder.review.action.change">Change how books are found</string>
-    <!-- Number of chapters of a book, below its name in the tree of folders and books found in a picked folder. Each audio file of the book is a chapter. -->
+    <!-- Number of chapters below the name of a book, in the tree of found books. -->
     <plurals name="folder.review.chapter_count">
         <item quantity="one">%d chapter</item>
         <item quantity="other">%d chapters</item>
@@ -343,18 +343,18 @@
     <string name="folder.review.empty.subtitle">Pick the folder that has your audiobooks in it.</string>
     <!-- Title when a picked folder has no audio files. %s is the folder name. -->
     <string name="folder.review.empty.title">No audio files in %s</string>
-    <!-- Quiet text button above the button "Add 8 books", below the books Voice found in a picked folder. For a listener who sees that the books are not right, e.g. one book shown as many. It shows the ways to split and join the books. -->
+    <!-- Quiet text button above the button "Add 8 books", for a listener who sees wrong books, e.g. one book shown as many. Shows the ways to split and join. -->
     <string name="folder.review.fix">Something looks wrong?</string>
     <!-- Number of disc folders (like CD 1 and CD 2) that are joined into one book. -->
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
     </plurals>
-    <!-- Hint below the title "We found 8 books", above the tree of folders and books found in a picked folder. A tap on a book offers to split it into several books, a tap on a folder that holds books offers to join them into one book. -->
+    <!-- Hint below the title "We found 8 books", above the tree of found books. -->
     <string name="folder.review.hint.tap">Tap a book to split it, or a folder to join its books.</string>
-    <!-- Text button below the tree of folders and books found in a picked folder. Makes the whole picked folder one book, with all its audio files as chapters. -->
+    <!-- Text button below the tree of found books. Makes the whole folder one book, with all its audio files as chapters. -->
     <string name="folder.review.join_all">Join everything into one book</string>
-    <!-- Shown in a sheet above the button "Join into one book", for a folder that holds several books. %1$d is the number of books in the folder, %2$d the number of audio files in it, which become the chapters. %2$d is 2 or more. -->
+    <!-- Text in a sheet above the button "Join into one book". %1$d is the number of books in the folder, %2$d the number of audio files, always 2 or more. -->
     <plurals name="folder.review.join_result">
         <item quantity="one">Its %1$d book becomes one book with %2$d chapters.</item>
         <item quantity="other">Its %1$d books become one book with %2$d chapters.</item>
@@ -366,12 +366,12 @@
         <item quantity="one">Looks like %d book</item>
         <item quantity="other">Looks like %d books</item>
     </plurals>
-    <!-- Text button at the end of a long folder in the tree of folders and books found in a picked folder. The folder shows only its first entries, the button shows the rest. %d is the number of entries that are not shown yet. -->
+    <!-- Text button at the end of a long folder in the tree of found books. %d is the number of entries not shown yet. -->
     <plurals name="folder.review.show_more">
         <item quantity="one">Show %d more</item>
         <item quantity="other">Show %d more</item>
     </plurals>
-    <!-- Shown in a sheet above the button "Split into 160 books", for a book that is a folder. %s lists the names of the first folders or files in it, like "Folge 001, Folge 002, Folge 003, …". -->
+    <!-- Text in a sheet above the button "Split into 160 books". %s lists the first folders or files, like "Folge 001, Folge 002, Folge 003, …". -->
     <string name="folder.review.split_result">Each of these becomes a book: %s</string>
     <!-- Title above the books found in a picked folder. -->
     <plurals name="folder.review.title">
@@ -863,11 +863,11 @@
     <string name="series.continue">Continue</string>
     <!-- Button on the screen of a series, for a book in progress. %s is its number in the series, e.g. "Continue book 2". It may also be a number like 2.5 or a word. -->
     <string name="series.continue_book">Continue book %s</string>
-    <!-- Button in a sheet for a folder that holds books, in the tree of folders and books found in a picked folder. The books in the folder become one book, with their files as chapters. -->
+    <!-- Button in a sheet for a folder that holds books, in the tree of found books. Its books become one book. -->
     <string name="series.join.action">Join into one book</string>
-    <!-- Short label or button on a folder that holds books, in the tree of folders and books found in a picked folder. It turns the books in the folder into one book. Keep it short. -->
+    <!-- Label on a folder that holds books, in the tree of found books. Turns its books into one book. Keep it short. -->
     <string name="series.join.confirm.action">Join</string>
-    <!-- Shown before the listener saves a folder in which they split or joined books, when they gave one of these books a name or a cover of their own. Below it are the buttons "Save" and "Cancel". -->
+    <!-- Shown before saving split or joined books, when the listener gave one of them its own name or cover. Below it are the buttons "Save" and "Cancel". -->
     <string name="series.join.confirm.text">The names and covers you set will be lost.</string>
     <!-- Action in the sheet of a book series. Marks every book of the series as completed, at the end of each book. -->
     <string name="series.mark_completed">Mark as completed</string>

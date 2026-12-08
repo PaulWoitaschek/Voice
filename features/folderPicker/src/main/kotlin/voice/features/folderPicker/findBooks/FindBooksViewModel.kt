@@ -50,7 +50,7 @@ import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
 
-// a folder inside the chosen one with more entries shows only its first ones
+// a nested folder with more entries shows only its first ones
 private const val MAX_ENTRIES = 8
 private const val FOLDED_ENTRIES = 3
 
@@ -79,7 +79,6 @@ class FindBooksViewModel(
   private val folder: CachedDocumentFile by lazy { documentFileFactory.create(documentFile.uri) }
   private var adding: Job? = null
 
-  // where the listener came from, to tell how they get to splitting and joining
   private val from =
     when {
       !added -> "add"
@@ -87,23 +86,20 @@ class FindBooksViewModel(
       else -> "settings"
     }
 
-  // what the listener split and joined here, kept with the folder once it's added or saved
+  // what the listener split and joined here
   private val answers = mutableStateMapOf<Uri, FolderContent>()
   private val unfolded = mutableStateSetOf<Uri>()
   private var found: Found? = null
 
-  // The order of each folder's rows as the listener saw it first. A row that changes between book
-  // and folder keeps its place while the preview is open.
+  // the first order of each folder's rows, so a row keeps its place when it turns into a book
+  // or a folder
   private val shownOrder = ConcurrentHashMap<Uri, List<Uri>>()
   private var sheetFolder by mutableStateOf<Uri?>(null)
 
-  // A folder that is being added shows its books first, and offers Split and Join only when the
-  // listener says something looks wrong. A folder of the library is opened to fix it.
+  // a folder that is being added offers Split and Join only after the listener asks to fix it
   private var fixing by mutableStateOf(added)
   private var confirmSave by mutableStateOf(false)
 
-  // The books on screen are read one after the other. A book that leaves the screen first is not
-  // read, and a book that was read is not read again.
   private val previews = mutableStateMapOf<Uri, BookPreview>()
   private val visibleBooks = MutableStateFlow<Set<Uri>>(emptySet())
 
@@ -165,7 +161,7 @@ class FindBooksViewModel(
   ) {
     sheetFolder = null
     if (found?.contents?.get(folder) == content) return
-    // what is inside a folder that is split now shows its books first
+    // the rows of a split folder show the books first
     if (content == FolderContent.Books) shownOrder.remove(folder)
     answers[folder] = content
     analytics.event(
@@ -175,7 +171,7 @@ class FindBooksViewModel(
   }
 
   internal fun onCloseClick() {
-    // back from fixing shows the books again, with what the listener changed
+    // back from fixing shows the books again
     if (fixing && !added) onDoneClick() else navigator.goBack()
   }
 
@@ -213,7 +209,6 @@ class FindBooksViewModel(
     }
   }
 
-  // a book that is gone after the change loses the name and cover the listener set
   private suspend fun Found.losesEdits(): Boolean {
     val kept = books.map { it.file.uri }.toSet()
     return (booksBefore - kept).any { gone ->
@@ -316,7 +311,7 @@ class FindBooksViewModel(
     }
 
     fun CachedDocumentFile.rowsInside(depth: Int): List<FindBooksViewState.Row> {
-      // books first, so nothing of a folder follows its last folder and their panels end together
+      // books first, so the panels of a folder and its last folder end together
       val booksFirst =
         bookCandidates()
           .sortedWith(
@@ -326,7 +321,7 @@ class FindBooksViewModel(
               .thenBy(NaturalOrderComparator.stringComparator) { it.name.orEmpty() },
           )
       val order = shownOrder.getOrPut(uri) { booksFirst.map { it.uri } }
-      // a stable sort, so an entry that is new keeps its place among the new ones, after the others
+      // new entries go last, in their own order
       val entries = booksFirst.sortedBy { entry ->
         order.indexOf(entry.uri).takeIf { it >= 0 } ?: Int.MAX_VALUE
       }
@@ -406,7 +401,6 @@ class FindBooksViewModel(
 
   private class Found(
     val books: List<FoundBook>,
-    // the books before the listener split or joined anything here
     val booksBefore: Set<Uri>,
     val canJoinAll: Boolean,
     val rows: List<FindBooksViewState.Row>,

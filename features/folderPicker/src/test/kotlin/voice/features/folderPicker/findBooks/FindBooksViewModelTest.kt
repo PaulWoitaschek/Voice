@@ -64,7 +64,6 @@ class FindBooksViewModelTest {
   private val tags = mutableMapOf<Uri, BookPreview>()
   private val bookPreviewer =
     mockk<BookPreviewer>().also { previewer ->
-      // a book without tags is named after its file or folder, like in the library
       coEvery { previewer.preview(any()) } answers
         {
           val book = firstArg<FoundBook>()

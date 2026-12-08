@@ -2,8 +2,7 @@ package voice.core.scanner
 
 import voice.core.data.BookMetadata
 
-// In a folder where Voice finds the books, a split book leaves many books from single files with
-// the same album. So each of them is named after its own title.
+// A split leaves many single-file books with the same album, so each gets its own title.
 
 internal fun FoundBook.isFoundFile(): Boolean = folder != null && file.isFile
 
@@ -12,8 +11,7 @@ internal fun String.isOwnTitle(): Boolean = isNotBlank() && !numberedTitle.match
 
 private val numberedTitle = Regex("""(?i)^(track|titel|title)?[\s._#-]*\d+$""")
 
-// A book that was read before this rule is named after its album. Its title is stored, so it gets
-// its own name without reading the file again.
+// also for stored books, so they get their own name without reading the file again
 internal fun BookMetadata.withOwnTitle(book: FoundBook): BookMetadata {
   val own = title?.takeIf { book.isFoundFile() && it.isOwnTitle() } ?: return this
   return if (name == album) copy(name = own) else this

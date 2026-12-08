@@ -103,7 +103,6 @@ class BottomSheetViewModel(
     val select =
       listOfNotNull(
         BottomSheetItem.Select.takeIf { canSelect },
-        // only for a book from a folder where Voice found the books
         BottomSheetItem.SplitOrJoin.takeIf { location.location != null },
       )
     return EditBookBottomSheetState(
@@ -189,7 +188,6 @@ private class ServerName(val name: String?)
 
 private class Located(val location: FoundBookLocation?)
 
-// the folder as in the folder settings, open at the row of the book or series
 internal fun FoundBookLocation.toDestination(): Destination =
   Destination.FindBooks(uri = folder, origin = Origin.Default, added = true, focus = row)
 

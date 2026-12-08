@@ -16,8 +16,7 @@ public enum class FolderContent {
   Books,
 }
 
-// What each folder in an Auto folder holds. Kept from the first time Voice sees the folder, so new
-// files never split or join books. Only the listener changes it.
+// Stays as first guessed, so new files never split or join books.
 @SingleIn(AppScope::class)
 public class FolderContentStore(store: DataStore<Map<Uri, FolderContent>>) :
   DataStore<Map<Uri, FolderContent>> by store {

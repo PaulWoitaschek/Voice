@@ -250,7 +250,6 @@ internal fun ReviewHeader(
   loading: Boolean,
   folderName: String,
   bookCount: Int,
-  // null where the books need no words
   subtitle: String?,
   modifier: Modifier = Modifier,
 ) {
@@ -377,8 +376,7 @@ private val initialShapes =
 internal fun BookInitial(
   name: String,
   index: Int,
-  // The containers are close to a surface with some palettes, which hides the shape on a light
-  // card. The fixed colors keep the same strong tone in light and dark.
+  // with some palettes the containers hide the shape on a light card, the fixed colors don't
   vivid: Boolean = false,
 ) {
   val colorScheme = MaterialTheme.colorScheme
@@ -435,20 +433,16 @@ internal fun ReviewActions(
   bookCount: Int,
   editing: Boolean,
   onAddClick: () -> Unit,
-  // null where a tap on a book changes how its books are found
   onChangeClick: (() -> Unit)?,
   onChooseAnotherFolder: () -> Unit,
-  // what the list lies on, so it fades into the same tone
+  // what the list lies on, for the fade
   surface: Color = MaterialTheme.colorScheme.surface,
-  // replaces the text of the button that adds or saves
   primaryText: String? = null,
-  // null where the listener can't ask to fix what Voice found, or is fixing it already
   onFixClick: (() -> Unit)? = null,
 ) {
   Box(
     modifier =
       Modifier.fillMaxWidth()
-        // the books fade out above the button, and nothing of them shows below it
         .drawBehind {
           drawRect(
             Brush.verticalGradient(
@@ -474,7 +468,7 @@ internal fun ReviewActions(
           onClick = onChooseAnotherFolder,
         )
       } else {
-        // quiet and above the button, so adding stays the obvious next step
+        // quiet, so adding stays the obvious next step
         if (onFixClick != null) {
           TextButton(
             modifier = Modifier.fillMaxWidth(),

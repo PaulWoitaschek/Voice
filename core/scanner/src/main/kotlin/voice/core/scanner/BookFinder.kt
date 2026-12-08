@@ -13,7 +13,7 @@ import voice.core.documentfile.nameWithoutExtension
 
 public data class FoundBook(
   val file: CachedDocumentFile,
-  // the folder with books that holds it, null for a book that is the added folder itself
+  // null when the book is the added folder
   val folder: CachedDocumentFile? = null,
   val author: String? = null,
   val series: String? = null,
@@ -39,7 +39,6 @@ public class BookFinder(private val contents: FolderContentStore) {
     }
   }
 
-  // keeps what it guessed for the folders it sees for the first time
   public suspend fun find(folder: CachedDocumentFile): List<FoundBook> {
     val stored = contents.data.first()
     val guessed = mutableMapOf<Uri, FolderContent>()
@@ -53,14 +52,14 @@ public class BookFinder(private val contents: FolderContentStore) {
   }
 }
 
-// a folder without audio files is left out, so it's looked at once its files are there
+// no guess for a folder without audio files, so Voice guesses once its files are there
 public fun CachedDocumentFile.findBooks(
   contentOf: (CachedDocumentFile) -> FolderContent,
 ): List<FoundBook> {
   return when {
     audioFileCount() == 0 -> emptyList()
     contentOf(this) == FolderContent.Book -> listOf(FoundBook(this))
-    // its name is mostly Audiobooks, so the added folder is never an author or a series
+    // the added folder is mostly named Audiobooks, so it is never an author or a series
     else -> booksInside(contentOf, isAdded = true, around = null)
   }
 }
@@ -96,12 +95,11 @@ public fun CachedDocumentFile.guessContent(): FolderContent {
   return if (isBook) FolderContent.Book else FolderContent.Books
 }
 
-// the folders and files a split turns into books
 public fun CachedDocumentFile.bookCandidates(): List<CachedDocumentFile> {
   return children.filter { it.isAudioFile() } + audioFolders()
 }
 
-// a folder in it is enough, so each join can be taken back
+// one folder is enough, so each join can be undone
 public fun CachedDocumentFile.canSplit(): Boolean {
   return audioFolders().isNotEmpty() || children.count { it.isAudioFile() } > 1
 }
