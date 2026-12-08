@@ -516,17 +516,13 @@ private fun BookCard(
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        // One line before and after, so the row keeps its height. When the line is too long, the
-        // number of files goes first, as a cut-off number tells nothing.
-        val details = entry.details(withFiles = true)
-        var tooLong by remember(details) { mutableStateOf(false) }
+        // one line before and after, so the row keeps its height
         Text(
-          text = if (tooLong) entry.details(withFiles = false) else details,
+          text = entry.details(),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
-          onTextLayout = { if (it.hasVisualOverflow) tooLong = true },
         )
       }
       trailing()
@@ -605,15 +601,13 @@ private fun FolderHeading(
 
 // "Matt Dinniman · 14 hr, 24 min · 1 audio file" once the book is read
 @Composable
-private fun FindBooksViewState.Entry.details(withFiles: Boolean): String {
+private fun FindBooksViewState.Entry.details(): String {
   val preview = preview ?: return content.label()
   val files = (content as? FindBooksViewState.Content.Book)?.chapters ?: 1
   return listOfNotNull(
       preview.author,
       formatDuration(preview.duration),
-      pluralStringResource(StringsR.plurals.folder_type_file_count, files, files).takeIf {
-        withFiles
-      },
+      pluralStringResource(StringsR.plurals.folder_type_file_count, files, files),
     )
     .joinToString(separator = " · ")
 }
