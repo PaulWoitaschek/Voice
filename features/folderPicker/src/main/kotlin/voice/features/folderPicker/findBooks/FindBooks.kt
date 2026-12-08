@@ -73,12 +73,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.navigation3.runtime.NavEntry
 import dev.zacsweers.metro.AppScope
@@ -90,6 +92,7 @@ import voice.core.common.rootGraphAs
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
+import voice.core.ui.bookText
 import voice.features.folderPicker.selectType.BookInitial
 import voice.features.folderPicker.selectType.ReviewActions
 import voice.features.folderPicker.selectType.ReviewHeader
@@ -512,16 +515,15 @@ private fun BookCard(
         // the name and details the library will show replace the file's once the book is read
         Text(
           text = entry.preview?.name ?: entry.name,
-          style = MaterialTheme.typography.titleMedium,
+          style = MaterialTheme.typography.titleMedium.bookText(),
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        // one line before and after, so the row keeps its height
         Text(
           text = entry.details(),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 1,
+          maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
       }
@@ -565,7 +567,7 @@ private fun FolderHeading(
       modifier
         .clip(MaterialTheme.shapes.small)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-        .semantics(mergeDescendants = true) {}
+        .semantics(mergeDescendants = true) { heading() }
         .padding(start = inset + CardPadding, end = inset + CardPadding, top = top, bottom = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
@@ -591,7 +593,7 @@ private fun FolderHeading(
         text = entry.content.label(),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
       )
     }
@@ -683,7 +685,6 @@ private fun SplitOrJoinSheet(
         Text(
           when (sheet) {
             is FindBooksViewState.Sheet.Split ->
-              // one folder can hold several books, so its number would say the wrong thing
               if (sheet.books.size == 1) {
                 stringResource(StringsR.string.book_split_confirm_action)
               } else {
@@ -757,7 +758,14 @@ private fun FindBooksPreview(fixing: Boolean) {
     depth: Int,
     content: FindBooksViewState.Content,
     action: FindBooksViewState.Action? = null,
-  ) = FindBooksViewState.Entry(Uri.EMPTY, name, depth, content, action.takeIf { fixing })
+  ) =
+    FindBooksViewState.Entry(
+      "preview:$name".toUri(),
+      name,
+      depth,
+      content,
+      action.takeIf { fixing },
+    )
   val split = FindBooksViewState.Action.Split
   val join = FindBooksViewState.Action.Join
   VoiceTheme {
@@ -775,7 +783,7 @@ private fun FindBooksPreview(fixing: Boolean) {
               entry("Die drei ???", 0, FindBooksViewState.Content.Books(160, series = true), join),
               entry("Folge 001", 1, FindBooksViewState.Content.File),
               entry("Folge 002", 1, FindBooksViewState.Content.File),
-              FindBooksViewState.More(Uri.EMPTY, 158, 1),
+              FindBooksViewState.More("preview:Die drei ???".toUri(), 158, 1),
               entry("Fantasy", 0, FindBooksViewState.Content.Books(3, series = false), join),
               entry("Sanderson", 1, FindBooksViewState.Content.Books(3, series = false), join),
               entry("Elantris", 2, FindBooksViewState.Content.Book(3), split),

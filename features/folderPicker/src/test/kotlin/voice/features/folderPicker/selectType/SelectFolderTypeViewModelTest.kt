@@ -278,7 +278,7 @@ class SelectFolderTypeViewModelTest {
       runCurrent()
 
       coVerifyOrder {
-        findBooksExperiment.settle(findsOtherBooks = true)
+        findBooksExperiment.settle(findsOtherBooks = true, preview = false)
         audiobookFolders.add(folder.toUri(), FolderType.Root)
       }
     }
@@ -293,7 +293,23 @@ class SelectFolderTypeViewModelTest {
     viewModel.add()
     runCurrent()
 
-    coVerify { findBooksExperiment.settle(findsOtherBooks = false) }
+    coVerify { findBooksExperiment.settle(findsOtherBooks = false, preview = false) }
+  }
+
+  @Test
+  fun `a second tap on Add while the folder is being added adds it once`() = runTest {
+    val folder = library()
+    val viewModel = viewModel(folder, origin = Origin.Onboarding)
+
+    viewStates(viewModel) {
+      awaitLoaded()
+    }
+    viewModel.add()
+    viewModel.add()
+    runCurrent()
+
+    verify(exactly = 1) { audiobookFolders.add(folder.toUri(), FolderType.Root) }
+    verify(exactly = 1) { navigator.goTo(Destination.OnboardingCompletion) }
   }
 
   @Test

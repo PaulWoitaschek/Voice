@@ -69,7 +69,7 @@ class FindBooksExperimentTest {
         expected = Destination.SelectFolderType(uri, Origin.Default),
         actual = experiment.destination(uri, Origin.Default),
       )
-      experiment.settle(findsOtherBooks = true)
+      experiment.settle(findsOtherBooks = true, preview = false)
 
       assertEquals(expected = FindBooksGroup.None, actual = store.data.first())
       verify(exactly = 0) { analytics.event(any(), any()) }
@@ -97,7 +97,7 @@ class FindBooksExperimentTest {
   @Test
   fun `the group stays from the first folder on`() = runTest {
     flag.value = FindBooksGroup.FindBooks
-    experiment.settle(findsOtherBooks = true)
+    experiment.settle(findsOtherBooks = true, preview = true)
     hasFolders = true
     flag.value = FindBooksGroup.Layouts
 
@@ -113,7 +113,7 @@ class FindBooksExperimentTest {
   @Test
   fun `the group stays when the first thing added is a single file`() = runTest {
     flag.value = FindBooksGroup.FindBooks
-    experiment.settle(findsOtherBooks = null)
+    experiment.settle(findsOtherBooks = null, preview = null)
     hasFolders = true
 
     assertEquals(expected = FindBooksGroup.FindBooks, actual = experiment.group())
@@ -127,8 +127,22 @@ class FindBooksExperimentTest {
         expected = Destination.SelectFolderType(uri, Origin.Default),
         actual = experiment.destination(uri, Origin.Default),
       )
-      experiment.settle(findsOtherBooks = true)
+      experiment.settle(findsOtherBooks = true, preview = false)
       flag.value = FindBooksGroup.FindBooks
+
+      assertEquals(expected = FindBooksGroup.None, actual = experiment.group())
+      verify(exactly = 0) { analytics.event(any(), any()) }
+    }
+
+  @Test
+  fun `an answer that comes while the listener looks at the layouts keeps them in no group`() =
+    runTest {
+      assertEquals(
+        expected = Destination.SelectFolderType(uri, Origin.Default),
+        actual = experiment.destination(uri, Origin.Default),
+      )
+      flag.value = FindBooksGroup.FindBooks
+      experiment.settle(findsOtherBooks = true, preview = false)
 
       assertEquals(expected = FindBooksGroup.None, actual = experiment.group())
       verify(exactly = 0) { analytics.event(any(), any()) }
@@ -137,7 +151,7 @@ class FindBooksExperimentTest {
   @Test
   fun `the developer settings put a listener with folders into the test group`() = runTest {
     hasFolders = true
-    experiment.settle(findsOtherBooks = false)
+    experiment.settle(findsOtherBooks = false, preview = false)
 
     flag.overwrite(FindBooksGroup.FindBooks)
 
@@ -148,7 +162,7 @@ class FindBooksExperimentTest {
   fun `the group is a user property once it is set, so analytics can compare the groups`() =
     runTest {
       flag.value = FindBooksGroup.Layouts
-      experiment.settle(findsOtherBooks = false)
+      experiment.settle(findsOtherBooks = false, preview = false)
 
       FindBooksUserProperty(analytics, backgroundScope, store).onAppStart(mockk())
       testScheduler.runCurrent()

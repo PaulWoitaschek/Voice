@@ -378,6 +378,35 @@ class FindBooksViewModelTest {
     }
 
   @Test
+  fun `in the preview, a tap on the joined Sanderson opens a sheet with the 3 books a split gives back`() =
+    runTest {
+      val library = library(*fantasy)
+      val sanderson = File(library, "Fantasy/Sanderson").toUri()
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.join(sanderson)
+        val joined =
+          awaitBooks(1).rows.filterIsInstance<FindBooksViewState.Entry>().first {
+            it.uri == sanderson
+          }
+
+        viewModel.onRowClick(joined)
+
+        assertEquals(
+          expected =
+            FindBooksViewState.Sheet.Split(
+              uri = sanderson,
+              name = "Sanderson",
+              books = listOf("1", "2", "Elantris"),
+            ),
+          actual = awaitSheet(),
+        )
+      }
+    }
+
+  @Test
   fun `the preview of DungeonCrawlerCarl_ep7 with the title tag Dungeon Crawler Carl by Matt Dinniman shows the file name first, then the title with author and duration`() =
     runTest {
       val library = library("DungeonCrawlerCarl_ep7.m4b")
@@ -848,7 +877,7 @@ class FindBooksViewModelTest {
       actual = folderContents.data.first(),
     )
     coVerifyOrder {
-      findBooksExperiment.settle(findsOtherBooks = false)
+      findBooksExperiment.settle(findsOtherBooks = false, preview = true)
       audiobookFolders.add(library.toUri(), FolderType.Auto)
     }
     verify { navigator.setRoot(Destination.BookOverview) }

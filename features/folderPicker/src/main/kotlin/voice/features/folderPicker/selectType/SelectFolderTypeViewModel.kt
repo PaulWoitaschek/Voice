@@ -14,6 +14,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import voice.core.analytics.api.Analytics
@@ -51,6 +52,7 @@ class SelectFolderTypeViewModel(
   private val scope = MainScope(dispatcherProvider)
   private val currentMode = currentType?.toFolderMode()
   private var findsOtherBooks: Boolean? = null
+  private var adding: Job? = null
 
   // until the user picks one, this is the current mode or the guess
   private val selectedMode = mutableStateOf(currentMode)
@@ -84,8 +86,10 @@ class SelectFolderTypeViewModel(
       navigator.goBack()
       return
     }
-    scope.launch {
-      findBooksExperiment.settle(findsOtherBooks)
+    // a second tap while the folder is being added would add it twice
+    if (adding?.isActive == true) return
+    adding = scope.launch {
+      findBooksExperiment.settle(findsOtherBooks, preview = false)
       audiobookFolders.add(uri, mode.toFolderType())
       when (origin) {
         Origin.Default -> {

@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -399,7 +400,9 @@ internal fun BookInitial(
   Box(
     modifier =
       Modifier.size(44.dp)
-        .background(container, initialShapes[index % initialShapes.size].toShape()),
+        .background(container, initialShapes[index % initialShapes.size].toShape())
+        // the name next to it says the same
+        .clearAndSetSemantics {},
     contentAlignment = Alignment.Center,
   ) {
     Text(

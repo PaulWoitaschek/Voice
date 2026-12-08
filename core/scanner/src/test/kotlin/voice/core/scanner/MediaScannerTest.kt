@@ -1250,6 +1250,23 @@ class MediaScannerTest {
       assertEquals(expected = null, actual = book.series)
     }
 
+  @Test
+  fun `a file added on its own with an album and a title of its own keeps the name of the album`() =
+    test {
+      val library = folder("audiobooks")
+      val file = audioFile(library, "Emma.mp3")
+      album = "Jane Austen Collection"
+      titles["Emma.mp3"] = "Emma"
+      series = null
+
+      scan(FolderType.SingleFile, file)
+
+      assertEquals(
+        expected = "Jane Austen Collection",
+        actual = bookRepo.get(BookId(file.toUri()))!!.name,
+      )
+    }
+
   private fun test(test: suspend TestEnvironment.() -> Unit) {
     runTest {
       TestEnvironment().use { test(it) }

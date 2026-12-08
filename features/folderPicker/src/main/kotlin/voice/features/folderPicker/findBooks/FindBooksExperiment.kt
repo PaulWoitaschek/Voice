@@ -98,12 +98,17 @@ class FindBooksExperiment(
   /**
    * Call before the first folder or file is added, as the group stays from then on.
    *
-   * @param findsOtherBooks whether the folder has other books without layouts than with the guessed
-   *   layout, null for a single file. The test only looks at listeners where it has.
+   * @param preview whether the listener adds the folder in the preview, null for a single file.
+   *   Remote Config can answer while they look at the layouts, so the screen they saw decides.
    */
-  suspend fun settle(findsOtherBooks: Boolean?) {
+  suspend fun settle(
+    findsOtherBooks: Boolean?,
+    preview: Boolean?,
+  ) {
     if (store.data.first() != null) return
-    val group = group()
+    val group =
+      group().takeIf { preview == null || preview == (it == FindBooksGroup.FindBooks) }
+        ?: FindBooksGroup.None
     val _ = store.updateData { it ?: group }
     if (group != FindBooksGroup.None && findsOtherBooks != null) {
       analytics.event(

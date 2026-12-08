@@ -202,9 +202,9 @@ class FindBooksViewModel(
         return@launch
       }
       val findsOtherBooks = withContext(dispatcherProvider.io) { folder.findsOtherBooks() }
-      findBooksExperiment.settle(findsOtherBooks)
+      findBooksExperiment.settle(findsOtherBooks, preview = true)
       // also what is below a joined folder, so a later split brings it back as it was
-      val _ = folderContents.updateData { it + answers + found.contents }
+      val _ = folderContents.updateData { it + found.contents + answers }
       audiobookFolders.add(uri, FolderType.Auto)
       when (origin) {
         Origin.Default -> navigator.setRoot(Destination.BookOverview)
@@ -371,6 +371,7 @@ class FindBooksViewModel(
         },
       contents = contents,
       folders = folders,
+      contentOf = { contents[it.uri] ?: contentOf(it, answers) },
     )
   }
 
@@ -378,20 +379,21 @@ class FindBooksViewModel(
     val folder = folders[uri] ?: return null
     val name = folder.nameWithoutExtension()
     return if (contents[uri] == FolderContent.Book) {
+      // a folder inside keeps its own content, so it can turn into several books
+      val split = folder.findBooks { if (it.uri == uri) FolderContent.Books else contentOf(it) }
       FindBooksViewState.Sheet.Split(
         uri = uri,
         name = name,
         books =
-          folder
-            .bookCandidates()
-            .map { it.nameWithoutExtension() }
+          split
+            .map { it.file.nameWithoutExtension() }
             .sortedWith(NaturalOrderComparator.stringComparator),
       )
     } else {
       FindBooksViewState.Sheet.Join(
         uri = uri,
         name = name,
-        books = folder.findBooks { contents[it.uri] ?: it.guessContent() }.size,
+        books = folder.findBooks(contentOf).size,
         chapters = folder.audioFileCount(),
       )
     }
@@ -405,6 +407,7 @@ class FindBooksViewModel(
     val rows: List<FindBooksViewState.Row>,
     val contents: Map<Uri, FolderContent>,
     val folders: Map<Uri, CachedDocumentFile>,
+    val contentOf: (CachedDocumentFile) -> FolderContent,
   )
 
   @AssistedFactory

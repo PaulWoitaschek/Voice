@@ -133,6 +133,17 @@ class FolderPickerViewModelTest {
   }
 
   @Test
+  fun `picking another folder for a folder where Voice found the books finds its books again`() {
+    viewModel.onAccessAllowed(uri = fantasy, folderType = FolderType.Auto, pickedUri = crime)
+
+    verify {
+      audiobookFolders.remove(fantasy, FolderType.Auto)
+      navigator.goTo(Destination.FindBooks(uri = crime, origin = Origin.Default))
+    }
+    verify(exactly = 0) { audiobookFolders.add(any(), any()) }
+  }
+
+  @Test
   fun `picking another file replaces it`() {
     val file = document("primary:Audiobooks/book.m4b")
     val otherFile = document("primary:Download/book.m4b")

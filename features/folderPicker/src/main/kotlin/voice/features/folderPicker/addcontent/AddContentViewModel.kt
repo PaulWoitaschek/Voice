@@ -38,7 +38,7 @@ class AddContentViewModel(
     scope.launch {
       when (type) {
         FileTypeSelection.File -> {
-          findBooksExperiment.settle(findsOtherBooks = null)
+          findBooksExperiment.settle(findsOtherBooks = null, preview = null)
           audiobookFolders.add(uri, FolderType.SingleFile)
           when (origin) {
             Origin.Default -> {
