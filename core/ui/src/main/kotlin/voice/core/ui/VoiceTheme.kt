@@ -112,6 +112,15 @@ fun themeColorScheme(
 
 private val seedColorSchemes = ConcurrentHashMap<Pair<ThemeColorScheme, Boolean>, ColorScheme>()
 
+internal fun prepareSeedColorSchemes(context: Context) {
+  ThemeColorScheme.entries
+    .filter { it != ThemeColorScheme.Dynamic }
+    .forEach { scheme ->
+      val _ = themeColorScheme(context, scheme, dark = false)
+      val _ = themeColorScheme(context, scheme, dark = true)
+    }
+}
+
 /**
  * Only the background turns black. Containers keep their tones, so cards, sheets and bars still
  * stand out from it.
