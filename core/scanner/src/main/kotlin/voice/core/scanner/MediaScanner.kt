@@ -57,32 +57,6 @@ internal class MediaScanner(
         launch { parallelBooks.withPermit { scan(book, previousBooks) } }
       }
     }
-    nameAlbumSeries(books)
-  }
-
-  // Needs all books of a folder, so it comes after they are read. The tags and the folder come
-  // first, and an album that only one book has is no series.
-  private suspend fun nameAlbumSeries(books: List<FoundBook>) {
-    books
-      .filter { it.isFoundFile() }
-      .mapNotNull { book ->
-        contentRepo
-          .get(BookId(book.file.uri))
-          ?.takeIf { it.isActive }
-          ?.let { book.folder?.uri to it }
-      }
-      .groupBy { (folder, content) ->
-        folder to content.metadata.album?.takeIf { it.isSeriesAlbum() }
-      }
-      .forEach { (key, contents) ->
-        val album = key.second ?: return@forEach
-        if (contents.size < 2) return@forEach
-        contents.forEach { (_, content) ->
-          if (content.metadata.series == null) {
-            contentRepo.put(content.copy(metadata = content.metadata.copy(series = album)))
-          }
-        }
-      }
   }
 
   private fun List<CachedDocumentFile>.findProbeFile(): CachedDocumentFile? {

@@ -1096,7 +1096,7 @@ class MediaScannerTest {
   }
 
   @Test
-  fun `Folge 063 with the album Die drei and the title Folge 63 Monster-Wolken in a split folder is a book Folge 63 Monster-Wolken in the series Die drei`() =
+  fun `Folge 063 with the album Die drei and the title Folge 63 Monster-Wolken in a split folder is a book Folge 63 Monster-Wolken in the series Hoerspiele`() =
     test {
       val library = folder("audiobooks")
       val episodes = File(library, "Hoerspiele")
@@ -1113,7 +1113,7 @@ class MediaScannerTest {
 
       val book = bookRepo.get(BookId(File(episodes, "Folge 063.mp3").toUri()))!!
       assertEquals(expected = "Folge 63: Monster-Wolken", actual = book.name)
-      // the numbers in the file names make the folder the series, which comes before the album
+      // the numbers in the file names make the folder the series
       assertEquals(expected = "Hoerspiele", actual = book.series)
     }
 
@@ -1181,45 +1181,14 @@ class MediaScannerTest {
   }
 
   @Test
-  fun `Emma and Persuasion directly in the chosen folder, both with the album Jane Austen Collection and titles of their own, are Emma and Persuasion in the series Jane Austen Collection`() =
+  fun `Emma and Persuasion directly in the chosen folder, both with the album Jane Austen Collection and titles of their own, are two books Emma and Persuasion without a series`() =
     test {
       val library = folder("audiobooks")
       audioFile(library, "Emma.mp3")
       audioFile(library, "Persuasion.mp3")
-      audioFile(library, "Hobbit.mp3")
       album = "Jane Austen Collection"
-      albums["Hobbit.mp3"] = "The Hobbit"
       titles["Emma.mp3"] = "Emma"
       titles["Persuasion.mp3"] = "Persuasion"
-      titles["Hobbit.mp3"] = "An Unexpected Journey"
-      series = null
-      part = null
-      folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
-
-      scan(FolderType.Auto, library)
-
-      assertEquals(
-        expected =
-          setOf(
-            "Emma" to "Jane Austen Collection",
-            "Persuasion" to "Jane Austen Collection",
-            // an album of one book is no series
-            "An Unexpected Journey" to null,
-          ),
-        actual = bookRepo.all().map { it.name to it.series }.toSet(),
-      )
-      assertEquals(expected = setOf<String?>(null), actual = bookRepo.all().map { it.part }.toSet())
-    }
-
-  @Test
-  fun `two files in the same folder with the album Audiobook are two books with their titles, without a series`() =
-    test {
-      val library = folder("audiobooks")
-      audioFile(library, "a.mp3")
-      audioFile(library, "b.mp3")
-      album = "Audiobook"
-      titles["a.mp3"] = "Emma"
-      titles["b.mp3"] = "Persuasion"
       series = null
       part = null
       folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
@@ -1229,28 +1198,6 @@ class MediaScannerTest {
       assertEquals(
         expected = setOf<Pair<String, String?>>("Emma" to null, "Persuasion" to null),
         actual = bookRepo.all().map { it.name to it.series }.toSet(),
-      )
-    }
-
-  @Test
-  fun `two files with the same album in a folder that is a series already, like Discworld, are in the series Discworld, after the folder`() =
-    test {
-      val library = folder("audiobooks")
-      val discworld = File(library, "Discworld")
-      audioFile(discworld, "01 Colour.mp3")
-      audioFile(discworld, "02 Light.mp3")
-      album = "Terry Pratchett Collection"
-      titles["01 Colour.mp3"] = "The Colour of Magic"
-      titles["02 Light.mp3"] = "The Light Fantastic"
-      series = null
-      part = null
-      folderContents.updateData { mapOf(discworld.toUri() to FolderContent.Books) }
-
-      scan(FolderType.Auto, library)
-
-      assertEquals(
-        expected = setOf<String?>("Discworld"),
-        actual = bookRepo.all().map { it.series }.toSet(),
       )
     }
 
