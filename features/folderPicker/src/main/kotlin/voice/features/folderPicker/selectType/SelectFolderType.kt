@@ -207,7 +207,6 @@ private fun ReviewContent(
   viewState: SelectFolderTypeViewState,
   onBookClick: () -> Unit,
 ) {
-  val itemModifier = ReviewItemModifier
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
     contentPadding = contentPadding,
@@ -219,7 +218,7 @@ private fun ReviewContent(
         folderName = viewState.folderName,
         bookCount = viewState.books.size,
         subtitle = viewState.selectedMode.optionTitle(viewState.folderName),
-        modifier = itemModifier,
+        modifier = ReviewItemModifier,
       )
     }
     if (viewState.loading) {
@@ -233,7 +232,7 @@ private fun ReviewContent(
           index = index,
           count = viewState.books.size,
           onClick = onBookClick,
-          modifier = itemModifier.padding(bottom = 2.dp),
+          modifier = ReviewItemModifier.padding(bottom = 2.dp),
         )
       }
     }

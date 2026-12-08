@@ -130,7 +130,7 @@ class FindBooksViewModel(
   }
 
   internal fun onRowClick(entry: FindBooksViewState.Entry) {
-    if (fixing && entry.action != null) sheetFolder = entry.uri
+    if (entry.action != null) sheetFolder = entry.uri
   }
 
   internal fun onFixClick() {
@@ -156,7 +156,7 @@ class FindBooksViewModel(
   internal fun join(folder: Uri) = set(folder, FolderContent.Book)
 
   internal fun joinAll() {
-    found?.let { join(it.added) }
+    join(folder.uri)
   }
 
   private fun set(
@@ -274,11 +274,11 @@ class FindBooksViewModel(
           ?.indexOfFirst { it is FindBooksViewState.Entry && it.uri == focus }
           ?.takeIf { it >= 0 },
       fixing = fixing,
-      joinAll = fixing && loaded != null && loaded.contents[loaded.added] == FolderContent.Books,
+      joinAll = fixing && loaded != null && loaded.contents[folder.uri] == FolderContent.Books,
       sheet = sheet,
       confirmSave = confirmSave,
       editing = added,
-      onboarding = origin == Origin.Onboarding && !added,
+      onboarding = origin == Origin.Onboarding,
     )
   }
 
@@ -360,7 +360,6 @@ class FindBooksViewModel(
     }
 
     return Found(
-      added = uri,
       books = books,
       booksBefore = findBooks { contentOf(it, emptyMap()) }.map { it.file.uri }.toSet(),
       rows =
@@ -400,7 +399,6 @@ class FindBooksViewModel(
   }
 
   private class Found(
-    val added: Uri,
     val books: List<FoundBook>,
     // the books before the listener split or joined anything here
     val booksBefore: Set<Uri>,

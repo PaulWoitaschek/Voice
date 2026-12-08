@@ -229,11 +229,7 @@ private fun SeriesActionRows(
       Spacer(Modifier.height(20.dp))
     }
     val visibility = if (state.series.hidden) BottomSheetItem.Show else BottomSheetItem.Hide
-    val items =
-      listOfNotNull(
-        BottomSheetItem.Select.takeIf { state.canSelect },
-        visibility,
-      )
+    val items = listOfNotNull(BottomSheetItem.Select.takeIf { state.canSelect }, visibility)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
       items.forEachIndexed { index, item ->
         ActionRow(

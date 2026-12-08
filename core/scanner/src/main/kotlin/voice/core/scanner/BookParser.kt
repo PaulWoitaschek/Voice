@@ -107,21 +107,21 @@ internal class BookParser(
     // the tags come first, and a series from the tags keeps its own part
     val folderSeries = book.takeIf { analyzed?.series == null }
     return BookMetadata(
-      name =
-        analyzed?.title?.takeIf { book.isFoundFile() && it.isOwnTitle() }
-          ?: analyzed?.album
-          ?: (analyzed?.title ?: analyzed?.fileName)?.takeIf { file.isFile }
-          ?: file.bookName(),
-      author = analyzed?.artist ?: book.author,
-      album = analyzed?.album,
-      title = analyzed?.title,
-      genre = analyzed?.genre,
-      narrator = analyzed?.narrator,
-      series = analyzed?.series ?: folderSeries?.series,
-      part = analyzed?.part ?: folderSeries?.part,
-      cover = null,
-      fileLastModified = chapters.first().fileLastModified,
-    )
+        name =
+          analyzed?.album
+            ?: (analyzed?.title ?: analyzed?.fileName)?.takeIf { file.isFile }
+            ?: file.bookName(),
+        author = analyzed?.artist ?: book.author,
+        album = analyzed?.album,
+        title = analyzed?.title,
+        genre = analyzed?.genre,
+        narrator = analyzed?.narrator,
+        series = analyzed?.series ?: folderSeries?.series,
+        part = analyzed?.part ?: folderSeries?.part,
+        cover = null,
+        fileLastModified = chapters.first().fileLastModified,
+      )
+      .withOwnTitle(book)
   }
 
   private fun CachedDocumentFile.bookName(): String {
