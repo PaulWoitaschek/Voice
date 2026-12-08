@@ -94,8 +94,7 @@ fun themeColorScheme(
     if (themeColorScheme == ThemeColorScheme.Dynamic && Build.VERSION.SDK_INT >= 31) {
       if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
-      // the lazy settings list drops and recomposes its items, and each seed scheme takes
-      // milliseconds
+      // The lazy settings list rebuilds its items, and each seed scheme takes milliseconds.
       seedColorSchemes.getOrPut(themeColorScheme to dark) {
         dynamicColorScheme(
           // the seed as primary keeps its full saturation, e.g. the deep Voice blue of the launcher
