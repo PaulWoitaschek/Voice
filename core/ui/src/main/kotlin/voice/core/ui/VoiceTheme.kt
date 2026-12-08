@@ -17,6 +17,7 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.ktx.animateColorScheme
+import java.util.concurrent.ConcurrentHashMap
 
 val VoiceBlue = Color(0xFF003b7f)
 
@@ -89,10 +90,13 @@ fun themeColorScheme(
   dark: Boolean,
   pureBlack: Boolean = false,
 ): ColorScheme {
-  val colors =
-    if (themeColorScheme == ThemeColorScheme.Dynamic && Build.VERSION.SDK_INT >= 31) {
-      if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
+  if (themeColorScheme == ThemeColorScheme.Dynamic && Build.VERSION.SDK_INT >= 31) {
+    val colors = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    return if (dark && pureBlack) colors.withPureBlack() else colors
+  }
+  // the lazy settings list drops and recomposes its items, and each seed scheme takes milliseconds
+  return seedColorSchemes.getOrPut(SeedColorSchemeKey(themeColorScheme, dark, pureBlack)) {
+    val colors =
       dynamicColorScheme(
         // the seed as primary keeps its full saturation, e.g. the deep Voice blue of the launcher
         // icon
@@ -102,9 +106,17 @@ fun themeColorScheme(
         style = PaletteStyle.TonalSpot,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
       )
-    }
-  return if (dark && pureBlack) colors.withPureBlack() else colors
+    if (dark && pureBlack) colors.withPureBlack() else colors
+  }
 }
+
+private data class SeedColorSchemeKey(
+  val themeColorScheme: ThemeColorScheme,
+  val dark: Boolean,
+  val pureBlack: Boolean,
+)
+
+private val seedColorSchemes = ConcurrentHashMap<SeedColorSchemeKey, ColorScheme>()
 
 /**
  * Only the background turns black. Containers keep their tones, so cards, sheets and bars still
