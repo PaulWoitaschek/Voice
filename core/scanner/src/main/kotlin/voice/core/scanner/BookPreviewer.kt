@@ -41,6 +41,7 @@ internal constructor(
     val metadata =
       (contentRepo.get(id) ?: bookParser.parse(chapters, book, parseResult.firstChapterMetadata))
         .metadata
+        .withOwnTitle(book)
     // a book that is already in the library keeps the names the listener gave it
     val custom = customMetadataRepo.get(id)
     return BookPreview(

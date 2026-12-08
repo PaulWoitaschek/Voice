@@ -30,8 +30,11 @@ internal class BookParser(
     firstChapterMetadata: Metadata?,
   ): BookContent {
     val stored =
-      contentRepo.get(BookId(book.file.uri))
-        ?: return parse(chapters, book, firstChapterMetadata).also { contentRepo.put(it) }
+      contentRepo.get(BookId(book.file.uri))?.let { stored ->
+        val renamed = stored.copy(metadata = stored.metadata.withOwnTitle(book))
+        if (renamed != stored) contentRepo.put(renamed)
+        renamed
+      } ?: return parse(chapters, book, firstChapterMetadata).also { contentRepo.put(it) }
     val firstChapter = chapters.first()
     val sameFirstFile =
       stored.chapters.first() == firstChapter.id &&
@@ -105,7 +108,8 @@ internal class BookParser(
     val folderSeries = book.takeIf { analyzed?.series == null }
     return BookMetadata(
       name =
-        analyzed?.album
+        analyzed?.title?.takeIf { book.isFoundFile() && it.isOwnTitle() }
+          ?: analyzed?.album
           ?: (analyzed?.title ?: analyzed?.fileName)?.takeIf { file.isFile }
           ?: file.bookName(),
       author = analyzed?.artist ?: book.author,

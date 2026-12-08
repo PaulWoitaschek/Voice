@@ -1095,6 +1095,214 @@ class MediaScannerTest {
     assertEquals(expected = emptyMap(), actual = folderContents.data.first())
   }
 
+  @Test
+  fun `Folge 063 with the album Die drei and the title Folge 63 Monster-Wolken in a split folder is a book Folge 63 Monster-Wolken in the series Die drei`() =
+    test {
+      val library = folder("audiobooks")
+      val episodes = File(library, "Hoerspiele")
+      audioFile(episodes, "Folge 063.mp3")
+      audioFile(episodes, "Folge 064.mp3")
+      album = "Die drei ???"
+      titles["Folge 063.mp3"] = "Folge 63: Monster-Wolken"
+      titles["Folge 064.mp3"] = "Folge 64: Geisterstadt"
+      series = null
+      part = null
+      folderContents.updateData { mapOf(episodes.toUri() to FolderContent.Books) }
+
+      scan(FolderType.Auto, library)
+
+      val book = bookRepo.get(BookId(File(episodes, "Folge 063.mp3").toUri()))!!
+      assertEquals(expected = "Folge 63: Monster-Wolken", actual = book.name)
+      // the numbers in the file names make the folder the series, which comes before the album
+      assertEquals(expected = "Hoerspiele", actual = book.series)
+    }
+
+  @Test
+  fun `a book from a single file that was read before, named after its album, gets its own title at the next scan`() =
+    test {
+      val library = folder("audiobooks")
+      val file = audioFile(library, "Emma.mp3")
+      audioFile(library, "Persuasion.mp3")
+      album = "Jane Austen Collection"
+      titles["Emma.mp3"] = "Emma"
+      folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
+      scan(FolderType.Auto, library)
+      val id = BookId(file.toUri())
+      val content = bookContentRepo.get(id)!!
+      bookContentRepo.put(content.copy(metadata = content.metadata.copy(name = album)))
+
+      scan(FolderType.Auto, library)
+
+      assertEquals(expected = "Emma", actual = bookRepo.get(id)!!.name)
+    }
+
+  @Test
+  fun `in the preview, after a split of Die drei with files with titles of their own, each read row shows its own title`() =
+    test {
+      val library = folder("audiobooks")
+      val episodes = File(library, "Die drei")
+      val first = audioFile(episodes, "Folge 001.mp3")
+      val second = audioFile(episodes, "Folge 002.mp3")
+      album = "Die drei ???"
+      titles["Folge 001.mp3"] = "Folge 1: Der Super-Papagei"
+      titles["Folge 002.mp3"] = "Folge 2: Der Phantomsee"
+      val folder = FileBasedDocumentFile(episodes)
+
+      val names =
+        listOf(first, second).map {
+          previewer.preview(FoundBook(FileBasedDocumentFile(it), folder = folder))!!.name
+        }
+
+      assertEquals(
+        expected = listOf("Folge 1: Der Super-Papagei", "Folge 2: Der Phantomsee"),
+        actual = names,
+      )
+    }
+
+  @Test
+  fun `a file with the album Dune and the title Track 01 in a split folder is a book Dune`() =
+    test {
+      assertEquals(expected = "Dune", actual = nameOfSingleFile(album = "Dune", title = "Track 01"))
+    }
+
+  @Test
+  fun `a file with the album Dune and the title 1 is a book Dune`() = test {
+    assertEquals(expected = "Dune", actual = nameOfSingleFile(album = "Dune", title = "1"))
+  }
+
+  @Test
+  fun `a file without a title tag, with the album Dune, is a book Dune`() = test {
+    assertEquals(expected = "Dune", actual = nameOfSingleFile(album = "Dune", title = null))
+  }
+
+  @Test
+  fun `a file without a title tag and without an album is named after its file`() = test {
+    assertEquals(expected = "Emma", actual = nameOfSingleFile(album = null, title = null))
+  }
+
+  @Test
+  fun `Emma and Persuasion directly in the chosen folder, both with the album Jane Austen Collection and titles of their own, are Emma and Persuasion in the series Jane Austen Collection`() =
+    test {
+      val library = folder("audiobooks")
+      audioFile(library, "Emma.mp3")
+      audioFile(library, "Persuasion.mp3")
+      audioFile(library, "Hobbit.mp3")
+      album = "Jane Austen Collection"
+      albums["Hobbit.mp3"] = "The Hobbit"
+      titles["Emma.mp3"] = "Emma"
+      titles["Persuasion.mp3"] = "Persuasion"
+      titles["Hobbit.mp3"] = "An Unexpected Journey"
+      series = null
+      part = null
+      folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
+
+      scan(FolderType.Auto, library)
+
+      assertEquals(
+        expected =
+          setOf(
+            "Emma" to "Jane Austen Collection",
+            "Persuasion" to "Jane Austen Collection",
+            // an album of one book is no series
+            "An Unexpected Journey" to null,
+          ),
+        actual = bookRepo.all().map { it.name to it.series }.toSet(),
+      )
+      assertEquals(expected = setOf<String?>(null), actual = bookRepo.all().map { it.part }.toSet())
+    }
+
+  @Test
+  fun `two files in the same folder with the album Audiobook are two books with their titles, without a series`() =
+    test {
+      val library = folder("audiobooks")
+      audioFile(library, "a.mp3")
+      audioFile(library, "b.mp3")
+      album = "Audiobook"
+      titles["a.mp3"] = "Emma"
+      titles["b.mp3"] = "Persuasion"
+      series = null
+      part = null
+      folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
+
+      scan(FolderType.Auto, library)
+
+      assertEquals(
+        expected = setOf<Pair<String, String?>>("Emma" to null, "Persuasion" to null),
+        actual = bookRepo.all().map { it.name to it.series }.toSet(),
+      )
+    }
+
+  @Test
+  fun `two files with the same album in a folder that is a series already, like Discworld, are in the series Discworld, after the folder`() =
+    test {
+      val library = folder("audiobooks")
+      val discworld = File(library, "Discworld")
+      audioFile(discworld, "01 Colour.mp3")
+      audioFile(discworld, "02 Light.mp3")
+      album = "Terry Pratchett Collection"
+      titles["01 Colour.mp3"] = "The Colour of Magic"
+      titles["02 Light.mp3"] = "The Light Fantastic"
+      series = null
+      part = null
+      folderContents.updateData { mapOf(discworld.toUri() to FolderContent.Books) }
+
+      scan(FolderType.Auto, library)
+
+      assertEquals(
+        expected = setOf<String?>("Discworld"),
+        actual = bookRepo.all().map { it.series }.toSet(),
+      )
+    }
+
+  @Test
+  fun `a book from a single file that the listener renamed to Mein Buch stays Mein Buch`() = test {
+    val library = folder("audiobooks")
+    val file = audioFile(library, "Emma.mp3")
+    audioFile(library, "Persuasion.mp3")
+    titles["Emma.mp3"] = "Emma"
+    folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
+    scan(FolderType.Auto, library)
+    customMetadataRepo.put(CustomMetadata(BookId(file.toUri()), name = "Mein Buch"))
+
+    changed(file)
+    scan(FolderType.Auto, library)
+
+    assertEquals(expected = "Mein Buch", actual = bookRepo.get(BookId(file.toUri()))!!.name)
+  }
+
+  @Test
+  fun `a folder as one book, with files with the album Dune and titles of their own, is a book Dune`() =
+    test {
+      val library = folder("audiobooks")
+      val dune = File(library, "Dune")
+      audioFile(dune, "01.mp3")
+      audioFile(dune, "02.mp3")
+      audioFile(library, "Hobbit.mp3")
+      album = "Dune"
+      titles["01.mp3"] = "Arrakis"
+
+      scan(FolderType.Auto, library)
+
+      assertEquals(expected = "Dune", actual = bookRepo.get(BookId(dune.toUri()))!!.name)
+    }
+
+  @Test
+  fun `a file with an album and a title of its own in a folder with a layout keeps the name of the album`() =
+    test {
+      val library = folder("audiobooks")
+      val file = audioFile(library, "Emma.mp3")
+      audioFile(library, "Persuasion.mp3")
+      album = "Jane Austen Collection"
+      titles["Emma.mp3"] = "Emma"
+      series = null
+
+      scan(FolderType.Root, library)
+
+      val book = bookRepo.get(BookId(file.toUri()))!!
+      assertEquals(expected = "Jane Austen Collection", actual = book.name)
+      assertEquals(expected = null, actual = book.series)
+    }
+
   private fun test(test: suspend TestEnvironment.() -> Unit) {
     runTest {
       TestEnvironment().use { test(it) }
@@ -1115,6 +1323,10 @@ class MediaScannerTest {
     var album = "Book Name"
     var artist: String? = "Author"
     var series: String? = "Series"
+
+    // the tags of single files, by file name
+    val albums = mutableMapOf<String, String?>()
+    val titles = mutableMapOf<String, String?>()
     var part: String? = "Part"
     val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
     var filesReadable = true
@@ -1214,15 +1426,16 @@ class MediaScannerTest {
           coEvery { mediaAnalyzer.analyze(any()) } coAnswers
             {
               analyzeCalls++
-              beforeRead(firstArg<CachedDocumentFile>().uri.toFile())
+              val read = firstArg<CachedDocumentFile>().uri.toFile()
+              beforeRead(read)
               if (!filesReadable) return@coAnswers null
               Metadata(
                 duration = 1000L,
                 artist = artist,
-                album = album,
-                fileName = "Chapter",
+                album = if (read.name in albums) albums[read.name] else album,
+                fileName = read.nameWithoutExtension,
                 chapters = emptyList(),
-                title = "Title",
+                title = if (read.name in titles) titles[read.name] else "Title",
                 genre = "Genre",
                 narrator = "Narrator",
                 series = series,
@@ -1230,6 +1443,21 @@ class MediaScannerTest {
               )
             }
         }
+    }
+
+    // a single file next to another one in a folder where Voice finds the books
+    suspend fun nameOfSingleFile(
+      album: String?,
+      title: String?,
+    ): String {
+      val library = folder("audiobooks")
+      val file = audioFile(library, "Emma.mp3")
+      audioFile(library, "Persuasion.mp3")
+      albums["Emma.mp3"] = album
+      titles["Emma.mp3"] = title
+      folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
+      scan(FolderType.Auto, library)
+      return bookRepo.get(BookId(file.toUri()))!!.name
     }
 
     suspend fun play(
