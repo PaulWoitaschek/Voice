@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import org.junit.runner.RunWith
 
@@ -21,6 +22,14 @@ class ThemeColorSchemeTest {
     val second = themeColorScheme(context, ThemeColorScheme.Lagoon, dark = false)
 
     assertSame(first, second)
+  }
+
+  @Test
+  fun `dynamic color is read again each time, so it follows the wallpaper`() {
+    val first = themeColorScheme(context, ThemeColorScheme.Dynamic, dark = false)
+    val second = themeColorScheme(context, ThemeColorScheme.Dynamic, dark = false)
+
+    assertNotSame(first, second)
   }
 
   @Test
