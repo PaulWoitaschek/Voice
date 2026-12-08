@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -58,6 +60,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -69,6 +72,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import androidx.navigation3.runtime.NavEntry
@@ -323,6 +327,8 @@ private fun Tree(
               entry = row,
               index = index,
               cardColor = tones.card,
+              // the heading sits on the edge of its panel, the cards in it one inset further in
+              headingInset = if (panels[index].level <= MAX_PANELS) PanelInset else 0.dp,
               cardShape = RoundedCornerShape(cardCorner(panels[index].level)),
               buttons = viewState.buttons,
               onClick = { onRowClick(row) },
@@ -375,29 +381,27 @@ private class TreeTones(
 )
 
 /**
- * Opaque steps of the surface: each folder is one step away from what it lies on, and the book
- * cards are the one tone that stands apart from all of them. In dark the steps go up from the
- * surface, so the cards are raised there and no black holes.
+ * The sheet has a tint of the primary color, and each folder is a deeper step of that tint. The
+ * book cards are the one tone that stands apart from all of them: white in light, and in dark a
+ * tone raised above the deepest folder.
  */
 @Composable
 private fun treeTones(): TreeTones {
   val colors = MaterialTheme.colorScheme
+  fun tinted(
+    base: Color,
+    alpha: Float,
+  ) = colors.primary.copy(alpha = alpha).compositeOver(base)
   return if (colors.surface.luminance() < 0.5F) {
     TreeTones(
-      sheet = colors.surface,
-      panels =
-        listOf(colors.surfaceContainerLow, colors.surfaceContainer, colors.surfaceContainerHigh),
-      card = colors.surfaceBright,
+      sheet = tinted(colors.surface, 0.06F),
+      panels = listOf(0.14F, 0.22F, 0.30F).map { tinted(colors.surface, it) },
+      card = tinted(colors.surfaceBright, 0.30F),
     )
   } else {
     TreeTones(
-      sheet = colors.surfaceContainerLow,
-      panels =
-        listOf(
-          colors.surfaceContainer,
-          colors.surfaceContainerHigh,
-          colors.surfaceContainerHighest,
-        ),
+      sheet = tinted(colors.surface, 0.10F),
+      panels = listOf(0.20F, 0.30F, 0.40F).map { tinted(colors.surface, it) },
       card = colors.surfaceContainerLowest,
     )
   }
@@ -408,6 +412,7 @@ private fun EntryRow(
   entry: FindBooksViewState.Entry,
   index: Int,
   cardColor: Color,
+  headingInset: Dp,
   cardShape: Shape,
   buttons: Boolean,
   onClick: () -> Unit,
@@ -441,6 +446,7 @@ private fun EntryRow(
   if (entry.content is FindBooksViewState.Content.Books) {
     FolderHeading(
       entry = entry,
+      inset = headingInset,
       onClick = onClick.takeIf { tap },
       modifier = modifier,
       trailing = trailing,
@@ -471,11 +477,11 @@ private fun BookCard(
 ) {
   val content: @Composable () -> Unit = {
     Row(
-      modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+      modifier = Modifier.padding(horizontal = CardPadding, vertical = 12.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       BookInitial(name = entry.name, index = index, vivid = true)
-      Spacer(Modifier.size(16.dp))
+      Spacer(Modifier.size(CardPadding))
       Column(Modifier.weight(1F)) {
         Text(
           text = entry.name,
@@ -499,10 +505,18 @@ private fun BookCard(
   }
 }
 
-// a folder is structure, so it is a quiet heading above its rows and no card
+private val CardPadding = 16.dp
+private val InitialSize = 44.dp
+
+/**
+ * A folder is structure, so it is a quiet heading above its rows and no card. It shares the lines
+ * of the cards below it: the icon is centered on their initials, the name starts with their titles,
+ * and the action ends with theirs. [inset] is how far those cards are in from the heading.
+ */
 @Composable
 private fun FolderHeading(
   entry: FindBooksViewState.Entry,
+  inset: Dp,
   onClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
   trailing: @Composable () -> Unit,
@@ -514,17 +528,18 @@ private fun FolderHeading(
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
         .semantics(mergeDescendants = true) {}
         .heightIn(min = 40.dp)
-        // the icon at the end lines up with the ones on the book cards
-        .padding(start = 8.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+        .padding(horizontal = inset + CardPadding, vertical = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
-    Icon(
-      painter = painterResource(UiR.drawable.ic_folder),
-      contentDescription = null,
-      modifier = Modifier.size(18.dp),
-      tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(Modifier.size(8.dp))
+    Box(Modifier.width(InitialSize), contentAlignment = Alignment.Center) {
+      Icon(
+        painter = painterResource(UiR.drawable.ic_folder),
+        contentDescription = null,
+        modifier = Modifier.size(22.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    Spacer(Modifier.size(CardPadding))
     Text(
       modifier = Modifier.weight(1F),
       text = "${entry.name} · ${entry.content.label()}",

@@ -35,21 +35,21 @@ internal fun List<FindBooksViewState.Row>.panels(): List<RowPanels> {
 }
 
 // from the fourth panel on the rows keep their width, so deep folders stay readable
-private const val MAX_PANELS = 3
-private val Inset = 8.dp
+internal const val MAX_PANELS = 3
+internal val PanelInset = 8.dp
 private val PanelGap = 4.dp
 private val HeadingGap = 6.dp
 private val CardCorner = 20.dp
 private val MinCardCorner = 10.dp
 
 // each panel is rounder than what is in it by the inset between them
-private fun panelCorner(level: Int): Dp = 32.dp - Inset * (level - 1)
+private fun panelCorner(level: Int): Dp = 32.dp - PanelInset * (level - 1)
 
 // the corner of a book card in this many panels
 internal fun cardCorner(level: Int): Dp {
   val drawn = level.coerceAtMost(MAX_PANELS)
   return if (drawn == 0) CardCorner
-  else (panelCorner(drawn) - Inset).coerceIn(MinCardCorner, CardCorner)
+  else (panelCorner(drawn) - PanelInset).coerceIn(MinCardCorner, CardCorner)
 }
 
 /** [tones] are the opaque colors of the panels, from the outermost in. */
@@ -64,17 +64,17 @@ internal fun Modifier.folderPanels(
   val ended = if (endsFrom == null) 0 else drawn - endsFrom + 1
   val opens = panels.opens && panels.level <= MAX_PANELS
   // the heading sits on the edge of its own panel, all other rows inside of theirs
-  val inset = Inset * (if (opens) drawn - 1 else drawn)
+  val inset = PanelInset * (if (opens) drawn - 1 else drawn)
   return drawBehind {
       for (level in 1..drawn) {
         val corner = panelCorner(level).toPx()
-        val x = Inset.toPx() * (level - 1)
+        val x = PanelInset.toPx() * (level - 1)
         // a little space above, so the panel doesn't touch the row before it
         val top = if (opens && level == drawn) HeadingGap.toPx() else -corner
         // panels that end together end as one nested corner, each inside the next by the inset
         val bottom =
           if (endsFrom != null && level >= endsFrom) {
-            size.height - PanelGap.toPx() - (level - endsFrom) * Inset.toPx()
+            size.height - PanelGap.toPx() - (level - endsFrom) * PanelInset.toPx()
           } else {
             size.height + corner
           }
@@ -93,6 +93,6 @@ internal fun Modifier.folderPanels(
       start = inset,
       end = inset,
       top = if (opens) HeadingGap else 0.dp,
-      bottom = if (ended == 0) 0.dp else Inset * (if (flush) ended - 1 else ended) + PanelGap,
+      bottom = if (ended == 0) 0.dp else PanelInset * (if (flush) ended - 1 else ended) + PanelGap,
     )
 }
