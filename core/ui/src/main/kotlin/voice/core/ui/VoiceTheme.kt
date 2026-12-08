@@ -90,33 +90,28 @@ fun themeColorScheme(
   dark: Boolean,
   pureBlack: Boolean = false,
 ): ColorScheme {
-  if (themeColorScheme == ThemeColorScheme.Dynamic && Build.VERSION.SDK_INT >= 31) {
-    val colors = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    return if (dark && pureBlack) colors.withPureBlack() else colors
-  }
-  // the lazy settings list drops and recomposes its items, and each seed scheme takes milliseconds
-  return seedColorSchemes.getOrPut(SeedColorSchemeKey(themeColorScheme, dark, pureBlack)) {
-    val colors =
-      dynamicColorScheme(
-        // the seed as primary keeps its full saturation, e.g. the deep Voice blue of the launcher
-        // icon
-        primary = seedColor(themeColorScheme),
-        isDark = dark,
-        // derives secondary and tertiary the same way Android does from the wallpaper
-        style = PaletteStyle.TonalSpot,
-        specVersion = ColorSpec.SpecVersion.SPEC_2025,
-      )
-    if (dark && pureBlack) colors.withPureBlack() else colors
-  }
+  val colors =
+    if (themeColorScheme == ThemeColorScheme.Dynamic && Build.VERSION.SDK_INT >= 31) {
+      if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+      // the lazy settings list drops and recomposes its items, and each seed scheme takes
+      // milliseconds
+      seedColorSchemes.getOrPut(themeColorScheme to dark) {
+        dynamicColorScheme(
+          // the seed as primary keeps its full saturation, e.g. the deep Voice blue of the launcher
+          // icon
+          primary = seedColor(themeColorScheme),
+          isDark = dark,
+          // derives secondary and tertiary the same way Android does from the wallpaper
+          style = PaletteStyle.TonalSpot,
+          specVersion = ColorSpec.SpecVersion.SPEC_2025,
+        )
+      }
+    }
+  return if (dark && pureBlack) colors.withPureBlack() else colors
 }
 
-private data class SeedColorSchemeKey(
-  val themeColorScheme: ThemeColorScheme,
-  val dark: Boolean,
-  val pureBlack: Boolean,
-)
-
-private val seedColorSchemes = ConcurrentHashMap<SeedColorSchemeKey, ColorScheme>()
+private val seedColorSchemes = ConcurrentHashMap<Pair<ThemeColorScheme, Boolean>, ColorScheme>()
 
 /**
  * Only the background turns black. Containers keep their tones, so cards, sheets and bars still
