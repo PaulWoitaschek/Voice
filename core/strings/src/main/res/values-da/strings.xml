@@ -88,11 +88,11 @@
     <string name="book.source.device">På denne enhed</string>
     <string name="book.source.server_downloaded">%s · downloadet</string>
     <plurals name="book.split.action">
-        <item quantity="one">Del op i %d bog</item>
-        <item quantity="other">Del op i %d bøger</item>
+        <item quantity="one">Opdel i %d bog</item>
+        <item quantity="other">Opdel i %d bøger</item>
     </plurals>
-    <string name="book.split.confirm.action">Del op</string>
-    <string name="book.split_or_join">Del op eller saml</string>
+    <string name="book.split.confirm.action">Opdel</string>
+    <string name="book.split_or_join">Opdel eller saml</string>
     <string name="bookmark.action.add_note">Tilføj note</string>
     <string name="bookmark.add_note_hint">Tilføj en note</string>
     <string name="bookmark.added.snackbar">Bogmærke tilføjet</string>
@@ -202,8 +202,8 @@
         <item quantity="one">%d mappe</item>
         <item quantity="other">%d mapper</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Del en bog op, der egentlig er flere. Saml en mappe, der egentlig er én bog.</string>
-    <string name="folder.review.hint.tap">Tryk på en bog for at dele den op, eller på en mappe for at samle dens bøger.</string>
+    <string name="folder.review.hint.buttons">Opdel en bog, der egentlig er flere. Saml en mappe, der egentlig er én bog.</string>
+    <string name="folder.review.hint.tap">Tryk på en bog for at opdele den, eller på en mappe for at samle dens bøger.</string>
     <string name="folder.review.join_all">Saml alt til én bog</string>
     <plurals name="folder.review.join_result">
         <item quantity="one">Dens %1$d bog bliver til én bog med %2$d kapitler.</item>

@@ -88,11 +88,11 @@
     <string name="book.source.device">Auf diesem Gerät</string>
     <string name="book.source.server_downloaded">%s · heruntergeladen</string>
     <plurals name="book.split.action">
-        <item quantity="one">In %d Buch teilen</item>
-        <item quantity="other">In %d Bücher teilen</item>
+        <item quantity="one">In %d Buch aufteilen</item>
+        <item quantity="other">In %d Bücher aufteilen</item>
     </plurals>
-    <string name="book.split.confirm.action">Teilen</string>
-    <string name="book.split_or_join">Teilen oder zusammenfügen</string>
+    <string name="book.split.confirm.action">Aufteilen</string>
+    <string name="book.split_or_join">Aufteilen oder zusammenfügen</string>
     <string name="bookmark.action.add_note">Notiz hinzufügen</string>
     <string name="bookmark.add_note_hint">Notiz hinzufügen</string>
     <string name="bookmark.added.snackbar">Lesezeichen hinzugefügt</string>
@@ -202,8 +202,8 @@
         <item quantity="one">%d Ordner</item>
         <item quantity="other">%d Ordner</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Teile ein Buch, das eigentlich mehrere ist. Füge einen Ordner zusammen, der eigentlich ein Buch ist.</string>
-    <string name="folder.review.hint.tap">Tippe auf ein Buch, um es zu teilen, oder auf einen Ordner, um seine Bücher zusammenzufügen.</string>
+    <string name="folder.review.hint.buttons">Teile ein Buch auf, das eigentlich mehrere ist. Füge einen Ordner zusammen, der eigentlich ein Buch ist.</string>
+    <string name="folder.review.hint.tap">Tippe auf ein Buch, um es aufzuteilen, oder auf einen Ordner, um seine Bücher zusammenzufügen.</string>
     <string name="folder.review.join_all">Alles zu einem Buch zusammenfügen</string>
     <plurals name="folder.review.join_result">
         <item quantity="one">Sein %1$d Buch wird ein Buch mit %2$d Kapiteln.</item>

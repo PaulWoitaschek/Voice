@@ -88,11 +88,11 @@
     <string name="book.source.device">На овој уред</string>
     <string name="book.source.server_downloaded">%s · преземено</string>
     <plurals name="book.split.action">
-        <item quantity="one">Подели на %d книга</item>
-        <item quantity="other">Подели на %d книги</item>
+        <item quantity="one">Раздели на %d книга</item>
+        <item quantity="other">Раздели на %d книги</item>
     </plurals>
-    <string name="book.split.confirm.action">Подели</string>
-    <string name="book.split_or_join">Подели или спои</string>
+    <string name="book.split.confirm.action">Раздели</string>
+    <string name="book.split_or_join">Раздели или спои</string>
     <string name="bookmark.action.add_note">Додај белешка</string>
     <string name="bookmark.add_note_hint">Додајте белешка</string>
     <string name="bookmark.added.snackbar">Обележано</string>
@@ -202,8 +202,8 @@
         <item quantity="one">%d фолдер</item>
         <item quantity="other">%d фолдери</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Поделете книга што всушност е повеќе книги. Споете фолдер што всушност е една книга.</string>
-    <string name="folder.review.hint.tap">Допрете книга за да ја поделите, или фолдер за да ги споите неговите книги.</string>
+    <string name="folder.review.hint.buttons">Разделете книга што всушност е повеќе книги. Споете фолдер што всушност е една книга.</string>
+    <string name="folder.review.hint.tap">Допрете книга за да ја разделите, или фолдер за да ги споите неговите книги.</string>
     <string name="folder.review.join_all">Спои сè во една книга</string>
     <plurals name="folder.review.join_result">
         <item quantity="one">Неговата %1$d книга станува една книга со %2$d поглавја.</item>

@@ -88,11 +88,11 @@
     <string name="book.source.device">इस डिवाइस पर</string>
     <string name="book.source.server_downloaded">%s · डाउनलोड की गई</string>
     <plurals name="book.split.action">
-        <item quantity="one">%d पुस्तक में बाँटें</item>
-        <item quantity="other">%d पुस्तकों में बाँटें</item>
+        <item quantity="one">%d पुस्तक में विभाजित करें</item>
+        <item quantity="other">%d पुस्तकों में विभाजित करें</item>
     </plurals>
-    <string name="book.split.confirm.action">बाँटें</string>
-    <string name="book.split_or_join">बाँटें या जोड़ें</string>
+    <string name="book.split.confirm.action">विभाजित करें</string>
+    <string name="book.split_or_join">विभाजित करें या जोड़ें</string>
     <string name="bookmark.action.add_note">नोट जोड़ें</string>
     <string name="bookmark.add_note_hint">नोट जोड़ें</string>
     <string name="bookmark.added.snackbar">बुकमार्क जोड़ा गया</string>
@@ -202,8 +202,8 @@
         <item quantity="one">%d फ़ोल्डर</item>
         <item quantity="other">%d फ़ोल्डर</item>
     </plurals>
-    <string name="folder.review.hint.buttons">ऐसी पुस्तक को बाँटें जो असल में कई पुस्तकें हैं। ऐसे फ़ोल्डर को जोड़ें जो असल में एक पुस्तक है।</string>
-    <string name="folder.review.hint.tap">किसी पुस्तक को बाँटने के लिए उस पर टैप करें, या किसी फ़ोल्डर की पुस्तकें जोड़ने के लिए उस पर टैप करें।</string>
+    <string name="folder.review.hint.buttons">ऐसी पुस्तक को विभाजित करें जो असल में कई पुस्तकें हैं। ऐसे फ़ोल्डर को जोड़ें जो असल में एक पुस्तक है।</string>
+    <string name="folder.review.hint.tap">किसी पुस्तक को विभाजित करने के लिए उस पर टैप करें, या किसी फ़ोल्डर की पुस्तकें जोड़ने के लिए उस पर टैप करें।</string>
     <string name="folder.review.join_all">सब कुछ एक पुस्तक में जोड़ें</string>
     <plurals name="folder.review.join_result">
         <item quantity="one">इसकी %1$d पुस्तक %2$d अध्यायों वाली एक पुस्तक बन जाएगी।</item>

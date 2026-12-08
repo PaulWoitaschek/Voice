@@ -91,12 +91,12 @@
     <string name="book.source.device">Pe acest dispozitiv</string>
     <string name="book.source.server_downloaded">%s · descărcată</string>
     <plurals name="book.split.action">
-        <item quantity="one">Împarte în %d carte</item>
-        <item quantity="few">Împarte în %d cărți</item>
-        <item quantity="other">Împarte în %d de cărți</item>
+        <item quantity="one">Separă în %d carte</item>
+        <item quantity="few">Separă în %d cărți</item>
+        <item quantity="other">Separă în %d de cărți</item>
     </plurals>
-    <string name="book.split.confirm.action">Împarte</string>
-    <string name="book.split_or_join">Împarte sau unește</string>
+    <string name="book.split.confirm.action">Separă</string>
+    <string name="book.split_or_join">Separă sau unește</string>
     <string name="bookmark.action.add_note">Adaugă notă</string>
     <string name="bookmark.add_note_hint">Adaugă o notă</string>
     <string name="bookmark.added.snackbar">Semn de carte adăugat</string>
@@ -212,8 +212,8 @@
         <item quantity="few">%d directoare</item>
         <item quantity="other">%d de directoare</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Împarte o carte care de fapt sunt mai multe. Unește un director care de fapt este o singură carte.</string>
-    <string name="folder.review.hint.tap">Atinge o carte ca s-o împarți sau un director ca să-i unești cărțile.</string>
+    <string name="folder.review.hint.buttons">Separă o carte care de fapt sunt mai multe. Unește un director care de fapt este o singură carte.</string>
+    <string name="folder.review.hint.tap">Atinge o carte ca s-o separi sau un director ca să-i unești cărțile.</string>
     <string name="folder.review.join_all">Unește totul într-o singură carte</string>
     <plurals name="folder.review.join_result">
         <item quantity="one">Cartea din el (%1$d) devine o singură carte. Capitole: %2$d.</item>

@@ -91,8 +91,8 @@
         <item quantity="one">Jaa %d kirjaksi</item>
         <item quantity="other">Jaa %d kirjaksi</item>
     </plurals>
-    <string name="book.split.confirm.action">Jaa</string>
-    <string name="book.split_or_join">Jaa tai yhdistä</string>
+    <string name="book.split.confirm.action">Jaa osiin</string>
+    <string name="book.split_or_join">Jaa osiin tai yhdistä</string>
     <string name="bookmark.action.add_note">Lisää muistiinpano</string>
     <string name="bookmark.add_note_hint">Lisää muistiinpano</string>
     <string name="bookmark.added.snackbar">Kirjanmerkki lisätty</string>
@@ -202,8 +202,8 @@
         <item quantity="one">%d kansio</item>
         <item quantity="other">%d kansiota</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Jaa kirja, joka on oikeasti useita. Yhdistä kansio, joka on oikeasti yksi kirja.</string>
-    <string name="folder.review.hint.tap">Napauta kirjaa jakaaksesi sen tai kansiota yhdistääksesi sen kirjat.</string>
+    <string name="folder.review.hint.buttons">Jaa osiin kirja, joka on oikeasti useita. Yhdistä kansio, joka on oikeasti yksi kirja.</string>
+    <string name="folder.review.hint.tap">Napauta kirjaa jakaaksesi sen osiin tai kansiota yhdistääksesi sen kirjat.</string>
     <string name="folder.review.join_all">Yhdistä kaikki yhdeksi kirjaksi</string>
     <plurals name="folder.review.join_result">
         <item quantity="one">Sen %1$d kirjasta tulee yksi kirja, jossa on %2$d lukua.</item>

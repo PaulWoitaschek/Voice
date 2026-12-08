@@ -88,11 +88,11 @@
     <string name="book.source.device">Selles seadmes</string>
     <string name="book.source.server_downloaded">%s · alla laaditud</string>
     <plurals name="book.split.action">
-        <item quantity="one">Jaga %d raamatuks</item>
-        <item quantity="other">Jaga %d raamatuks</item>
+        <item quantity="one">Jaota %d raamatuks</item>
+        <item quantity="other">Jaota %d raamatuks</item>
     </plurals>
-    <string name="book.split.confirm.action">Jaga</string>
-    <string name="book.split_or_join">Jaga või ühenda</string>
+    <string name="book.split.confirm.action">Jaota</string>
+    <string name="book.split_or_join">Jaota või ühenda</string>
     <string name="bookmark.action.add_note">Lisa märkus</string>
     <string name="bookmark.add_note_hint">Lisa märkus</string>
     <string name="bookmark.added.snackbar">Järjehoidja on lisatud</string>
@@ -202,8 +202,8 @@
         <item quantity="one">%d kaust</item>
         <item quantity="other">%d kausta</item>
     </plurals>
-    <string name="folder.review.hint.buttons">Jaga raamat, mis on tegelikult mitu. Ühenda kaust, mis on tegelikult üks raamat.</string>
-    <string name="folder.review.hint.tap">Puuduta raamatut selle jagamiseks või kausta selle raamatute ühendamiseks.</string>
+    <string name="folder.review.hint.buttons">Jaota raamat, mis on tegelikult mitu. Ühenda kaust, mis on tegelikult üks raamat.</string>
+    <string name="folder.review.hint.tap">Puuduta raamatut selle jaotamiseks või kausta selle raamatute ühendamiseks.</string>
     <string name="folder.review.join_all">Ühenda kõik üheks raamatuks</string>
     <plurals name="folder.review.join_result">
         <item quantity="one">Selle %1$d raamatust saab üks raamat, peatükke: %2$d.</item>
