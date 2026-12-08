@@ -329,6 +329,7 @@ private fun Tree(
               cardColor = tones.card,
               // the heading sits on the edge of its panel, the cards in it one inset further in
               headingInset = if (panels[index].level <= MAX_PANELS) PanelInset else 0.dp,
+              headingTop = headingTop(panels[index].level),
               cardShape = RoundedCornerShape(cardCorner(panels[index].level)),
               buttons = viewState.buttons,
               onClick = { onRowClick(row) },
@@ -413,6 +414,7 @@ private fun EntryRow(
   index: Int,
   cardColor: Color,
   headingInset: Dp,
+  headingTop: Dp,
   cardShape: Shape,
   buttons: Boolean,
   onClick: () -> Unit,
@@ -447,6 +449,7 @@ private fun EntryRow(
     FolderHeading(
       entry = entry,
       inset = headingInset,
+      top = headingTop,
       onClick = onClick.takeIf { tap },
       modifier = modifier,
       trailing = trailing,
@@ -505,6 +508,14 @@ private fun BookCard(
   }
 }
 
+// The rounder the top of a panel, the more room its heading needs to clear the corners.
+private fun headingTop(level: Int): Dp =
+  when (level) {
+    1 -> 14.dp
+    2 -> 12.dp
+    else -> 10.dp
+  }
+
 private val CardPadding = 16.dp
 private val InitialSize = 44.dp
 
@@ -517,6 +528,7 @@ private val InitialSize = 44.dp
 private fun FolderHeading(
   entry: FindBooksViewState.Entry,
   inset: Dp,
+  top: Dp,
   onClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
   trailing: @Composable () -> Unit,
@@ -527,8 +539,7 @@ private fun FolderHeading(
         .clip(MaterialTheme.shapes.small)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
         .semantics(mergeDescendants = true) {}
-        .heightIn(min = 40.dp)
-        .padding(horizontal = inset + CardPadding, vertical = 4.dp),
+        .padding(start = inset + CardPadding, end = inset + CardPadding, top = top, bottom = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Box(Modifier.width(InitialSize), contentAlignment = Alignment.Center) {
@@ -540,14 +551,23 @@ private fun FolderHeading(
       )
     }
     Spacer(Modifier.size(CardPadding))
-    Text(
-      modifier = Modifier.weight(1F),
-      text = "${entry.name} · ${entry.content.label()}",
-      style = MaterialTheme.typography.titleSmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      maxLines = 2,
-      overflow = TextOverflow.Ellipsis,
-    )
+    // two lines like a card, in smaller type, so the count never wraps into the name
+    Column(Modifier.weight(1F)) {
+      Text(
+        text = entry.name,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        text = entry.content.label(),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
     trailing()
   }
 }
