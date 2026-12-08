@@ -46,6 +46,7 @@ import voice.core.ui.bookText
 import voice.core.ui.entrance
 import voice.core.ui.rememberEntranceState
 import voice.features.playbackScreen.BookPlayViewState
+import voice.features.playbackScreen.PlayerTimes
 
 @Composable
 internal fun BookPlayContent(
@@ -73,6 +74,7 @@ internal fun BookPlayContent(
   onJumpBack: (id: Long) -> Unit,
   onJumpBackExpire: (id: Long) -> Unit,
   onUpNextClick: (BookId) -> Unit,
+  onTimesChange: ((PlayerTimes) -> PlayerTimes) -> Unit,
 ) {
   val entrance = rememberEntranceState()
   val cover: @Composable (Modifier) -> Unit = { modifier ->
@@ -93,6 +95,7 @@ internal fun BookPlayContent(
     MediaControlsDirection {
       BookProgress(
         viewState = viewState,
+        onTimesChange = onTimesChange,
         modifier = Modifier.fillMaxWidth().entrance(entrance, 1),
       )
     }
@@ -143,6 +146,10 @@ internal fun BookPlayContent(
               else percentFormat.format(viewState.bookProgress.toDouble()),
             onJumpBack = onJumpBack,
             onJumpBackExpire = onJumpBackExpire,
+            showLength = viewState.times.seekBarLength,
+            onShowLengthChange = {
+              onTimesChange { times -> times.copy(seekBarLength = it) }
+            },
             modifier = Modifier.fillMaxWidth().entrance(entrance, 3),
           )
         }

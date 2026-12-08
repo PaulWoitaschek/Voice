@@ -26,6 +26,7 @@ import voice.core.ui.LocalSharedTransitionScope
 import voice.core.ui.VoiceTheme
 import voice.core.ui.rememberAnimationClock
 import voice.features.playbackScreen.BookPlayViewState
+import voice.features.playbackScreen.PlayerTimes
 
 @Composable
 internal fun BookPlayView(
@@ -50,6 +51,7 @@ internal fun BookPlayView(
   onJumpBack: (id: Long) -> Unit,
   onJumpBackExpire: (id: Long) -> Unit,
   onUpNextClick: (BookId) -> Unit,
+  onTimesChange: ((PlayerTimes) -> PlayerTimes) -> Unit,
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   val clock = rememberAnimationClock(running = viewState.playing)
@@ -110,6 +112,7 @@ internal fun BookPlayView(
             onJumpBack = onJumpBack,
             onJumpBackExpire = onJumpBackExpire,
             onUpNextClick = onUpNextClick,
+            onTimesChange = onTimesChange,
           )
         }
       },
@@ -146,6 +149,7 @@ private fun BookPlayPreview(
         onJumpBack = {},
         onJumpBackExpire = {},
         onUpNextClick = {},
+        onTimesChange = {},
       )
     }
   }

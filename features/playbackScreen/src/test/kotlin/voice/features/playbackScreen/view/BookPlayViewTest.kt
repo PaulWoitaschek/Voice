@@ -3,19 +3,23 @@ package voice.features.playbackScreen.view
 import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -25,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
@@ -46,6 +51,7 @@ import voice.core.data.BookId
 import voice.core.strings.R
 import voice.core.ui.VoiceTheme
 import voice.features.playbackScreen.BookPlayViewState
+import voice.features.playbackScreen.PlayerTimes
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w1400dp-h1400dp")
@@ -204,6 +210,71 @@ class BookPlayViewTest {
   }
 
   @Test
+  fun `a tap on 42 percent of book at 1_5x shows 4_12_00 of book`() {
+    setPhonePlayer(tenHourBook)
+
+    compose.onNodeWithText("42% of book").performClick()
+
+    compose.onNodeWithText("4:12:00 of book").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a tap on 4_12_00 of book shows 42 percent of book again`() {
+    setPhonePlayer(tenHourBook)
+
+    compose.onNodeWithText("42% of book").performClick()
+    compose.onNodeWithText("4:12:00 of book").performClick()
+
+    compose.onNodeWithText("42% of book").assertIsDisplayed()
+  }
+
+  @Test
+  fun `while the book plays, 4_12_00 of book counts up to 4_13_00 of book`() {
+    var state by mutableStateOf(tenHourBook)
+    setPlayer(window = { DpSize(412.dp, 915.dp) }, fontScale = { 1F }, state = { state })
+
+    compose.onNodeWithText("42% of book").performClick()
+    state = state.copy(bookPlayedTime = 4.hours + 13.minutes)
+
+    compose.onNodeWithText("4:13:00 of book").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a tap on 3_52_00 left at 1_5x shows the real 5_48_00 left`() {
+    setPhonePlayer(tenHourBook)
+
+    compose.onNodeWithText("3:52:00 left at 1.5×").performClick()
+
+    compose.onNodeWithText("5:48:00 left").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a tap on the real 5_48_00 left at 1_5x shows 3_52_00 left at 1_5x again`() {
+    setPhonePlayer(tenHourBook)
+
+    compose.onNodeWithText("3:52:00 left at 1.5×").performClick()
+    compose.onNodeWithText("5:48:00 left").performClick()
+
+    compose.onNodeWithText("3:52:00 left at 1.5×").assertIsDisplayed()
+  }
+
+  @Test
+  fun `at 1x a tap on 5_48_00 left changes nothing`() {
+    setPhonePlayer(tenHourBook.copy(playbackSpeed = 1F))
+
+    compose.onNodeWithText("5:48:00 left").assertHasNoClickAction()
+  }
+
+  @Test
+  fun `with TalkBack, a double tap on 42 percent of book shows 4_12_00 of book`() {
+    setPhonePlayer(tenHourBook)
+
+    compose.onNodeWithText("42% of book").performSemanticsAction(SemanticsActions.OnClick)
+
+    compose.onNodeWithText("4:12:00 of book").assertIsDisplayed()
+  }
+
+  @Test
   @GraphicsMode(GraphicsMode.Mode.NATIVE)
   fun `with large text on a small phone, the time left at 1_75x doesn't run into the elapsed time`() {
     setPlayer(
@@ -217,6 +288,28 @@ class BookPlayViewTest {
     val elapsed = compose.onNodeWithTag("elapsed").getBoundsInRoot()
     val remaining = compose.onNodeWithText("at 1.75×", substring = true).getBoundsInRoot()
     assertTrue(elapsed.right <= remaining.left, "elapsed $elapsed, remaining $remaining")
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `with large text on a small phone, 14_12_00 of book puts the time left at 1_75x on its own line`() {
+    setPlayer(
+      window = { DpSize(360.dp, 780.dp) },
+      fontScale = { 2F },
+      state = {
+        tenHourBook.copy(
+          playbackSpeed = 1.75F,
+          bookPlayedTime = 14.hours + 12.minutes,
+          bookDuration = 30.hours,
+          times = PlayerTimes(bookTimeListened = true),
+        )
+      },
+    )
+
+    val read = compose.onNodeWithText("14:12:00 of book").getBoundsInRoot()
+    compose.onNodeWithText("9:01:42 left at 1.75×").assertIsDisplayed()
+    val left = compose.onNodeWithText("9:01:42 left at 1.75×").getBoundsInRoot()
+    assertTrue(left.top >= read.bottom, "read $read, left $left")
   }
 
   private fun setPhonePlayer(state: BookPlayViewState) {
@@ -235,33 +328,40 @@ class BookPlayViewTest {
       ) {
         VoiceTheme {
           Box(Modifier.requiredSize(window()).testTag(WINDOW)) {
-            BookPlayView(
-              viewState = state(),
-              bookId = BookId("book"),
-              onPlayClick = {},
-              onRewindClick = {},
-              onFastForwardClick = {},
-              onSeek = {},
-              onSleepTimerClick = {},
-              onBookmarkClick = {},
-              onBookmarkLongClick = {},
-              onSpeedChangeClick = {},
-              onSkipSilenceClick = {},
-              onVolumeBoostClick = {},
-              onSkipToNext = {},
-              onSkipToPrevious = {},
-              onCloseClick = {},
-              onBookActionsClick = {},
-              onAuthorClick = {},
-              onCurrentChapterClick = {},
-              onJumpBack = {},
-              onJumpBackExpire = {},
-              onUpNextClick = onUpNextClick,
-            )
+            Player(state(), onUpNextClick)
           }
         }
       }
     }
+  }
+
+  @Composable
+  private fun Player(state: BookPlayViewState, onUpNextClick: (BookId) -> Unit) {
+    var times by remember { mutableStateOf(state.times) }
+    BookPlayView(
+      viewState = state.copy(times = times),
+      bookId = BookId("book"),
+      onPlayClick = {},
+      onRewindClick = {},
+      onFastForwardClick = {},
+      onSeek = {},
+      onSleepTimerClick = {},
+      onBookmarkClick = {},
+      onBookmarkLongClick = {},
+      onSpeedChangeClick = {},
+      onSkipSilenceClick = {},
+      onVolumeBoostClick = {},
+      onSkipToNext = {},
+      onSkipToPrevious = {},
+      onCloseClick = {},
+      onBookActionsClick = {},
+      onAuthorClick = {},
+      onCurrentChapterClick = {},
+      onJumpBack = {},
+      onJumpBackExpire = {},
+      onUpNextClick = onUpNextClick,
+      onTimesChange = { times = it(times) },
+    )
   }
 
   private val isPlaced = SemanticsMatcher("is placed") { it.layoutInfo.isPlaced }
@@ -301,6 +401,14 @@ class BookPlayViewTest {
       bookPlayedTime = 2.hours,
       bookDuration = 4.hours,
       chapterSegments = listOf(1F),
+    )
+
+  private val tenHourBook =
+    viewState.copy(
+      playing = false,
+      playbackSpeed = 1.5F,
+      bookPlayedTime = 4.hours + 12.minutes,
+      bookDuration = 10.hours,
     )
 
   private val upNext =
