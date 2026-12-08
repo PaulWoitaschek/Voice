@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -66,7 +67,9 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -317,7 +320,16 @@ private fun Tree(
           Spacer(Modifier.height(16.dp))
         }
       }
-      itemsIndexed(viewState.rows) { index, row ->
+      // keyed, so a row keeps its height when rows above it come and go
+      itemsIndexed(
+        items = viewState.rows,
+        key = { _, row ->
+          when (row) {
+            is FindBooksViewState.Entry -> row.uri.toString()
+            is FindBooksViewState.More -> "more:${row.folder}"
+          }
+        },
+      ) { index, row ->
         val modifier =
           ReviewItemModifier.folderPanels(
               panels = panels[index],
@@ -501,9 +513,16 @@ private fun BookCard(
   modifier: Modifier = Modifier,
   trailing: @Composable () -> Unit,
 ) {
+  // A long file name can turn into a short title once the book is read. The card keeps the height
+  // it had, so the rows below it don't jump.
+  var minHeight by remember { mutableIntStateOf(0) }
+  val density = LocalDensity.current
   val content: @Composable () -> Unit = {
     Row(
-      modifier = Modifier.padding(horizontal = CardPadding, vertical = 12.dp),
+      modifier =
+        Modifier.onSizeChanged { if (it.height > minHeight) minHeight = it.height }
+          .heightIn(min = with(density) { minHeight.toDp() })
+          .padding(horizontal = CardPadding, vertical = 12.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       BookInitial(name = entry.preview?.name ?: entry.name, index = index, vivid = true)
@@ -516,13 +535,17 @@ private fun BookCard(
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
-        // one line before and after, so the row keeps its height
+        // One line before and after, so the row keeps its height. When the line is too long, the
+        // number of files goes first, as a cut-off number tells nothing.
+        val details = entry.details(withFiles = true)
+        var tooLong by remember(details) { mutableStateOf(false) }
         Text(
-          text = entry.details(),
+          text = if (tooLong) entry.details(withFiles = false) else details,
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
+          onTextLayout = { if (it.hasVisualOverflow) tooLong = true },
         )
       }
       trailing()
@@ -601,13 +624,15 @@ private fun FolderHeading(
 
 // "Matt Dinniman · 14 hr, 24 min · 1 audio file" once the book is read
 @Composable
-private fun FindBooksViewState.Entry.details(): String {
+private fun FindBooksViewState.Entry.details(withFiles: Boolean): String {
   val preview = preview ?: return content.label()
   val files = (content as? FindBooksViewState.Content.Book)?.chapters ?: 1
   return listOfNotNull(
       preview.author,
       formatDuration(preview.duration),
-      pluralStringResource(StringsR.plurals.folder_type_file_count, files, files),
+      pluralStringResource(StringsR.plurals.folder_type_file_count, files, files).takeIf {
+        withFiles
+      },
     )
     .joinToString(separator = " · ")
 }
