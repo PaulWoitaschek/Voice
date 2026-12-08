@@ -9,6 +9,7 @@ import app.cash.molecule.launchMolecule
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
@@ -16,6 +17,9 @@ import io.mockk.verify
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -34,7 +38,11 @@ import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookRepository
 import voice.core.documentfile.FileBasedDocumentFactory
+import voice.core.documentfile.nameWithoutExtension
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.scanner.BookPreview
+import voice.core.scanner.BookPreviewer
+import voice.core.scanner.FoundBook
 import voice.core.scanner.MediaScanTrigger
 import voice.features.folderPicker.MemoryDataStore
 import voice.features.folderPicker.findBooks.FindBooksViewState.Action
@@ -55,6 +63,26 @@ class FindBooksViewModelTest {
   private val findBooksExperiment = mockk<FindBooksExperiment>(relaxUnitFun = true)
   private val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
   private val buttons = MemoryFeatureFlag(false)
+  private val tags = mutableMapOf<Uri, BookPreview>()
+  private val bookPreviewer =
+    mockk<BookPreviewer>().also { previewer ->
+      // a book without tags is named after its file or folder, like in the library
+      coEvery { previewer.preview(any()) } answers
+        {
+          val book = firstArg<FoundBook>()
+          tags[book.file.uri] ?: BookPreview(book.file.nameWithoutExtension(), book.author, 1.hours)
+        }
+    }
+
+  private fun tagged(
+    uri: Uri,
+    name: String,
+    author: String? = null,
+    duration: Duration = 1.hours,
+  ) {
+    tags[uri] = BookPreview(name, author, duration)
+  }
+
   private val bookRepository =
     mockk<BookRepository>().also { repo ->
       coEvery { repo.get(any()) } returns null
@@ -363,15 +391,153 @@ class FindBooksViewModelTest {
   }
 
   @Test
-  fun `the preview of files with the album tag Dream in a Boat in the folder Dune names the row Dune`() =
+  fun `the preview of DungeonCrawlerCarl_ep7 with the title tag Dungeon Crawler Carl by Matt Dinniman shows the file name first, then the title with author and duration`() =
     runTest {
-      viewStates(viewModel(library("Dune/01.mp3", "Dune/02.mp3", "Hobbit.m4b"))) {
+      val library = library("DungeonCrawlerCarl_ep7.m4b")
+      val file = File(library, "DungeonCrawlerCarl_ep7.m4b").toUri()
+      tagged(file, name = "Dungeon Crawler Carl", author = "Matt Dinniman", duration = 14.hours)
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        val row = awaitLoaded().rows.single() as FindBooksViewState.Entry
+        assertEquals(expected = "DungeonCrawlerCarl_ep7", actual = row.name)
+        assertEquals(expected = Content.File, actual = row.content)
+        assertEquals(expected = null, actual = row.preview)
+
+        viewModel.onBooksVisible(setOf(file))
+
+        val read = awaitRead(file)
+        assertEquals(expected = "DungeonCrawlerCarl_ep7", actual = read.name)
+        assertEquals(
+          expected = BookPreview("Dungeon Crawler Carl", "Matt Dinniman", 14.hours),
+          actual = read.preview,
+        )
+      }
+    }
+
+  @Test
+  fun `the preview of the folder Dune as a book, with files with the album tag Dream in a Boat, shows Dune first, then Dream in a Boat`() =
+    runTest {
+      val library = library("Dune/01.mp3", "Dune/02.mp3", "Hobbit.m4b")
+      val dune = File(library, "Dune").toUri()
+      tagged(dune, name = "Dream in a Boat")
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
         assertEquals(
           expected = listOf("Dune · 2 chapters · Split", "Hobbit · 1 file"),
           actual = awaitLoaded().tree(),
         )
+
+        viewModel.onBooksVisible(setOf(dune))
+
+        assertEquals(expected = "Dream in a Boat", actual = awaitRead(dune).preview?.name)
       }
     }
+
+  @Test
+  fun `the preview of the folder Woolf with books, with files with the artist tag Virginia Woolf, keeps the heading Woolf, and the books show Virginia Woolf`() =
+    runTest {
+      val library = library("Woolf/Mrs Dalloway/01.mp3", "Woolf/To the Lighthouse/01.mp3")
+      val dalloway = File(library, "Woolf/Mrs Dalloway").toUri()
+      tagged(dalloway, name = "Mrs Dalloway", author = "Virginia Woolf")
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        // a heading is no book, so asking for it reads nothing
+        viewModel.onBooksVisible(setOf(File(library, "Woolf").toUri(), dalloway))
+
+        val viewState = awaitUntil { state -> state.entry(dalloway)?.preview != null }
+        assertEquals(
+          expected = "Woolf",
+          actual = viewState.entry(File(library, "Woolf").toUri())?.name,
+        )
+        assertEquals(
+          expected = null,
+          actual = viewState.entry(File(library, "Woolf").toUri())?.preview,
+        )
+        assertEquals(
+          expected = "Virginia Woolf",
+          actual = viewState.entry(dalloway)?.preview?.author,
+        )
+      }
+      coVerify(exactly = 1) {
+        val _ = bookPreviewer.preview(any())
+      }
+    }
+
+  @Test
+  fun `the preview of a file without tags keeps the file name`() = runTest {
+    val library = library("untagged.mp3", "Hobbit.m4b")
+    val file = File(library, "untagged.mp3").toUri()
+    val viewModel = viewModel(library)
+
+    viewStates(viewModel) {
+      awaitLoaded()
+      viewModel.onBooksVisible(setOf(file))
+
+      val read = awaitRead(file)
+      assertEquals(expected = "untagged", actual = read.name)
+      assertEquals(expected = "untagged", actual = read.preview?.name)
+    }
+  }
+
+  @Test
+  fun `in the preview of a folder with 160 books, 3 of them on screen, Voice reads only the books on screen`() =
+    runTest {
+      val library =
+        library(
+          *(1..160).map { "Die drei/Folge ${it.toString().padStart(3, '0')}.m4b" }.toTypedArray(),
+        )
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        val books =
+          awaitLoaded().rows.filterIsInstance<FindBooksViewState.Entry>().filter {
+            it.content == Content.File
+          }
+        assertEquals(expected = 3, actual = books.size)
+
+        viewModel.onBooksVisible(books.map { it.uri }.toSet())
+        val _ = awaitUntil { state -> books.all { state.entry(it.uri)?.preview != null } }
+
+        // scrolling back to books that were read reads nothing again
+        viewModel.onBooksVisible(emptySet())
+        viewModel.onBooksVisible(books.map { it.uri }.toSet())
+        runCurrent()
+      }
+      coVerify(exactly = 3) {
+        val _ = bookPreviewer.preview(any())
+      }
+    }
+
+  @Test
+  fun `a book that scrolls away before Voice reads it is not read`() = runTest {
+    val library = library("A.m4b", "B.m4b")
+    val a = File(library, "A.m4b").toUri()
+    val b = File(library, "B.m4b").toUri()
+    val reading = CompletableDeferred<Unit>()
+    coEvery { bookPreviewer.preview(match { it.file.uri == a }) } coAnswers
+      {
+        reading.await()
+        BookPreview("A", null, 1.hours)
+      }
+    val viewModel = viewModel(library)
+
+    viewStates(viewModel) {
+      awaitLoaded()
+      viewModel.onBooksVisible(setOf(a, b))
+      runCurrent()
+      viewModel.onBooksVisible(emptySet())
+      runCurrent()
+      reading.complete(Unit)
+      runCurrent()
+    }
+    coVerify(exactly = 0) {
+      val _ = bookPreviewer.preview(match { it.file.uri == b })
+    }
+  }
 
   @Test
   fun `a folder shows its books first and then its folders, also the chosen folder`() = runTest {
@@ -713,6 +879,7 @@ class FindBooksViewModelTest {
       bookRepository = bookRepository,
       navigator = navigator,
       documentFileFactory = FileBasedDocumentFactory,
+      bookPreviewer = bookPreviewer,
       mediaScanTrigger = mediaScanTrigger,
       analytics = analytics,
       findBooksExperiment = findBooksExperiment,
@@ -760,6 +927,13 @@ class FindBooksViewModelTest {
   ): FindBooksViewState = awaitUntil {
     !it.loading && it.bookCount == count && it.sheet == null
   }
+
+  private fun FindBooksViewState.entry(uri: Uri): FindBooksViewState.Entry? =
+    rows.filterIsInstance<FindBooksViewState.Entry>().find { it.uri == uri }
+
+  private suspend fun ReceiveTurbine<FindBooksViewState>.awaitRead(
+    uri: Uri,
+  ): FindBooksViewState.Entry = awaitUntil { it.entry(uri)?.preview != null }.entry(uri)!!
 
   private suspend fun ReceiveTurbine<FindBooksViewState>.awaitSheet(): FindBooksViewState.Sheet =
     awaitUntil { it.sheet != null }.sheet!!

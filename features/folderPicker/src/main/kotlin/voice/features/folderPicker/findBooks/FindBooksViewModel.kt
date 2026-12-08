@@ -2,6 +2,7 @@ package voice.features.folderPicker.findBooks
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,9 @@ import androidx.documentfile.provider.DocumentFile
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,6 +35,9 @@ import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.documentfile.walk
+import voice.core.logging.api.Logger
+import voice.core.scanner.BookPreview
+import voice.core.scanner.BookPreviewer
 import voice.core.scanner.FoundBook
 import voice.core.scanner.MediaScanTrigger
 import voice.core.scanner.bookCandidates
@@ -54,6 +61,7 @@ class FindBooksViewModel(
   private val bookRepository: BookRepository,
   private val navigator: Navigator,
   private val documentFileFactory: CachedDocumentFileFactory,
+  private val bookPreviewer: BookPreviewer,
   private val mediaScanTrigger: MediaScanTrigger,
   private val analytics: Analytics,
   private val findBooksExperiment: FindBooksExperiment,
@@ -81,6 +89,33 @@ class FindBooksViewModel(
   private var found: Found? = null
   private var sheetFolder by mutableStateOf<Uri?>(null)
   private var confirmSave by mutableStateOf(false)
+
+  // The books on screen are read one after the other. A book that leaves the screen first is not
+  // read, and a book that was read is not read again.
+  private val previews = mutableStateMapOf<Uri, BookPreview>()
+  private val visibleBooks = MutableStateFlow<Set<Uri>>(emptySet())
+
+  internal fun onBooksVisible(uris: Set<Uri>) {
+    visibleBooks.value = uris
+  }
+
+  private suspend fun readVisibleBooks() {
+    visibleBooks.collectLatest { uris ->
+      uris.forEach { uri ->
+        // a read that is under way can't always stop, so the books after it are checked again
+        if (uri in previews || uri !in visibleBooks.value) return@forEach
+        val book = found?.books?.find { it.file.uri == uri } ?: return@forEach
+        try {
+          val preview = withContext(dispatcherProvider.io) { bookPreviewer.preview(book) }
+          if (preview != null) previews[uri] = preview
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          Logger.w(e, "Could not preview a book")
+        }
+      }
+    }
+  }
 
   internal fun onRowClick(entry: FindBooksViewState.Entry) {
     if (entry.action != null) sheetFolder = entry.uri
@@ -194,12 +229,19 @@ class FindBooksViewModel(
             withContext(dispatcherProvider.io) { loaded.sheet(sheetFolder) }
           }
       }
+    LaunchedEffect(Unit) { readVisibleBooks() }
+    val previews = previews.toMap()
     val loaded = found
     return FindBooksViewState(
       folderName = folderName,
       loading = loaded == null,
       bookCount = loaded?.books?.size ?: 0,
-      rows = loaded?.rows.orEmpty(),
+      rows =
+        loaded?.rows.orEmpty().map { row ->
+          (row as? FindBooksViewState.Entry)?.let { entry ->
+            previews[entry.uri]?.let { entry.copy(preview = it) }
+          } ?: row
+        },
       focusedRow =
         loaded
           ?.rows

@@ -345,7 +345,7 @@ private fun SelectFolderTypeViewState.Book.details(): String {
 
 // "21 hr, 2 min" in the user's language, without own translations
 @Composable
-private fun formatDuration(duration: Duration): String {
+internal fun formatDuration(duration: Duration): String {
   val locale = LocalConfiguration.current.locales[0]
   val format =
     remember(locale) { MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT) }

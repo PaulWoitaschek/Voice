@@ -1,6 +1,7 @@
 package voice.features.folderPicker.findBooks
 
 import android.net.Uri
+import voice.core.scanner.BookPreview
 
 internal data class FindBooksViewState(
   val folderName: String,
@@ -32,6 +33,8 @@ internal data class FindBooksViewState(
     val content: Content,
     // null for a single file and for a book with nothing to split
     val action: Action?,
+    // what the library will show for a book, once Voice read its files
+    val preview: BookPreview? = null,
   ) : Row
 
   // the rest of a long folder

@@ -44,9 +44,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,6 +92,7 @@ import voice.features.folderPicker.selectType.ReviewActions
 import voice.features.folderPicker.selectType.ReviewHeader
 import voice.features.folderPicker.selectType.ReviewItemModifier
 import voice.features.folderPicker.selectType.ReviewScaffold
+import voice.features.folderPicker.selectType.formatDuration
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 import voice.navigation.Origin
@@ -137,6 +140,7 @@ private fun FindBooks(
   FindBooks(
     viewState = viewState,
     onRowClick = viewModel::onRowClick,
+    onBooksVisible = viewModel::onBooksVisible,
     onSplit = viewModel::split,
     onJoin = viewModel::join,
     onJoinAll = viewModel::joinAll,
@@ -165,6 +169,7 @@ private fun FindBooks(
 private fun FindBooks(
   viewState: FindBooksViewState,
   onRowClick: (FindBooksViewState.Entry) -> Unit,
+  onBooksVisible: (Set<Uri>) -> Unit,
   onSplit: (Uri) -> Unit,
   onJoin: (Uri) -> Unit,
   onJoinAll: () -> Unit,
@@ -192,6 +197,7 @@ private fun FindBooks(
       contentPadding = contentPadding,
       viewState = viewState,
       onRowClick = onRowClick,
+      onBooksVisible = onBooksVisible,
       onSplit = onSplit,
       onJoin = onJoin,
       onJoinAll = onJoinAll,
@@ -205,12 +211,25 @@ private fun Tree(
   contentPadding: PaddingValues,
   viewState: FindBooksViewState,
   onRowClick: (FindBooksViewState.Entry) -> Unit,
+  onBooksVisible: (Set<Uri>) -> Unit,
   onSplit: (Uri) -> Unit,
   onJoin: (Uri) -> Unit,
   onJoinAll: () -> Unit,
   onShowMore: (FindBooksViewState.More) -> Unit,
 ) {
   val listState = rememberLazyListState()
+  // tells which books are on screen, so only those are read
+  val rows by rememberUpdatedState(viewState.rows)
+  LaunchedEffect(listState) {
+    snapshotFlow {
+      listState.layoutInfo.visibleItemsInfo.mapNotNullTo(mutableSetOf()) { item ->
+        (rows.getOrNull(item.index - ROW_ITEM) as? FindBooksViewState.Entry)
+          ?.takeIf { it.content !is FindBooksViewState.Content.Books }
+          ?.uri
+      }
+    }
+      .collect { onBooksVisible(it) }
+  }
   val highlight = remember { Animatable(0F) }
   var focused by rememberSaveable { mutableStateOf(false) }
   val focusedRow = viewState.focusedRow
@@ -218,7 +237,7 @@ private fun Tree(
     if (focusedRow != null && !focused) {
       focused = true
       // the header comes first, and a row above stays in sight so the place is clear
-      listState.scrollToItem(focusedRow + SHEET_ITEM)
+      listState.scrollToItem(focusedRow + ROW_ITEM - 1)
       highlight.snapTo(1F)
       highlight.animateTo(0F, tween(durationMillis = 600, delayMillis = 1200))
     }
@@ -374,6 +393,9 @@ private val SheetCorner = 28.dp
 // the item of the list where the sheet starts, after the header
 private const val SHEET_ITEM = 1
 
+// the item of the first row, after the top of the sheet
+private const val ROW_ITEM = SHEET_ITEM + 1
+
 private class TreeTones(
   val sheet: Color,
   // from the outermost folder in
@@ -484,19 +506,23 @@ private fun BookCard(
       modifier = Modifier.padding(horizontal = CardPadding, vertical = 12.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      BookInitial(name = entry.name, index = index, vivid = true)
+      BookInitial(name = entry.preview?.name ?: entry.name, index = index, vivid = true)
       Spacer(Modifier.size(CardPadding))
       Column(Modifier.weight(1F)) {
+        // the name and details the library will show replace the file's once the book is read
         Text(
-          text = entry.name,
+          text = entry.preview?.name ?: entry.name,
           style = MaterialTheme.typography.titleMedium,
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
+        // one line before and after, so the row keeps its height
         Text(
-          text = entry.content.label(),
+          text = entry.details(),
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
       }
       trailing()
@@ -571,6 +597,19 @@ private fun FolderHeading(
     }
     trailing()
   }
+}
+
+// "Matt Dinniman · 14 hr, 24 min · 1 audio file" once the book is read
+@Composable
+private fun FindBooksViewState.Entry.details(): String {
+  val preview = preview ?: return content.label()
+  val files = (content as? FindBooksViewState.Content.Book)?.chapters ?: 1
+  return listOfNotNull(
+      preview.author,
+      formatDuration(preview.duration),
+      pluralStringResource(StringsR.plurals.folder_type_file_count, files, files),
+    )
+    .joinToString(separator = " · ")
 }
 
 private fun FindBooksViewState.Action.label(): Int =
@@ -755,6 +794,7 @@ private fun FindBooksPreview(buttons: Boolean) {
           onboarding = true,
         ),
       onRowClick = {},
+      onBooksVisible = {},
       onSplit = {},
       onJoin = {},
       onJoinAll = {},
