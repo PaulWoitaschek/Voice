@@ -234,6 +234,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">يمكنك اختيار المجلد الذي يحوي كتبك الصوتية بدلًا منه.</string>
     <string name="folder.review.empty.title">لا توجد ملفات صوتية في %s</string>
+    <string name="folder.review.fix">هل هناك خطأ ما؟</string>
     <plurals name="folder.review.folder_count">
         <item quantity="zero">%d مجلد</item>
         <item quantity="one">%d مجلد</item>

@@ -198,6 +198,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Sesli kitaplarınızın bulunduğu klasörü seçin.</string>
     <string name="folder.review.empty.title">%s içinde ses dosyası yok</string>
+    <string name="folder.review.fix">Bir şey yanlış mı görünüyor?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d klasör</item>
         <item quantity="other">%d klasör</item>

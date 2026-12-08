@@ -198,6 +198,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Kies de map waarin je luisterboeken staan.</string>
     <string name="folder.review.empty.title">Geen audiobestanden in %s</string>
+    <string name="folder.review.fix">Klopt er iets niet?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d map</item>
         <item quantity="other">%d mappen</item>

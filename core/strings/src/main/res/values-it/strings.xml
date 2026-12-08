@@ -207,6 +207,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Scegli la cartella che contiene i tuoi audiolibri.</string>
     <string name="folder.review.empty.title">Nessun file audio in %s</string>
+    <string name="folder.review.fix">Qualcosa non torna?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d cartella</item>
         <item quantity="many">%d cartelle</item>

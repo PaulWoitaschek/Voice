@@ -216,6 +216,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Виберіть папку, у якій лежать ваші аудіокниги.</string>
     <string name="folder.review.empty.title">У папці «%s» немає аудіофайлів</string>
+    <string name="folder.review.fix">Щось не так?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d папка</item>
         <item quantity="few">%d папки</item>

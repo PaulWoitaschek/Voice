@@ -10,6 +10,8 @@ internal data class FindBooksViewState(
   val rows: List<Row>,
   // the row of the book or series the library opened the folder for
   val focusedRow: Int?,
+  // whether the rows offer Split and Join. Else they only show the books.
+  val fixing: Boolean,
   // whether the rows have a button, or open a sheet on a tap
   val buttons: Boolean,
   // whether the chosen folder holds books, so all of it can become one book

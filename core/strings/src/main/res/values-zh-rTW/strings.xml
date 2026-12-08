@@ -189,6 +189,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">請選擇存放有聲書的資料夾。</string>
     <string name="folder.review.empty.title">%s 中沒有音訊檔案</string>
+    <string name="folder.review.fix">有什麼不對嗎？</string>
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d 個資料夾</item>
     </plurals>

@@ -198,6 +198,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Επιλέξτε τον φάκελο που περιέχει τα ηχητικά σας βιβλία.</string>
     <string name="folder.review.empty.title">Δεν υπάρχουν αρχεία ήχου στο %s</string>
+    <string name="folder.review.fix">Κάτι δεν φαίνεται σωστό;</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d φάκελος</item>
         <item quantity="other">%d φάκελοι</item>

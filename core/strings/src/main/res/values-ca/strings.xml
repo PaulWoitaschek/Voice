@@ -207,6 +207,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Trieu la carpeta que conté els vostres audiollibres.</string>
     <string name="folder.review.empty.title">No hi ha fitxers d\'àudio a %s</string>
+    <string name="folder.review.fix">Hi ha res que no quadra?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d carpeta</item>
         <item quantity="many">%d carpetes</item>

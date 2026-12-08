@@ -198,6 +198,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">वह फ़ोल्डर चुनें जिसमें आपकी ऑडियोबुक हैं।</string>
     <string name="folder.review.empty.title">%s में कोई ऑडियो फ़ाइल नहीं</string>
+    <string name="folder.review.fix">कुछ गलत लग रहा है?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d फ़ोल्डर</item>
         <item quantity="other">%d फ़ोल्डर</item>

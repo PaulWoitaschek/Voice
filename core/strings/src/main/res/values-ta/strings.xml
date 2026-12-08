@@ -198,6 +198,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">உங்கள் ஆடியோபுக்குகள் உள்ள கோப்புறையைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="folder.review.empty.title">%s இல் ஆடியோ கோப்புகள் இல்லை</string>
+    <string name="folder.review.fix">ஏதாவது தவறாகத் தெரிகிறதா?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d கோப்புறை</item>
         <item quantity="other">%d கோப்புறைகள்</item>

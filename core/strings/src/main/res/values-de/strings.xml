@@ -198,6 +198,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Wähle den Ordner, in dem Deine Hörbücher liegen.</string>
     <string name="folder.review.empty.title">Keine Audiodateien in %s</string>
+    <string name="folder.review.fix">Stimmt etwas nicht?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d Ordner</item>
         <item quantity="other">%d Ordner</item>

@@ -216,6 +216,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Vyberte složku, ve které jsou vaše audioknihy.</string>
     <string name="folder.review.empty.title">Ve složce %s nejsou žádné zvukové soubory</string>
+    <string name="folder.review.fix">Něco nesedí?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d složka</item>
         <item quantity="few">%d složky</item>

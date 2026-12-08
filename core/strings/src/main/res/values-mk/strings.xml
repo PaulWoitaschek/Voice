@@ -198,6 +198,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Изберете го фолдерот во кој се наоѓаат вашите аудио книги.</string>
     <string name="folder.review.empty.title">Нема аудио датотеки во %s</string>
+    <string name="folder.review.fix">Нешто не е во ред?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d фолдер</item>
         <item quantity="other">%d фолдери</item>

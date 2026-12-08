@@ -207,6 +207,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">בחרו את התיקייה שבה נמצאים הקולספרים שלכם.</string>
     <string name="folder.review.empty.title">אין קבצי שמע ב-%s</string>
+    <string name="folder.review.fix">משהו לא נראה נכון?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d תיקייה</item>
         <item quantity="two">%d תיקיות</item>

@@ -4,6 +4,7 @@ package voice.features.folderPicker.findBooks
 
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -140,6 +141,8 @@ private fun FindBooks(
         )
     }
   val viewState = viewModel.viewState()
+  // back from fixing a folder that is being added shows its books again
+  BackHandler(enabled = viewState.fixing && !viewState.editing, onBack = viewModel::onCloseClick)
   FindBooks(
     viewState = viewState,
     onRowClick = viewModel::onRowClick,
@@ -149,6 +152,8 @@ private fun FindBooks(
     onJoinAll = viewModel::joinAll,
     onShowMore = viewModel::onShowMore,
     onAddClick = viewModel::add,
+    onFixClick = viewModel::onFixClick,
+    onDoneClick = viewModel::onDoneClick,
     onBackClick = viewModel::onCloseClick,
   )
   val sheet = viewState.sheet
@@ -178,8 +183,12 @@ private fun FindBooks(
   onJoinAll: () -> Unit,
   onShowMore: (FindBooksViewState.More) -> Unit,
   onAddClick: () -> Unit,
+  onFixClick: () -> Unit,
+  onDoneClick: () -> Unit,
   onBackClick: () -> Unit,
 ) {
+  // a folder that is being added is added from its books, and fixing leads back to them
+  val done = viewState.fixing && !viewState.editing
   ReviewScaffold(
     onboarding = viewState.onboarding,
     onBackClick = onBackClick,
@@ -188,9 +197,11 @@ private fun FindBooks(
         loading = viewState.loading,
         bookCount = viewState.bookCount,
         editing = viewState.editing,
-        onAddClick = onAddClick,
+        onAddClick = if (done) onDoneClick else onAddClick,
         onChangeClick = null,
         onChooseAnotherFolder = onBackClick,
+        primaryText = stringResource(StringsR.string.common_action_done).takeIf { done },
+        onFixClick = onFixClick.takeIf { !viewState.fixing },
         surface =
           if (viewState.rows.isEmpty()) MaterialTheme.colorScheme.surface else treeTones().sheet,
       )
@@ -302,11 +313,16 @@ private fun Tree(
         loading = viewState.loading,
         folderName = viewState.folderName,
         bookCount = viewState.bookCount,
+        // the hint tells how to split and join, so it shows only where the rows offer that
         subtitle =
-          stringResource(
-            if (viewState.buttons) StringsR.string.folder_review_hint_buttons
-            else StringsR.string.folder_review_hint_tap,
-          ),
+          if (viewState.fixing) {
+            stringResource(
+              if (viewState.buttons) StringsR.string.folder_review_hint_buttons
+              else StringsR.string.folder_review_hint_tap,
+            )
+          } else {
+            null
+          },
         modifier = ReviewItemModifier,
       )
     }
@@ -769,6 +785,12 @@ private fun FindBooksTapPreview() {
   FindBooksPreview(buttons = false)
 }
 
+@PreviewLightDark
+@Composable
+private fun FindBooksViewingPreview() {
+  FindBooksPreview(buttons = false, fixing = false)
+}
+
 @Preview
 @Composable
 private fun FindBooksButtonsPreview() {
@@ -776,13 +798,16 @@ private fun FindBooksButtonsPreview() {
 }
 
 @Composable
-private fun FindBooksPreview(buttons: Boolean) {
+private fun FindBooksPreview(
+  buttons: Boolean,
+  fixing: Boolean = true,
+) {
   fun entry(
     name: String,
     depth: Int,
     content: FindBooksViewState.Content,
     action: FindBooksViewState.Action? = null,
-  ) = FindBooksViewState.Entry(Uri.EMPTY, name, depth, content, action)
+  ) = FindBooksViewState.Entry(Uri.EMPTY, name, depth, content, action.takeIf { fixing })
   val split = FindBooksViewState.Action.Split
   val join = FindBooksViewState.Action.Join
   VoiceTheme {
@@ -811,8 +836,9 @@ private fun FindBooksPreview(buttons: Boolean) {
               entry("Harry Potter", 1, FindBooksViewState.Content.Books(2, series = true), join),
               entry("1 Philosopher's Stone", 2, FindBooksViewState.Content.Book(4), split),
             ),
+          fixing = fixing,
           buttons = buttons,
-          joinAll = true,
+          joinAll = fixing,
           sheet = null,
           confirmSave = false,
           editing = false,
@@ -825,6 +851,8 @@ private fun FindBooksPreview(buttons: Boolean) {
       onJoinAll = {},
       onShowMore = {},
       onAddClick = {},
+      onFixClick = {},
+      onDoneClick = {},
       onBackClick = {},
     )
   }

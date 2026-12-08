@@ -189,6 +189,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">オーディオブックが入ったフォルダーを選んでください。</string>
     <string name="folder.review.empty.title">%s に音声ファイルがありません</string>
+    <string name="folder.review.fix">何かおかしいですか？</string>
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d 個のフォルダー</item>
     </plurals>

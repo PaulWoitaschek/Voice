@@ -569,6 +569,171 @@ class FindBooksViewModelTest {
     }
   }
 
+  @Test
+  fun `the preview of a folder that is being added starts in viewing, with no Split or Join, no Join everything into one book, and a tap on a row does nothing`() =
+    runTest {
+      val library = library(*woolf)
+      val viewModel = viewModel(library, fixing = false)
+
+      viewStates(viewModel) {
+        val viewState = awaitLoaded()
+        assertEquals(expected = false, actual = viewState.fixing)
+        assertEquals(expected = false, actual = viewState.joinAll)
+        assertEquals(
+          expected =
+            listOf(
+              "Mrs Dalloway · 2 chapters",
+              "Orlando · 1 file",
+              "Diaries · Series · 2 books",
+              "  1915 · 1 file",
+              "  1916 · 1 file",
+            ),
+          actual = viewState.tree(),
+        )
+
+        viewModel.onRowClick(viewState.entry(File(library, "Diaries").toUri())!!)
+        runCurrent()
+        expectNoEvents()
+      }
+    }
+
+  @Test
+  fun `the preview of a chosen folder that is one book starts in viewing, with the one book and no Split`() =
+    runTest {
+      val library = library("01.mp3", "02.mp3")
+
+      viewStates(viewModel(library, fixing = false)) {
+        val viewState = awaitLoaded()
+        assertEquals(expected = listOf("audiobooks · 2 chapters"), actual = viewState.tree())
+        assertEquals(expected = 1, actual = viewState.bookCount)
+        assertEquals(expected = false, actual = viewState.fixing)
+      }
+    }
+
+  @Test
+  fun `the preview from the folder settings starts in fixing, and back leaves the page`() =
+    runTest {
+      val library = library(*woolf)
+      val viewModel = viewModel(library, added = true)
+
+      viewStates(viewModel) {
+        val viewState = awaitLoaded()
+        assertEquals(expected = true, actual = viewState.fixing)
+        assertEquals(expected = true, actual = viewState.joinAll)
+        assertEquals(
+          expected = "Mrs Dalloway · 2 chapters · Split",
+          actual = viewState.tree().first(),
+        )
+      }
+      viewModel.onCloseClick()
+
+      verify { navigator.goBack() }
+    }
+
+  @Test
+  fun `the preview from the library starts in fixing`() = runTest {
+    val library = library(*woolf)
+    val viewModel = viewModel(library, added = true, focus = File(library, "Diaries").toUri())
+
+    viewStates(viewModel) {
+      val viewState = awaitLoaded()
+      assertEquals(expected = true, actual = viewState.fixing)
+      assertEquals(
+        expected = "Mrs Dalloway · 2 chapters · Split",
+        actual = viewState.tree().first(),
+      )
+    }
+  }
+
+  @Test
+  fun `Something looks wrong switches to fixing, and Done switches back to viewing`() = runTest {
+    val library = library(*woolf)
+    val viewModel = viewModel(library, fixing = false)
+
+    viewStates(viewModel) {
+      awaitLoaded()
+      viewModel.onFixClick()
+      val fixing = awaitUntil { it.fixing }
+      assertEquals(expected = true, actual = fixing.joinAll)
+      assertEquals(expected = "Mrs Dalloway · 2 chapters · Split", actual = fixing.tree().first())
+
+      viewModel.onDoneClick()
+      val viewing = awaitUntil { !it.fixing }
+      assertEquals(expected = false, actual = viewing.joinAll)
+      assertEquals(expected = "Mrs Dalloway · 2 chapters", actual = viewing.tree().first())
+    }
+    verify(exactly = 0) { navigator.goBack() }
+  }
+
+  @Test
+  fun `back in fixing switches to viewing and stays on the page, back in viewing leaves the page`() =
+    runTest {
+      val library = library(*woolf)
+      val viewModel = viewModel(library, fixing = false)
+
+      viewStates(viewModel) {
+        awaitLoaded()
+        viewModel.onFixClick()
+        awaitUntil { it.fixing }
+
+        viewModel.onCloseClick()
+        awaitUntil { !it.fixing }
+        verify(exactly = 0) { navigator.goBack() }
+      }
+      viewModel.onCloseClick()
+
+      verify(exactly = 1) { navigator.goBack() }
+    }
+
+  @Test
+  fun `a Split in fixing stays after Done, and viewing counts the books again`() = runTest {
+    val library = library(*woolf)
+    val viewModel = viewModel(library, fixing = false)
+
+    viewStates(viewModel) {
+      assertEquals(expected = 4, actual = awaitLoaded().bookCount)
+      viewModel.onFixClick()
+      awaitUntil { it.fixing }
+      viewModel.split(File(library, "Mrs Dalloway").toUri())
+      awaitBooks(5)
+      viewModel.onDoneClick()
+
+      val viewing = awaitUntil { !it.fixing }
+      assertEquals(expected = 5, actual = viewing.bookCount)
+      assertEquals(
+        expected =
+          listOf(
+            "Mrs Dalloway · Series · 2 books",
+            "  01 · 1 file",
+            "  02 · 1 file",
+            "Orlando · 1 file",
+            "Diaries · Series · 2 books",
+            "  1915 · 1 file",
+            "  1916 · 1 file",
+          ),
+        actual = viewing.tree(),
+      )
+    }
+  }
+
+  @Test
+  fun `each tap on Something looks wrong sends find_books_fix_opened`() = runTest {
+    val library = library(*woolf)
+    val viewModel = viewModel(library, fixing = false)
+
+    viewStates(viewModel) {
+      awaitLoaded()
+      viewModel.onFixClick()
+      awaitUntil { it.fixing }
+      viewModel.onDoneClick()
+      awaitUntil { !it.fixing }
+      viewModel.onFixClick()
+      awaitUntil { it.fixing }
+    }
+
+    verify(exactly = 2) { analytics.event("find_books_fix_opened") }
+  }
+
   private val woolf =
     arrayOf(
       "Mrs Dalloway/01.mp3",
@@ -954,25 +1119,29 @@ class FindBooksViewModelTest {
     folder: File,
     added: Boolean = false,
     focus: Uri? = null,
+    // most tests split and join, which a folder that is being added offers only in fixing
+    fixing: Boolean = true,
   ) =
     FindBooksViewModel(
-      dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
-      audiobookFolders = audiobookFolders,
-      folderContents = folderContents,
-      bookRepository = bookRepository,
-      navigator = navigator,
-      documentFileFactory = FileBasedDocumentFactory,
-      bookPreviewer = bookPreviewer,
-      mediaScanTrigger = mediaScanTrigger,
-      analytics = analytics,
-      findBooksExperiment = findBooksExperiment,
-      buttonsFlag = FindBooksButtonsFeatureFlag(buttons),
-      uri = folder.toUri(),
-      documentFile = DocumentFile.fromFile(folder),
-      origin = Origin.Default,
-      added = added,
-      focus = focus,
-    )
+        dispatcherProvider =
+          DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
+        audiobookFolders = audiobookFolders,
+        folderContents = folderContents,
+        bookRepository = bookRepository,
+        navigator = navigator,
+        documentFileFactory = FileBasedDocumentFactory,
+        bookPreviewer = bookPreviewer,
+        mediaScanTrigger = mediaScanTrigger,
+        analytics = analytics,
+        findBooksExperiment = findBooksExperiment,
+        buttonsFlag = FindBooksButtonsFeatureFlag(buttons),
+        uri = folder.toUri(),
+        documentFile = DocumentFile.fromFile(folder),
+        origin = Origin.Default,
+        added = added,
+        focus = focus,
+      )
+      .also { if (fixing && !added) it.onFixClick() }
 
   private suspend fun TestScope.viewStates(
     viewModel: FindBooksViewModel,
@@ -988,6 +1157,7 @@ class FindBooksViewModelTest {
       }
   }
 
+  @IgnorableReturnValue
   private suspend fun ReceiveTurbine<FindBooksViewState>.awaitUntil(
     predicate: (FindBooksViewState) -> Boolean,
   ): FindBooksViewState {

@@ -250,7 +250,8 @@ internal fun ReviewHeader(
   loading: Boolean,
   folderName: String,
   bookCount: Int,
-  subtitle: String,
+  // null where the books need no words
+  subtitle: String?,
   modifier: Modifier = Modifier,
 ) {
   val empty = !loading && bookCount == 0
@@ -268,11 +269,11 @@ internal fun ReviewHeader(
       style = MaterialTheme.typography.displaySmallEmphasized,
       textAlign = TextAlign.Center,
     )
-    if (!loading) {
+    val text = if (empty) stringResource(StringsR.string.folder_review_empty_subtitle) else subtitle
+    if (!loading && text != null) {
       Spacer(Modifier.height(12.dp))
       Text(
-        text =
-          if (empty) stringResource(StringsR.string.folder_review_empty_subtitle) else subtitle,
+        text = text,
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -437,6 +438,10 @@ internal fun ReviewActions(
   onChooseAnotherFolder: () -> Unit,
   // what the list lies on, so it fades into the same tone
   surface: Color = MaterialTheme.colorScheme.surface,
+  // replaces the text of the button that adds or saves
+  primaryText: String? = null,
+  // null where the listener can't ask to fix what Voice found, or is fixing it already
+  onFixClick: (() -> Unit)? = null,
 ) {
   Box(
     modifier =
@@ -467,9 +472,21 @@ internal fun ReviewActions(
           onClick = onChooseAnotherFolder,
         )
       } else {
+        // quiet and above the button, so adding stays the obvious next step
+        if (onFixClick != null) {
+          TextButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onFixClick,
+            enabled = !loading,
+          ) {
+            Text(stringResource(StringsR.string.folder_review_fix))
+          }
+        }
         OnboardingButton(
           text =
-            if (editing) {
+            if (primaryText != null) {
+              primaryText
+            } else if (editing) {
               stringResource(StringsR.string.common_action_save)
             } else {
               pluralStringResource(StringsR.plurals.folder_review_action_add, bookCount, bookCount)

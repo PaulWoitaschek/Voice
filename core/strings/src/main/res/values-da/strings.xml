@@ -198,6 +198,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Vælg den mappe, der indeholder dine lydbøger.</string>
     <string name="folder.review.empty.title">Ingen lydfiler i %s</string>
+    <string name="folder.review.fix">Ser noget forkert ud?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d mappe</item>
         <item quantity="other">%d mapper</item>

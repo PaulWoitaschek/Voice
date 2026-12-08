@@ -207,6 +207,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Escolha a pasta que contém seus audiolivros.</string>
     <string name="folder.review.empty.title">Nenhum arquivo de áudio em %s</string>
+    <string name="folder.review.fix">Algo parece errado?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d pasta</item>
         <item quantity="many">%d pastas</item>

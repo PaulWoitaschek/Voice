@@ -93,6 +93,10 @@ class FindBooksViewModel(
   // and folder keeps its place while the preview is open.
   private val shownOrder = ConcurrentHashMap<Uri, List<Uri>>()
   private var sheetFolder by mutableStateOf<Uri?>(null)
+
+  // A folder that is being added shows its books first, and offers Split and Join only when the
+  // listener says something looks wrong. A folder of the library is opened to fix it.
+  private var fixing by mutableStateOf(added)
   private var confirmSave by mutableStateOf(false)
 
   // The books on screen are read one after the other. A book that leaves the screen first is not
@@ -123,7 +127,17 @@ class FindBooksViewModel(
   }
 
   internal fun onRowClick(entry: FindBooksViewState.Entry) {
-    if (entry.action != null) sheetFolder = entry.uri
+    if (fixing && entry.action != null) sheetFolder = entry.uri
+  }
+
+  internal fun onFixClick() {
+    fixing = true
+    analytics.event("find_books_fix_opened")
+  }
+
+  internal fun onDoneClick() {
+    sheetFolder = null
+    fixing = false
   }
 
   internal fun onSheetDismiss() {
@@ -158,7 +172,8 @@ class FindBooksViewModel(
   }
 
   internal fun onCloseClick() {
-    navigator.goBack()
+    // back from fixing shows the books again, with what the listener changed
+    if (fixing && !added) onDoneClick() else navigator.goBack()
   }
 
   internal fun onConfirmSaveDismiss() {
@@ -239,6 +254,7 @@ class FindBooksViewModel(
     LaunchedEffect(Unit) { readVisibleBooks() }
     val previews = previews.toMap()
     val loaded = found
+    val fixing = fixing
     return FindBooksViewState(
       folderName = folderName,
       loading = loaded == null,
@@ -246,7 +262,10 @@ class FindBooksViewModel(
       rows =
         loaded?.rows.orEmpty().map { row ->
           (row as? FindBooksViewState.Entry)?.let { entry ->
-            previews[entry.uri]?.let { entry.copy(preview = it) }
+            entry.copy(
+              preview = previews[entry.uri],
+              action = entry.action.takeIf { fixing },
+            )
           } ?: row
         },
       focusedRow =
@@ -255,7 +274,8 @@ class FindBooksViewModel(
           ?.indexOfFirst { it is FindBooksViewState.Entry && it.uri == focus }
           ?.takeIf { it >= 0 },
       buttons = buttons,
-      joinAll = loaded != null && loaded.contents[loaded.added] == FolderContent.Books,
+      fixing = fixing,
+      joinAll = fixing && loaded != null && loaded.contents[loaded.added] == FolderContent.Books,
       sheet = sheet,
       confirmSave = confirmSave,
       editing = added,

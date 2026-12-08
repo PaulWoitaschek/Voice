@@ -207,6 +207,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Alege directorul în care se află cărțile tale audio.</string>
     <string name="folder.review.empty.title">Niciun fișier audio în %s</string>
+    <string name="folder.review.fix">Ceva nu pare în regulă?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d director</item>
         <item quantity="few">%d directoare</item>

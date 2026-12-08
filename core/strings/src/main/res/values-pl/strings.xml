@@ -216,6 +216,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Wybierz folder, w którym są twoje audiobooki.</string>
     <string name="folder.review.empty.title">Brak plików audio w %s</string>
+    <string name="folder.review.fix">Coś się nie zgadza?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d folder</item>
         <item quantity="few">%d foldery</item>

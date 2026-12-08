@@ -343,6 +343,8 @@
     <string name="folder.review.empty.subtitle">Pick the folder that has your audiobooks in it.</string>
     <!-- Title when a picked folder has no audio files. %s is the folder name. -->
     <string name="folder.review.empty.title">No audio files in %s</string>
+    <!-- Quiet text button above the button "Add 8 books", below the books Voice found in a picked folder. For a listener who sees that the books are not right, e.g. one book shown as many. It shows the ways to split and join the books. -->
+    <string name="folder.review.fix">Something looks wrong?</string>
     <!-- Number of disc folders (like CD 1 and CD 2) that are joined into one book. -->
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d folder</item>

@@ -189,6 +189,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">Pilih folder yang berisi buku audio Anda.</string>
     <string name="folder.review.empty.title">Tidak ada file audio di %s</string>
+    <string name="folder.review.fix">Ada yang keliru?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d folder</item>
     </plurals>

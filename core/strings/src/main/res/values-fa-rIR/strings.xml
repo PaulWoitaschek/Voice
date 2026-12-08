@@ -198,6 +198,7 @@
     </plurals>
     <string name="folder.review.empty.subtitle">پوشه‌ای را انتخاب کنید که کتاب‌های صوتی شما در آن است.</string>
     <string name="folder.review.empty.title">هیچ فایل صوتی در %s نیست</string>
+    <string name="folder.review.fix">چیزی درست نیست؟</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d پوشه</item>
         <item quantity="other">%d پوشه</item>
