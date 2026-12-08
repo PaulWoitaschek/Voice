@@ -855,6 +855,22 @@ class FindBooksViewModelTest {
   }
 
   @Test
+  fun `a second tap on Add while the folder is being added adds it once`() = runTest {
+    val library = library("Hobbit.m4b", "Emma.m4b")
+    val viewModel = viewModel(library)
+
+    viewStates(viewModel) {
+      awaitLoaded()
+    }
+    viewModel.add()
+    viewModel.add()
+    runCurrent()
+
+    coVerify(exactly = 1) { audiobookFolders.add(library.toUri(), FolderType.Auto) }
+    verify(exactly = 1) { navigator.setRoot(Destination.BookOverview) }
+  }
+
+  @Test
   fun `a folder with 01 and 02 is added as one book`() = runTest {
     val library = library("01.mp3", "02.mp3")
     val viewModel = viewModel(library)

@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.documentfile.provider.DocumentFile
 import dev.zacsweers.metro.Assisted
@@ -16,6 +15,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -74,6 +74,10 @@ class FindBooksViewModel(
 ) {
 
   private val scope = MainScope(dispatcherProvider)
+
+  // read once, so adding the folder doesn't read all of its files again
+  private val folder: CachedDocumentFile by lazy { documentFileFactory.create(documentFile.uri) }
+  private var adding: Job? = null
 
   // where the listener came from, to tell how they get to splitting and joining
   private val from =
@@ -181,7 +185,9 @@ class FindBooksViewModel(
 
   internal fun add() {
     val found = found ?: return
-    scope.launch {
+    // a second tap while the folder is being added would add it twice
+    if (adding?.isActive == true) return
+    adding = scope.launch {
       if (added) {
         if (!confirmSave && found.losesEdits()) {
           confirmSave = true
@@ -195,7 +201,6 @@ class FindBooksViewModel(
         navigator.goBack()
         return@launch
       }
-      val folder = documentFileFactory.create(documentFile.uri)
       val findsOtherBooks = withContext(dispatcherProvider.io) { folder.findsOtherBooks() }
       findBooksExperiment.settle(findsOtherBooks)
       // also what is below a joined folder, so a later split brings it back as it was
@@ -219,9 +224,6 @@ class FindBooksViewModel(
 
   @Composable
   internal fun viewState(): FindBooksViewState {
-    val folder: CachedDocumentFile = remember {
-      documentFileFactory.create(documentFile.uri)
-    }
     val folderName by
       produceState(initialValue = "") {
         value = withContext(dispatcherProvider.io) { folder.nameWithoutExtension() }
