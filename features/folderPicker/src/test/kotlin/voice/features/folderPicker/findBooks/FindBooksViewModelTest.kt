@@ -297,6 +297,39 @@ class FindBooksViewModelTest {
   }
 
   @Test
+  fun `in the preview, King with only The Stand m4b has no Join, so a tap on its row opens no sheet`() =
+    runTest {
+      val library = library("King/The Stand.m4b", "Dune/01.mp3", "Dune/02.mp3")
+      val viewModel = viewModel(library)
+
+      viewStates(viewModel) {
+        val viewState = awaitLoaded()
+        assertEquals(
+          expected = listOf("Dune · 2 chapters · Split", "King · 1 books", "  The Stand · 1 file"),
+          actual = viewState.tree(),
+        )
+        val king =
+          viewState.rows.filterIsInstance<FindBooksViewState.Entry>().first { it.name == "King" }
+
+        assertEquals(expected = null, actual = king.action)
+
+        viewModel.onRowClick(king)
+
+        expectNoEvents()
+      }
+    }
+
+  @Test
+  fun `in the preview, a chosen folder with only The Stand m4b has no Join everything into one book`() =
+    runTest {
+      viewStates(viewModel(library("The Stand.m4b"))) {
+        val viewState = awaitLoaded()
+        assertEquals(expected = listOf("The Stand · 1 file"), actual = viewState.tree())
+        assertEquals(expected = false, actual = viewState.joinAll)
+      }
+    }
+
+  @Test
   fun `in the preview, Join everything into one book on a chosen folder with three M4B files makes one book with the name of the chosen folder, with Split`() =
     runTest {
       val viewModel = viewModel(library("Hobbit.m4b", "Dune.m4b", "Emma.m4b"))

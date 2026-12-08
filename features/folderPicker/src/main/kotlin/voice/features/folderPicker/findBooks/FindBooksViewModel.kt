@@ -274,7 +274,11 @@ class FindBooksViewModel(
           ?.indexOfFirst { it is FindBooksViewState.Entry && it.uri == focus }
           ?.takeIf { it >= 0 },
       fixing = fixing,
-      joinAll = fixing && loaded != null && loaded.contents[folder.uri] == FolderContent.Books,
+      joinAll =
+        fixing &&
+          loaded != null &&
+          loaded.contents[folder.uri] == FolderContent.Books &&
+          loaded.canJoinAll,
       sheet = sheet,
       confirmSave = confirmSave,
       editing = added,
@@ -349,7 +353,8 @@ class FindBooksViewModel(
                   count = inside.size,
                   series = entry.uri in series,
                 ),
-              action = FindBooksViewState.Action.Join,
+              // a book of one file can't be split, so its join couldn't be undone
+              action = FindBooksViewState.Action.Join.takeIf { entry.canSplit() },
             ),
           ) + entry.rowsInside(depth + 1)
         }
@@ -362,6 +367,7 @@ class FindBooksViewModel(
     return Found(
       books = books,
       booksBefore = findBooks { contentOf(it, emptyMap()) }.map { it.file.uri }.toSet(),
+      canJoinAll = canSplit(),
       rows =
         when {
           books.isEmpty() -> emptyList()
@@ -402,6 +408,7 @@ class FindBooksViewModel(
     val books: List<FoundBook>,
     // the books before the listener split or joined anything here
     val booksBefore: Set<Uri>,
+    val canJoinAll: Boolean,
     val rows: List<FindBooksViewState.Row>,
     val contents: Map<Uri, FolderContent>,
     val folders: Map<Uri, CachedDocumentFile>,
