@@ -61,17 +61,17 @@ class SeriesActionsViewModel(
     }
     if (series == null) return null
     val bookIds = series.books.map { it.id }
-    val located =
-      produceState<Located?>(initialValue = null, bookIds) {
-          val location = foundBookLocator.locateFolder(bookIds)
-          this@SeriesActionsViewModel.location = location
-          value = Located(location)
+    // finding the folder can take a while in a large folder, so the menu doesn't wait for it
+    val location =
+      produceState<FoundBookLocation?>(initialValue = null, bookIds) {
+          value = foundBookLocator.locateFolder(bookIds)
+          this@SeriesActionsViewModel.location = value
         }
-        .value ?: return null
+        .value
     return SeriesActionsViewState(
       series = series.toStackViewState(),
       canSelect = canSelect,
-      canSplitOrJoin = located.location != null,
+      canSplitOrJoin = location != null,
       statuses =
         StatusOrder.mapNotNull { category ->
           val changes = series.books.filter { it.category != category }
@@ -128,8 +128,6 @@ class SeriesActionsViewModel(
 }
 
 private val StatusOrder = listOf(BookCategory.NOT_STARTED, BookCategory.FINISHED)
-
-private class Located(val location: FoundBookLocation?)
 
 @Immutable
 internal data class SeriesActionsViewState(

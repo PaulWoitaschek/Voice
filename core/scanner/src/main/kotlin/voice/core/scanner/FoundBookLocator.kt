@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
 import voice.core.data.folders.AudiobookFolders
+import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
 
@@ -25,37 +26,34 @@ public class FoundBookLocator(
   private val dispatcherProvider: DispatcherProvider,
 ) {
 
+  // without a walk through the files, as the book actions wait for it
   public suspend fun locate(id: BookId): FoundBookLocation? {
-    return folders().firstNotNullOfOrNull { added ->
-      added.books
-        .find { BookId(it.file.uri) == id }
-        ?.let { FoundBookLocation(added.uri, it.file.uri) }
-    }
+    val added = addedFolderOf(id) ?: return null
+    return FoundBookLocation(added.uri, id.toUri())
   }
 
   // the folder that holds all of these books, null when they are in more than one
   public suspend fun locateFolder(ids: List<BookId>): FoundBookLocation? {
-    return folders().firstNotNullOfOrNull { added ->
-      val folders = ids.map { id -> added.books.find { BookId(it.file.uri) == id }?.folder?.uri }
-      folders.distinct().singleOrNull()?.let { FoundBookLocation(added.uri, it) }
-    }
-  }
-
-  private suspend fun folders(): List<AddedFolder> {
+    val added = ids.map { addedFolderOf(it) }.distinct().singleOrNull() ?: return null
     val stored = contents.data.first()
-    val folders = audiobookFolders.all().first()[FolderType.Auto].orEmpty()
-    return withContext(dispatcherProvider.io) {
-      folders.map { folder ->
-        AddedFolder(
-          uri = folder.uri,
-          books = folder.documentFile.findBooks { stored[it.uri] ?: it.guessContent() },
-        )
+    val books =
+      withContext(dispatcherProvider.io) {
+        added.documentFile.findBooks { stored[it.uri] ?: it.guessContent() }
       }
-    }
+    val folder =
+      ids
+        .map { id -> books.find { BookId(it.file.uri) == id }?.folder?.uri }
+        .distinct()
+        .singleOrNull() ?: return null
+    // the chosen folder has no row in the preview
+    if (folder == added.documentFile.uri) return null
+    return FoundBookLocation(added.uri, folder)
   }
 
-  private class AddedFolder(
-    val uri: Uri,
-    val books: List<FoundBook>,
-  )
+  // a book's uri starts with the uri of the folder it was found in
+  private suspend fun addedFolderOf(id: BookId): DocumentFileWithUri? {
+    return audiobookFolders.all().first()[FolderType.Auto].orEmpty().find {
+      id.value.startsWith("${it.uri}/")
+    }
+  }
 }

@@ -112,6 +112,29 @@ class FoundBookLocatorTest {
   }
 
   @Test
+  fun `a series from tags with its books loose in the chosen folder has no place in a preview`() =
+    runTest {
+      val library = library(FolderType.Auto, "Dune 1.m4b", "Dune 2.m4b", "Emma/01.mp3")
+
+      assertEquals(
+        expected = null,
+        actual =
+          locator().locateFolder(listOf(id(library, "Dune 1.m4b"), id(library, "Dune 2.m4b"))),
+      )
+    }
+
+  @Test
+  fun `Hobbit m4b loose in the chosen folder is at the row Hobbit`() = runTest {
+    val library = library(FolderType.Auto, "Hobbit.m4b", "Emma/01.mp3")
+
+    assertEquals(
+      expected =
+        FoundBookLocation(folder = library.toUri(), row = File(library, "Hobbit.m4b").toUri()),
+      actual = locator().locate(id(library, "Hobbit.m4b")),
+    )
+  }
+
+  @Test
   fun `a series from a folder with a layout or from Audiobookshelf has no place in a preview`() =
     runTest {
       val library = library(FolderType.Author, "Saga/Stone/01.mp3", "Saga/Chamber/01.mp3")

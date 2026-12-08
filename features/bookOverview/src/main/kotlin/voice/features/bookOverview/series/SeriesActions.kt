@@ -221,8 +221,9 @@ private fun SeriesActionRows(
     val items =
       listOfNotNull(
         BottomSheetItem.Select.takeIf { state.canSelect },
-        BottomSheetItem.SplitOrJoin.takeIf { state.canSplitOrJoin },
         visibility,
+        // last, as it shows up a moment later and must not move the rows above it
+        BottomSheetItem.SplitOrJoin.takeIf { state.canSplitOrJoin },
       )
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
       items.forEachIndexed { index, item ->

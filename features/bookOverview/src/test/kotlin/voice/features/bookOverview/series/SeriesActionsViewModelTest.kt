@@ -14,6 +14,7 @@ import io.mockk.slot
 import io.mockk.verify
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -288,12 +289,15 @@ class SeriesActionsViewModelTest {
   }
 
   @Test
-  fun `the menu of a series from one folder shows split or join, and a tap opens the preview at the row of the folder`() =
+  fun `the menu of a series from one folder shows split or join once the folder is found, and a tap opens the preview at the row of the folder`() =
     runTest {
       val folder = mockk<Uri>()
       val row = mockk<Uri>()
-      coEvery { foundBookLocator.locateFolder(listOf(first.id, second.id, hidden.id)) } returns
-        FoundBookLocation(folder, row)
+      coEvery { foundBookLocator.locateFolder(listOf(first.id, second.id, hidden.id)) } coAnswers
+        {
+          delay(1000)
+          FoundBookLocation(folder, row)
+        }
 
       backgroundScope
         .launchMolecule(RecompositionMode.Immediate) {
@@ -301,6 +305,7 @@ class SeriesActionsViewModelTest {
         }
         .test {
           assertEquals(expected = null, actual = awaitItem())
+          assertEquals(expected = false, actual = awaitItem()!!.canSplitOrJoin)
           assertEquals(expected = true, actual = awaitItem()!!.canSplitOrJoin)
         }
       viewModel.onItemClick(BottomSheetItem.SplitOrJoin)
