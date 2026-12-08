@@ -17,6 +17,7 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.ktx.animateColorScheme
+import java.util.concurrent.ConcurrentHashMap
 
 val VoiceBlue = Color(0xFF003b7f)
 
@@ -93,17 +94,31 @@ fun themeColorScheme(
     if (themeColorScheme == ThemeColorScheme.Dynamic && Build.VERSION.SDK_INT >= 31) {
       if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
-      dynamicColorScheme(
-        // the seed as primary keeps its full saturation, e.g. the deep Voice blue of the launcher
-        // icon
-        primary = seedColor(themeColorScheme),
-        isDark = dark,
-        // derives secondary and tertiary the same way Android does from the wallpaper
-        style = PaletteStyle.TonalSpot,
-        specVersion = ColorSpec.SpecVersion.SPEC_2025,
-      )
+      // The lazy settings list rebuilds its items, and each seed scheme takes milliseconds.
+      seedColorSchemes.getOrPut(themeColorScheme to dark) {
+        dynamicColorScheme(
+          // the seed as primary keeps its full saturation, e.g. the deep Voice blue of the launcher
+          // icon
+          primary = seedColor(themeColorScheme),
+          isDark = dark,
+          // derives secondary and tertiary the same way Android does from the wallpaper
+          style = PaletteStyle.TonalSpot,
+          specVersion = ColorSpec.SpecVersion.SPEC_2025,
+        )
+      }
     }
   return if (dark && pureBlack) colors.withPureBlack() else colors
+}
+
+private val seedColorSchemes = ConcurrentHashMap<Pair<ThemeColorScheme, Boolean>, ColorScheme>()
+
+internal fun prepareSeedColorSchemes(context: Context) {
+  ThemeColorScheme.entries
+    .filter { it != ThemeColorScheme.Dynamic }
+    .forEach { scheme ->
+      val _ = themeColorScheme(context, scheme, dark = false)
+      val _ = themeColorScheme(context, scheme, dark = true)
+    }
 }
 
 /**
