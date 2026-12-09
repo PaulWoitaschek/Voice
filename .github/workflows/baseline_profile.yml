@@ -1,0 +1,66 @@
+name: Baseline Profile
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: baseline-profile
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+jobs:
+  baseline-profile:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/build_setup
+
+      # A repository secret, as the secrets of the release environment wait for an approval.
+      - name: Setup Google Services
+        env:
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES }}
+        run: |
+          mkdir -p app/src/play
+          echo "$GOOGLE_SERVICES" | base64 --decode > app/src/play/google-services.json
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Generate Baseline Profile
+        timeout-minutes: 30
+        run: ./gradlew :app:generateBaselineProfile -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: update-baseline-profile
+        run: |
+          # A pull request that is still open failed its checks, and its branch can be behind main.
+          gh pr close "$BRANCH" --delete-branch || true
+          git add app/src/main/generated/baselineProfiles
+          if git diff --cached --quiet; then
+            echo "The profile did not change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -m "Update the baseline profile"
+          git push --force origin "$BRANCH"
+          gh pr create --head "$BRANCH" --title "Update the baseline profile" \
+            --body "The weekly run recorded a new baseline profile, so the app starts faster after an update."
+          gh pr merge "$BRANCH" --auto --squash
+          # GitHub starts no workflows for a push with this token, so the required checks start here.
+          gh workflow run ci.yml --ref "$BRANCH"

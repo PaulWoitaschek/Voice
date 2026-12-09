@@ -254,6 +254,7 @@ fun mainCheckoutDir(rootDir: File): File {
 }
 
 baselineProfile {
-  // F-Droid builds from source, and the profile is not checked in.
+  // F-Droid can't run an emulator, so the profile is checked in and every build uses it.
+  mergeIntoMain = true
   variants { register("play") { from(project(":baselineprofile")) } }
 }

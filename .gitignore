@@ -50,7 +50,6 @@ node_modules/
 /plugins/.idea/workspace.xml
 
 /app/apks
-/app/src/*/generated
 
 /artwork/.vite/
 /artwork/dist/
