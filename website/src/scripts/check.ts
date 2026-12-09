@@ -3,7 +3,7 @@ import { id3Chapters, id3Version } from './chapters'
 import { plural } from './plural'
 import { checkSeeking } from './seek-check'
 
-export type Verdict = 'unreadable' | 'format' | 'seek' | 'fine'
+export type Verdict = 'unreadable' | 'format' | 'seek' | 'length' | 'fine'
 export type FileCheck = { verdict: Verdict; format?: string; amount?: string; canConvert: boolean; details: string }
 
 const DRM = ['aavd', 'enca', 'drms']
@@ -59,6 +59,10 @@ export async function checkFile(file: File, onProgress: (progress: number) => vo
       }
     }
     length ??= await track.computeDuration()
+    if (verdict === 'fine' && length <= 0) {
+      verdict = 'length'
+      result = 'no length'
+    }
 
     // The converter reads the same tags and fails on them.
     const canConvert = verdict !== 'fine' && tagsReadable && (await track.canDecode())

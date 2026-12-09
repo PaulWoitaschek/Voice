@@ -33,7 +33,8 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
         <span data-verdict="format">Voice can't play the audio in this file. It's <span class="format"></span>.</span>
         <span data-verdict="seek">
           In this file, a jump can land up to <span class="amount"></span> away from where it should.
-        </span>{' '}
+        </span>
+        <span data-verdict="length">This file has no length, so Voice skips it and the book doesn't show up.</span>{' '}
         <span class="here">Convert it to M4B to fix this, here or in one of the <a href="#fix">other ways</a>.</span>
         <span class="elsewhere">Convert it to M4B to fix this. See the <a href="#fix">ways to fix it</a>.</span>
       </p>
@@ -330,8 +331,9 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
   .tool:not([data-verdict='unreadable']) [data-verdict='unreadable'],
   .tool:not([data-verdict='format']) [data-verdict='format'],
   .tool:not([data-verdict='seek']) [data-verdict='seek'],
+  .tool:not([data-verdict='length']) [data-verdict='length'],
   .tool:not([data-verdict='fine']) [data-verdict='fine'],
-  .tool:not([data-verdict='format'], [data-verdict='seek']) .problem,
+  .tool:not([data-verdict='format'], [data-verdict='seek'], [data-verdict='length']) .problem,
   .tool:not([data-convert='true']) :is(.here, .convert),
   .tool[data-convert='true'] .elsewhere {
     display: none;
