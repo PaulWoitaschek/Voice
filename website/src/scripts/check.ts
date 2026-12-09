@@ -59,7 +59,7 @@ export async function checkFile(file: File, onProgress: (progress: number) => vo
       }
     }
     length ??= await track.computeDuration()
-    if (verdict === 'fine' && Math.round(length) === 0) {
+    if (verdict === 'fine' && length <= 0) {
       verdict = 'length'
       result = 'no length'
     }
