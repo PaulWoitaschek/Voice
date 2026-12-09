@@ -99,6 +99,16 @@
     <string name="book.show">إظهار في المكتبة</string>
     <string name="book.source.device">على هذا الجهاز</string>
     <string name="book.source.server_downloaded">تم التنزيل من %s</string>
+    <plurals name="book.split.action">
+        <item quantity="zero">التقسيم إلى %d كتاب</item>
+        <item quantity="one">التقسيم إلى %d كتاب</item>
+        <item quantity="two">التقسيم إلى %d كتابين</item>
+        <item quantity="few">التقسيم إلى %d كتب</item>
+        <item quantity="many">التقسيم إلى %d كتابًا</item>
+        <item quantity="other">التقسيم إلى %d كتاب</item>
+    </plurals>
+    <string name="book.split.confirm.action">تقسيم</string>
+    <string name="book.split_or_join">تقسيم أو دمج</string>
     <string name="bookmark.action.add_note">إضافة ملاحظة</string>
     <string name="bookmark.add_note_hint">إضافة ملاحظة</string>
     <string name="bookmark.added.snackbar">أضيفت علامة مرجعية</string>
@@ -214,8 +224,17 @@
         <item quantity="other">إضافة %d كتاب</item>
     </plurals>
     <string name="folder.review.action.change">تغيير طريقة العثور على الكتب</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="zero">%d فصل</item>
+        <item quantity="one">%d فصل</item>
+        <item quantity="two">%d فصلان</item>
+        <item quantity="few">%d فصول</item>
+        <item quantity="many">%d فصلًا</item>
+        <item quantity="other">%d فصل</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">يمكنك اختيار المجلد الذي يحوي كتبك الصوتية بدلًا منه.</string>
     <string name="folder.review.empty.title">لا توجد ملفات صوتية في %s</string>
+    <string name="folder.review.fix">هل هناك خطأ ما؟</string>
     <plurals name="folder.review.folder_count">
         <item quantity="zero">%d مجلد</item>
         <item quantity="one">%d مجلد</item>
@@ -223,6 +242,16 @@
         <item quantity="few">%d مجلدات</item>
         <item quantity="many">%d مجلدًا</item>
         <item quantity="other">%d مجلد</item>
+    </plurals>
+    <string name="folder.review.hint.tap">يمكنك النقر على كتاب لتقسيمه، أو على مجلد لدمج كتبه.</string>
+    <string name="folder.review.join_all">دمج الكل في كتاب واحد</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="zero">ستصبح كتبه (%1$d) كتابًا واحدًا. عدد الفصول: %2$d.</item>
+        <item quantity="one">ستصبح كتبه (%1$d) كتابًا واحدًا. عدد الفصول: %2$d.</item>
+        <item quantity="two">ستصبح كتبه (%1$d) كتابًا واحدًا. عدد الفصول: %2$d.</item>
+        <item quantity="few">ستصبح كتبه (%1$d) كتابًا واحدًا. عدد الفصول: %2$d.</item>
+        <item quantity="many">ستصبح كتبه (%1$d) كتابًا واحدًا. عدد الفصول: %2$d.</item>
+        <item quantity="other">ستصبح كتبه (%1$d) كتابًا واحدًا. عدد الفصول: %2$d.</item>
     </plurals>
     <string name="folder.review.loading">جارٍ البحث في %s…</string>
     <plurals name="folder.review.possible_books">
@@ -233,6 +262,15 @@
         <item quantity="many">يبدو أنه %d كتابًا</item>
         <item quantity="other">يبدو أنه %d كتاب</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="zero">عرض %d أخرى</item>
+        <item quantity="one">عرض %d أخرى</item>
+        <item quantity="two">عرض %d أخرى</item>
+        <item quantity="few">عرض %d أخرى</item>
+        <item quantity="many">عرض %d أخرى</item>
+        <item quantity="other">عرض %d أخرى</item>
+    </plurals>
+    <string name="folder.review.split_result">سيصبح كل واحد من هذه كتابًا: %s</string>
     <plurals name="folder.review.title">
         <item quantity="zero">وجدنا %d كتاب</item>
         <item quantity="one">وجدنا %d كتاب</item>
@@ -603,6 +641,9 @@
     <string name="review.prompt.thanks.title">شكرًا لك!</string>
     <string name="series.continue">متابعة</string>
     <string name="series.continue_book">متابعة الكتاب %s</string>
+    <string name="series.join.action">الدمج في كتاب واحد</string>
+    <string name="series.join.confirm.action">دمج</string>
+    <string name="series.join.confirm.text">ستضيع الأسماء والأغلفة التي تم تعيينها.</string>
     <string name="series.mark_completed">وضع علامة «مكتملة»</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="zero">سيضيع موضع استماعك في %d كتاب.</item>

@@ -93,6 +93,14 @@
     <string name="book.show">Показати в бібліотеці</string>
     <string name="book.source.device">На цьому пристрої</string>
     <string name="book.source.server_downloaded">%s · завантажено</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Розділити на %d книгу</item>
+        <item quantity="few">Розділити на %d книги</item>
+        <item quantity="many">Розділити на %d книг</item>
+        <item quantity="other">Розділити на %d книг</item>
+    </plurals>
+    <string name="book.split.confirm.action">Розділити</string>
+    <string name="book.split_or_join">Розділити або об’єднати</string>
     <string name="bookmark.action.add_note">Додати нотатку</string>
     <string name="bookmark.add_note_hint">Додайте нотатку</string>
     <string name="bookmark.added.snackbar">Закладку додано</string>
@@ -200,13 +208,28 @@
         <item quantity="other">Додати %d книг</item>
     </plurals>
     <string name="folder.review.action.change">Змінити спосіб пошуку книг</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d розділ</item>
+        <item quantity="few">%d розділи</item>
+        <item quantity="many">%d розділів</item>
+        <item quantity="other">%d розділів</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Виберіть папку, у якій лежать ваші аудіокниги.</string>
     <string name="folder.review.empty.title">У папці «%s» немає аудіофайлів</string>
+    <string name="folder.review.fix">Щось не так?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d папка</item>
         <item quantity="few">%d папки</item>
         <item quantity="many">%d папок</item>
         <item quantity="other">%d папок</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Натисніть на книгу, щоб розділити її, або на папку, щоб об’єднати її книги.</string>
+    <string name="folder.review.join_all">Об’єднати все в одну книгу</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Її %1$d книга стане однією книгою. Розділів: %2$d.</item>
+        <item quantity="few">Її %1$d книги стануть однією книгою. Розділів: %2$d.</item>
+        <item quantity="many">Її %1$d книг стануть однією книгою. Розділів: %2$d.</item>
+        <item quantity="other">Її %1$d книг стануть однією книгою. Розділів: %2$d.</item>
     </plurals>
     <string name="folder.review.loading">Переглядаємо папку «%s»…</string>
     <plurals name="folder.review.possible_books">
@@ -215,6 +238,13 @@
         <item quantity="many">Схоже, тут %d книг</item>
         <item quantity="other">Схоже, тут %d книг</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Показати ще %d</item>
+        <item quantity="few">Показати ще %d</item>
+        <item quantity="many">Показати ще %d</item>
+        <item quantity="other">Показати ще %d</item>
+    </plurals>
+    <string name="folder.review.split_result">Кожен із цих елементів стане книгою: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Ми знайшли %d книгу</item>
         <item quantity="few">Ми знайшли %d книги</item>
@@ -543,6 +573,9 @@
     <string name="review.prompt.thanks.title">Дякуємо!</string>
     <string name="series.continue">Продовжити</string>
     <string name="series.continue_book">Продовжити книгу %s</string>
+    <string name="series.join.action">Об’єднати в одну книгу</string>
+    <string name="series.join.confirm.action">Об’єднати</string>
+    <string name="series.join.confirm.text">Задані вами назви й обкладинки зникнуть.</string>
     <string name="series.mark_completed">Позначити як завершену</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Ви втратите місце, де зупинилися, у %d книзі.</item>

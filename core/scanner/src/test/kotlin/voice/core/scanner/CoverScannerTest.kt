@@ -234,7 +234,7 @@ class CoverScannerTest {
           chapters,
           BookId(folder.toUri()),
           analyzed = null,
-          file = FileBasedDocumentFile(folder),
+          book = FoundBook(FileBasedDocumentFile(folder)),
         )
     return Book(content, chapters, CustomMetadata(content.id))
   }

@@ -11,7 +11,6 @@ import kotlinx.serialization.builtins.SetSerializer
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.common.serialization.UriSerializer
-import voice.core.data.audioFileCount
 import voice.core.data.folders.FolderType
 import voice.core.data.isAudioFile
 import voice.core.datastore.VoiceDataStoreFactory
@@ -24,6 +23,7 @@ internal class FolderGuessTracker(
   private val analytics: Analytics,
   private val analyticsConsent: AnalyticsConsentStore,
   private val reportedFolders: ReportedFoldersStore,
+  private val bookFinder: BookFinder,
 ) {
 
   suspend fun track(folders: Map<FolderType, List<CachedDocumentFile>>) {
@@ -44,11 +44,12 @@ internal class FolderGuessTracker(
     folder: CachedDocumentFile,
   ) {
     if (folder.uri in reportedFolders.data.first()) return
-    val books = folder.books(type).map { it.audioFiles() }.filter { it.isNotEmpty() }
+    val books =
+      bookFinder.books(type, folder).map { it.file.audioFiles() }.filter { it.isNotEmpty() }
     // a folder that's empty for now, like on a card that's not in the phone, counts when its books
     // are back
     if (books.isEmpty()) return
-    val guessed = folder.guessedBooks().map { it.audioFiles() }
+    val guessed = folder.findBooks { it.guessContent() }.map { it.file.audioFiles() }
     // before the event, so that a scan that stops here can't send it a second time
     reportedFolders.updateData { it + folder.uri }
     analytics.event(
@@ -79,28 +80,6 @@ internal class ReportedFoldersStore(store: DataStore<Set<Uri>>) : DataStore<Set<
   )
 }
 
-internal fun CachedDocumentFile.books(type: FolderType): List<CachedDocumentFile> {
-  return when (type) {
-    FolderType.SingleFile,
-    FolderType.SingleFolder -> listOf(this)
-    FolderType.Root -> children
-    FolderType.Author ->
-      children.flatMap { author ->
-        if (author.isFile) listOf(author) else author.children
-      }
-  }
-}
-
-private fun CachedDocumentFile.guessedBooks(): List<CachedDocumentFile> {
-  val folders = children.filter { it.isDirectory && it.audioFileCount() > 0 }
-  val files = children.filter { it.isAudioFile() }
-  val wholeBooks = files.count { it.looksLikeWholeBook() }
-  val isBook =
-    folders.isNotEmpty() && folders.all { it.isDisc() } ||
-      files.size - wholeBooks > folders.size + wholeBooks
-  return if (isBook) listOf(this) else files + folders.flatMap { it.guessedBooks() }
-}
-
 private fun CachedDocumentFile.audioFiles(): List<Uri> {
   return walk().filter { it.isAudioFile() }.map { it.uri }.toList()
 }
@@ -109,14 +88,3 @@ private fun List<List<Uri>>.countSpreadOver(others: List<List<Uri>>): Int {
   val otherOf = others.flatMapIndexed { index, files -> files.map { it to index } }.toMap()
   return count { files -> files.mapNotNull { otherOf[it] }.distinct().size > 1 }
 }
-
-private fun CachedDocumentFile.looksLikeWholeBook(): Boolean {
-  return name.orEmpty().endsWith(".m4b", ignoreCase = true) || length > 200_000_000L
-}
-
-private fun CachedDocumentFile.isDisc(): Boolean = discName.matches(name.orEmpty().trim())
-
-private val discName =
-  Regex(
-    """(?i)^(((.*[\s._-])?(cd|disc|disk|tape|side)|part|teil|vol\.?|volume)?[\s._-]*\d{1,3}|(cd|disc|disk)[\s._-]*\d{1,3}\D.*)$""",
-  )

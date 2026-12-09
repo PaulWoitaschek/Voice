@@ -87,6 +87,12 @@
     <string name="book.show">Näytä kirjastossa</string>
     <string name="book.source.device">Tällä laitteella</string>
     <string name="book.source.server_downloaded">%s · ladattu</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Jaa %d kirjaksi</item>
+        <item quantity="other">Jaa %d kirjaksi</item>
+    </plurals>
+    <string name="book.split.confirm.action">Jaa osiin</string>
+    <string name="book.split_or_join">Jaa osiin tai yhdistä</string>
     <string name="bookmark.action.add_note">Lisää muistiinpano</string>
     <string name="bookmark.add_note_hint">Lisää muistiinpano</string>
     <string name="bookmark.added.snackbar">Kirjanmerkki lisätty</string>
@@ -186,17 +192,33 @@
         <item quantity="other">Lisää %d kirjaa</item>
     </plurals>
     <string name="folder.review.action.change">Muuta, miten kirjat löydetään</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d luku</item>
+        <item quantity="other">%d lukua</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Valitse kansio, jossa äänikirjasi ovat.</string>
     <string name="folder.review.empty.title">Kansiossa %s ei ole äänitiedostoja</string>
+    <string name="folder.review.fix">Näyttääkö jokin väärältä?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d kansio</item>
         <item quantity="other">%d kansiota</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Napauta kirjaa jakaaksesi sen osiin tai kansiota yhdistääksesi sen kirjat.</string>
+    <string name="folder.review.join_all">Yhdistä kaikki yhdeksi kirjaksi</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Sen %1$d kirjasta tulee yksi kirja, jossa on %2$d lukua.</item>
+        <item quantity="other">Sen %1$d kirjasta tulee yksi kirja, jossa on %2$d lukua.</item>
     </plurals>
     <string name="folder.review.loading">Käydään läpi kansiota %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Näyttää olevan %d kirja</item>
         <item quantity="other">Näyttää olevan %d kirjaa</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Näytä %d lisää</item>
+        <item quantity="other">Näytä %d lisää</item>
+    </plurals>
+    <string name="folder.review.split_result">Jokaisesta näistä tulee kirja: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Löysimme %d kirjan</item>
         <item quantity="other">Löysimme %d kirjaa</item>
@@ -483,6 +505,9 @@
     <string name="review.prompt.thanks.title">Kiitos!</string>
     <string name="series.continue">Jatka</string>
     <string name="series.continue_book">Jatka kirjaa %s</string>
+    <string name="series.join.action">Yhdistä yhdeksi kirjaksi</string>
+    <string name="series.join.confirm.action">Yhdistä</string>
+    <string name="series.join.confirm.text">Asettamasi nimet ja kannet menetetään.</string>
     <string name="series.mark_completed">Merkitse kuunnelluksi</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Menetät kuuntelukohtasi %d kirjassa.</item>

@@ -11,10 +11,10 @@ import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
+import voice.features.folderPicker.findBooks.FindBooksExperiment
 import voice.features.folderPicker.folderPicker.FileTypeSelection
 import voice.navigation.Destination
 import voice.navigation.Destination.OnboardingCompletion
-import voice.navigation.Destination.SelectFolderType
 import voice.navigation.Navigator
 import voice.navigation.Origin
 
@@ -26,6 +26,7 @@ class AddContentViewModel(
   private val navigator: Navigator,
   private val serverAccount: ServerAccount,
   private val analytics: Analytics,
+  private val findBooksExperiment: FindBooksExperiment,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val origin: Origin,
 ) {
@@ -34,25 +35,23 @@ class AddContentViewModel(
     uri: Uri,
     type: FileTypeSelection,
   ) {
-    when (type) {
-      FileTypeSelection.File -> {
-        audiobookFolders.add(uri, FolderType.SingleFile)
-        when (origin) {
-          Origin.Default -> {
-            navigator.setRoot(Destination.BookOverview)
-          }
-          Origin.Onboarding -> {
-            navigator.goTo(OnboardingCompletion)
+    scope.launch {
+      when (type) {
+        FileTypeSelection.File -> {
+          findBooksExperiment.settle(findsOtherBooks = null, preview = null)
+          audiobookFolders.add(uri, FolderType.SingleFile)
+          when (origin) {
+            Origin.Default -> {
+              navigator.setRoot(Destination.BookOverview)
+            }
+            Origin.Onboarding -> {
+              navigator.goTo(OnboardingCompletion)
+            }
           }
         }
-      }
-      FileTypeSelection.Folder -> {
-        navigator.goTo(
-          SelectFolderType(
-            uri = uri,
-            origin = origin,
-          ),
-        )
+        FileTypeSelection.Folder -> {
+          navigator.goTo(findBooksExperiment.destination(uri, origin))
+        }
       }
     }
   }

@@ -90,6 +90,13 @@
     <string name="book.show">Afișează în bibliotecă</string>
     <string name="book.source.device">Pe acest dispozitiv</string>
     <string name="book.source.server_downloaded">%s · descărcată</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Separă în %d carte</item>
+        <item quantity="few">Separă în %d cărți</item>
+        <item quantity="other">Separă în %d de cărți</item>
+    </plurals>
+    <string name="book.split.confirm.action">Separă</string>
+    <string name="book.split_or_join">Separă sau unește</string>
     <string name="bookmark.action.add_note">Adaugă notă</string>
     <string name="bookmark.add_note_hint">Adaugă o notă</string>
     <string name="bookmark.added.snackbar">Semn de carte adăugat</string>
@@ -193,12 +200,25 @@
         <item quantity="other">Adaugă %d de cărți</item>
     </plurals>
     <string name="folder.review.action.change">Schimbă modul în care sunt găsite cărțile</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d capitol</item>
+        <item quantity="few">%d capitole</item>
+        <item quantity="other">%d de capitole</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Alege directorul în care se află cărțile tale audio.</string>
     <string name="folder.review.empty.title">Niciun fișier audio în %s</string>
+    <string name="folder.review.fix">Ceva nu pare în regulă?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d director</item>
         <item quantity="few">%d directoare</item>
         <item quantity="other">%d de directoare</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Atinge o carte ca s-o separi sau un director ca să-i unești cărțile.</string>
+    <string name="folder.review.join_all">Unește totul într-o singură carte</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Cartea din el (%1$d) devine o singură carte. Capitole: %2$d.</item>
+        <item quantity="few">Cele %1$d cărți din el devin o singură carte. Capitole: %2$d.</item>
+        <item quantity="other">Cele %1$d de cărți din el devin o singură carte. Capitole: %2$d.</item>
     </plurals>
     <string name="folder.review.loading">Se caută în %s…</string>
     <plurals name="folder.review.possible_books">
@@ -206,6 +226,12 @@
         <item quantity="few">Par a fi %d cărți</item>
         <item quantity="other">Par a fi %d de cărți</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Arată încă %d</item>
+        <item quantity="few">Arată încă %d</item>
+        <item quantity="other">Arată încă %d</item>
+    </plurals>
+    <string name="folder.review.split_result">Fiecare dintre acestea devine o carte: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Am găsit %d carte</item>
         <item quantity="few">Am găsit %d cărți</item>
@@ -513,6 +539,9 @@
     <string name="review.prompt.thanks.title">Mulțumim!</string>
     <string name="series.continue">Continuă</string>
     <string name="series.continue_book">Continuă cartea %s</string>
+    <string name="series.join.action">Unește într-o singură carte</string>
+    <string name="series.join.confirm.action">Unește</string>
+    <string name="series.join.confirm.text">Numele și copertele pe care le-ai setat se vor pierde.</string>
     <string name="series.mark_completed">Marchează ca terminată</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Vei pierde locul unde ai rămas în %d carte.</item>

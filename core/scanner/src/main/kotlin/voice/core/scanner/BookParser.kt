@@ -26,12 +26,15 @@ internal class BookParser(
 
   suspend fun parseAndStore(
     chapters: List<Chapter>,
-    file: CachedDocumentFile,
+    book: FoundBook,
     firstChapterMetadata: Metadata?,
   ): BookContent {
     val stored =
-      contentRepo.get(BookId(file.uri))
-        ?: return parse(chapters, file, firstChapterMetadata).also { contentRepo.put(it) }
+      contentRepo.get(BookId(book.file.uri))?.let { stored ->
+        val renamed = stored.copy(metadata = stored.metadata.withOwnTitle(book))
+        if (renamed != stored) contentRepo.put(renamed)
+        renamed
+      } ?: return parse(chapters, book, firstChapterMetadata).also { contentRepo.put(it) }
     val firstChapter = chapters.first()
     val sameFirstFile =
       stored.chapters.first() == firstChapter.id &&
@@ -40,7 +43,7 @@ internal class BookParser(
     // a file that can't be read right now, like on an offline cloud, keeps what was read before
     val analyzed = firstChapterMetadata ?: analyze(firstChapter) ?: return stored
     val metadata =
-      metadata(chapters, file, analyzed)
+      metadata(chapters, book, analyzed)
         .copy(
           cover = stored.metadata.cover,
           // a file read again after an update still has no cover
@@ -56,14 +59,14 @@ internal class BookParser(
 
   suspend fun parse(
     chapters: List<Chapter>,
-    file: CachedDocumentFile,
+    book: FoundBook,
     firstChapterMetadata: Metadata?,
   ): BookContent {
     return parse(
       chapters,
-      BookId(file.uri),
+      BookId(book.file.uri),
       firstChapterMetadata ?: analyze(chapters.first()),
-      file,
+      book,
     )
   }
 
@@ -71,7 +74,7 @@ internal class BookParser(
     chapters: List<Chapter>,
     id: BookId,
     analyzed: Metadata?,
-    file: CachedDocumentFile,
+    book: FoundBook,
   ): BookContent {
     return BookContent(
         id = id,
@@ -84,7 +87,7 @@ internal class BookParser(
         positionInChapter = 0L,
         currentChapter = chapters.first().id,
         gain = 0F,
-        metadata = metadata(chapters, file, analyzed),
+        metadata = metadata(chapters, book, analyzed),
       )
       .also {
         validateIntegrity(it, chapters)
@@ -97,24 +100,28 @@ internal class BookParser(
 
   private fun metadata(
     chapters: List<Chapter>,
-    file: CachedDocumentFile,
+    book: FoundBook,
     analyzed: Metadata?,
   ): BookMetadata {
+    val file = book.file
+    // a series from the tags keeps its own part
+    val folderSeries = book.takeIf { analyzed?.series == null }
     return BookMetadata(
-      name =
-        analyzed?.album
-          ?: (analyzed?.title ?: analyzed?.fileName)?.takeIf { file.isFile }
-          ?: file.bookName(),
-      author = analyzed?.artist,
-      album = analyzed?.album,
-      title = analyzed?.title,
-      genre = analyzed?.genre,
-      narrator = analyzed?.narrator,
-      series = analyzed?.series,
-      part = analyzed?.part,
-      cover = null,
-      fileLastModified = chapters.first().fileLastModified,
-    )
+        name =
+          analyzed?.album
+            ?: (analyzed?.title ?: analyzed?.fileName)?.takeIf { file.isFile }
+            ?: file.bookName(),
+        author = analyzed?.artist ?: book.author,
+        album = analyzed?.album,
+        title = analyzed?.title,
+        genre = analyzed?.genre,
+        narrator = analyzed?.narrator,
+        series = analyzed?.series ?: folderSeries?.series,
+        part = analyzed?.part ?: folderSeries?.part,
+        cover = null,
+        fileLastModified = chapters.first().fileLastModified,
+      )
+      .withOwnTitle(book)
   }
 
   private fun CachedDocumentFile.bookName(): String {

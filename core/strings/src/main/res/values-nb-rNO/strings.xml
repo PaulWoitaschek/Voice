@@ -87,6 +87,12 @@
     <string name="book.show">Vis i biblioteket</string>
     <string name="book.source.device">På denne enheten</string>
     <string name="book.source.server_downloaded">%s · lastet ned</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Del opp i %d bok</item>
+        <item quantity="other">Del opp i %d bøker</item>
+    </plurals>
+    <string name="book.split.confirm.action">Del opp</string>
+    <string name="book.split_or_join">Del opp eller slå sammen</string>
     <string name="bookmark.action.add_note">Legg til notat</string>
     <string name="bookmark.add_note_hint">Legg til et notat</string>
     <string name="bookmark.added.snackbar">Bokmerke lagt til</string>
@@ -186,17 +192,33 @@
         <item quantity="other">Legg til %d bøker</item>
     </plurals>
     <string name="folder.review.action.change">Endre hvordan bøker blir funnet</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d kapittel</item>
+        <item quantity="other">%d kapitler</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Velg mappen som inneholder lydbøkene dine.</string>
     <string name="folder.review.empty.title">Ingen lydfiler i %s</string>
+    <string name="folder.review.fix">Er det noe som ikke stemmer?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d mappe</item>
         <item quantity="other">%d mapper</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Trykk på en bok for å dele den opp, eller på en mappe for å slå sammen bøkene i den.</string>
+    <string name="folder.review.join_all">Slå sammen alt til én bok</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Den %1$d boken i den blir til én bok med %2$d kapitler.</item>
+        <item quantity="other">De %1$d bøkene i den blir til én bok med %2$d kapitler.</item>
     </plurals>
     <string name="folder.review.loading">Ser gjennom %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Ser ut som %d bok</item>
         <item quantity="other">Ser ut som %d bøker</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Vis %d til</item>
+        <item quantity="other">Vis %d til</item>
+    </plurals>
+    <string name="folder.review.split_result">Hver av disse blir en bok: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Vi fant %d bok</item>
         <item quantity="other">Vi fant %d bøker</item>
@@ -483,6 +505,9 @@
     <string name="review.prompt.thanks.title">Takk!</string>
     <string name="series.continue">Fortsett å lytte</string>
     <string name="series.continue_book">Fortsett med bok %s</string>
+    <string name="series.join.action">Slå sammen til én bok</string>
+    <string name="series.join.confirm.action">Slå sammen</string>
+    <string name="series.join.confirm.text">Navnene og omslagene du har valgt, går tapt.</string>
     <string name="series.mark_completed">Marker som fullført</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Du mister plassen din i %d bok.</item>

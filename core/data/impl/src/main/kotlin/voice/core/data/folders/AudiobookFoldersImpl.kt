@@ -31,6 +31,7 @@ internal constructor(
   private val singleFolderAudiobookFoldersStore: SingleFolderAudiobookFoldersStore,
   private val singleFileAudiobookFoldersStore: SingleFileAudiobookFoldersStore,
   private val authorAudiobookFoldersStore: AuthorAudiobookFoldersStore,
+  private val autoAudiobookFoldersStore: AutoAudiobookFoldersStore,
   private val context: Context,
   private val cachedDocumentFileFactory: CachedDocumentFileFactory,
   private val analytics: Analytics,
@@ -86,7 +87,8 @@ internal constructor(
         FolderType.SingleFile -> this
         FolderType.SingleFolder,
         FolderType.Root,
-        FolderType.Author -> {
+        FolderType.Author,
+        FolderType.Auto -> {
           val treeDocumentId =
             try {
               DocumentsContract.getTreeDocumentId(this)
@@ -166,6 +168,7 @@ internal constructor(
       FolderType.SingleFolder -> singleFolderAudiobookFoldersStore
       FolderType.Root -> rootAudioBookFoldersStore
       FolderType.Author -> authorAudiobookFoldersStore
+      FolderType.Auto -> autoAudiobookFoldersStore
     }
   }
 

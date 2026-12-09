@@ -45,6 +45,14 @@ internal class AuthorAudiobookFoldersStore(store: DataStore<Set<Uri>>) :
   constructor(factory: VoiceDataStoreFactory) : this(factory.createUriSet("AuthorAudiobookFolders"))
 }
 
+@SingleIn(AppScope::class)
+internal class AutoAudiobookFoldersStore(store: DataStore<Set<Uri>>) :
+  DataStore<Set<Uri>> by store {
+
+  @Inject
+  constructor(factory: VoiceDataStoreFactory) : this(factory.createUriSet("AutoAudiobookFolders"))
+}
+
 private fun VoiceDataStoreFactory.createUriSet(name: String): DataStore<Set<Uri>> =
   create(
     serializer = SetSerializer(UriSerializer),

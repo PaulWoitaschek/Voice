@@ -1,13 +1,21 @@
 package voice.features.folderPicker.addcontent
 
+import android.net.Uri
+import io.mockk.coEvery
+import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlin.test.Test
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
+import voice.core.data.folders.AudiobookFolders
+import voice.core.data.folders.FolderType
+import voice.features.folderPicker.findBooks.FindBooksExperiment
+import voice.features.folderPicker.folderPicker.FileTypeSelection
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -16,6 +24,9 @@ class AddContentViewModelTest {
 
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
+  private val audiobookFolders = mockk<AudiobookFolders>(relaxUnitFun = true)
+  private val findBooksExperiment = mockk<FindBooksExperiment>(relaxUnitFun = true)
+  private val uri = mockk<Uri>()
 
   @Test
   fun `each answer to why no audiobooks were found is logged`() = runTest {
@@ -44,12 +55,35 @@ class AddContentViewModelTest {
     verify { navigator.goTo(Destination.Website("https://librivox.org")) }
   }
 
+  @Test
+  fun `a single file is added as one book, and the group stays from then on`() = runTest {
+    viewModel().add(uri, FileTypeSelection.File)
+    runCurrent()
+
+    coVerifyOrder {
+      findBooksExperiment.settle(findsOtherBooks = null, preview = null)
+      audiobookFolders.add(uri, FolderType.SingleFile)
+    }
+  }
+
+  @Test
+  fun `a folder opens what the group of the listener adds folders with`() = runTest {
+    val destination = Destination.SelectFolderType(uri, Origin.Onboarding)
+    coEvery { findBooksExperiment.destination(uri, Origin.Onboarding) } returns destination
+
+    viewModel().add(uri, FileTypeSelection.Folder)
+    runCurrent()
+
+    verify { navigator.goTo(destination) }
+  }
+
   private fun TestScope.viewModel() =
     AddContentViewModel(
-      audiobookFolders = mockk(),
+      audiobookFolders = audiobookFolders,
       navigator = navigator,
       serverAccount = mockk(),
       analytics = analytics,
+      findBooksExperiment = findBooksExperiment,
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
       origin = Origin.Onboarding,
     )

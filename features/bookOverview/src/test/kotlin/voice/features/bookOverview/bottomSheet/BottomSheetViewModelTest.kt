@@ -1,5 +1,6 @@
 package voice.features.bookOverview.bottomSheet
 
+import android.net.Uri
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import io.mockk.coEvery
@@ -36,12 +37,15 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
+import voice.core.scanner.FoundBookLocation
+import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
 import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.select.BookSelectionRequests
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BottomSheetViewModelTest {
@@ -75,6 +79,11 @@ class BottomSheetViewModelTest {
     }
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val bookSelectionRequests = BookSelectionRequests()
+  private val foundBookLocator =
+    mockk<FoundBookLocator> {
+      coEvery { locate(any()) } returns null
+    }
+  private val location = mockk<FoundBookLocation>()
 
   private val itemViewModel =
     mockk<BottomSheetItemViewModel>(relaxUnitFun = true) {
@@ -283,6 +292,40 @@ class BottomSheetViewModelTest {
       verify { navigator.remove(Destination.BookActions(book.id)) }
     }
 
+  @Test
+  fun `in the library, the actions of Die drei, one book with 160 files, show split or join`() =
+    runTest(dispatcher) {
+      coEvery { foundBookLocator.locate(book.id) } returns location
+
+      viewModel().test {
+        assertTrue(BottomSheetItem.SplitOrJoin in awaitLoaded().items)
+      }
+    }
+
+  @Test
+  fun `a tap on split or join opens the preview of the added folder at the row of the book`() =
+    runTest(dispatcher) {
+      val folder = mockk<Uri>()
+      val row = mockk<Uri>()
+      coEvery { foundBookLocator.locate(book.id) } returns FoundBookLocation(folder, row)
+
+      bottomSheetViewModel().onItemClick(BottomSheetItem.SplitOrJoin)
+
+      verify {
+        navigator.goTo(
+          Destination.FindBooks(uri = folder, origin = Origin.Default, added = true, focus = row),
+        )
+      }
+    }
+
+  @Test
+  fun `the actions of a file added on its own, a book from Audiobookshelf or from a folder with a layout have no split or join`() =
+    runTest(dispatcher) {
+      viewModel().test {
+        assertFalse(BottomSheetItem.SplitOrJoin in awaitLoaded().items)
+      }
+    }
+
   private fun bottomSheetViewModel(
     itemViewModels: Set<BottomSheetItemViewModel> = setOf(itemViewModel),
     bookId: BookId = book.id,
@@ -296,6 +339,7 @@ class BottomSheetViewModelTest {
       navigator = navigator,
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,
+      foundBookLocator = foundBookLocator,
     )
 
   private fun TestScope.viewModel(

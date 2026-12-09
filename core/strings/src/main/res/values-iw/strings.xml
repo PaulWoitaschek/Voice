@@ -90,6 +90,13 @@
     <string name="book.show">הצגה בספרייה</string>
     <string name="book.source.device">במכשיר הזה</string>
     <string name="book.source.server_downloaded">%s · ההורדה הושלמה</string>
+    <plurals name="book.split.action">
+        <item quantity="one">פיצול ל-%d ספר</item>
+        <item quantity="two">פיצול ל-%d ספרים</item>
+        <item quantity="other">פיצול ל-%d ספרים</item>
+    </plurals>
+    <string name="book.split.confirm.action">פיצול</string>
+    <string name="book.split_or_join">פיצול או איחוד</string>
     <string name="bookmark.action.add_note">הוספת הערה</string>
     <string name="bookmark.add_note_hint">הוספת הערה</string>
     <string name="bookmark.added.snackbar">סימנייה נוספה</string>
@@ -193,12 +200,25 @@
         <item quantity="other">הוספת %d ספרים</item>
     </plurals>
     <string name="folder.review.action.change">שינוי אופן זיהוי הספרים</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d פרק</item>
+        <item quantity="two">%d פרקים</item>
+        <item quantity="other">%d פרקים</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">בחרו את התיקייה שבה נמצאים הקולספרים שלכם.</string>
     <string name="folder.review.empty.title">אין קבצי שמע ב-%s</string>
+    <string name="folder.review.fix">משהו לא נראה נכון?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d תיקייה</item>
         <item quantity="two">%d תיקיות</item>
         <item quantity="other">%d תיקיות</item>
+    </plurals>
+    <string name="folder.review.hint.tap">הקישו על ספר כדי לפצל אותו, או על תיקייה כדי לאחד את הספרים שבה.</string>
+    <string name="folder.review.join_all">איחוד הכול לספר אחד</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">הספרים שבה (%1$d) יהפכו לספר אחד. פרקים: %2$d.</item>
+        <item quantity="two">הספרים שבה (%1$d) יהפכו לספר אחד. פרקים: %2$d.</item>
+        <item quantity="other">הספרים שבה (%1$d) יהפכו לספר אחד. פרקים: %2$d.</item>
     </plurals>
     <string name="folder.review.loading">סורקים את %s…</string>
     <plurals name="folder.review.possible_books">
@@ -206,6 +226,12 @@
         <item quantity="two">נראה כמו %d ספרים</item>
         <item quantity="other">נראה כמו %d ספרים</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">הצגת %d נוסף</item>
+        <item quantity="two">הצגת %d נוספים</item>
+        <item quantity="other">הצגת %d נוספים</item>
+    </plurals>
+    <string name="folder.review.split_result">כל אחד מאלה יהפוך לספר: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">מצאנו %d ספר</item>
         <item quantity="two">מצאנו %d ספרים</item>
@@ -513,6 +539,9 @@
     <string name="review.prompt.thanks.title">תודה!</string>
     <string name="series.continue">המשך</string>
     <string name="series.continue_book">המשך האזנה לספר %s</string>
+    <string name="series.join.action">איחוד לספר אחד</string>
+    <string name="series.join.confirm.action">איחוד</string>
+    <string name="series.join.confirm.text">השמות והעטיפות שהגדרתם יאבדו.</string>
     <string name="series.mark_completed">סימון כהושלמה</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">תאבדו את המקום שבו עצרתם ב-%d ספר.</item>

@@ -14,9 +14,12 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
+import voice.core.common.MainScope
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
 import voice.core.documentfile.CachedDocumentFile
@@ -25,6 +28,8 @@ import voice.core.documentfile.nameWithoutExtension
 import voice.core.logging.api.Logger
 import voice.core.scanner.BookPreview
 import voice.core.scanner.BookPreviewer
+import voice.core.scanner.FoundBook
+import voice.features.folderPicker.findBooks.FindBooksExperiment
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -37,13 +42,17 @@ class SelectFolderTypeViewModel(
   private val documentFileFactory: CachedDocumentFileFactory,
   private val bookPreviewer: BookPreviewer,
   private val analytics: Analytics,
+  private val findBooksExperiment: FindBooksExperiment,
   @Assisted private val uri: Uri,
   @Assisted private val documentFile: DocumentFile,
   @Assisted private val origin: Origin,
   @Assisted private val currentType: FolderType?,
 ) {
 
+  private val scope = MainScope(dispatcherProvider)
   private val currentMode = currentType?.toFolderMode()
+  private var findsOtherBooks: Boolean? = null
+  private var adding: Job? = null
 
   // until the user picks one, this is the current mode or the guess
   private val selectedMode = mutableStateOf(currentMode)
@@ -55,6 +64,12 @@ class SelectFolderTypeViewModel(
   private val failedPreviews = mutableStateSetOf<Uri>()
 
   internal fun selectMode(mode: FolderMode) {
+    if (mode != selectedMode.value) {
+      analytics.event(
+        "folder_layout_changed",
+        mapOf("from" to if (currentType == null) "preview" else "settings"),
+      )
+    }
     selectedMode.value = mode
   }
 
@@ -71,13 +86,18 @@ class SelectFolderTypeViewModel(
       navigator.goBack()
       return
     }
-    audiobookFolders.add(uri, mode.toFolderType())
-    when (origin) {
-      Origin.Default -> {
-        navigator.setRoot(Destination.BookOverview)
-      }
-      Origin.Onboarding -> {
-        navigator.goTo(Destination.OnboardingCompletion)
+    // a second tap while the folder is being added would add it twice
+    if (adding?.isActive == true) return
+    adding = scope.launch {
+      findBooksExperiment.settle(findsOtherBooks, preview = false)
+      audiobookFolders.add(uri, mode.toFolderType())
+      when (origin) {
+        Origin.Default -> {
+          navigator.setRoot(Destination.BookOverview)
+        }
+        Origin.Onboarding -> {
+          navigator.goTo(Destination.OnboardingCompletion)
+        }
       }
     }
   }
@@ -95,6 +115,7 @@ class SelectFolderTypeViewModel(
       produceState<FolderStructure?>(initialValue = null) {
         val loaded =
           withContext(dispatcherProvider.io) {
+            if (currentType == null) findsOtherBooks = folder.findsOtherBooks()
             FolderStructure(
               guess = folder.guessFolderMode(),
               books = FolderMode.entries.associateWith { folder.books(it) },
@@ -144,7 +165,7 @@ class SelectFolderTypeViewModel(
       try {
         previews[uri] =
           withContext(dispatcherProvider.io) {
-            bookPreviewer.preview(book.file)
+            bookPreviewer.preview(FoundBook(book.file))
           }
       } catch (e: CancellationException) {
         throw e

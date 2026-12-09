@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -52,6 +53,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -138,37 +140,25 @@ private fun SelectFolderType(
   onBackClick: () -> Unit,
 ) {
   var showModes by rememberSaveable { mutableStateOf(false) }
-  val clock = rememberAnimationClock(running = true)
-  Box(Modifier.fillMaxSize()) {
-    AuroraBackground(
-      clock = { clock.value },
-      showStars = true,
-      modifier = Modifier.fillMaxSize(),
-    )
-    Scaffold(
-      containerColor = Color.Transparent,
-      contentColor = MaterialTheme.colorScheme.onSurface,
-      topBar = {
-        OnboardingTopBar(
-          step = if (viewState.onboarding) OnboardingStep.AddContent else null,
-          onBack = onBackClick,
-        )
-      },
-      bottomBar = {
-        ReviewActions(
-          viewState = viewState,
-          onAddClick = onAddClick,
-          onChangeClick = { showModes = true },
-          onChooseAnotherFolder = onBackClick,
-        )
-      },
-    ) { contentPadding ->
-      ReviewContent(
-        contentPadding = contentPadding,
-        viewState = viewState,
-        onBookClick = { showModes = true },
+  ReviewScaffold(
+    onboarding = viewState.onboarding,
+    onBackClick = onBackClick,
+    actions = {
+      ReviewActions(
+        loading = viewState.loading,
+        bookCount = viewState.books.size,
+        editing = viewState.editing,
+        onAddClick = onAddClick,
+        onChangeClick = { showModes = true },
+        onChooseAnotherFolder = onBackClick,
       )
-    }
+    },
+  ) { contentPadding ->
+    ReviewContent(
+      contentPadding = contentPadding,
+      viewState = viewState,
+      onBookClick = { showModes = true },
+    )
   }
   if (showModes) {
     FolderModeSheet(
@@ -183,19 +173,53 @@ private fun SelectFolderType(
 }
 
 @Composable
+internal fun ReviewScaffold(
+  onboarding: Boolean,
+  onBackClick: () -> Unit,
+  actions: @Composable () -> Unit,
+  content: @Composable (PaddingValues) -> Unit,
+) {
+  val clock = rememberAnimationClock(running = true)
+  Box(Modifier.fillMaxSize()) {
+    AuroraBackground(
+      clock = { clock.value },
+      showStars = true,
+      modifier = Modifier.fillMaxSize(),
+    )
+    Scaffold(
+      containerColor = Color.Transparent,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+      topBar = {
+        OnboardingTopBar(
+          step = if (onboarding) OnboardingStep.AddContent else null,
+          onBack = onBackClick,
+        )
+      },
+      bottomBar = actions,
+      content = content,
+    )
+  }
+}
+
+@Composable
 private fun ReviewContent(
   contentPadding: PaddingValues,
   viewState: SelectFolderTypeViewState,
   onBookClick: () -> Unit,
 ) {
-  val itemModifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp)
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
     contentPadding = contentPadding,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     item(key = "header") {
-      ReviewHeader(viewState = viewState, modifier = itemModifier)
+      ReviewHeader(
+        loading = viewState.loading,
+        folderName = viewState.folderName,
+        bookCount = viewState.books.size,
+        subtitle = viewState.selectedMode.optionTitle(viewState.folderName),
+        modifier = ReviewItemModifier,
+      )
     }
     if (viewState.loading) {
       item(key = "loading") {
@@ -208,7 +232,7 @@ private fun ReviewContent(
           index = index,
           count = viewState.books.size,
           onClick = onBookClick,
-          modifier = itemModifier.padding(bottom = 2.dp),
+          modifier = ReviewItemModifier.padding(bottom = 2.dp),
         )
       }
     }
@@ -218,12 +242,18 @@ private fun ReviewContent(
   }
 }
 
+internal val ReviewItemModifier =
+  Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp)
+
 @Composable
-private fun ReviewHeader(
-  viewState: SelectFolderTypeViewState,
+internal fun ReviewHeader(
+  loading: Boolean,
+  folderName: String,
+  bookCount: Int,
+  subtitle: String?,
   modifier: Modifier = Modifier,
 ) {
-  val empty = !viewState.loading && viewState.books.isEmpty()
+  val empty = !loading && bookCount == 0
   Column(
     modifier = modifier.padding(top = 8.dp, bottom = 24.dp, start = 8.dp, end = 8.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -231,28 +261,18 @@ private fun ReviewHeader(
     Text(
       text =
         when {
-          viewState.loading ->
-            stringResource(StringsR.string.folder_review_loading, viewState.folderName)
-          empty -> stringResource(StringsR.string.folder_review_empty_title, viewState.folderName)
-          else ->
-            pluralStringResource(
-              StringsR.plurals.folder_review_title,
-              viewState.books.size,
-              viewState.books.size,
-            )
+          loading -> stringResource(StringsR.string.folder_review_loading, folderName)
+          empty -> stringResource(StringsR.string.folder_review_empty_title, folderName)
+          else -> pluralStringResource(StringsR.plurals.folder_review_title, bookCount, bookCount)
         },
       style = MaterialTheme.typography.displaySmallEmphasized,
       textAlign = TextAlign.Center,
     )
-    if (!viewState.loading) {
+    val text = if (empty) stringResource(StringsR.string.folder_review_empty_subtitle) else subtitle
+    if (!loading && text != null) {
       Spacer(Modifier.height(12.dp))
       Text(
-        text =
-          if (empty) {
-            stringResource(StringsR.string.folder_review_empty_subtitle)
-          } else {
-            viewState.selectedMode.optionTitle(viewState.folderName)
-          },
+        text = text,
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -325,7 +345,7 @@ private fun SelectFolderTypeViewState.Book.details(): String {
 
 // "21 hr, 2 min" in the user's language, without own translations
 @Composable
-private fun formatDuration(duration: Duration): String {
+internal fun formatDuration(duration: Duration): String {
   val locale = LocalConfiguration.current.locales[0]
   val format =
     remember(locale) { MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT) }
@@ -353,21 +373,33 @@ private val initialShapes =
 
 /** The first letter of a book on a playful shape, standing in for a cover we don't have yet. */
 @Composable
-private fun BookInitial(
+internal fun BookInitial(
   name: String,
   index: Int,
+  // with some palettes the containers hide the shape on a light card, the fixed colors don't
+  vivid: Boolean = false,
 ) {
   val colorScheme = MaterialTheme.colorScheme
   val (container, content) =
-    when (index % 3) {
-      0 -> colorScheme.primaryContainer to colorScheme.onPrimaryContainer
-      1 -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
-      else -> colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+    if (vivid) {
+      when (index % 3) {
+        0 -> colorScheme.primaryFixedDim to colorScheme.onPrimaryFixed
+        1 -> colorScheme.tertiaryFixedDim to colorScheme.onTertiaryFixed
+        else -> colorScheme.secondaryFixedDim to colorScheme.onSecondaryFixed
+      }
+    } else {
+      when (index % 3) {
+        0 -> colorScheme.primaryContainer to colorScheme.onPrimaryContainer
+        1 -> colorScheme.tertiaryContainer to colorScheme.onTertiaryContainer
+        else -> colorScheme.secondaryContainer to colorScheme.onSecondaryContainer
+      }
     }
   Box(
     modifier =
       Modifier.size(44.dp)
-        .background(container, initialShapes[index % initialShapes.size].toShape()),
+        .background(container, initialShapes[index % initialShapes.size].toShape())
+        // the name next to it says the same
+        .clearAndSetSemantics {},
     contentAlignment = Alignment.Center,
   ) {
     Text(
@@ -393,61 +425,80 @@ private fun PossibleBooksHint(count: Int) {
   }
 }
 
+private val ActionsFade = 24.dp
+
 @Composable
-private fun ReviewActions(
-  viewState: SelectFolderTypeViewState,
+internal fun ReviewActions(
+  loading: Boolean,
+  bookCount: Int,
+  editing: Boolean,
   onAddClick: () -> Unit,
-  onChangeClick: () -> Unit,
+  onChangeClick: (() -> Unit)?,
   onChooseAnotherFolder: () -> Unit,
+  // what the list lies on, for the fade
+  surface: Color = MaterialTheme.colorScheme.surface,
+  primaryText: String? = null,
+  onFixClick: (() -> Unit)? = null,
 ) {
-  val surface = MaterialTheme.colorScheme.surface
   Box(
     modifier =
       Modifier.fillMaxWidth()
-        // keeps the books scrolling underneath readable
-        .background(
-          Brush.verticalGradient(
-            0F to surface.copy(alpha = 0F),
-            0.3F to surface.copy(alpha = 0.9F),
-          ),
-        )
+        .drawBehind {
+          drawRect(
+            Brush.verticalGradient(
+              0F to surface.copy(alpha = 0F),
+              1F to surface,
+              endY = ActionsFade.toPx(),
+            ),
+          )
+        }
         .windowInsetsPadding(
           WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
         )
-        .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp),
+        .padding(start = 24.dp, end = 24.dp, top = ActionsFade, bottom = 16.dp),
     contentAlignment = Alignment.Center,
   ) {
     Column(
       modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth(),
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      if (!viewState.loading && viewState.books.isEmpty()) {
+      if (!loading && bookCount == 0) {
         OnboardingButton(
           text = stringResource(StringsR.string.folder_add_action_folder),
           onClick = onChooseAnotherFolder,
         )
       } else {
+        // quiet, so adding stays the obvious next step
+        if (onFixClick != null) {
+          TextButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onFixClick,
+            enabled = !loading,
+          ) {
+            Text(stringResource(StringsR.string.folder_review_fix))
+          }
+        }
         OnboardingButton(
           text =
-            if (viewState.editing) {
+            if (primaryText != null) {
+              primaryText
+            } else if (editing) {
               stringResource(StringsR.string.common_action_save)
             } else {
-              pluralStringResource(
-                StringsR.plurals.folder_review_action_add,
-                viewState.books.size,
-                viewState.books.size,
-              )
+              pluralStringResource(StringsR.plurals.folder_review_action_add, bookCount, bookCount)
             },
           onClick = onAddClick,
           modifier = Modifier.testTag("add_books"),
-          enabled = !viewState.loading,
+          enabled = !loading,
         )
-        TextButton(
-          modifier = Modifier.fillMaxWidth(),
-          onClick = onChangeClick,
-          enabled = !viewState.loading,
-        ) {
-          Text(stringResource(StringsR.string.folder_review_action_change))
+        if (onChangeClick != null) {
+          TextButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onChangeClick,
+            enabled = !loading,
+          ) {
+            Text(stringResource(StringsR.string.folder_review_action_change))
+          }
         }
       }
     }

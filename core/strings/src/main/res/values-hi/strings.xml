@@ -87,6 +87,12 @@
     <string name="book.show">लाइब्रेरी में दिखाएँ</string>
     <string name="book.source.device">इस डिवाइस पर</string>
     <string name="book.source.server_downloaded">%s · डाउनलोड की गई</string>
+    <plurals name="book.split.action">
+        <item quantity="one">%d पुस्तक में विभाजित करें</item>
+        <item quantity="other">%d पुस्तकों में विभाजित करें</item>
+    </plurals>
+    <string name="book.split.confirm.action">विभाजित करें</string>
+    <string name="book.split_or_join">विभाजित करें या जोड़ें</string>
     <string name="bookmark.action.add_note">नोट जोड़ें</string>
     <string name="bookmark.add_note_hint">नोट जोड़ें</string>
     <string name="bookmark.added.snackbar">बुकमार्क जोड़ा गया</string>
@@ -186,17 +192,33 @@
         <item quantity="other">%d पुस्तकें जोड़ें</item>
     </plurals>
     <string name="folder.review.action.change">पुस्तकें ढूँढने का तरीका बदलें</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d अध्याय</item>
+        <item quantity="other">%d अध्याय</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">वह फ़ोल्डर चुनें जिसमें आपकी ऑडियोबुक हैं।</string>
     <string name="folder.review.empty.title">%s में कोई ऑडियो फ़ाइल नहीं</string>
+    <string name="folder.review.fix">कुछ गलत लग रहा है?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d फ़ोल्डर</item>
         <item quantity="other">%d फ़ोल्डर</item>
+    </plurals>
+    <string name="folder.review.hint.tap">किसी पुस्तक को विभाजित करने के लिए उस पर टैप करें, या किसी फ़ोल्डर की पुस्तकें जोड़ने के लिए उस पर टैप करें।</string>
+    <string name="folder.review.join_all">सब कुछ एक पुस्तक में जोड़ें</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">इसकी %1$d पुस्तक %2$d अध्यायों वाली एक पुस्तक बन जाएगी।</item>
+        <item quantity="other">इसकी %1$d पुस्तकें %2$d अध्यायों वाली एक पुस्तक बन जाएँगी।</item>
     </plurals>
     <string name="folder.review.loading">%s में ढूँढ रहे हैं…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">%d पुस्तक लगती है</item>
         <item quantity="other">%d पुस्तकें लगती हैं</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">%d और दिखाएँ</item>
+        <item quantity="other">%d और दिखाएँ</item>
+    </plurals>
+    <string name="folder.review.split_result">इनमें से हर एक पुस्तक बन जाएगी: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">हमें %d पुस्तक मिली</item>
         <item quantity="other">हमें %d पुस्तकें मिलीं</item>
@@ -483,6 +505,9 @@
     <string name="review.prompt.thanks.title">धन्यवाद!</string>
     <string name="series.continue">जारी रखें</string>
     <string name="series.continue_book">पुस्तक %s जारी रखें</string>
+    <string name="series.join.action">एक पुस्तक में जोड़ें</string>
+    <string name="series.join.confirm.action">जोड़ें</string>
+    <string name="series.join.confirm.text">आपके सेट किए हुए नाम और कवर खो जाएँगे।</string>
     <string name="series.mark_completed">पूर्ण चिह्नित करें</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d पुस्तक में आपकी जगह खो जाएगी।</item>

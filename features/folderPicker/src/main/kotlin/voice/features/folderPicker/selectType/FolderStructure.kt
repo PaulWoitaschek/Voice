@@ -4,6 +4,8 @@ import voice.core.data.audioFileCount
 import voice.core.data.isAudioFile
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.nameWithoutExtension
+import voice.core.scanner.findBooks
+import voice.core.scanner.guessContent
 
 /**
  * Guesses how the books in this folder are organized, looking at its first two levels:
@@ -40,6 +42,12 @@ internal fun CachedDocumentFile.books(mode: FolderMode): List<FolderBook> {
         }
       }
   }.filter { it.book.fileCount > 0 }
+}
+
+/** Whether finding the books gives other books than the guessed layout. */
+internal fun CachedDocumentFile.findsOtherBooks(): Boolean {
+  val found = findBooks { it.guessContent() }.map { it.file.uri }.toSet()
+  return found != books(guessFolderMode()).map { it.file.uri }.toSet()
 }
 
 /** A book in the folder and what its files tell without analyzing them. */

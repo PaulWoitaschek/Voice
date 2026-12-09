@@ -90,6 +90,13 @@
     <string name="book.show">Afficher dans la bibliothèque</string>
     <string name="book.source.device">Sur cet appareil</string>
     <string name="book.source.server_downloaded">%s · téléchargé</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Diviser en %d livre</item>
+        <item quantity="many">Diviser en %d livres</item>
+        <item quantity="other">Diviser en %d livres</item>
+    </plurals>
+    <string name="book.split.confirm.action">Diviser</string>
+    <string name="book.split_or_join">Diviser ou regrouper</string>
     <string name="bookmark.action.add_note">Ajouter une note</string>
     <string name="bookmark.add_note_hint">Ajouter une note</string>
     <string name="bookmark.added.snackbar">Marque-page ajouté</string>
@@ -193,12 +200,25 @@
         <item quantity="other">Ajouter %d livres</item>
     </plurals>
     <string name="folder.review.action.change">Changer la détection des livres</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d chapitre</item>
+        <item quantity="many">%d chapitres</item>
+        <item quantity="other">%d chapitres</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Choisissez le dossier qui contient vos livres audio.</string>
     <string name="folder.review.empty.title">Aucun fichier audio dans %s</string>
+    <string name="folder.review.fix">Quelque chose ne va pas ?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d dossier</item>
         <item quantity="many">%d dossiers</item>
         <item quantity="other">%d dossiers</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Touchez un livre pour le diviser, ou un dossier pour regrouper ses livres.</string>
+    <string name="folder.review.join_all">Tout regrouper en un seul livre</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Son %1$d livre devient un seul livre de %2$d chapitres.</item>
+        <item quantity="many">Ses %1$d livres deviennent un seul livre de %2$d chapitres.</item>
+        <item quantity="other">Ses %1$d livres deviennent un seul livre de %2$d chapitres.</item>
     </plurals>
     <string name="folder.review.loading">Recherche dans %s…</string>
     <plurals name="folder.review.possible_books">
@@ -206,6 +226,12 @@
         <item quantity="many">Semble contenir %d livres</item>
         <item quantity="other">Semble contenir %d livres</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Afficher %d de plus</item>
+        <item quantity="many">Afficher %d de plus</item>
+        <item quantity="other">Afficher %d de plus</item>
+    </plurals>
+    <string name="folder.review.split_result">Chacun de ces éléments devient un livre : %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Nous avons trouvé %d livre</item>
         <item quantity="many">Nous avons trouvé %d livres</item>
@@ -513,6 +539,9 @@
     <string name="review.prompt.thanks.title">Merci !</string>
     <string name="series.continue">Reprendre</string>
     <string name="series.continue_book">Reprendre le livre %s</string>
+    <string name="series.join.action">Regrouper en un seul livre</string>
+    <string name="series.join.confirm.action">Regrouper</string>
+    <string name="series.join.confirm.text">Les noms et les couvertures que vous avez définis seront perdus.</string>
     <string name="series.mark_completed">Marquer comme terminée</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Vous perdrez votre position dans %d livre.</item>

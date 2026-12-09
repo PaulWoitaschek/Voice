@@ -87,6 +87,12 @@
     <string name="book.show">Прикажи во библиотеката</string>
     <string name="book.source.device">На овој уред</string>
     <string name="book.source.server_downloaded">%s · преземено</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Раздели на %d книга</item>
+        <item quantity="other">Раздели на %d книги</item>
+    </plurals>
+    <string name="book.split.confirm.action">Раздели</string>
+    <string name="book.split_or_join">Раздели или спои</string>
     <string name="bookmark.action.add_note">Додај белешка</string>
     <string name="bookmark.add_note_hint">Додајте белешка</string>
     <string name="bookmark.added.snackbar">Обележано</string>
@@ -186,17 +192,33 @@
         <item quantity="other">Додај %d книги</item>
     </plurals>
     <string name="folder.review.action.change">Промени како се пронаоѓаат книгите</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d поглавје</item>
+        <item quantity="other">%d поглавја</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Изберете го фолдерот во кој се наоѓаат вашите аудио книги.</string>
     <string name="folder.review.empty.title">Нема аудио датотеки во %s</string>
+    <string name="folder.review.fix">Нешто не е во ред?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d фолдер</item>
         <item quantity="other">%d фолдери</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Допрете книга за да ја разделите, или фолдер за да ги споите неговите книги.</string>
+    <string name="folder.review.join_all">Спои сè во една книга</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Неговата %1$d книга станува една книга со %2$d поглавја.</item>
+        <item quantity="other">Неговите %1$d книги стануваат една книга со %2$d поглавја.</item>
     </plurals>
     <string name="folder.review.loading">Пребарување низ %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Изгледа како %d книга</item>
         <item quantity="other">Изгледа како %d книги</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Прикажи уште %d</item>
+        <item quantity="other">Прикажи уште %d</item>
+    </plurals>
+    <string name="folder.review.split_result">Секое од овие станува книга: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Најдовме %d книга</item>
         <item quantity="other">Најдовме %d книги</item>
@@ -483,6 +505,9 @@
     <string name="review.prompt.thanks.title">Ви благодариме!</string>
     <string name="series.continue">Продолжи</string>
     <string name="series.continue_book">Продолжи со книга %s</string>
+    <string name="series.join.action">Спои во една книга</string>
+    <string name="series.join.confirm.action">Спои</string>
+    <string name="series.join.confirm.text">Имињата и кориците што ги поставивте ќе се изгубат.</string>
     <string name="series.mark_completed">Обележи како завршен</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Во %d книга ќе го изгубите местото каде што застанавте.</item>

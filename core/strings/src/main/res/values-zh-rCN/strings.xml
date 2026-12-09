@@ -84,6 +84,11 @@
     <string name="book.show">在书库中显示</string>
     <string name="book.source.device">在本设备上</string>
     <string name="book.source.server_downloaded">%s · 已下载</string>
+    <plurals name="book.split.action">
+        <item quantity="other">拆分为 %d 本书</item>
+    </plurals>
+    <string name="book.split.confirm.action">拆分</string>
+    <string name="book.split_or_join">拆分或合并</string>
     <string name="bookmark.action.add_note">添加笔记</string>
     <string name="bookmark.add_note_hint">添加笔记</string>
     <string name="bookmark.added.snackbar">已添加书签</string>
@@ -179,15 +184,28 @@
         <item quantity="other">添加 %d 本书</item>
     </plurals>
     <string name="folder.review.action.change">更改查找书籍的方式</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="other">%d 章</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">请选择存放有声书的文件夹。</string>
     <string name="folder.review.empty.title">%s 中没有声音文件</string>
+    <string name="folder.review.fix">有什么不对吗？</string>
     <plurals name="folder.review.folder_count">
         <item quantity="other">%d 个文件夹</item>
+    </plurals>
+    <string name="folder.review.hint.tap">轻点一本书可将其拆分，轻点文件夹可合并其中的书。</string>
+    <string name="folder.review.join_all">全部合并为一本书</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="other">其中的 %1$d 本书将合并为一本共 %2$d 章的书。</item>
     </plurals>
     <string name="folder.review.loading">正在查看 %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="other">看起来像 %d 本书</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="other">再显示 %d 项</item>
+    </plurals>
+    <string name="folder.review.split_result">以下每一项都将成为一本书：%s</string>
     <plurals name="folder.review.title">
         <item quantity="other">找到了 %d 本书</item>
     </plurals>
@@ -453,6 +471,9 @@
     <string name="review.prompt.thanks.title">谢谢！</string>
     <string name="series.continue">继续收听</string>
     <string name="series.continue_book">继续收听第 %s 卷</string>
+    <string name="series.join.action">合并为一本书</string>
+    <string name="series.join.confirm.action">合并</string>
+    <string name="series.join.confirm.text">您设置的书名和封面将会丢失。</string>
     <string name="series.mark_completed">标记为已听完</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="other">%d 本书的收听位置会丢失。</item>

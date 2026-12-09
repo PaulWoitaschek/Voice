@@ -95,6 +95,7 @@ private val EditItems =
     BottomSheetItem.Edit,
     BottomSheetItem.InternetCover,
     BottomSheetItem.FileCover,
+    BottomSheetItem.SplitOrJoin,
     BottomSheetItem.Hide,
     BottomSheetItem.Show,
   )
@@ -483,6 +484,8 @@ internal fun BottomSheetItem.style(): ActionStyle {
       ActionStyle(MaterialShapes.Ghostish, colors.secondaryContainer, colors.onSecondaryContainer)
     BottomSheetItem.Select ->
       ActionStyle(MaterialShapes.Clover8Leaf, colors.primaryContainer, colors.onPrimaryContainer)
+    BottomSheetItem.SplitOrJoin ->
+      ActionStyle(MaterialShapes.Flower, colors.tertiaryContainer, colors.onTertiaryContainer)
     BottomSheetItem.DeleteBook ->
       ActionStyle(MaterialShapes.Cookie9Sided, colors.errorContainer, colors.onErrorContainer)
     BottomSheetItem.Download,

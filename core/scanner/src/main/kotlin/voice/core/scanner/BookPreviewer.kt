@@ -8,7 +8,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import voice.core.data.BookId
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.CustomMetadataRepo
-import voice.core.documentfile.CachedDocumentFile
 
 public data class BookPreview(
   val name: String,
@@ -20,7 +19,7 @@ public data class BookPreview(
 // books together
 public fun interface BookPreviewer {
 
-  public suspend fun preview(file: CachedDocumentFile): BookPreview?
+  public suspend fun preview(book: FoundBook): BookPreview?
 }
 
 @ContributesBinding(AppScope::class)
@@ -33,14 +32,16 @@ internal constructor(
   private val bookParser: BookParser,
 ) : BookPreviewer {
 
-  override suspend fun preview(file: CachedDocumentFile): BookPreview? {
+  override suspend fun preview(book: FoundBook): BookPreview? {
+    val file = book.file
     val parseResult = chapterParser.parse(file)
     val chapters = parseResult.chapters
     if (chapters.isEmpty()) return null
     val id = BookId(file.uri)
     val metadata =
-      (contentRepo.get(id) ?: bookParser.parse(chapters, file, parseResult.firstChapterMetadata))
+      (contentRepo.get(id) ?: bookParser.parse(chapters, book, parseResult.firstChapterMetadata))
         .metadata
+        .withOwnTitle(book)
     // a book that is already in the library keeps the names the listener gave it
     val custom = customMetadataRepo.get(id)
     return BookPreview(

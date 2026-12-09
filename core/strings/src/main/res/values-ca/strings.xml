@@ -90,6 +90,13 @@
     <string name="book.show">Mostra a la biblioteca</string>
     <string name="book.source.device">En aquest dispositiu</string>
     <string name="book.source.server_downloaded">%s · baixat</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Divideix en %d llibre</item>
+        <item quantity="many">Divideix en %d llibres</item>
+        <item quantity="other">Divideix en %d llibres</item>
+    </plurals>
+    <string name="book.split.confirm.action">Divideix</string>
+    <string name="book.split_or_join">Divideix o uneix</string>
     <string name="bookmark.action.add_note">Afegeix una nota</string>
     <string name="bookmark.add_note_hint">Afegiu una nota</string>
     <string name="bookmark.added.snackbar">S\'ha afegit el punt de llibre</string>
@@ -193,12 +200,25 @@
         <item quantity="other">Afegeix %d llibres</item>
     </plurals>
     <string name="folder.review.action.change">Canvia com es troben els llibres</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d capítol</item>
+        <item quantity="many">%d capítols</item>
+        <item quantity="other">%d capítols</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Trieu la carpeta que conté els vostres audiollibres.</string>
     <string name="folder.review.empty.title">No hi ha fitxers d\'àudio a %s</string>
+    <string name="folder.review.fix">Hi ha res que no quadra?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d carpeta</item>
         <item quantity="many">%d carpetes</item>
         <item quantity="other">%d carpetes</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Toqueu un llibre per dividir-lo, o una carpeta per unir-ne els llibres.</string>
+    <string name="folder.review.join_all">Uneix-ho tot en un sol llibre</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">El seu %1$d llibre es convertirà en un sol llibre amb %2$d capítols.</item>
+        <item quantity="many">Els seus %1$d llibres es convertiran en un sol llibre amb %2$d capítols.</item>
+        <item quantity="other">Els seus %1$d llibres es convertiran en un sol llibre amb %2$d capítols.</item>
     </plurals>
     <string name="folder.review.loading">S\'està cercant a %s…</string>
     <plurals name="folder.review.possible_books">
@@ -206,6 +226,12 @@
         <item quantity="many">Sembla que hi ha %d llibres</item>
         <item quantity="other">Sembla que hi ha %d llibres</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Mostra\'n %d més</item>
+        <item quantity="many">Mostra\'n %d més</item>
+        <item quantity="other">Mostra\'n %d més</item>
+    </plurals>
+    <string name="folder.review.split_result">Cadascun d\'aquests es convertirà en un llibre: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Hem trobat %d llibre</item>
         <item quantity="many">Hem trobat %d llibres</item>
@@ -513,6 +539,9 @@
     <string name="review.prompt.thanks.title">Gràcies!</string>
     <string name="series.continue">Continua</string>
     <string name="series.continue_book">Continua el llibre %s</string>
+    <string name="series.join.action">Uneix en un sol llibre</string>
+    <string name="series.join.confirm.action">Uneix</string>
+    <string name="series.join.confirm.text">Els noms i les portades que heu definit es perdran.</string>
     <string name="series.mark_completed">Marca com a completada</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Perdreu per on anàveu en %d llibre.</item>

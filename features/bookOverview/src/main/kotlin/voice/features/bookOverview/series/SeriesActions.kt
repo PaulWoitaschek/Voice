@@ -202,6 +202,16 @@ private fun SeriesActionRows(
   onItemClick: (BottomSheetItem) -> Unit,
 ) {
   Column {
+    // first, as it shows up a moment later and the sheet then grows without moving the rows below
+    if (state.canSplitOrJoin) {
+      ActionRow(
+        item = BottomSheetItem.SplitOrJoin,
+        style = BottomSheetItem.SplitOrJoin.style(),
+        shape = segmentedShape(0, 1),
+        onClick = { onItemClick(BottomSheetItem.SplitOrJoin) },
+      )
+      Spacer(Modifier.height(20.dp))
+    }
     if (state.statuses.isNotEmpty()) {
       Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         state.statuses.forEachIndexed { index, status ->

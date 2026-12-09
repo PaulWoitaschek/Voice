@@ -93,6 +93,14 @@
     <string name="book.show">Показать в библиотеке</string>
     <string name="book.source.device">На этом устройстве</string>
     <string name="book.source.server_downloaded">%s · скачано</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Разделить на %d книгу</item>
+        <item quantity="few">Разделить на %d книги</item>
+        <item quantity="many">Разделить на %d книг</item>
+        <item quantity="other">Разделить на %d книг</item>
+    </plurals>
+    <string name="book.split.confirm.action">Разделить</string>
+    <string name="book.split_or_join">Разделить или объединить</string>
     <string name="bookmark.action.add_note">Добавить заметку</string>
     <string name="bookmark.add_note_hint">Добавьте заметку</string>
     <string name="bookmark.added.snackbar">Закладка добавлена</string>
@@ -200,13 +208,28 @@
         <item quantity="other">Добавить %d книг</item>
     </plurals>
     <string name="folder.review.action.change">Изменить способ поиска книг</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d глава</item>
+        <item quantity="few">%d главы</item>
+        <item quantity="many">%d глав</item>
+        <item quantity="other">%d глав</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Выберите папку, в которой лежат ваши аудиокниги.</string>
     <string name="folder.review.empty.title">В папке «%s» нет аудиофайлов</string>
+    <string name="folder.review.fix">Что-то не так?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d папка</item>
         <item quantity="few">%d папки</item>
         <item quantity="many">%d папок</item>
         <item quantity="other">%d папок</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Нажмите на книгу, чтобы разделить её, или на папку, чтобы объединить её книги.</string>
+    <string name="folder.review.join_all">Объединить всё в одну книгу</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Её %1$d книга станет одной книгой. Глав: %2$d.</item>
+        <item quantity="few">Её %1$d книги станут одной книгой. Глав: %2$d.</item>
+        <item quantity="many">Её %1$d книг станут одной книгой. Глав: %2$d.</item>
+        <item quantity="other">Её %1$d книг станут одной книгой. Глав: %2$d.</item>
     </plurals>
     <string name="folder.review.loading">Просматриваем папку «%s»…</string>
     <plurals name="folder.review.possible_books">
@@ -215,6 +238,13 @@
         <item quantity="many">Похоже, здесь %d книг</item>
         <item quantity="other">Похоже, здесь %d книг</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Показать ещё %d</item>
+        <item quantity="few">Показать ещё %d</item>
+        <item quantity="many">Показать ещё %d</item>
+        <item quantity="other">Показать ещё %d</item>
+    </plurals>
+    <string name="folder.review.split_result">Каждый из этих элементов станет книгой: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Мы нашли %d книгу</item>
         <item quantity="few">Мы нашли %d книги</item>
@@ -543,6 +573,9 @@
     <string name="review.prompt.thanks.title">Спасибо!</string>
     <string name="series.continue">Продолжить</string>
     <string name="series.continue_book">Продолжить книгу %s</string>
+    <string name="series.join.action">Объединить в одну книгу</string>
+    <string name="series.join.confirm.action">Объединить</string>
+    <string name="series.join.confirm.text">Заданные вами названия и обложки будут потеряны.</string>
     <string name="series.mark_completed">Пометить как прослушанную</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Вы потеряете место, где остановились, в %d книге.</item>

@@ -87,6 +87,12 @@
     <string name="book.show">Megjelenítés a könyvtárban</string>
     <string name="book.source.device">Ezen az eszközön</string>
     <string name="book.source.server_downloaded">%s · letöltve</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Felosztás %d könyvre</item>
+        <item quantity="other">Felosztás %d könyvre</item>
+    </plurals>
+    <string name="book.split.confirm.action">Felosztás</string>
+    <string name="book.split_or_join">Felosztás vagy egyesítés</string>
     <string name="bookmark.action.add_note">Jegyzet hozzáadása</string>
     <string name="bookmark.add_note_hint">Jegyzet hozzáadása</string>
     <string name="bookmark.added.snackbar">Könyvjelző hozzáadva</string>
@@ -186,17 +192,33 @@
         <item quantity="other">%d könyv hozzáadása</item>
     </plurals>
     <string name="folder.review.action.change">Könyvkeresés módosítása</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d fejezet</item>
+        <item quantity="other">%d fejezet</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Válassza ki azt a mappát, amelyben a hangoskönyvei vannak.</string>
     <string name="folder.review.empty.title">Nincsenek hangfájlok itt: %s</string>
+    <string name="folder.review.fix">Valami nem stimmel?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d mappa</item>
         <item quantity="other">%d mappa</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Koppintson egy könyvre a felosztásához, vagy egy mappára a könyvei egyesítéséhez.</string>
+    <string name="folder.review.join_all">Minden egyesítése egy könyvvé</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">A benne lévő %1$d könyvből egy könyv lesz, %2$d fejezettel.</item>
+        <item quantity="other">A benne lévő %1$d könyvből egy könyv lesz, %2$d fejezettel.</item>
     </plurals>
     <string name="folder.review.loading">Keresés itt: %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Úgy tűnik, %d könyv</item>
         <item quantity="other">Úgy tűnik, %d könyv</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">További %d megjelenítése</item>
+        <item quantity="other">További %d megjelenítése</item>
+    </plurals>
+    <string name="folder.review.split_result">Ezek mindegyike könyv lesz: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">%d könyvet találtunk</item>
         <item quantity="other">%d könyvet találtunk</item>
@@ -483,6 +505,9 @@
     <string name="review.prompt.thanks.title">Köszönjük!</string>
     <string name="series.continue">Folytatás</string>
     <string name="series.continue_book">%s. könyv folytatása</string>
+    <string name="series.join.action">Egyesítés egy könyvvé</string>
+    <string name="series.join.confirm.action">Egyesítés</string>
+    <string name="series.join.confirm.text">Az Ön által megadott nevek és borítók elvesznek.</string>
     <string name="series.mark_completed">Megjelölés befejezettként</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d könyvnél elveszíti, hol tartott.</item>

@@ -87,6 +87,12 @@
     <string name="book.show">நூலகத்தில் காட்டு</string>
     <string name="book.source.device">இந்தச் சாதனத்தில்</string>
     <string name="book.source.server_downloaded">%s · பதிவிறக்கப்பட்டது</string>
+    <plurals name="book.split.action">
+        <item quantity="one">%d புத்தகமாகப் பிரிக்கவும்</item>
+        <item quantity="other">%d புத்தகங்களாகப் பிரிக்கவும்</item>
+    </plurals>
+    <string name="book.split.confirm.action">பிரிக்கவும்</string>
+    <string name="book.split_or_join">பிரிக்கவும் அல்லது இணைக்கவும்</string>
     <string name="bookmark.action.add_note">குறிப்பைச் சேர்</string>
     <string name="bookmark.add_note_hint">ஒரு குறிப்பைச் சேர்க்கவும்</string>
     <string name="bookmark.added.snackbar">புக்மார்க் சேர்க்கப்பட்டது</string>
@@ -186,17 +192,33 @@
         <item quantity="other">%d புத்தகங்களைச் சேர்</item>
     </plurals>
     <string name="folder.review.action.change">புத்தகங்கள் கண்டறியப்படும் விதத்தை மாற்று</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d அத்தியாயம்</item>
+        <item quantity="other">%d அத்தியாயங்கள்</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">உங்கள் ஆடியோபுக்குகள் உள்ள கோப்புறையைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="folder.review.empty.title">%s இல் ஆடியோ கோப்புகள் இல்லை</string>
+    <string name="folder.review.fix">ஏதாவது தவறாகத் தெரிகிறதா?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d கோப்புறை</item>
         <item quantity="other">%d கோப்புறைகள்</item>
+    </plurals>
+    <string name="folder.review.hint.tap">ஒரு புத்தகத்தைப் பிரிக்க அதைத் தட்டவும், அல்லது ஒரு கோப்புறையின் புத்தகங்களை இணைக்க அதைத் தட்டவும்.</string>
+    <string name="folder.review.join_all">அனைத்தையும் ஒரே புத்தகமாக இணைக்கவும்</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">இதன் %1$d புத்தகம் %2$d அத்தியாயங்கள் கொண்ட ஒரே புத்தகமாகும்.</item>
+        <item quantity="other">இதன் %1$d புத்தகங்கள் %2$d அத்தியாயங்கள் கொண்ட ஒரே புத்தகமாகும்.</item>
     </plurals>
     <string name="folder.review.loading">%s இல் தேடுகிறது…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">%d புத்தகம் போல் தெரிகிறது</item>
         <item quantity="other">%d புத்தகங்கள் போல் தெரிகிறது</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">மேலும் %d காட்டு</item>
+        <item quantity="other">மேலும் %d காட்டு</item>
+    </plurals>
+    <string name="folder.review.split_result">இவை ஒவ்வொன்றும் ஒரு புத்தகமாகும்: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">%d புத்தகத்தைக் கண்டறிந்தோம்</item>
         <item quantity="other">%d புத்தகங்களைக் கண்டறிந்தோம்</item>
@@ -483,6 +505,9 @@
     <string name="review.prompt.thanks.title">நன்றி!</string>
     <string name="series.continue">தொடர்க</string>
     <string name="series.continue_book">புத்தகம் %s-ஐத் தொடர்க</string>
+    <string name="series.join.action">ஒரே புத்தகமாக இணைக்கவும்</string>
+    <string name="series.join.confirm.action">இணைக்கவும்</string>
+    <string name="series.join.confirm.text">நீங்கள் அமைத்த பெயர்களும் அட்டைப்படங்களும் இழக்கப்படும்.</string>
     <string name="series.mark_completed">முடித்ததாகக் குறி</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">%d புத்தகத்தில் நீங்கள் நிறுத்திய இடத்தை இழப்பீர்கள்.</item>

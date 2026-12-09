@@ -10,25 +10,34 @@ import app.cash.turbine.test
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.DocumentFileWithUri
+import voice.core.data.folders.FolderContent
+import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
 import voice.core.documentfile.CachedDocumentFile
+import voice.core.documentfile.FileBasedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.scanner.MediaScanTrigger
+import voice.features.folderPicker.MemoryDataStore
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
 
 @RunWith(AndroidJUnit4::class)
 class FolderPickerViewModelTest {
+
+  @get:Rule val temporaryFolder = TemporaryFolder()
 
   private val foldersWithAccess =
     MutableStateFlow<Map<FolderType, List<DocumentFileWithUri>>>(emptyMap())
@@ -39,6 +48,7 @@ class FolderPickerViewModelTest {
       every { withoutAccess() } returns foldersWithoutAccess
     }
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
+  private val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val viewModel =
     FolderPickerViewModel(
@@ -46,6 +56,7 @@ class FolderPickerViewModelTest {
       navigator = navigator,
       mediaScanTrigger = mediaScanTrigger,
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
+      folderContents = folderContents,
     )
 
   private val fantasy = tree("primary:Audiobooks/Fantasy")
@@ -122,6 +133,17 @@ class FolderPickerViewModelTest {
   }
 
   @Test
+  fun `picking another folder for a folder where Voice found the books finds its books again`() {
+    viewModel.onAccessAllowed(uri = fantasy, folderType = FolderType.Auto, pickedUri = crime)
+
+    verify {
+      audiobookFolders.remove(fantasy, FolderType.Auto)
+      navigator.goTo(Destination.FindBooks(uri = crime, origin = Origin.Default))
+    }
+    verify(exactly = 0) { audiobookFolders.add(any(), any()) }
+  }
+
+  @Test
   fun `picking another file replaces it`() {
     val file = document("primary:Audiobooks/book.m4b")
     val otherFile = document("primary:Download/book.m4b")
@@ -134,6 +156,52 @@ class FolderPickerViewModelTest {
       mediaScanTrigger.scan(restartIfScanning = true)
     }
   }
+
+  @Test
+  fun `an added folder where Voice found the books opens the preview from the folder settings`() {
+    viewModel.changeType(
+      FolderPickerViewState.Item(name = "Crime", id = crime, folderType = FolderType.Auto),
+    )
+
+    verify {
+      navigator.goTo(Destination.FindBooks(uri = crime, origin = Origin.Default, added = true))
+    }
+  }
+
+  @Test
+  fun `an added folder with a layout opens the layout sheet from the folder settings`() {
+    viewModel.changeType(
+      FolderPickerViewState.Item(name = "Crime", id = crime, folderType = FolderType.Root),
+    )
+
+    verify {
+      navigator.goTo(
+        Destination.SelectFolderType(
+          uri = crime,
+          origin = Origin.Default,
+          currentType = FolderType.Root,
+        ),
+      )
+    }
+  }
+
+  @Test
+  fun `a folder where Voice found the books shows its number of books in place of the layout`() =
+    runTest {
+      val library = temporaryFolder.newFolder("Audiobooks")
+      listOf("Hobbit.m4b", "Dune/01.mp3", "Dune/02.mp3", "Emma/01.mp3").forEach {
+        File(library, it).apply {
+          parentFile!!.mkdirs()
+          createNewFile()
+        }
+      }
+      foldersWithAccess.value =
+        mapOf(FolderType.Auto to listOf(DocumentFileWithUri(FileBasedDocumentFile(library), crime)))
+
+      viewStates {
+        assertEquals(expected = 3, actual = awaitLoaded().items.single().bookCount)
+      }
+    }
 
   private suspend fun TestScope.viewStates(
     validate: suspend ReceiveTurbine<FolderPickerViewState>.() -> Unit,

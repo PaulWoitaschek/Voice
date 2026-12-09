@@ -87,6 +87,12 @@
     <string name="book.show">Εμφάνιση στη βιβλιοθήκη</string>
     <string name="book.source.device">Σε αυτή τη συσκευή</string>
     <string name="book.source.server_downloaded">%s · έγινε λήψη</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Διαχωρισμός σε %d βιβλίο</item>
+        <item quantity="other">Διαχωρισμός σε %d βιβλία</item>
+    </plurals>
+    <string name="book.split.confirm.action">Διαχωρισμός</string>
+    <string name="book.split_or_join">Διαχωρισμός ή συνένωση</string>
     <string name="bookmark.action.add_note">Προσθήκη σημείωσης</string>
     <string name="bookmark.add_note_hint">Προσθέστε σημείωση</string>
     <string name="bookmark.added.snackbar">Ο σελιδοδείκτης προστέθηκε</string>
@@ -186,17 +192,33 @@
         <item quantity="other">Προσθήκη %d βιβλίων</item>
     </plurals>
     <string name="folder.review.action.change">Αλλαγή τρόπου εύρεσης βιβλίων</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d κεφάλαιο</item>
+        <item quantity="other">%d κεφάλαια</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Επιλέξτε τον φάκελο που περιέχει τα ηχητικά σας βιβλία.</string>
     <string name="folder.review.empty.title">Δεν υπάρχουν αρχεία ήχου στο %s</string>
+    <string name="folder.review.fix">Κάτι δεν φαίνεται σωστό;</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d φάκελος</item>
         <item quantity="other">%d φάκελοι</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Πατήστε ένα βιβλίο για να το διαχωρίσετε ή έναν φάκελο για να συνενώσετε τα βιβλία του.</string>
+    <string name="folder.review.join_all">Συνένωση όλων σε ένα βιβλίο</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Το %1$d βιβλίο του γίνεται ένα βιβλίο με %2$d κεφάλαια.</item>
+        <item quantity="other">Τα %1$d βιβλία του γίνονται ένα βιβλίο με %2$d κεφάλαια.</item>
     </plurals>
     <string name="folder.review.loading">Αναζήτηση στο %s…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Μοιάζει με %d βιβλίο</item>
         <item quantity="other">Μοιάζει με %d βιβλία</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Εμφάνιση %d ακόμη</item>
+        <item quantity="other">Εμφάνιση %d ακόμη</item>
+    </plurals>
+    <string name="folder.review.split_result">Καθένα από αυτά γίνεται βιβλίο: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">Βρήκαμε %d βιβλίο</item>
         <item quantity="other">Βρήκαμε %d βιβλία</item>
@@ -483,6 +505,9 @@
     <string name="review.prompt.thanks.title">Ευχαριστούμε!</string>
     <string name="series.continue">Συνέχεια</string>
     <string name="series.continue_book">Συνέχεια βιβλίου %s</string>
+    <string name="series.join.action">Συνένωση σε ένα βιβλίο</string>
+    <string name="series.join.confirm.action">Συνένωση</string>
+    <string name="series.join.confirm.text">Τα ονόματα και τα εξώφυλλα που ορίσατε θα χαθούν.</string>
     <string name="series.mark_completed">Επισήμανση ως ολοκληρωμένα</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Θα χάσετε το σημείο σας σε %d βιβλίο.</item>

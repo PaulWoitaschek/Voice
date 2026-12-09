@@ -87,6 +87,12 @@
     <string name="book.show">Tonen in bibliotheek</string>
     <string name="book.source.device">Op dit apparaat</string>
     <string name="book.source.server_downloaded">%s · gedownload</string>
+    <plurals name="book.split.action">
+        <item quantity="one">Splitsen in %d boek</item>
+        <item quantity="other">Splitsen in %d boeken</item>
+    </plurals>
+    <string name="book.split.confirm.action">Splitsen</string>
+    <string name="book.split_or_join">Splitsen of samenvoegen</string>
     <string name="bookmark.action.add_note">Notitie toevoegen</string>
     <string name="bookmark.add_note_hint">Voeg een notitie toe</string>
     <string name="bookmark.added.snackbar">De bladwijzer is toegevoegd</string>
@@ -186,17 +192,33 @@
         <item quantity="other">%d boeken toevoegen</item>
     </plurals>
     <string name="folder.review.action.change">Wijzigen hoe boeken worden gevonden</string>
+    <plurals name="folder.review.chapter_count">
+        <item quantity="one">%d hoofdstuk</item>
+        <item quantity="other">%d hoofdstukken</item>
+    </plurals>
     <string name="folder.review.empty.subtitle">Kies de map waarin je luisterboeken staan.</string>
     <string name="folder.review.empty.title">Geen audiobestanden in %s</string>
+    <string name="folder.review.fix">Klopt er iets niet?</string>
     <plurals name="folder.review.folder_count">
         <item quantity="one">%d map</item>
         <item quantity="other">%d mappen</item>
+    </plurals>
+    <string name="folder.review.hint.tap">Tik op een boek om het te splitsen, of op een map om de boeken erin samen te voegen.</string>
+    <string name="folder.review.join_all">Alles samenvoegen tot één boek</string>
+    <plurals name="folder.review.join_result">
+        <item quantity="one">Het %1$d boek erin wordt één boek met %2$d hoofdstukken.</item>
+        <item quantity="other">De %1$d boeken erin worden één boek met %2$d hoofdstukken.</item>
     </plurals>
     <string name="folder.review.loading">%s doorzoeken…</string>
     <plurals name="folder.review.possible_books">
         <item quantity="one">Lijkt %d boek te zijn</item>
         <item quantity="other">Lijken %d boeken te zijn</item>
     </plurals>
+    <plurals name="folder.review.show_more">
+        <item quantity="one">Nog %d tonen</item>
+        <item quantity="other">Nog %d tonen</item>
+    </plurals>
+    <string name="folder.review.split_result">Elk hiervan wordt een boek: %s</string>
     <plurals name="folder.review.title">
         <item quantity="one">We hebben %d boek gevonden</item>
         <item quantity="other">We hebben %d boeken gevonden</item>
@@ -483,6 +505,9 @@
     <string name="review.prompt.thanks.title">Bedankt!</string>
     <string name="series.continue">Verder luisteren</string>
     <string name="series.continue_book">Verder met boek %s</string>
+    <string name="series.join.action">Samenvoegen tot één boek</string>
+    <string name="series.join.confirm.action">Samenvoegen</string>
+    <string name="series.join.confirm.text">De namen en omslagen die je hebt ingesteld, gaan verloren.</string>
     <string name="series.mark_completed">Markeren als voltooid</string>
     <plurals name="series.mark_completed.confirm">
         <item quantity="one">Je raakt je plek kwijt in %d boek.</item>
