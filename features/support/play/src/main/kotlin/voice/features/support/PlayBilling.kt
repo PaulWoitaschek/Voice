@@ -213,7 +213,7 @@ private fun BillingResult.isOk(): Boolean = responseCode == BillingResponseCode.
 
 private fun Purchase.toBillingPurchase(): BillingPurchase? {
   return BillingPurchase(
-    productId = products.firstOrNull() ?: return null,
+    productId = productsList.firstOrNull()?.productId ?: return null,
     purchaseToken = purchaseToken,
     purchaseTime = purchaseTime,
     state =
