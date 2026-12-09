@@ -78,14 +78,15 @@ Google Play has its own pace, because its review takes days. To send the latest 
 [Promote to Play Workflow](https://github.com/PaulWoitaschek/Voice/actions/workflows/play_promote.yml). It starts a 0.1%
 production rollout. A release that was never promoted is skipped on Play.
 
-Before it builds, the workflow generates a baseline profile on an emulator, so the app starts faster. Only the Play build
-gets it, because F-Droid builds from source and the profile is not checked in. The profile needs
-`app/src/play/google-services.json`.
+The app ships a baseline profile, so it starts faster. The profile is checked in, because F-Droid can't run an emulator.
+Every Monday, the `Baseline Profile` workflow records a new profile on an emulator and opens a pull request with it,
+with auto-merge on. Start the workflow by hand after a large change. It uses the repository secret `GOOGLE_SERVICES`,
+because the secrets of the `release` environment wait for an approval.
 
-To generate the profile locally, run:
+To generate the profile locally, with `app/src/play/google-services.json` in place, run:
 
 ```sh
-./gradlew :app:generatePlayReleaseBaselineProfile
+./gradlew :app:generateBaselineProfile
 ```
 
 The release workflow uses the protected `release` GitHub environment. CI signs through Gradle's injected signing properties,
