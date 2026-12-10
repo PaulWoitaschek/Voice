@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -80,7 +81,7 @@ internal fun LibraryFilterSheet(
 }
 
 @Composable
-private fun LibraryFilterContent(
+internal fun LibraryFilterContent(
   viewState: BookOverviewViewState,
   onGroupingChange: (LibraryGrouping) -> Unit,
   showHiddenBooksSwitch: Boolean,
@@ -134,14 +135,22 @@ private fun LibraryFilterContent(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         viewState.sources.forEach { source ->
+          val icon =
+            when (source.source) {
+              is LibrarySource.Folder -> UiR.drawable.ic_folder
+              is LibrarySource.ServerLibrary -> UiR.drawable.ic_dns
+            }
           LibraryChip(
             selected = source.shown,
             onClick = { onSourceChange(source.source, !source.shown) },
-            icon =
-              when (source.source) {
-                is LibrarySource.Folder -> UiR.drawable.ic_folder
-                is LibrarySource.ServerLibrary -> UiR.drawable.ic_dns
-              },
+            icon = icon,
+            source =
+              stringResource(
+                when (source.source) {
+                  is LibrarySource.Folder -> StringsR.string.book_source_device
+                  is LibrarySource.ServerLibrary -> StringsR.string.audiobookshelf_title
+                },
+              ),
             label = source.name,
           )
         }
@@ -186,6 +195,7 @@ private fun LibraryChip(
   @DrawableRes icon: Int,
   label: String,
   modifier: Modifier = Modifier,
+  source: String? = null,
 ) {
   FilterChip(
     selected = selected,
@@ -193,12 +203,22 @@ private fun LibraryChip(
     modifier = modifier,
     leadingIcon = {
       Icon(
-        painter = painterResource(if (selected) UiR.drawable.ic_check else icon),
+        // a folder and a server library can have the same name, so a source keeps its icon
+        painter = painterResource(if (selected && source == null) UiR.drawable.ic_check else icon),
         contentDescription = null,
         modifier = Modifier.size(FilterChipDefaults.IconSize),
       )
     },
-    label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+    label = {
+      Text(
+        text = label,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+          if (source == null) Modifier
+          else Modifier.semantics { contentDescription = "$label, $source" },
+      )
+    },
   )
 }
 
@@ -224,7 +244,7 @@ private fun LibraryFilterContentPreview() {
 @Preview
 @Composable
 private fun LibraryFilterContentSourcesPreview() {
-  SourcesPreview(names = listOf("Audiobooks", "Kids", "Radio plays"), hiddenBookCount = 12)
+  SourcesPreview(names = listOf("Audiobooks", "Kids", "Audiobooks"), hiddenBookCount = 12)
 }
 
 @Preview
