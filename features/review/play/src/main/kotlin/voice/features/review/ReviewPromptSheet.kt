@@ -112,8 +112,8 @@ internal enum class ReviewStep {
 }
 
 /**
- * Celebrates the listener's win and asks for a rating. Everyone gets the same choices: rating
- * Voice, sharing feedback or leaving it for now.
+ * format: Celebrates the listener's win and asks for a rating. Everyone gets the same choices:
+ * rating Voice, sharing feedback or leaving it for now.
  *
  * [onAnswer] is called once, after the sheet is gone.
  */
@@ -144,7 +144,7 @@ internal fun ReviewPromptSheet(
   }
   if (step == ReviewStep.Thanks) {
     LaunchedEffect(Unit) {
-      // a moment for the confetti before Google Play takes over
+      // ux: a moment for the confetti before Google Play takes over
       delay(1400)
       answer(ReviewAnswer.Rate)
     }
@@ -153,7 +153,7 @@ internal fun ReviewPromptSheet(
     onDismissRequest = {
       if (!answered) {
         answered = true
-        // once thanked, the rating is on its way
+        // product: once thanked, the rating is on its way
         onAnswer(if (step == ReviewStep.Thanks) ReviewAnswer.Rate else ReviewAnswer.Later)
       }
     },
@@ -190,7 +190,8 @@ private fun ReviewPromptContent(
     )
   var contentCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
   var heroCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-  // The confetti is drawn out here, as the scrolling column would cut it off right above the hero.
+  // ux: The confetti is drawn out here, as the scrolling column would cut it off right above the
+  // hero.
   Box(
     modifier =
       modifier
@@ -259,9 +260,9 @@ private fun ReviewPromptContent(
 }
 
 /**
- * A badge with the finished book's cover, or headphones for a milestone, that pops in on a turning
- * halo and throws confetti. Once thanked, it turns into a heart. Tapping it (just for fun, so it's
- * hidden from accessibility services) throws another handful.
+ * a11y: A badge with the finished book's cover, or headphones for a milestone, that pops in on a
+ * turning halo and throws confetti. Once thanked, it turns into a heart. Tapping it (just for fun,
+ * so it's hidden from accessibility services) throws another handful.
  */
 @Composable
 private fun ReviewHero(
@@ -340,7 +341,6 @@ private fun ReviewHero(
             val scale = pop.value * squish * (1F + 0.025F * sin(clock.value * 2.4F))
             scaleX = scale
             scaleY = scale
-            // spins in while popping up
             rotationZ = (1F - pop.value) * -90F
           }
           .clip(MorphShape(morph, heart))
@@ -494,7 +494,7 @@ private data class Stat(
   @StringRes val label: Int,
 )
 
-/** A milestone already has the hours in its title, and a zero is nothing to show off. */
+/** product: A milestone already has the hours in its title, and a zero is nothing to show off. */
 private fun ReviewPrompt.Stats.tiles(headline: ReviewPrompt.Headline): List<Stat> = buildList {
   if (headline is ReviewPrompt.Headline.BookFinished) {
     add(Stat(listenedHours, StringsR.string.review_prompt_stat_hours))
@@ -528,7 +528,6 @@ private val StatStyles =
     ),
   )
 
-/** A number in a shape that counts up, with what it counts below. */
 @Composable
 private fun StatTile(
   stat: Stat,
@@ -546,7 +545,7 @@ private fun StatTile(
     )
   }
   Column(
-    // the count up is just for show, so it reads the final number
+    // a11y: the count up is just for show, so it reads the final number
     modifier =
       modifier.clearAndSetSemantics {
         contentDescription = "${numberFormat.format(stat.value)} $label"

@@ -42,5 +42,6 @@ private fun String.feature(): String? {
 
 private fun String.isApi(): Boolean = segments().last() == "api"
 
-// every nested module is part of an :api and implementations split, like :core:data:impl
+// mirror: each nested module in settings.gradle.kts is part of an :api and implementations
+// split, like :core:data:impl
 private fun String.isImplementation(): Boolean = segments().size >= 3 && !isApi()

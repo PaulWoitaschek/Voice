@@ -36,7 +36,6 @@ internal fun SelectFolder(
   var helpAnswer by rememberSaveable { mutableStateOf<FolderHelpAnswer?>(null) }
   OnboardingScaffold(
     modifier = modifier,
-    // outside of the onboarding there are no steps to count
     step =
       when (origin) {
         Origin.Default -> null

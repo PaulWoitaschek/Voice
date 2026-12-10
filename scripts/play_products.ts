@@ -7,7 +7,7 @@ import { call, type Play, playApi } from "./lib/play.ts";
 
 type Json = any;
 
-// Creates or updates the supporter subscriptions and tips on Google Play from a config file: prices,
+// format: Creates or updates the supporter subscriptions and tips on Google Play from a config file: prices,
 // localized titles, descriptions and benefits. Running it again updates what's there.
 //
 // Each price is used as is in the US and in every euro country. Google Play converts it for all other
@@ -34,7 +34,7 @@ function money(amount: string, currencyCode: string): Money {
   return { currencyCode, units: String(BigInt(units)), nanos: Number(fraction.padEnd(9, "0").slice(0, 9)) };
 }
 
-// money in JSON leaves out units and nanos that are zero
+// format: money in JSON leaves out units and nanos that are zero
 function format(value: Money): string {
   const total = BigInt(value.units ?? "0") * 1_000_000_000n + BigInt(value.nanos ?? 0);
   const fraction = (total % 1_000_000_000n).toString().padStart(9, "0").replace(/0+$/, "");
@@ -108,7 +108,7 @@ function tip(packageName: string, product: Json, listings: Record<string, Json>,
       {
         purchaseOptionId: TIP_PURCHASE_OPTION,
         buyOption: {
-          // the app reads the price through the backwards compatible purchase option
+          // compat: the app reads the price through the backwards compatible purchase option
           legacyCompatible: true,
           multiQuantityEnabled: false,
         },

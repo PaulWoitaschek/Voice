@@ -22,7 +22,6 @@ data class PlaybackPosition(
   val time: Long,
 )
 
-/** A jump that can be undone from the player. */
 data class Jump(
   val from: PlaybackPosition,
   val to: PlaybackPosition?,
@@ -45,7 +44,7 @@ class ListeningHistoryRecorder(
   var lastSource: ListeningEvent.Source? = null
     private set
 
-  // a shake starts the timer again, and its next stop is still the same night
+  // product: a shake starts the timer again, and its next stop is still the same night
   private var sleepTimerStopped = false
 
   fun record(
@@ -88,7 +87,6 @@ class ListeningHistoryRecorder(
     }
   }
 
-  /** Clears [jump] unless a newer jump replaced it in the meantime. */
   fun clearJump(jump: Jump) {
     lastJump.compareAndSet(jump, null)
   }

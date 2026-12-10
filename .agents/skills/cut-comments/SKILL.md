@@ -5,27 +5,40 @@ description: Cutting the code comments and commit messages of a branch down to w
 
 # Cutting comments and commits
 
-A comment stays only when it explains a non-obvious *why*. Commit messages stay one short line. Only touch what the
-branch added or changed, not older code.
+A comment stays only when it explains a non-obvious *why*, and starts with the marker of that reason (see
+`AGENTS.md`). Commit messages stay one short line. Only touch what the branch added or changed, not older code.
 
 ## Comments
 
-Find the comments the branch adds:
+The writer of a comment tends to keep it. So a subagent that didn't write the code does the cut. Give it this section
+and the diff, but not your chat or your view of the change:
 
 ```sh
-git diff origin/main...HEAD -U0 -- . ':!*.md' | grep -nE '^\+.*(//|/\*|<!--)|^\+[[:space:]]*(\*|#)'
+git fetch origin main
+git diff origin/main...HEAD
 ```
 
-The grep misses some comments and finds `//` in URLs, so also read the diff. For each comment:
+Without subagents, do it yourself, but read only the diff.
 
-- **Delete** it when it restates the code or the name, describes the change ("now uses", "changed to", "new"), tells
-  how you got there, or repeats a signature in KDoc. Delete commented-out code too.
-- **Keep** it when the code alone can't say why: a platform or library bug, an order that must stay, a value that
-  looks wrong but isn't. Cut it to one sentence in Simplified Technical English.
+For each comment the branch adds or changes:
+
+- **Delete** it when the code or a name can say the same: it restates the code, labels a part, says what a field
+  holds, describes the steps of a test, describes the change ("now uses", "new"), or tells how you got there. Delete
+  commented-out code too.
+- **Delete** it when the marker doesn't fit. `// ux: the added folder` names no jump or flicker. A clause with "so"
+  that only says what the next line does is no reason.
+- **Keep** it when a reader can't see the reason in the code, and the marker names that reason. Cut it to one
+  sentence in Simplified Technical English. Change the marker when another one fits better.
 - **Leave** the comments in `core/strings/src/main/res/values/strings.xml`. Translators need them, see the
   translate-strings skill.
 
 If a comment explains code that is hard to follow, a better name or a smaller function often replaces it.
+
+Then this must pass:
+
+```sh
+scripts/check_comment_reasons.ts
+```
 
 Commit the cut as its own commit, or amend it into the last commit when the branch isn't pushed.
 

@@ -29,7 +29,6 @@ internal val VoiceTypography: Typography =
     )
   }
 
-// For the words that come from the book, like its title, author, chapters and bookmarks.
 fun TextStyle.bookText(): TextStyle =
   copy(
     fontFamily =

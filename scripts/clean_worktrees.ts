@@ -86,7 +86,7 @@ function main() {
 
   process.chdir(git(["-C", repo, "rev-parse", "--show-toplevel"]).trim());
   const here = process.cwd();
-  // The first worktree git lists is always the main checkout.
+  // platform: The first worktree git lists is always the main checkout.
   const mainCheckout = git(["worktree", "list", "--porcelain"]).split("\n")[0]!.slice("worktree ".length);
 
   git(["fetch", "--prune", "--quiet", "origin"]);
@@ -102,7 +102,6 @@ function main() {
     process.stderr.write(prs.stderr);
     process.exit(prs.status);
   }
-  // "branch-name head-oid" of every merged pull request.
   const mergedPrs = prs.stdout.split("\n").filter(Boolean);
   const mergedCommits = new Set(mergedPrs.map((line) => line.split(" ")[1]));
   const keptBranches = new Set<string>();
@@ -150,7 +149,7 @@ function main() {
       act(`${label} (folder is gone)`, ["git", "worktree", "prune"]);
       continue;
     }
-    // Check this before git status, and keep git status from writing the
+    // order: Check this before git status, and keep git status from writing the
     // index, so that this script never makes a worktree look used.
     const gitDir = git(["-C", path, "rev-parse", "--absolute-git-dir"]).trim();
     if (now - lastUsed(gitDir) < RECENT_MILLISECONDS) {
@@ -197,7 +196,7 @@ function main() {
       keep(branch, "work not done");
       continue;
     }
-    // A branch can still be checked out in a worktree that was not removed.
+    // guard: A branch can still be checked out in a worktree that was not removed.
     if (!act(branch, ["git", "branch", "-D", "--quiet", branch])) {
       keep(branch, "could not delete");
     }

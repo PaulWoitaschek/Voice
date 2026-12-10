@@ -6,10 +6,6 @@ import voice.core.data.Bookmark
 import voice.core.ui.BookBarPin
 import voice.core.ui.formatTime
 
-/**
- * The bookmarks of a book, either flat with the most recently saved first, or in story order,
- * grouped by chapter around a "You are here" row.
- */
 internal fun bookmarkListItems(
   index: BookIndex,
   bookmarks: List<Bookmark>,

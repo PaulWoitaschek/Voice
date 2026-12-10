@@ -17,7 +17,7 @@ public data class CustomMetadata(
 ) {
 
   public fun followingFiles(metadata: BookMetadata): CustomMetadata {
-    // the names from the files aren't kept, so the book follows them when they change
+    // product: the names from the files aren't kept, so the book follows them when they change
     return copy(
       name = name?.takeIf { it != metadata.name },
       author = author?.takeIf { it != metadata.author },

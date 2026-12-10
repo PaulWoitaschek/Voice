@@ -13,7 +13,7 @@ import org.junit.runners.Parameterized
 class DestinationTest(val destinationClass: KClass<out Destination>) {
 
   /**
-   * Navigation3 serializes the NavKeys, therefore all [Destination.Compose]s must be
+   * platform: Navigation3 serializes the NavKeys, therefore all [Destination.Compose]s must be
    *
    * @Serializable.
    */

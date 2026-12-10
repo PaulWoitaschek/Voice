@@ -89,11 +89,6 @@ import voice.features.playbackScreen.BookPlayViewState
 private val HorizontalInset = 12.dp
 private val AccessibilitySeekStep = 30.seconds
 
-/**
- * Seek bar for the current chapter: a wave that ripples while audio plays and flattens when paused
- * or grabbed. Dragging pops up a bubble with the target time. Tap the right label to toggle between
- * remaining and total time. After a big jump, a pill between the labels offers the way back.
- */
 @Composable
 internal fun SeekSection(
   playedTime: Duration,
@@ -133,7 +128,7 @@ internal fun SeekSection(
   val shownTimeText = formatTime(shownTime.inWholeMilliseconds, duration.inWholeMilliseconds)
   val durationText = formatTime(duration.inWholeMilliseconds, duration.inWholeMilliseconds)
   var seekedTime by remember(duration, playing) { mutableStateOf<Duration?>(null) }
-  // TalkBack reads out each change of the bar, so while it plays it changes once a minute.
+  // a11y: TalkBack reads out each change of the bar, so while it plays it changes once a minute.
   // After a seek it says the exact time, else a swipe in the same minute gets no answer.
   val spokenTime =
     when {
@@ -154,7 +149,7 @@ internal fun SeekSection(
         if (spokenTime != null) {
           (spokenTime / duration).toFloat()
         } else {
-          // above 0, as TalkBack only offers a swipe down above the start
+          // a11y: above 0, as TalkBack only offers a swipe down above the start
           (spokenMinutes.minutes / duration).toFloat().coerceAtLeast(Float.MIN_VALUE)
         },
       stateDescription =
@@ -190,7 +185,8 @@ internal fun SeekSection(
           else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "elapsedColor",
       )
-    // a jump that expired while the player was closed shows no pill, so it doesn't hide this one
+    // ux: a jump that expired while the player was closed shows no pill, so it doesn't hide this
+    // one
     val jumpBackVisibleFor = rememberJumpBackVisibleFor()
     val jumpBackShown = jumpBack != null && jumpBack.elapsed < jumpBackVisibleFor
     Layout(
@@ -290,10 +286,8 @@ internal fun SeekSection(
         fun Placeable.placeAt(x: Int) = place(x, (height - this.height) / 2)
         elapsed.placeAt(0)
         remaining.placeAt(width - remaining.width)
-        // the pill is a bit taller than the labels, it may overlap the space around the row
+        // ux: the pill is a bit taller than the labels, it may overlap the space around the row
         pill?.placeAt(elapsed.width)
-        // under the middle of the bar rather than between the times, unless that would run into
-        // them
         if (percent != null) {
           val x = (width - percent.width) / 2
           if (x >= elapsed.width + gap && x + percent.width + gap <= width - remaining.width)
@@ -365,7 +359,7 @@ private fun WavySeekBar(
                   range = 0F..1F,
                   steps = accessibilitySteps,
                 )
-              // a step moves from the real position, not from the whole minute
+              // a11y: a step moves from the real position, not from the whole minute
               setProgress { target ->
                 currentOnSeek((currentFraction + target - accessibilityFraction).coerceIn(0F, 1F))
                 true
@@ -505,7 +499,6 @@ private fun DrawScope.drawWavyTrack(
   )
 }
 
-/** Takes the place of the jump back pill while the book can't stream. */
 @Composable
 private fun OfflinePill(modifier: Modifier = Modifier) {
   Row(

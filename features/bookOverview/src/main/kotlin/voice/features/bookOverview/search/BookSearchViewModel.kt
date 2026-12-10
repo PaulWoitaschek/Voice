@@ -76,8 +76,8 @@ class BookSearchViewModel(
   val query = TextFieldState()
 
   /**
-   * Navigation disposes the search while another screen is open, and this view model with it. The
-   * saved state brings back what was searched.
+   * platform: Navigation disposes the search while another screen is open, and this view model with
+   * it. The saved state brings back what was searched.
    */
   internal val saver: Saver<BookSearchViewModel, String> =
     Saver(
@@ -107,7 +107,7 @@ class BookSearchViewModel(
     val results = remember {
       queryResults()
     }
-    // coming back shows the results right away, so the cover can fly back into its row
+    // ux: coming back shows the results right away, so the cover can fly back into its row
     .collectAsState(initial = lastResults.value?.takeIf { it.query == queryText })
       .value
       ?.takeIf { queryText.isNotEmpty() }
@@ -126,7 +126,7 @@ class BookSearchViewModel(
     )
   }
 
-  // the stored position of the playing book lags behind
+  // ux: the stored position of the playing book lags behind
   @Composable
   private fun livePlaybackState(currentBookId: BookId?): LivePlaybackState? {
     if (currentBookId == null) return null
@@ -140,10 +140,9 @@ class BookSearchViewModel(
     query.text.toString().trim()
   }
     .distinctUntilChanged()
-  // clearing the field shows the recent searches right away
+  // ux: clearing the field shows the recent searches right away
   .debounce { if (it.isEmpty()) Duration.ZERO else 150.milliseconds }
-  // searching again when the library changes keeps the progress and the results up to date
-  .combine(repo.flow(), ::Pair)
+    .combine(repo.flow(), ::Pair)
     .mapLatest { (query, books) ->
       if (query.isEmpty()) {
         null
@@ -236,8 +235,8 @@ internal data class QueryResults(
 )
 
 /**
- * The results of the last search. They outlive the search screen, which is disposed while the
- * player is open.
+ * platform: The results of the last search. They outlive the search screen, which is disposed while
+ * the player is open.
  */
 @SingleIn(AppScope::class)
 @Inject

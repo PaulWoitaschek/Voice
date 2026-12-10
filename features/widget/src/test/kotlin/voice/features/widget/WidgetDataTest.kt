@@ -29,7 +29,6 @@ class WidgetDataTest {
   private val currentBook = MutableStateFlow<Book?>(null)
   private val playStateManager = PlayStateManager()
 
-  // the end and 10 seconds before it are in the same minute, which is all the widget shows
   private val tenSecondsBeforeTheEnd = 589_999L
   private val theEnd = 599_999L
 
@@ -82,7 +81,6 @@ class WidgetDataTest {
   private fun TestScope.widgetData() =
     WidgetData(
       bookRepository = mockk { every { flow(bookId) } returns currentBook },
-      // only the shelf reads them
       bookContentRepo = mockk(relaxed = true),
       customMetadataRepo = mockk(relaxed = true),
       currentBookResolver = lazy { mockk { coEvery { book(bookId) } returns null } },

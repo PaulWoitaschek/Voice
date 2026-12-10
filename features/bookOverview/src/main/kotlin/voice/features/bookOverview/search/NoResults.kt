@@ -37,8 +37,8 @@ import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
 
 /**
- * Says what was searched and where search looks. A missing book is usually in a folder Voice
- * doesn't know about yet, so the audiobook folders are one tap away.
+ * product: Says what was searched and where search looks. A missing book is usually in a folder
+ * Voice doesn't know about yet, so the audiobook folders are one tap away.
  */
 @Composable
 internal fun NoResults(

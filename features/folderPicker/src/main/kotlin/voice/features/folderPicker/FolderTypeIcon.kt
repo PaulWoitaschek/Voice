@@ -11,7 +11,7 @@ import voice.core.data.folders.FolderType
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 
-// decorative, the label next to it tells the type
+// a11y: decorative, the label next to it tells the type
 @Composable
 internal fun FolderTypeIcon(
   folderType: FolderType,

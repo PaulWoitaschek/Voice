@@ -43,8 +43,8 @@ class AuthorActionsViewModel(
           )
           .toEntryViewState(authorBooks.first().category)
       }
-    // with no books there is no menu to show, and an invisible one would swallow the next back
-    // press
+    // guard: with no books there is no menu to show, and an invisible one would swallow the next
+    // back press
     LaunchedEffect(author == null) {
       if (author == null) onClose()
     }

@@ -13,12 +13,12 @@ import voice.core.data.BookId
 @Inject
 class BookSelectionRequests {
 
-  // no replay, so only a screen that's on screen under the actions starts selecting
+  // product: no replay, so only a screen that's on screen under the actions starts selecting
   internal val requests: SharedFlow<List<BookId>>
     field = MutableSharedFlow<List<BookId>>(extraBufferCapacity = 1)
 
-  // a screen that can select collects the requests while it's on screen, so the book actions of the
-  // player don't offer it
+  // product: a screen that can select collects the requests while it's on screen, so the book
+  // actions of the player don't offer it
   internal val canSelect: Flow<Boolean>
     get() = requests.subscriptionCount.map { it > 0 }
 

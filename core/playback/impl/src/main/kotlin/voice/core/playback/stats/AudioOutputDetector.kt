@@ -19,7 +19,8 @@ class AudioOutputDetector(private val context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
           audioManager.getAudioDevicesForAttributes(mediaAttributes)
         } else {
-          // older versions only tell what is connected, and Android plays on these in this order
+          // platform: older versions only tell what is connected, and Android plays on these in
+          // this order
           audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
         }
       val types = devices.map { it.type }
@@ -43,7 +44,7 @@ class AudioOutputDetector(private val context: Context) {
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
 
-    // without the call profile: a watch or a car kit that only does calls plays no book
+    // platform: without the call profile: a watch or a car kit that only does calls plays no book
     // the newer types are plain numbers that an older Android never reports
     @SuppressLint("InlinedApi")
     private val bluetooth =

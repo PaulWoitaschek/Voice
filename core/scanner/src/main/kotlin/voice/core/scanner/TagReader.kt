@@ -84,7 +84,8 @@ private fun Metadata.Builder.readText(entry: TextInformationFrame) {
         null -> {}
         else -> tag(description, value)
       }
-    // media3 names MP4 atoms like ID3 frames: ©mvn is MVNM, tvsh is TVSHOW and ©grp is TIT1
+    // platform: media3 names MP4 atoms like ID3 frames: ©mvn is MVNM, tvsh is TVSHOW and ©grp is
+    // TIT1
     "MVNM",
     "MVIN",
     "TIT1" -> tag(entry.id, value)
@@ -96,7 +97,7 @@ private fun Metadata.Builder.readText(entry: TextInformationFrame) {
   }
 }
 
-// MP3 frames media3 doesn't know arrive as bytes
+// platform: MP3 frames media3 doesn't know arrive as bytes
 private fun Metadata.Builder.readBinary(entry: BinaryFrame) {
   if (entry.id in setOf("MVNM", "MVIN", "GRP1")) {
     entry.data.id3Text()?.let { tag(entry.id, it) }

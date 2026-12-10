@@ -21,7 +21,7 @@ internal fun SupporterStatus.withSubscription(
   if (activeSince == null) {
     return copy(subscribedSince = null)
   }
-  // switching tiers starts a new purchase, which doesn't restart the count
+  // platform: switching tiers starts a new purchase, which doesn't restart the count
   val since = minOfNotNull(subscribedSince, activeSince.toEpochMilliseconds())
   val months =
     ChronoUnit.MONTHS.between(

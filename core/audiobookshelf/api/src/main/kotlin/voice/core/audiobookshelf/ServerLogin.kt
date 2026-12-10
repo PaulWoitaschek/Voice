@@ -15,9 +15,9 @@ interface ServerLogin {
   suspend fun preview(login: PendingLogin): LibrariesPreview?
 
   /**
-   * Stores the login, which brings the books of [libraryIds] into the library. Another account that
-   * is connected is signed out first, as it would hand its books, downloads and positions to this
-   * one.
+   * guard: Stores the login, which brings the books of [libraryIds] into the library. Another
+   * account that is connected is signed out first, as it would hand its books, downloads and
+   * positions to this one.
    */
   suspend fun connect(
     login: PendingLogin,
@@ -25,8 +25,8 @@ interface ServerLogin {
   )
 
   /**
-   * Signs in again after the server declined the stored login. Returns false for another account,
-   * which would take over the books, downloads and positions of this one.
+   * guard: Signs in again after the server declined the stored login. Returns false for another
+   * account, which would take over the books, downloads and positions of this one.
    */
   suspend fun renewLogin(login: PendingLogin): Boolean
 }
@@ -49,7 +49,6 @@ sealed interface FindServerResult {
   data class TooOld(val version: String) : FindServerResult
 }
 
-/** A successful login that isn't stored yet, so the listener can still pick the libraries. */
 interface PendingLogin {
   val serverName: String
 }

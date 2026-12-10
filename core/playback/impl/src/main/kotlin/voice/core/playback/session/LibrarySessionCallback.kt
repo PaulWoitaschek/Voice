@@ -96,8 +96,8 @@ class LibrarySessionCallback(
     startIndex: Int,
     startPositionMs: Long,
   ): MediaItemsWithStartPosition? {
-    // The app sends all chapter marks of the book. Other apps can send any part of a book, and the
-    // player plays exactly what it gets, so their items are resolved from the book.
+    // guard: The app sends all chapter marks of the book. Other apps can send any part of a book,
+    // and the player plays exactly what it gets, so their items are resolved from the book.
     if (
       controller.packageName == context.packageName &&
         mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull() is MediaId.ChapterMark
@@ -105,7 +105,7 @@ class LibrarySessionCallback(
       return MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
     }
     val item = mediaItems.getOrNull(startIndex) ?: mediaItems.firstOrNull() ?: return null
-    // the book can play already, and while it plays the stored position lags behind
+    // guard: the book can play already, and while it plays the stored position lags behind
     if (player.playWhenReady) positionUpdater.flushPositionNow()
     val searchQuery = item.requestMetadata.searchQuery
     return if (searchQuery != null) {
@@ -124,7 +124,8 @@ class LibrarySessionCallback(
   private suspend fun applySettings(book: Book) {
     val content = book.withDefaultSpeed { lastPlaybackSpeedStore.data.first() }.content
     if (content.playbackSpeed != book.content.playbackSpeed) {
-      // loading the book marks it as played, so from here on this is its own speed
+      // mirror: [withDefaultSpeed] only applies before the book was played, and loading it
+      // marks it as played
       bookRepository.updateBook(book.id) { it.copy(playbackSpeed = content.playbackSpeed) }
     }
     player.applySettings(content)
@@ -212,7 +213,8 @@ class LibrarySessionCallback(
         applySettings(currentBook)
         mediaItemProvider.mediaItemsWithStartPosition(currentBook)
       } else {
-        // System UI shows this item on its resumption card, so it needs the book, not a chapter.
+        // platform: System UI shows this item on its resumption card, so it needs the book, not a
+        // chapter.
         MediaItemsWithStartPosition(
           listOf(mediaItemProvider.mediaItem(currentBook)),
           C.INDEX_UNSET,
@@ -251,7 +253,7 @@ class LibrarySessionCallback(
       }
     }
 
-    // The service is exported, but the custom commands are only meant for the app's own
+    // guard: The service is exported, but the custom commands are only meant for the app's own
     // PlayerController.
     val sessionCommands =
       if (controller.packageName == context.packageName) {
@@ -273,8 +275,8 @@ class LibrarySessionCallback(
     controller: ControllerInfo,
   ) {
     if (!session.isMediaNotificationController(controller)) return
-    // The notification controller's commands become the platform session's actions, which the lock
-    // screen reads.
+    // platform: The notification controller's commands become the platform session's actions, which
+    // the lock screen reads.
     val sessionCommands = sessionCommandsWithCustomCommand()
     notificationCommandsJob?.cancel()
     notificationCommandsJob = scope.launch {
@@ -332,8 +334,8 @@ class LibrarySessionCallback(
   }
 }
 
-// Media3 only logs a failed future. An UnsupportedOperationException is how it expects to be told
-// that something isn't supported, so that one isn't a bug.
+// platform: Media3 only logs a failed future. An UnsupportedOperationException is how it expects to
+// be told that something isn't supported, so that one isn't a bug.
 private fun <T> CoroutineScope.reportingFuture(
   block: suspend CoroutineScope.() -> T,
 ): ListenableFuture<T> = future {

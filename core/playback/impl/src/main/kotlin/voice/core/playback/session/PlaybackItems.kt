@@ -42,10 +42,6 @@ internal fun Book.playbackItems(): List<PlaybackItem> {
   }
 }
 
-/**
- * The playlist as the session and the UI see it: one entry per chapter mark, together with the
- * index of the audio file each entry lives in. The underlying player only holds one item per file.
- */
 internal class ChapterMarkPlaylist(val marks: List<MediaId.ChapterMark>) {
 
   val files: List<ChapterId> = marks.map { it.chapterId }.distinct()

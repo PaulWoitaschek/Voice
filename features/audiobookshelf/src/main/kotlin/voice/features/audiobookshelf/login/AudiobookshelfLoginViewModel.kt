@@ -37,8 +37,8 @@ class AudiobookshelfLoginViewModel(
   private var login: PendingLogin? = null
   private var knownUsername = ""
 
-  // the request of the step on screen. Going back cancels it, so its answer can't take over another
-  // step.
+  // guard: the request of the step on screen. Going back cancels it, so its answer can't take over
+  // another step.
   private var request: Job? = null
 
   internal var state: AudiobookshelfLoginViewState by

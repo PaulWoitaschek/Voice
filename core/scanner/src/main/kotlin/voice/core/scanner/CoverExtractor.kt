@@ -24,7 +24,6 @@ internal class CoverExtractor(
   private val matroskaCoverExtractor: MatroskaCoverExtractor,
 ) {
 
-  // null if the file can't be read right now, like on an offline cloud
   suspend fun extractCover(
     input: Uri,
     outputFile: File,

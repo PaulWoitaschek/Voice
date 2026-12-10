@@ -13,7 +13,7 @@ import voice.core.logging.api.Logger
 @ContributesBinding(AppScope::class)
 class FirebaseAnalytics(private val analytics: GmsFirebaseAnalytics) : Analytics {
 
-  // Firebase drops user properties while collection is off
+  // platform: Firebase drops user properties while collection is off
   private val userProperties = ConcurrentHashMap<String, String>()
 
   override fun screenView(screenName: String) {

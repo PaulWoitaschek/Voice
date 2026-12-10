@@ -7,13 +7,6 @@ import kotlin.math.absoluteValue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/**
- * Something that happened while listening to a book. The history turns these into stretches of
- * listening, so that a lost place can be found again.
- *
- * [chapterId] and [time] are where playback was when the event happened. For jumps, [toChapterId]
- * and [toTime] are where playback went.
- */
 @Entity(
   tableName = "listening_event",
   indices = [Index(value = ["bookId", "atMillis"])],
@@ -41,8 +34,9 @@ public data class ListeningEvent(
     JumpBack,
 
     /**
-     * Not recorded anymore. Only the nights from back when the sleep timer set a bookmark where it
-     * started have it, and those are kept past the limit of events, unlike [SleepTimerStarted].
+     * compat: Not recorded anymore. Only the nights from back when the sleep timer set a bookmark
+     * where it started have it, and those are kept past the limit of events, unlike
+     * [SleepTimerStarted].
      */
     SleepTimerSet,
     SleepTimerStarted,
@@ -63,8 +57,6 @@ public data class ListeningEvent(
     Unplugged,
     SleepTimer,
     Unknown,
-
-    /** The position came from another device, through the server or a synced library folder. */
     OtherDevice,
   }
 }
@@ -75,9 +67,9 @@ public val ListeningEvent.at: Instant
 private val minimumJump = 30.seconds
 
 /**
- * Seeks of more than 30 seconds, chapter changes and bookmark jumps can be accidents, so the player
- * offers to undo them and the history shows them. The rewind and fast forward buttons move only a
- * few seconds on purpose, so they don't count.
+ * product: Seeks of more than 30 seconds, chapter changes and bookmark jumps can be accidents, so
+ * the player offers to undo them and the history shows them. The rewind and fast forward buttons
+ * move only a few seconds on purpose, so they don't count.
  */
 public fun ListeningEvent.isUndoableJump(): Boolean {
   return when (type) {

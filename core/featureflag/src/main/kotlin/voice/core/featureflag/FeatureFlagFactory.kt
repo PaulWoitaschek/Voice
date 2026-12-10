@@ -21,8 +21,9 @@ class FeatureFlagFactory(
   private val scope: CoroutineScope,
 ) {
 
-  // Read before anything collects the store on the main thread. A first read started there holds
-  // DataStore's lock until main is free again, so get() blocking main would wait for it forever.
+  // platform: Read before anything collects the store on the main thread. A first read started
+  // there holds DataStore's lock until main is free again, so get() blocking main would wait for it
+  // forever.
   private var overrides: Map<String, FeatureFlagOverride> = runBlocking {
     overridesStore.data.first()
   }

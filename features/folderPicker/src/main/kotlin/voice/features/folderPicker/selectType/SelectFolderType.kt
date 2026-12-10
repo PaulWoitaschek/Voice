@@ -343,7 +343,7 @@ private fun SelectFolderTypeViewState.Book.details(): String {
     .joinToString(separator = " · ")
 }
 
-// "21 hr, 2 min" in the user's language, without own translations
+// format: "21 hr, 2 min" in the user's language, without own translations
 @Composable
 internal fun formatDuration(duration: Duration): String {
   val locale = LocalConfiguration.current.locales[0]
@@ -371,12 +371,11 @@ private val initialShapes =
     MaterialShapes.Pill,
   )
 
-/** The first letter of a book on a playful shape, standing in for a cover we don't have yet. */
 @Composable
 internal fun BookInitial(
   name: String,
   index: Int,
-  // with some palettes the containers hide the shape on a light card, the fixed colors don't
+  // ux: with some palettes the containers hide the shape on a light card, the fixed colors don't
   vivid: Boolean = false,
 ) {
   val colorScheme = MaterialTheme.colorScheme
@@ -398,7 +397,7 @@ internal fun BookInitial(
     modifier =
       Modifier.size(44.dp)
         .background(container, initialShapes[index % initialShapes.size].toShape())
-        // the name next to it says the same
+        // a11y: the name next to it says the same
         .clearAndSetSemantics {},
     contentAlignment = Alignment.Center,
   ) {
@@ -435,7 +434,6 @@ internal fun ReviewActions(
   onAddClick: () -> Unit,
   onChangeClick: (() -> Unit)?,
   onChooseAnotherFolder: () -> Unit,
-  // what the list lies on, for the fade
   surface: Color = MaterialTheme.colorScheme.surface,
   primaryText: String? = null,
   onFixClick: (() -> Unit)? = null,
@@ -468,7 +466,7 @@ internal fun ReviewActions(
           onClick = onChooseAnotherFolder,
         )
       } else {
-        // quiet, so adding stays the obvious next step
+        // ux: quiet, so adding stays the obvious next step
         if (onFixClick != null) {
           TextButton(
             modifier = Modifier.fillMaxWidth(),

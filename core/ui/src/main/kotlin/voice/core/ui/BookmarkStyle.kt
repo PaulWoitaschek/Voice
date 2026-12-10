@@ -23,8 +23,8 @@ import androidx.graphics.shapes.RoundedPolygon
 import voice.core.data.Bookmark
 
 /**
- * Each kind of bookmark has its own shape, color and icon, so the meaning doesn't depend on color
- * alone.
+ * a11y: Each kind of bookmark has its own shape, color and icon, so the meaning doesn't depend on
+ * color alone.
  */
 @Immutable
 data class BookmarkStyle(

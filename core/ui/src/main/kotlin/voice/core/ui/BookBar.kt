@@ -42,18 +42,12 @@ import voice.core.data.Bookmark
 
 private const val MAX_SEGMENTS = 120
 
-/** [position] is where in the book, from 0 to 1. */
 @Immutable
 data class BookBarPin(
   val position: Float,
   val kind: Bookmark.Kind,
 )
 
-/**
- * The whole book as one segment per chapter, with the current chapter's segment standing out.
- * Bookmarks sit above it as little shapes in their kind's color. Pins that would overlap are
- * stacked in rows.
- */
 @Composable
 fun BookBar(
   segments: List<Float>,
@@ -151,7 +145,8 @@ fun BookBar(
               drawCircle(color = colors.primary, radius = markerRadius, center = center)
             }
             if (pins.isNotEmpty()) {
-              // a layer of their own, so the gap cut around each pin only clears the pins below it
+              // platform: a layer of their own, so the gap cut around each pin only clears the pins
+              // below it
               drawContext.canvas.withSaveLayer(
                 Rect(-pinPx, -pinPx, size.width + pinPx, barTop),
                 layerPaint,
@@ -177,17 +172,12 @@ fun BookBar(
   )
 }
 
-/**
- * Where the pins sit on a bar of some width: the [centers] and [tops] of each pin, and where the
- * bar starts below them.
- */
 internal class PinPlacement(
   val centers: List<Float>,
   val tops: List<Float>,
   val barTop: Float,
 ) {
 
-  /** The pin a tap at [x], [y] means, if one is within [reach] to the side. */
   fun pinAt(
     x: Float,
     y: Float,
@@ -220,7 +210,9 @@ internal fun Density.placePins(
   )
 }
 
-/** Layout, drawing and taps all need the pins' places, so they're worked out once per width. */
+/**
+ * perf: Layout, drawing and taps all need the pins' places, so they're worked out once per width.
+ */
 private class PinPlacements(
   private val pins: List<BookBarPin>,
   private val segments: List<Float>,
@@ -241,10 +233,6 @@ private class PinPlacements(
   }
 }
 
-/**
- * How many rows each pin at [xs] is lifted. A pin takes the lowest row with room for it, and once
- * every row is taken, the one where it overlaps the least.
- */
 internal fun pinLifts(
   xs: List<Float>,
   pinWidth: Float,
@@ -290,9 +278,9 @@ private fun isSegmented(
 }
 
 /**
- * Where [fraction] of the book is on a bar [width] wide, laid out the way [drawBookBar] lays out
- * the segments: each segment gets its share of the width the gaps leave, so a spot in a later
- * chapter is further right by the gaps before it.
+ * mirror: Where [fraction] of the book is on a bar [width] wide, laid out the way [drawBookBar]
+ * lays out the segments: each segment gets its share of the width the gaps leave, so a spot in a
+ * later chapter is further right by the gaps before it.
  */
 internal fun bookBarX(
   fraction: Float,
@@ -308,7 +296,8 @@ internal fun bookBarX(
   var left = 0F
   var start = 0F
   var index = 0
-  // a spot right where a segment ends belongs to the next one, like a chapter's first second
+  // product: a spot right where a segment ends belongs to the next one, like a chapter's first
+  // second
   while (index < segments.lastIndex && fraction >= start + segments[index]) {
     left += available * segments[index] + gap
     start += segments[index]

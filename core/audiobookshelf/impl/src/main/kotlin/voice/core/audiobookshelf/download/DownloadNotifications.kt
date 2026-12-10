@@ -33,16 +33,11 @@ private const val RESULT_NOTIFICATION_ID = 4243
 private const val LIBRARY_REQUEST_CODE = 4244
 private const val COVER_SIZE_PX = 256
 
-/** A book on its way to the device, as the notification shows it. */
 internal data class ActiveDownload(
   val book: Book,
   val state: BookDownloadState.Downloading,
 )
 
-/**
- * The notifications of the downloads: one with the progress while books download, and one per book
- * once it's ready or failed, for listeners who left Voice in the meantime.
- */
 @SingleIn(AppScope::class)
 @Inject
 internal class DownloadNotifications(
@@ -207,7 +202,7 @@ internal class DownloadNotifications(
 
   private fun cover(file: File): Bitmap? {
     if (!file.exists()) return null
-    // the server can change a cover, which rewrites its file
+    // guard: the server can change a cover, which rewrites its file
     val key = "${file.path}:${file.lastModified()}"
     covers.get(key)?.let {
       return it

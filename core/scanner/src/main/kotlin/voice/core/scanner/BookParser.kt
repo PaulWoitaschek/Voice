@@ -40,13 +40,14 @@ internal class BookParser(
       stored.chapters.first() == firstChapter.id &&
         stored.metadata.fileLastModified == firstChapter.fileLastModified
     if (firstChapterMetadata == null && sameFirstFile) return stored
-    // a file that can't be read right now, like on an offline cloud, keeps what was read before
+    // guard: a file that can't be read right now, like on an offline cloud, keeps what was read
+    // before
     val analyzed = firstChapterMetadata ?: analyze(firstChapter) ?: return stored
     val metadata =
       metadata(chapters, book, analyzed)
         .copy(
           cover = stored.metadata.cover,
-          // a file read again after an update still has no cover
+          // guard: a file read again after an update still has no cover
           noEmbeddedCover = stored.metadata.noEmbeddedCover && sameFirstFile,
         )
     val custom = customMetadataRepo.get(stored.id)
@@ -104,7 +105,7 @@ internal class BookParser(
     analyzed: Metadata?,
   ): BookMetadata {
     val file = book.file
-    // a series from the tags keeps its own part
+    // product: a series from the tags keeps its own part
     val folderSeries = book.takeIf { analyzed?.series == null }
     return BookMetadata(
         name =
@@ -149,6 +150,6 @@ internal fun validateIntegrity(
   content: BookContent,
   chapters: List<Chapter>,
 ) {
-  // the init block performs integrity validation
+  // guard: the init block performs integrity validation
   @Suppress("RETURN_VALUE_NOT_USED") Book(content, chapters, CustomMetadata(content.id))
 }

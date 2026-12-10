@@ -19,11 +19,6 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.ktx.animateColorScheme
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Seeds are cached (see [CoverSeedColors]), so a cover that was analyzed before themes the screen
- * from its very first frame. Until a seed is known the surrounding theme is used unchanged, and the
- * switch animates. Light, dark and pure black follow the surrounding theme.
- */
 @Composable
 fun CoverTheme(
   cover: String?,
@@ -50,10 +45,9 @@ fun CoverTheme(
   )
 }
 
-// a scheme takes long enough to drop frames, and screens of one cover often follow each other
+// perf: a scheme takes long enough to drop frames, and screens of one cover often follow each other
 private val coverColorSchemes = ConcurrentHashMap<Pair<Color, Boolean>, ColorScheme>()
 
-/** The colors a cover with the theme [seed] paints, light or [dark]. */
 fun coverColorScheme(
   seed: Color,
   dark: Boolean,
@@ -67,7 +61,6 @@ fun coverColorScheme(
     )
   }
 
-/** The theme seed for [cover], or null while unknown or if the cover has no usable color. */
 @Composable
 fun rememberCoverSeedColor(cover: String?): Color? {
   val seedColors = LocalCoverSeedColors.current

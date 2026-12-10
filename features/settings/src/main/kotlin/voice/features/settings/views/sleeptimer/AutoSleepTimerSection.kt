@@ -57,9 +57,6 @@ import voice.features.settings.SettingsViewState
 import voice.features.settings.views.IslandSwitchRow
 import voice.features.settings.views.TimePickerDialog
 
-/**
- * Turning it on turns the island into a night sky with twinkling stars, whatever the app's theme.
- */
 @Composable
 internal fun AutoSleepTimerSection(
   viewState: SettingsViewState.AutoSleepTimerViewState,
@@ -71,7 +68,7 @@ internal fun AutoSleepTimerSection(
 ) {
   val night = viewState.enabled
   NightTheme(themeColorScheme = themeColorScheme, night = night) {
-    // read while drawing, so fading doesn't recompose everything with every frame
+    // perf: read while drawing, so fading doesn't recompose everything with every frame
     val skyAlpha =
       animateFloatAsState(
         targetValue = if (night) 1F else 0F,
@@ -222,7 +219,7 @@ private fun TimeTile(
   }
 }
 
-/** Restarting the timer by shaking the phone is easy to miss, so it's pointed out here. */
+/** product: Restarting the timer by shaking the phone is easy to miss, so it's pointed out here. */
 @Composable
 private fun ShakeHint() {
   Row(

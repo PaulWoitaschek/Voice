@@ -72,7 +72,8 @@ public class BookContentRepoImpl(private val dao: BookContentDao) : BookContentR
         }
       }
     }
-    // only the changed books, so a position written meanwhile isn't overwritten with an older one
+    // guard: only the changed books, so a position written meanwhile isn't overwritten with an
+    // older one
     dao.insertAll(changed)
   }
 

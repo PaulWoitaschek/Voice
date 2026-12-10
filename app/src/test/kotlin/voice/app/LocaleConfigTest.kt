@@ -60,7 +60,7 @@ class LocaleConfigTest {
       mapOf("title.txt" to 30, "short_description.txt" to 80, "full_description.txt" to 4000)
 
     val problems = buildList {
-      // Google Play has no Sardinian store listing language.
+      // format: Google Play has no Sardinian store listing language.
       (locales - "sc").sorted().forEach { locale ->
         if (storeListings.none { storeListingMatches(it, locale) }) {
           add("$locale has no store listing")

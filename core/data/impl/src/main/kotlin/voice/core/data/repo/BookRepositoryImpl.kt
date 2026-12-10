@@ -100,7 +100,7 @@ public class BookRepositoryImpl(
   private suspend fun BookContent.book(custom: CustomMetadata): Book? {
     warmUp()
     val chapterVersion = chapterRepo.version
-    // a position save replaces one content, so the others are the same objects as before
+    // perf: a position save replaces one content, so the others are the same objects as before
     built[id]?.let {
       if (
         it.book.content === this && it.book.custom == custom && it.chapterVersion == chapterVersion

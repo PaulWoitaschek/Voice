@@ -3,7 +3,7 @@ import { accessSync, constants } from "node:fs";
 import { delimiter, join } from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 
-// Thrown, not process.exit, so that finally blocks still give back what they hold.
+// platform: Thrown, not process.exit, so that finally blocks still give back what they hold.
 export class Exit extends Error {}
 
 export function fail(message: string): never {

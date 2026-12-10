@@ -7,7 +7,7 @@ internal class Mp4Boxes {
   val tracks = mutableListOf<Mp4Track>()
   var neroChapters: List<MarkData> = emptyList()
 
-  // a chapter reference can also name a track with a picture for each chapter
+  // format: a chapter reference can also name a track with a picture for each chapter
   fun chapterTrack(): Mp4Track? =
     tracks
       .flatMap { it.chapterTrackIds }
@@ -67,7 +67,7 @@ internal fun readChpl(box: ParsableByteArray): List<MarkData> {
   return List(box.readUnsignedByte()) {
     val start = box.readUnsignedLongToLong()
     val name = box.readString(box.readUnsignedByte())
-    // the start counts in units of 100 ns
+    // format: the start counts in units of 100 ns
     MarkData(startMs = start / 10_000, name = name)
   }
 }
@@ -82,7 +82,7 @@ private fun readMdhd(box: ParsableByteArray): Long {
   return box.readUnsignedInt()
 }
 
-// skips the version, the flags, the creation time and the modification time
+// format: skips the version, the flags, the creation time and the modification time
 private fun ParsableByteArray.skipTimes() {
   val version = readUnsignedByte()
   skipBytes(3 + if (version == 0) 8 else 16)
@@ -126,7 +126,7 @@ private fun readStco(box: ParsableByteArray): List<Long> =
 private fun readCo64(box: ParsableByteArray): List<Long> =
   List(box.readEntryCount(entrySize = 8)) { box.readUnsignedLongToLong() }
 
-// a corrupt file can name more entries than the box holds
+// guard: a corrupt file can name more entries than the box holds
 private fun ParsableByteArray.readEntryCount(entrySize: Int): Int {
   skipBytes(4)
   return readUnsignedIntToInt().coerceAtMost(bytesLeft() / entrySize)

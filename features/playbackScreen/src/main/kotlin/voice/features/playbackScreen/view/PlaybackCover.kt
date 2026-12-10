@@ -89,7 +89,7 @@ internal fun PlaybackCover(
       animationSpec = spring(stiffness = Spring.StiffnessVeryLow),
       label = "coverElevation",
     )
-  // percentage corners scale with the cover, so they stay consistent during shared element
+  // ux: percentage corners scale with the cover, so they stay consistent during shared element
   // transitions
   val shape = RoundedCornerShape(PercentCornerSize(cornerPercent))
   val glow = MaterialTheme.colorScheme.primary
@@ -158,8 +158,9 @@ internal fun PlaybackCover(
             },
           )
         }
-        // Resting smaller while paused is a layout change rather than a draw transform, so shared
-        // element transitions land directly on the final size instead of shrinking afterwards.
+        // ux: Resting smaller while paused is a layout change rather than a draw transform, so
+        // shared element transitions land directly on the final size instead of shrinking
+        // afterwards.
         .layout { measurable, constraints ->
           val coverSize = (min(constraints.maxWidth, constraints.maxHeight) * scale).roundToInt()
           val placeable = measurable.measure(Constraints.fixed(coverSize, coverSize))
@@ -175,7 +176,7 @@ internal fun PlaybackCover(
       modifier =
         Modifier.fillMaxSize()
           .sharedCoverElementModifier(bookId)
-          // the glow is part of the shared content so it travels with the cover
+          // ux: the glow is part of the shared content so it travels with the cover
           .shadow(elevation = elevation, shape = shape, ambientColor = glow, spotColor = glow)
           .clip(shape),
       contentScale = ContentScale.Crop,
@@ -224,7 +225,8 @@ private suspend fun settleSwipe(
     return
   }
   val toNext = offset < 0
-  // switch right away: a quick follow-up swipe cancels this animation and must not lose the switch
+  // guard: switch right away: a quick follow-up swipe cancels this animation and must not lose the
+  // switch
   if (toNext) onNext() else onPrevious()
   val exit = if (toNext) -width * 1.3F else width * 1.3F
   offsetX.animateTo(exit, tween(durationMillis = 160, easing = FastOutLinearInEasing))
@@ -232,7 +234,7 @@ private suspend fun settleSwipe(
   offsetX.animateTo(0F, spring(dampingRatio = 0.65F, stiffness = Spring.StiffnessLow))
 }
 
-/** Like `CornerSize(percent: Int)`, but fractional, so the corners animate smoothly. */
+/** ux: Like `CornerSize(percent: Int)`, but fractional, so the corners animate smoothly. */
 private data class PercentCornerSize(private val percent: Float) : CornerSize {
   override fun toPx(
     shapeSize: Size,

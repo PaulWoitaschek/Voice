@@ -8,7 +8,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 
-/** When something happened, in the words people use: "Just now", "Last night", "Thu", "28 Sep". */
 internal sealed interface DayLabel {
   data object JustNow : DayLabel
 
@@ -32,7 +31,8 @@ internal sealed interface DayLabel {
   ) : DayLabel
 }
 
-// a night lasts until 5 in the morning, so a sleep timer ending at 1:00 belongs to last night
+// product: a night lasts until 5 in the morning, so a sleep timer ending at 1:00 belongs to last
+// night
 private val nightEnd = LocalTime.of(5, 0)
 private val eveningStart = LocalTime.of(18, 0)
 private val afternoonStart = LocalTime.of(12, 0)

@@ -8,11 +8,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 public abstract class RecentBookSearchDao {
 
-  /** The recent searches, oldest first. */
   @Query("SELECT searchTerm FROM recentBookSearch ORDER BY rowid")
   public abstract suspend fun recentBookSearch(): List<String>
 
-  /** The recent searches, newest first. */
   @Query("SELECT searchTerm FROM recentBookSearch ORDER BY rowid DESC")
   public abstract fun recentBookSearches(): Flow<List<String>>
 
@@ -27,10 +25,6 @@ public abstract class RecentBookSearchDao {
   @Query("DELETE FROM recentBookSearch WHERE searchTerm = :query COLLATE NOCASE")
   public abstract suspend fun deleteIgnoringCase(query: String)
 
-  /**
-   * Adds the search as the newest one. It replaces the same search in another case, e.g. "stephen
-   * king" replaces "Stephen King".
-   */
   @Transaction
   public open suspend fun add(query: String) {
     deleteIgnoringCase(query)

@@ -187,7 +187,6 @@ class LibraryAuthorsTest {
 
   private fun inProgress(author: String?): Book = book(author = author, time = 5_000)
 
-  // the default book has two chapters of 10 seconds
   private fun finished(
     author: String?,
     lastPlayedAt: Instant = Instant.fromEpochMilliseconds(0),

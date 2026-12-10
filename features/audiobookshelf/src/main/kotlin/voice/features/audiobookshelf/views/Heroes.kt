@@ -39,7 +39,6 @@ import kotlinx.coroutines.launch
 import voice.core.ui.R as UiR
 import voice.core.ui.ShapedIcon
 
-/** The server, turning slowly, with stories on their way to the listener circling around it. */
 @Composable
 internal fun ServerHero(
   clock: () -> Float,
@@ -80,7 +79,6 @@ internal fun ServerHero(
   }
 }
 
-/** A few books from the server, fanned out like a hand of cards. */
 @Composable
 internal fun CoversHero(
   covers: List<File>,
@@ -99,7 +97,6 @@ internal fun CoversHero(
   BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
     val coverSize = min(min(maxWidth * 0.36F, maxHeight * 0.7F), 180.dp)
     val middle = (shown.size - 1) / 2F
-    // the middle cover lies on top
     shown.indices
       .sortedByDescending { abs(it - middle) }
       .forEach { index ->

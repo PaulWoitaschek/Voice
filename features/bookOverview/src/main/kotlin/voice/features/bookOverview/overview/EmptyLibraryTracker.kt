@@ -10,7 +10,7 @@ import voice.core.common.DispatcherProvider
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.repo.BookContentRepo
 
-// app scoped, as the library screen is created again when coming back to it
+// platform: app scoped, as the library screen is created again when coming back to it
 @SingleIn(AppScope::class)
 @Inject
 class EmptyLibraryTracker(
@@ -22,8 +22,6 @@ class EmptyLibraryTracker(
 
   private var tracked = false
 
-  // tells apart folders that lost access, books that vanished from their folders and a library that
-  // never had any (#3965)
   suspend fun track() {
     if (tracked) return
     tracked = true

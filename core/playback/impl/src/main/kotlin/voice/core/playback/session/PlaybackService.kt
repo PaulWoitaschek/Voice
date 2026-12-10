@@ -29,7 +29,8 @@ class PlaybackService : MediaLibraryService() {
 
   override fun onCreate() {
     super.onCreate()
-    // During a backup, Android starts the process without App.onCreate. Voice can't play then.
+    // platform: During a backup, Android starts the process without App.onCreate. Voice can't play
+    // then.
     if (!rootGraphIsReady) {
       stopSelf()
       return

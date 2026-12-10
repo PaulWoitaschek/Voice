@@ -17,7 +17,7 @@ import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.getOrPut
 import voice.core.documentfile.CachedDocumentFile
 
-// Raise it when a fix in reading files should reach the files already in the library.
+// compat: Raise it when a fix in reading files should reach the files already in the library.
 internal const val SCAN_VERSION = 1
 
 internal data class ChapterParseResult(
@@ -31,7 +31,7 @@ internal class ChapterParser(
   private val mediaAnalyzer: MediaAnalyzer,
 ) {
 
-  // shared by the books scanned at once, since media3 doesn't read more files at once anyway
+  // perf: shared by the books scanned at once, since media3 doesn't read more files at once anyway
   private val parallelAnalyses = Semaphore(MetadataRetriever.DEFAULT_MAXIMUM_PARALLEL_RETRIEVALS)
 
   suspend fun parse(documentFile: CachedDocumentFile): ChapterParseResult = coroutineScope {
@@ -74,8 +74,8 @@ internal class ChapterParser(
   }
 }
 
-// Cloud providers like Nextcloud put ids into their uris instead of the file names, so the uris
-// can't give the order.
+// platform: Cloud providers like Nextcloud put ids into their uris instead of the file names, so
+// the uris can't give the order.
 private fun CachedDocumentFile.audioFilesInOrder(): List<CachedDocumentFile> =
   when {
     isDirectory ->

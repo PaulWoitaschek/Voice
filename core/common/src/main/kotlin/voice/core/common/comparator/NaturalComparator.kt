@@ -1,5 +1,5 @@
 /*
- * This file contains code copied or adapted from:
+ * format: This file contains code copied or adapted from:
  * https://github.com/JetBrains/intellij-community/blob/fc5900ddec25d8b603f315ee92c7538f29b32a8f/platform/util/base/src/com/intellij/openapi/util/text/NaturalComparator.java#L16
  * Original License: Apache V2
  *
@@ -62,25 +62,21 @@ internal object NaturalComparator : Comparator<String> {
         val end1 = skipDigits(s1, start1, length1)
         val end2 = skipDigits(s2, start2, length2)
 
-        // numbers with more digits are always greater than shorter numbers
         val lengthDiff = (end1 - start1) - (end2 - start2)
         if (lengthDiff != 0) return lengthDiff
 
         val numberDiff = compareCharRange(s1, s2, start1, start2, end1)
         if (numberDiff != 0) return numberDiff
 
-        // compare number length including leading spaces and zeroes
         val fullLengthDiff = (end1 - i) - (end2 - j)
         if (fullLengthDiff != 0) return fullLengthDiff
 
-        // the numbers are the same; compare leading spaces and zeroes
         val leadingDiff = compareCharRange(s1, s2, i, j, start1)
         if (leadingDiff != 0) return leadingDiff
 
         i = end1 - 1
         j = end2 - 1
       } else if (likeFileNames) {
-        // for super natural comparison (IDEA-80435)
         if (ch1 != ch2) {
           val diff: Int =
             when {
@@ -103,14 +99,10 @@ internal object NaturalComparator : Comparator<String> {
       i++
       j++
     }
-    // After the loop, the end of one of the strings might not have been reached if the other
-    // string ends with a number and the strings are equal until the end of that number.
-    // When there are more characters in the string, then it is greater.
     if (i < length1) return +1
     if (j < length2) return -1
     if (length1 != length2) return length1 - length2
 
-    // do case-sensitive compare if case-insensitive strings are equal
     return if (ignoreCase) naturalCompare(s1, s2, length1, length2, false, likeFileNames) else 0
   }
 
@@ -137,7 +129,7 @@ internal object NaturalComparator : Comparator<String> {
     lhs: Char,
     rhs: Char,
   ): Int {
-    // Digits and spaces start a number run, so they must sort as one block against other
+    // guard: Digits and spaces start a number run, so they must sort as one block against other
     // characters.
     val collatorDiff = collator.compare(lhs.collationKey(), rhs.collationKey())
     if (collatorDiff != 0) {

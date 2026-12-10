@@ -50,7 +50,6 @@ import voice.navigation.Navigator
 
 class ListeningStatsViewModelTest {
 
-  // Friday, 20 November 2026. The week goes from Monday the 16th to Sunday the 22nd.
   private var now = Instant.parse("2026-11-20T12:00:00Z")
   private val monday = LocalDate.of(2026, 11, 16)
   private val sunday = LocalDate.of(2026, 11, 22)
@@ -153,7 +152,6 @@ class ListeningStatsViewModelTest {
 
   @Test
   fun `a stretch from 23_30 to 0_30, open the week, the hour counts on the first day`() = runTest {
-    // 23:30 in Berlin in winter is 22:30 in UTC
     sessions.value =
       listOf(session(Instant.parse("2026-11-17T22:30:00Z"), 1.hours, utcOffset = 1.hours))
 
@@ -334,7 +332,6 @@ class ListeningStatsViewModelTest {
 
     states {
       assertEquals(expected = 1, actual = awaitItem().finished.size)
-      // what a mark as current leaves behind
       contents.value =
         listOf(book.content.copy(markedCompletedAt = null, startedBeforeMark = false))
 
@@ -550,7 +547,7 @@ class ListeningStatsViewModelTest {
           }
           .flatten()
 
-      // half at 7:00 also makes an early bird, so each of the two names has its day
+      // product: half at 7:00 also makes an early bird, so each of the two names has its day
       assertEquals(
         expected = setOf(ListenerName.EarlyBird(percent = 50), ListenerName.Commuter),
         actual = setOf(state().name, stateTomorrow().name),
@@ -968,7 +965,7 @@ class ListeningStatsViewModelTest {
       val b = inLibrary(book(time = 0))
       sessions.value = listening(monday, 8, 3.hours, a.id) + listening(monday, 14, 1.hours, b.id)
 
-      // it shares the wide tile with "When you listen", so it shows on one of two days
+      // product: it shares the wide tile with "When you listen", so it shows on one of two days
       assertContains(
         listOf(state().wideFact, stateTomorrow().wideFact),
         WideFact.MostListened(a.toStatsBook(), listened = 3.hours),
@@ -1043,7 +1040,6 @@ class ListeningStatsViewModelTest {
   @Test
   fun `this week, a book that needs 80 days at the pace, open the week, no forecast`() = runTest {
     val book = inLibrary(bookWith9HoursLeft())
-    // 1 h 35 min in 14 days: 9 h need 80 days
     sessions.value =
       listening(today.minusDays(14), 8, 30.minutes, book.id) +
         listening(monday, 8, 95.minutes, book.id)
@@ -1162,7 +1158,6 @@ class ListeningStatsViewModelTest {
   @Test
   fun `a stretch from 23_30 to 0_30, When you listen shows, half of it counts at 23_00 and half at 0_00, and all of it on the first day`() =
     runTest {
-      // 23:30 in Berlin in winter is 22:30 in UTC
       sessions.value =
         listening(monday, 11, 90.minutes) +
           session(Instant.parse("2026-11-17T22:30:00Z"), 1.hours, utcOffset = 1.hours)
@@ -1394,7 +1389,6 @@ class ListeningStatsViewModelTest {
       hidden = hidden,
     )
 
-  // 28 h in the 14 days up to today, and too little this week for another wide fact
   private fun twoHoursPerDay(bookId: BookId) {
     sessions.value =
       List(5) { listening(today.minusDays(13L - it), 8, 330.minutes, bookId) }.flatten() +
@@ -1460,7 +1454,6 @@ class ListeningStatsViewModelTest {
     now = day.atHour(hour)
   }
 
-  // in pieces of 30 minutes at most, so that no stretch is long enough for a name or a fact
   private fun listening(
     day: LocalDate,
     hour: Int,

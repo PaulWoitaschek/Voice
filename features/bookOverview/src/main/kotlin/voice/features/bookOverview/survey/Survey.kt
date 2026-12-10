@@ -23,7 +23,7 @@ class Survey(
 
   fun url(): Flow<String?> {
     return combine(surveyUrlFeatureFlag.flow, handledSurveysStore.data) { remoteUrl, handled ->
-      // one a day at most, so dismissing a survey doesn't bring up the next one right away
+      // product: one a day at most, so dismissing a survey doesn't bring up the next one right away
       if (today() in handled.values) {
         null
       } else {
@@ -36,7 +36,7 @@ class Survey(
 
   suspend fun open(url: String): String {
     handled(url, action = "open")
-    // named like the hidden fields of the Tally forms, which fill them from the query
+    // format: named like the hidden fields of the Tally forms, which fill them from the query
     val params =
       listOf(
           "app_version" to appInfoProvider.versionName,

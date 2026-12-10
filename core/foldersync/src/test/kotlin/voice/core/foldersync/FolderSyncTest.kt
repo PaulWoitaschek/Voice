@@ -244,8 +244,6 @@ class FolderSyncTest {
 
   @Test
   fun `a custom name that is the files' name is not written`() = scope.runTest {
-    // the update that kept names apart from the files copied every name into the custom one until
-    // the next scan
     val book =
       book(
         path = "Book",

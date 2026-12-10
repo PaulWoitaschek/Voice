@@ -21,23 +21,18 @@ import voice.core.common.rootGraphAs
 import voice.core.logging.api.Logger
 import voice.core.strings.R as StringsR
 
-/**
- * Shows the rating prompt when the time is right, but only while [canShow], so it never covers
- * anything but the library.
- */
 @Composable
 fun ReviewFeature(canShow: Boolean) {
   val controller = remember { rootGraphAs<ReviewGraph>().reviewPromptController }
   var prompt by remember { mutableStateOf<ReviewPrompt?>(null) }
   if (canShow) {
     LaunchedEffect(Unit) {
-      // the library comes first
+      // ux: the library comes first
       delay(2.seconds)
       prompt = controller.prompt()
     }
   }
   val context = LocalContext.current
-  // Away from the library, the prompt waits and comes back with it.
   prompt
     ?.takeIf { canShow }
     ?.let { current ->
@@ -88,7 +83,6 @@ private fun Context.openStoreListing() {
   try {
     startActivity(market)
   } catch (_: ActivityNotFoundException) {
-    // without the Play Store app, the browser shows the listing
     open(
       Intent(
         Intent.ACTION_VIEW,

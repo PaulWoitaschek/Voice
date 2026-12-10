@@ -1,7 +1,7 @@
 package voice.features.support
 
-// each tier and period is its own subscription, as a purchase only tells its product and not its
-// base plan
+// platform: each tier and period is its own subscription, as a purchase only tells its product and
+// not its base plan
 internal object SupportProducts {
 
   val subscriptions: Map<String, ActiveSubscription> =

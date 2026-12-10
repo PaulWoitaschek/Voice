@@ -16,7 +16,7 @@ public enum class FolderContent {
   Books,
 }
 
-// Stays as first guessed, so new files never split or join books.
+// product: Stays as first guessed, so new files never split or join books.
 @SingleIn(AppScope::class)
 public class FolderContentStore(store: DataStore<Map<Uri, FolderContent>>) :
   DataStore<Map<Uri, FolderContent>> by store {

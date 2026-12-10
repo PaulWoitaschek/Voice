@@ -34,14 +34,14 @@ class FakePlayer(
             .build(),
         ),
       )
-      // a plain position moves on with the clock while the player plays
+      // platform: a plain position moves on with the clock while the player plays
       .setContentPositionMs { contentPositionMs }
       .setPlaybackState(Player.STATE_READY)
       .setPlayWhenReady(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
       .build()
 
   init {
-    // the first read takes the state, so that the updates are seen as changes
+    // platform: the first read takes the state, so that the updates are seen as changes
     val _ = playbackState
   }
 

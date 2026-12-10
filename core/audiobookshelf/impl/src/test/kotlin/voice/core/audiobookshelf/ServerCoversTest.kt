@@ -130,7 +130,7 @@ class ServerCoversTest {
   private suspend fun fetch(updatedAt: Long = 2_000): SourceFetchResult {
     val fetcher =
       covers.create("abs://item/item/cover?ts=$updatedAt".toUri(), Options(context), imageLoader)!!
-    // the image loader fetches on a background thread
+    // platform: the image loader fetches on a background thread
     val result = withContext(Dispatchers.IO) { fetcher.fetch() }
     return (result as SourceFetchResult).also { it.source.close() }
   }

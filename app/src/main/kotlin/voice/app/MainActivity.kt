@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
     enableEdgeToEdge()
 
     setContent {
-      // only used initially, and computing them has side effects like starting playback
+      // guard: only used initially, and computing them has side effects like starting playback
       val startDestinations = remember { startDestinationProvider(intent).toTypedArray() }
 
       @Suppress("UNCHECKED_CAST")
@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity() {
       LaunchedEffect(backStack.last()) {
         analytics.screenView(backStack.last().trackingName)
       }
-      // all read at once, as every frame waited for here keeps the splash screen up
+      // perf: all read at once, as every frame waited for here keeps the splash screen up
       val themeMode = themeModeStore.data.collectAsState(initial = null).value
       val themeColorScheme = themeColorSchemeStore.data.collectAsState(initial = null).value
       val pureBlack = pureBlackStore.data.collectAsState(initial = null).value
@@ -135,7 +135,6 @@ class MainActivity : AppCompatActivity() {
         val windowWidth = LocalWindowInfo.current.containerSize.width
         val playerDrag = remember { PlayerDrag() }
 
-        // lets the smoke tests find controls by their test tag
         SharedTransitionLayout(Modifier.semantics { testTagsAsResourceId = true }) {
           CompositionLocalProvider(
             LocalSharedTransitionScope provides this,
@@ -197,7 +196,7 @@ class MainActivity : AppCompatActivity() {
               is NavigationCommand.GoTo -> {
                 when (val destination = command.destination) {
                   is Destination.Compose -> {
-                    // a double tap would otherwise open the same screen twice
+                    // guard: a double tap would otherwise open the same screen twice
                     if (backStack.lastOrNull() != destination) {
                       backStack += destination
                     }
@@ -240,14 +239,11 @@ class MainActivity : AppCompatActivity() {
       }
     }
 
-    // also with saved state: after process death, the app cold starts with a splash screen too
+    // platform: also with saved state: after process death, the app cold starts with a splash
+    // screen too
     keepSplashScreenUntilContentIsReady()
   }
 
-  /**
-   * Holds back the first frame, which keeps the splash screen up, until the start screen has its
-   * content (see [SplashScreenHolds]). A timeout makes sure a slow load never traps the user on it.
-   */
   private fun keepSplashScreenUntilContentIsReady() {
     val content = findViewById<View>(android.R.id.content)
     val releaseAt = SystemClock.uptimeMillis() + SPLASH_SCREEN_TIMEOUT_MS

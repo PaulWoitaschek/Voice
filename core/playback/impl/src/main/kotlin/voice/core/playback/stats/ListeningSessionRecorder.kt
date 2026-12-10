@@ -26,12 +26,6 @@ import voice.core.playback.player.analyticsName
 import voice.core.playback.session.bookId
 import voice.core.playback.session.toMediaIdOrNull
 
-/**
- * Records the listening sessions for the listening stats, from what the player does.
- *
- * While playing, the session is saved every now and then, so little is lost when the app gets
- * killed.
- */
 @SingleIn(AppScope::class)
 @Inject
 class ListeningSessionRecorder(
@@ -49,10 +43,10 @@ class ListeningSessionRecorder(
   private var place: ListeningEvent.Source? = null
   private var output = AudioOutputDetector.OTHER
 
-  // a drag of the speed slider counts many times, and this keeps it to one write for each save
+  // perf: a drag of the speed slider counts many times, and this keeps it to one write for each
+  // save
   private val counted = mutableMapOf<String, Long>()
 
-  // the listening time is counted up to here
   private var countedUntil = 0L
   private var checkpoints: Job? = null
   private val writes = Mutex()
@@ -133,13 +127,13 @@ class ListeningSessionRecorder(
   }
 
   fun playPressed(place: ListeningEvent.Source?) {
-    // what played so far was started from the old place
+    // order: what played so far was started from the old place
     count()
     this.place = place
   }
 
   fun speedChanged(speed: Float) {
-    // what played so far played at the old speed
+    // order: what played so far played at the old speed
     count()
     this.speed = speed
   }
@@ -155,8 +149,8 @@ class ListeningSessionRecorder(
 
   fun bookEnded(bookId: BookId) {
     val session = session ?: return
-    // A book that is opened at its end was not finished just now, and neither was the last one
-    // listened to.
+    // guard: A book that is opened at its end was not finished just now, and neither was the last
+    // one listened to.
     val justListened =
       playing || clock.now().toEpochMilliseconds() - session.endedAtMillis <= CONTINUE_WITHIN
     if (session.bookId != bookId || !justListened) return
@@ -169,14 +163,15 @@ class ListeningSessionRecorder(
     if (!playing) return
     val session = session ?: return
     val now = clock.now().toEpochMilliseconds()
-    // the clock can be changed, so only count what fits in between two checkpoints
+    // guard: the clock can be changed, so only count what fits in between two checkpoints
     val elapsed = (now - countedUntil).coerceIn(0, MAX_COUNTED_AT_ONCE)
     session.listenedMillis += elapsed
     session.audioMillis += (elapsed * speed).roundToLong()
     session.endedAtMillis = session.endedAtMillis.coerceAtLeast(now)
     countedUntil = now
     if (elapsed == 0L) return
-    // Android can't tell a car from a Bluetooth speaker, but a play from the car is in the car
+    // platform: Android can't tell a car from a Bluetooth speaker, but a play from the car is in
+    // the car
     val output = if (place == ListeningEvent.Source.Car) "car" else output
     counted.merge("listened_from_${place.analyticsName()}", elapsed, Long::plus)
     counted.merge("listened_on_$output", elapsed, Long::plus)
@@ -190,7 +185,6 @@ class ListeningSessionRecorder(
     val snapshot = session.toListeningSession()
     scope.launch {
       writes.withLock {
-        // the first save gives the session its id
         session.id = repo.save(snapshot.copy(id = session.id))
       }
     }
@@ -224,7 +218,7 @@ class ListeningSessionRecorder(
     val CHECKPOINT_INTERVAL = 30.seconds
     val MAX_COUNTED_AT_ONCE = 2.minutes.inWholeMilliseconds
 
-    // a short break, like answering a question, doesn't end the session
+    // product: a short break, like answering a question, doesn't end the session
     val CONTINUE_WITHIN = 5.minutes.inWholeMilliseconds
   }
 }

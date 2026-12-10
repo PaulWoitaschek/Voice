@@ -13,7 +13,7 @@ import voice.core.logging.api.Logger
 internal class MatroskaCoverExtractor(private val context: Context) {
 
   init {
-    // force static initialization of MatroskaDocTypes
+    // platform: force static initialization of MatroskaDocTypes
     MatroskaDocTypes.Void.level
   }
 
@@ -63,7 +63,7 @@ internal class MatroskaCoverExtractor(private val context: Context) {
         false
       }
     } catch (e: RuntimeException) {
-      // jebml throws undeclared exceptions, so we need to wrap them
+      // platform: jebml throws undeclared exceptions, so we need to wrap them
       Logger.w(e, "Can't extract the Matroska cover")
       return false
     }

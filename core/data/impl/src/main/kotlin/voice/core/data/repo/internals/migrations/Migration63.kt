@@ -6,7 +6,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.binding
 
-// the types of these rows are gone, so they would fail to load
+// compat: the types of these rows are gone, so they would fail to load
 @ContributesIntoSet(
   scope = AppScope::class,
   binding = binding<Migration>(),

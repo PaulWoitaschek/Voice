@@ -32,7 +32,8 @@ class SupportCard(
   private val analytics: Analytics,
 ) {
 
-  // the setting can change while a card shows, and the reports name the look the listener got
+  // guard: the setting can change while a card shows, and the reports name the look the listener
+  // got
   private var offered = SupportCardLook.None
 
   fun offer(): Flow<SupportCardOffer> {
@@ -43,7 +44,7 @@ class SupportCard(
       if (answered || supporter.badge != null) return@combine SupportCardOffer.NotNow
       val summary = statsRepo.summary()
       val finished = summary.finishedBooks.firstOrNull()
-      // the same bar as the rating prompt, so Voice only asks listeners who know it
+      // mirror: the same bar as [ReviewPromptPolicy], so Voice only asks listeners who know it
       if (
         finished == null ||
           finished.at < clock.now() - 3.days ||
@@ -61,7 +62,7 @@ class SupportCard(
     report("show")
   }
 
-  // Voice compares the cards with the listeners who could have seen one
+  // product: Voice compares the cards with the listeners who could have seen one
   fun heldBack() {
     report("skip")
   }

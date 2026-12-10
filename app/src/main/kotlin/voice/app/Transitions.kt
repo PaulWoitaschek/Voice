@@ -1,5 +1,5 @@
 /*
- * This file contains code copied or adapted from:
+ * format: This file contains code copied or adapted from:
  * https://github.com/c5inco/compose-pokedexer/blob/d516f64e62d29d14e5ea82fdd6bf0a7d274287cc/app/src/main/kotlin/des/c5inco/pokedexer/ui/common/Transitions.kt
  *
  * Original project:
@@ -80,7 +80,7 @@ val SharedXAxisEnterTransition: (windowWidth: Int) -> EnterTransition = { window
     slideInHorizontally(
       animationSpec = tween(durationMillis = DurationLong2, easing = EmphasizedEasing),
     ) {
-      // not the screen's own width: a screen that still loads has no width in its first frame
+      // ux: not the screen's own width: a screen that still loads has no width in its first frame
       windowWidth / 2
     }
 }
@@ -115,9 +115,9 @@ val SharedZAxisExitTransition =
     )
 
 /**
- * Library, search and player: the cover and play button fly between the screens as shared elements,
- * so the screens themselves only cross-fade. Scaling them as well makes the shared elements chase a
- * moving target and overshoot.
+ * ux: Library, search and player: the cover and play button fly between the screens as shared
+ * elements, so the screens themselves only cross-fade. Scaling them as well makes the shared
+ * elements chase a moving target and overshoot.
  */
 val SharedElementFadeEnterTransition =
   fadeIn(animationSpec = tween(durationMillis = DurationLong1, easing = EmphasizedEasing))
@@ -127,7 +127,7 @@ val SharedElementFadeExitTransition =
     animationSpec = tween(durationMillis = DurationMedium1, easing = EmphasizedAccelerateEasing),
   )
 
-/** The player moves by itself while it's dragged down, in front of the library. */
+/** ux: The player moves by itself while it's dragged down, in front of the library. */
 internal fun dragDownTransform(): ContentTransform =
   ContentTransform(
     targetContentEnter = EnterTransition.None,
@@ -139,10 +139,6 @@ internal fun Scene<*>.destination(): Destination.Compose? {
   return entries.lastOrNull()?.metadata?.get(DestinationMetadataKey)
 }
 
-/**
- * Library, search, series, author and player share the book covers, and the library's search pill
- * grows into the search field.
- */
 internal fun isSharedElementTransition(
   initial: Destination.Compose?,
   target: Destination.Compose?,
@@ -163,8 +159,8 @@ private fun Destination.Compose.sharesElements(): Boolean {
 }
 
 /**
- * Only what the listener tapped flies from the library or the search to a series or an author: the
- * stack into the series, or the author's tile into their photo. Both can show books of the same
+ * ux: Only what the listener tapped flies from the library or the search to a series or an author:
+ * the stack into the series, or the author's tile into their photo. Both can show books of the same
  * series or author, and their covers would fly into its rows.
  */
 internal fun sharesCovers(

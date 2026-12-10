@@ -43,7 +43,7 @@ function id3Text(body: Uint8Array) {
   return new TextDecoder(encoding).decode(text).replace(/\0.*$/s, '').trim()
 }
 
-// Nero chapters (moov/udta/chpl), which Voice and most players read. The count is one byte.
+// format: Nero chapters (moov/udta/chpl), which Voice and most players read. The count is one byte.
 export function chplBox(chapters: Chapter[]): Uint8Array {
   const encoder = new TextEncoder()
   const titles = chapters.slice(0, 255).map((chapter) => {
@@ -67,7 +67,7 @@ export function chplBox(chapters: Chapter[]): Uint8Array {
   return box
 }
 
-// The moov box comes after the audio data, so making it larger moves no audio offsets.
+// format: The moov box comes after the audio data, so making it larger moves no audio offsets.
 export function withBox(moov: Uint8Array, child: Uint8Array): Uint8Array<ArrayBuffer> {
   const view = new DataView(moov.buffer, moov.byteOffset, moov.byteLength)
   let pos = 8

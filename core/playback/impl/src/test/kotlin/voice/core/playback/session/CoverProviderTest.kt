@@ -25,7 +25,7 @@ import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-// decoding tells a cover from another answer of the server
+// platform: decoding tells a cover from another answer of the server
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @OptIn(DelicateCoilApi::class)
 @RunWith(AndroidJUnit4::class)

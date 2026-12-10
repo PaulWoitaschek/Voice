@@ -40,7 +40,7 @@ interface State {
 }
 
 function nodes(): Node[] {
-  // The full tree, as -i leaves out a checkbox when its row takes the click.
+  // platform: The full tree, as -i leaves out a checkbox when its row takes the click.
   return JSON.parse(agent(["snapshot", "--json"]).stdout).data.nodes;
 }
 
@@ -146,7 +146,7 @@ function installAndroidAuto() {
   }
   console.log("Installing Android Auto");
   adb(["install-multiple", "-r", ...apks.map((apk) => join(APK_DIR, apk))]);
-  // Voice granted its cover uris to the stub, and the car shows no covers until Voice grants them again.
+  // platform: Voice granted its cover uris to the stub, and the car shows no covers until Voice grants them again.
   adb(["shell", "am", "force-stop", PACKAGE]);
 }
 
@@ -154,7 +154,7 @@ function setUp() {
   if (!shell(`pm path ${GEARHEAD}`).includes("/data/app/")) {
     installAndroidAuto();
   }
-  // Play updates Play services a few minutes after boot, which ends the projection.
+  // platform: Play updates Play services a few minutes after boot, which ends the projection.
   shell("pm disable-user --user 0 com.android.vending");
   shell(`cmd notification allow_listener '${NOTIFICATION_LISTENER}'`);
   console.log("Turning on Android Auto's developer settings and head unit server");
@@ -207,7 +207,7 @@ function launchDhu(port: string, window: boolean, configs: string[]): ChildProce
     const bundled = join(dirname(binary), "config", `${config}.ini`);
     args.push("-c", existsSync(bundled) ? bundled : resolve(config));
   }
-  // Holding both ends of the pipe means the DHU never reads an end of file between commands.
+  // platform: Holding both ends of the pipe means the DHU never reads an end of file between commands.
   const consoleFd = openSync(fifo, constants.O_RDWR);
   const log = openSync(join(directory, "dhu.log"), "w");
   const dhu = spawn(binary, args, { stdio: [consoleFd, log, log], detached: true });
@@ -225,17 +225,17 @@ async function waitUntilProjecting(dhu: ChildProcess) {
       const log = readFileSync(join(instanceDir(), "dhu.log"), "utf8");
       fail(`The DHU quit:\n${log.slice(-1500)}`);
     }
-    // The car's bottom bar gets a display of its own once Android Auto's home screen is up.
+    // platform: The car's bottom bar gets a display of its own once Android Auto's home screen is up.
     if (shell("dumpsys display").includes('"GhFacetBar"')) {
       return;
     }
-    // Android Auto asks to accept its terms on the phone the first time a car connects.
+    // platform: Android Auto asks to accept its terms on the phone the first time a car connects.
     const welcome = nodes().find((node) => node.identifier === `${GEARHEAD}:id/continue_button`);
     if (welcome) {
-      // agent-device refuses a tap that leaves the session's app, and this one hands the screen to the car.
+      // platform: agent-device refuses a tap that leaves the session's app, and this one hands the screen to the car.
       adb(["shell", "input", "tap", ...center(welcome).map(String)]);
     }
-    // Async, so that Node notices when the DHU quits.
+    // platform: Async, so that Node notices when the DHU quits.
     await delay(1000);
   }
   fail("Android Auto didn't connect to Voice within 60 seconds. Look with car.ts screenshot and agent-device screenshot.");

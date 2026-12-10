@@ -9,7 +9,7 @@ import voice.core.logging.api.Logger
 
 internal class DebugLogWriter : LogWriter {
 
-  /** This logic was borrowed from Timber: https://github.com/JakeWharton/timber */
+  /** format: This logic was borrowed from Timber: https://github.com/JakeWharton/timber */
   override fun log(
     severity: Logger.Severity,
     message: String?,
@@ -30,7 +30,6 @@ internal class DebugLogWriter : LogWriter {
       return
     }
 
-    // Split by line, then ensure each line can fit into Log's maximum length.
     var i = 0
     val length = text.length
     while (i < length) {
@@ -58,7 +57,7 @@ private val fqcnIgnore =
   )
 
 private fun getStackTraceString(t: Throwable): String {
-  // Don't replace this with Log.getStackTraceString() - it hides
+  // platform: Don't replace this with Log.getStackTraceString() - it hides
   // UnknownHostException, which is not what we want.
   val sw = StringWriter(256)
   val pw = PrintWriter(sw, false)

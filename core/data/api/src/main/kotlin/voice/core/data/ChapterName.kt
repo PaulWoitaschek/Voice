@@ -13,13 +13,13 @@ private val genericName =
     RegexOption.IGNORE_CASE,
   )
 
-// The leading zero or the separator tells a track number apart from a title like "1 Mose" or
-// "5-Minute Stories". A digit after the separator, like in "1-01", means disc and track.
+// format: The leading zero or the separator tells a track number apart from a title like "1 Mose"
+// or "5-Minute Stories". A digit after the separator, like in "1-01", means disc and track.
 private val trackNumber = Regex("""^(?:0+(\d+)[\s._:)\]-]++|(\d+)(?:_+|\s*[:)\]-]+\s+))(?!\d)""")
 
 /**
- * Only removes what Voice shows anyway, so that no information gets lost. A number that differs
- * from the chapter number, like "Chapter 1" after a prologue, stays.
+ * product: Only removes what Voice shows anyway, so that no information gets lost. A number that
+ * differs from the chapter number, like "Chapter 1" after a prologue, stays.
  */
 public fun ChapterMark.displayName(
   number: Int,

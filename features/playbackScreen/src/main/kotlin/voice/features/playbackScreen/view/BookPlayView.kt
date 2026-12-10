@@ -57,8 +57,8 @@ internal fun BookPlayView(
   val clock = rememberAnimationClock(running = viewState.playing)
   val dragDownToClose = rememberDragDownToCloseState()
   BoxWithConstraints(Modifier.fillMaxSize().dragDownToClose(dragDownToClose)) {
-    // split screen panes are often wider than tall, but too narrow or too short for a cover next to
-    // the controls
+    // ux: split screen panes are often wider than tall, but too narrow or too short for a cover
+    // next to the controls
     val sideBySide = maxWidth > maxHeight && maxWidth >= 600.dp && maxHeight >= 360.dp
     AuroraBackground(
       clock = { clock.value },
@@ -82,7 +82,7 @@ internal fun BookPlayView(
         }
       },
       content = { contentPadding ->
-        // the cover and play button slide down with the player instead of flying to the library
+        // ux: the cover and play button slide down with the player instead of flying to the library
         CompositionLocalProvider(
           LocalSharedTransitionScope provides
             LocalSharedTransitionScope.current.takeUnless { dragDownToClose.dragged },

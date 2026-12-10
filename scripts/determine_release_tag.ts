@@ -31,18 +31,18 @@ function runCommand(...args: string[]): string {
 }
 
 function existingVersions(): Version[] {
-  // A draft gets its tag only when it's published, but its version name is already taken.
+  // platform: A draft gets its tag only when it's published, but its version name is already taken.
   const releaseTags = runCommand("gh", "release", "list", "--json", "tagName", "--jq", ".[].tagName").split("\n");
   return [...runCommand("git", "tag").split("\n"), ...releaseTags].map(parseVersion).filter((version) => version !== undefined);
 }
 
-// Codes count the minutes since the switch from codes derived from the version name, whose
+// compat: Codes count the minutes since the switch from codes derived from the version name, whose
 // highest one on Play or on a tester's phone was 5411002. So each build gets a higher code than
 // every build before it, without looking up which codes are taken.
 const MINUTE_CODES_START = new Date("2026-11-13T20:00:00Z");
 const FIRST_MINUTE_CODE = 5411003;
 
-// A clock that is far ahead would hand out codes that later builds can't go above.
+// guard: A clock that is far ahead would hand out codes that later builds can't go above.
 const LATEST_PLAUSIBLE_BUILD = new Date("2040-01-01T00:00:00Z");
 
 function versionCode(now: Date): number {

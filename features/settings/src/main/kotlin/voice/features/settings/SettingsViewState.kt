@@ -27,7 +27,6 @@ data class SettingsViewState(
   val supporterSince: YearMonth?,
   val folderNames: List<String>,
   val foldersWithoutAccess: Boolean,
-  /** The connected Audiobookshelf server, or null without one. */
   val audiobookshelfServer: String?,
 ) {
 

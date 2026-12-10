@@ -39,11 +39,6 @@ import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 
-/**
- * Downloads server books so they play without a connection. Each audio file is a download of its
- * own, tagged with its book. While books download, a notification shows their progress and lets the
- * listener stop them.
- */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 @Inject
@@ -78,7 +73,7 @@ internal constructor(
             override fun onInitialized(downloadManager: DownloadManager) {
               scope.launch {
                 val stored = withContext(Dispatchers.IO) { storedDownloads(downloadManager) }
-                // what changed while the index was read is newer
+                // guard: what changed while the index was read is newer
                 files.update { stored + it }
                 initialized.value = true
                 keepTickingWhileDownloading()
@@ -114,7 +109,7 @@ internal constructor(
       }
   }
 
-  // null until the stored downloads are read, so a downloaded book never looks streamed
+  // ux: null until the stored downloads are read, so a downloaded book never looks streamed
   private val tracked: StateFlow<Map<BookId, BookDownload>?> =
     combine(
         initialized,
@@ -142,8 +137,8 @@ internal constructor(
 
   private val known: Flow<Map<BookId, BookDownload>> = tracked.filterNotNull()
 
-  // the notification channel comes with the first download, as long as there is none it stays out
-  // of the settings
+  // product: the notification channel comes with the first download, as long as there is none it
+  // stays out of the settings
   internal fun start() {
     scope.launch {
       val manager = downloadManager
@@ -155,7 +150,7 @@ internal constructor(
 
   internal fun onAppVisible() {
     appVisible = true
-    // downloads that were cut off go on, which may only start while Voice is visible
+    // platform: downloads that were cut off go on, which may only start while Voice is visible
     scope.launch {
       initialized.first { it }
       if (files.value.values.any { it.state.isActive() }) startService()
@@ -225,15 +220,11 @@ internal constructor(
     notifications.cancelResults()
   }
 
-  /**
-   * Removes the downloads of files that are no longer part of a book on the server, and downloads
-   * the new files of books that were downloaded.
-   */
   internal suspend fun reconcile() {
     val books = bookRepository.all().filter { it.id.isRemote }
     val current = books.flatMap { book -> book.chapters.map { it.id.value } }.toSet()
     val present = files.value
-    // by its book, as the server can replace all files of a book at once
+    // guard: by its book, as the server can replace all files of a book at once
     val downloadedBooks =
       present.values.filter { it.state != Download.STATE_REMOVING }.mapNotNull { it.bookId }.toSet()
     withContext(Dispatchers.Main) {
@@ -265,7 +256,6 @@ internal constructor(
     }
   }
 
-  /** The notification while books download, with the state Voice knows right now. */
   internal fun foregroundNotification(current: List<Download>): Notification {
     val bookIds = current.filter { it.state.isActive() }.mapNotNull { it.bookId() }.toSet()
     return notifications.progress(activeDownloads(bookIds))
@@ -274,7 +264,6 @@ internal constructor(
   internal fun hasActiveDownloads(): Boolean =
     downloadManager.currentDownloads.any { it.state.isActive() }
 
-  /** Changes of what the notification shows while books download. */
   internal val foregroundNotificationChanges: Flow<Unit> =
     known
       .map { tracked -> activeDownloads(tracked.keys).map { it.book.name to it.state } }
@@ -290,7 +279,6 @@ internal constructor(
     }
   }
 
-  /** @return whether a file was added */
   private suspend fun addMissingFiles(bookId: BookId): Boolean {
     if (!bookId.isRemote) return false
     val book = bookRepository.get(bookId) ?: return false
@@ -309,18 +297,18 @@ internal constructor(
     }
   }
 
-  // the service keeps the downloads alive in the background and shows their notification
   private fun startService() {
     try {
       DownloadService.startForeground(context, AudiobookshelfDownloadService::class.java)
     } catch (e: IllegalStateException) {
-      // in the background Android doesn't allow it, the downloads go on once Voice is visible
+      // platform: in the background Android doesn't allow it, the downloads go on once Voice is
+      // visible
       Logger.w(e, "Could not start the downloads")
     }
   }
 
-  // tells about books that finished while the listener was elsewhere, Voice itself shows it on the
-  // cover
+  // product: tells about books that finished while the listener was elsewhere, Voice itself shows
+  // it on the cover
   private fun notifyResults() {
     scope.launch {
       var previous: Map<BookId, BookDownload>? = null
@@ -368,7 +356,8 @@ internal constructor(
 private fun Download.bookId(): BookId? =
   request.data.takeIf { it.isNotEmpty() }?.decodeToString()?.let(::BookId)
 
-// the progress of a running download changes in place, a snapshot can tell it apart from before
+// platform: the progress of a running download changes in place, a snapshot can tell it apart from
+// before
 private fun Download.snapshot(): FileDownload =
   FileDownload(
     bookId = bookId(),

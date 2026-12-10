@@ -24,7 +24,7 @@ internal class MatroskaMetaDataExtractor(
   }
 
   init {
-    // Force static initialization
+    // platform: Force static initialization
     MatroskaDocTypes.Void.level
   }
 
@@ -76,7 +76,7 @@ internal class MatroskaMetaDataExtractor(
           },
       )
     } catch (e: RuntimeException) {
-      // jebml throws undeclared exceptions, so we need wrap them :/
+      // platform: jebml throws undeclared exceptions, so we need wrap them :/
       throw MatroskaParseException("Failed to read Matroska metadata", e)
     }
 

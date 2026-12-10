@@ -39,7 +39,6 @@ internal class Mp4ChapterExtractor(private val context: Context) {
       val _ = readBoxes(input, parentPath = null, end = Long.MAX_VALUE, boxes = it)
     }
 
-  /** Returns false when there is nothing more to read. */
   private fun readBoxes(
     input: Mp4Input,
     parentPath: String?,
@@ -58,7 +57,7 @@ internal class Mp4ChapterExtractor(private val context: Context) {
         size = header.readUnsignedLongToLong()
         headerSize = Mp4Box.LONG_HEADER_SIZE
       }
-      // a size of 0 means the box is the rest of its parent
+      // format: a size of 0 means the box is the rest of its parent
       if (size < headerSize) return true
 
       val payloadSize = size - headerSize
@@ -66,9 +65,10 @@ internal class Mp4ChapterExtractor(private val context: Context) {
       val path = if (parentPath == null) type else "$parentPath/$type"
       val reader = boxReaders[path]
       when {
-        // a fragmented file has no chapter track, and each fragment would cost a seek
+        // perf: a fragmented file has no chapter track, and each fragment would cost a seek
         path == "moof" -> return false
-        // the tables of a long audio track have millions of entries, the chapter track is small
+        // perf: the tables of a long audio track have millions of entries, the chapter track is
+        // small
         reader != null && payloadSize <= MAX_PAYLOAD_SIZE -> {
           val payload = ParsableByteArray(payloadSize.toInt())
           if (!input.readFully(payload.data, 0, payloadSize.toInt())) return false

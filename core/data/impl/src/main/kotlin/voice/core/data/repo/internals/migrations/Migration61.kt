@@ -33,7 +33,7 @@ public class Migration61 : IncrementalMigration(61) {
         )
       }
     bookmarks.forEach { bookmark ->
-      // a note means the listener cared about the spot, so that one stays a bookmark
+      // product: a note means the listener cared about the spot, so that one stays a bookmark
       if (!bookmark.title.isNullOrBlank()) return@forEach
       val addedAt = bookmark.addedAt
       if (addedAt != null && !db.hasSleepTimerEventNear(bookmark.bookId, addedAt)) {
@@ -52,12 +52,13 @@ public class Migration61 : IncrementalMigration(61) {
       }
       db.delete("bookmark2", "id = ?", arrayOf(bookmark.id))
     }
-    // restoring one of these would bring it back as a bookmark the listener saved
+    // compat: restoring one of these would bring it back as a bookmark the listener saved
     db.delete("listening_event", "type = 'BookmarkDeleted' AND bookmarkSetBySleepTimer = 1", null)
   }
 
   /**
-   * Since the history exists, it recorded the nights itself, a moment apart from their bookmarks.
+   * compat: Since the history exists, it recorded the nights itself, a moment apart from their
+   * bookmarks.
    */
   private fun SupportSQLiteDatabase.hasSleepTimerEventNear(
     bookId: String,

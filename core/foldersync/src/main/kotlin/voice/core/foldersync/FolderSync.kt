@@ -36,12 +36,6 @@ import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
 
-/**
- * Takes the listener's place, speed, names, hidden books and bookmarks to their other devices
- * without a server. Each device writes what it knows into a file in the library folders, which the
- * listener syncs with a tool of their own, and takes over what changed later in the files of the
- * other devices.
- */
 @SingleIn(AppScope::class)
 @Inject
 public class FolderSync
@@ -61,7 +55,7 @@ internal constructor(
 
   private val scope = CoroutineScope(SupervisorJob() + dispatcherProvider.io)
 
-  // two syncs at once could both move the same book and add the jump to its history twice
+  // guard: two syncs at once could both move the same book and add the jump to its history twice
   private val lock = Mutex()
   private var started = false
 
@@ -83,7 +77,7 @@ internal constructor(
         audiobookFolders.all(),
         bookRepository.flow(),
         bookmarkRepo.flow(),
-        // so a book becomes the current one once the scan is done
+        // guard: so a book becomes the current one once the scan is done
         mediaScanTrigger.scannerActive,
       ) { _, _, _, _ ->
       }
@@ -94,13 +88,13 @@ internal constructor(
   internal suspend fun sync() {
     lock.withLock {
       audiobookFolders.all().first().uris().forEach { syncFolder(it) }
-      // mid-scan, the book played last may not be in the library yet
+      // guard: mid-scan, the book played last may not be in the library yet
       if (!mediaScanTrigger.scannerActive.first()) continueBookPlayedLast()
     }
   }
 
-  // the current book isn't synced, so a new phone, or one whose Voice data was cleared, would have
-  // nothing to continue
+  // product: the current book isn't synced, so a new phone, or one whose Voice data was cleared,
+  // would have nothing to continue
   private suspend fun continueBookPlayedLast() {
     if (currentBookStore.data.first() != null) return
     val book =
@@ -112,14 +106,14 @@ internal constructor(
   }
 
   private suspend fun syncFolder(folder: Uri) {
-    // without a file of its own, the files of the other devices would undo the renames and
+    // guard: without a file of its own, the files of the other devices would undo the renames and
     // deletions made here
     if (!syncFiles.canWrite(folder)) return
     val books = bookRepository.all().keyedIn(folder)
     if (books.isEmpty()) return
     val bookmarks = bookmarkRepo.flow().first().groupBy { it.chapterId }
-    // writing without its own file would lose the times in it, so the folder waits for the next
-    // sync
+    // guard: writing without its own file would lose the times in it, so the folder waits for the
+    // next sync
     val files = syncFiles.read(folder) ?: return
     val ownFile = files[ownFileName]
     val own = ownFile?.books.orEmpty()
@@ -131,14 +125,15 @@ internal constructor(
         val mine =
           copies.toSyncedBook(bookmarks, own[key], ownFileExists = ownFile != null, now = now)
         val newest = others.mapNotNull { it.books[key] }.fold(mine, SyncedBook::with)
-        // before writing, so if Voice stops in between, the next sync sends back what it took, not
-        // what it replaced
+        // order: before writing, so if Voice stops in between, the next sync sends back what it
+        // took, not what it replaced
         takeOver(copies, mine, newest)
         newest.withoutFilesNames(copies)
       }
-    // books that are missing for now, like on an SD card that's out, keep their entry
+    // guard: books that are missing for now, like on an SD card that's out, keep their entry
     val file = SyncFile((own + synced).filterValues { it != SyncedBook() })
-    // a folder without a book that was played, edited, hidden or bookmarked gets no .voice folder
+    // product: a folder without a book that was played, edited, hidden or bookmarked gets no .voice
+    // folder
     if (file != (ownFile ?: SyncFile(emptyMap()))) {
       syncFiles.write(folder, ownFileName, file)
     }
@@ -172,7 +167,7 @@ internal constructor(
     }
     val book = copies.maxBy { it.content.lastPlayedAt }
     newest.bookmarks.forEach { (id, bookmark) ->
-      // saving a bookmark that didn't change would start another sync, and if writing fails,
+      // guard: saving a bookmark that didn't change would start another sync, and if writing fails,
       // another after that
       if (mine.bookmarks[id]?.copy(changedAt = bookmark.changedAt) == bookmark) return@forEach
       val chapter = book.chapters.getOrNull(bookmark.file) ?: return@forEach
@@ -209,12 +204,12 @@ internal constructor(
     val book = bookRepository.get(bookId) ?: return
     val position = book.positionFrom(remote) ?: return
     if (playStateManager.playState == PlayStateManager.PlayState.Playing(bookId)) {
-      // what plays here is newer than anything another device wrote
+      // guard: what plays here is newer than anything another device wrote
       return
     }
     val isCurrent = currentBookStore.data.first() == bookId
     Logger.d("Taking over a position from another device (current=$isCurrent)")
-    // the player fails on a speed of 0 or less, and would again every time it loads the book
+    // guard: the player fails on a speed of 0 or less, and would again every time it loads the book
     val speed = remote.speed.takeIf { it > 0 } ?: book.content.playbackSpeed
     if (isCurrent && playerController.livePlaybackState(bookId) != null) {
       playerController.setPosition(
@@ -234,7 +229,7 @@ internal constructor(
     }
   }
 
-  // not backed up, so a phone restored from a backup counts as another device
+  // platform: not backed up, so a phone restored from a backup counts as another device
   private fun deviceId(): String {
     val file = File(context.noBackupFilesDir, "folderSyncDeviceId")
     return file.takeIf { it.exists() }?.readText()?.takeIf { it.isNotBlank() }

@@ -24,11 +24,6 @@ import voice.core.audiobookshelf.api.AudiobookshelfApi
 import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.logging.api.Logger
 
-/**
- * Talks to the server of the signed in account. Requests to it carry the access token, and an
- * expired token is swapped for a fresh one on the fly, so neither the api calls nor the player have
- * to care.
- */
 @SingleIn(AppScope::class)
 @Inject
 internal class AudiobookshelfHttp(
@@ -60,7 +55,6 @@ internal class AudiobookshelfHttp(
     return authenticatedApis.getOrPut(serverUrl) { retrofit(serverUrl, authenticatedClient) }
   }
 
-  /** For a login that isn't stored yet. */
   fun withToken(
     serverUrl: String,
     token: String,
@@ -81,7 +75,7 @@ internal class AudiobookshelfHttp(
       .baseUrl(serverUrl)
       .client(client)
       .addConverterFactory(StreamingJsonConverterFactory(audiobookshelfJson))
-      // writes the requests
+      // platform: writes the requests
       .addConverterFactory(audiobookshelfJson.asConverterFactory("application/json".toMediaType()))
       .build()
       .create()
@@ -114,7 +108,7 @@ internal class AudiobookshelfHttp(
 
         val usedToken = request.header("Authorization")?.removePrefix("Bearer ")
         if (usedToken != account.accessToken) {
-          // another request refreshed the tokens in the meantime
+          // guard: another request refreshed the tokens in the meantime
           return request.withToken(account.accessToken)
         }
 

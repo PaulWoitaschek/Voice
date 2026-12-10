@@ -4,11 +4,11 @@ import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fail, main, repoRoot, run, type RunOptions, which } from "../../../../scripts/lib/cli.ts";
 
-// Voice needs 2.26 or newer. Pass --version to try another one, e.g. 2.20.0 for a server that is too old.
+// compat: Voice needs 2.26 or newer. Pass --version to try another one, e.g. 2.20.0 for a server that is too old.
 const VERSION = "2.37.2";
 const IMAGE = "ghcr.io/advplyr/audiobookshelf";
 const LIBRARY = "Audiobooks";
-// Test accounts of this local server only.
+// guard: Test accounts of this local server only.
 const ADMIN = { username: "root", password: "voice" };
 const LISTENER = { username: "listener", password: "voice" };
 
@@ -45,7 +45,6 @@ function containerState(): string | undefined {
   return result.status === 0 ? result.stdout.trim() : undefined;
 }
 
-// The port stays the same while the container runs, so one run of the script looks it up once.
 let cachedPort: number | undefined;
 
 function port(): number {
@@ -169,7 +168,7 @@ async function start(version?: string) {
       await request("POST", "/init", { newRoot: ADMIN });
       console.log(`Set up with ${await setUp(await login(ADMIN))} books`);
     } catch (error) {
-      // A half set-up server would skip the setup on the next start, so the next start begins again.
+      // guard: A half set-up server would skip the setup on the next start, so the next start begins again.
       remove();
       console.error(`The setup failed, so ${NAME} is removed. Run \`start\` again.`);
       throw error;

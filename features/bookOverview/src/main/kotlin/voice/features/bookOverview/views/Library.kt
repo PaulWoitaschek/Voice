@@ -66,10 +66,6 @@ import voice.features.bookOverview.overview.BookOverviewViewState
 import voice.features.bookOverview.overview.LibraryItem
 import voice.features.bookOverview.stats.listenedText
 
-/**
- * Opening the app keeps the splash screen up until the library is loaded, then the sections float
- * in one after another. That only happens once, not when coming back from another screen.
- */
 @Composable
 internal fun Library(
   viewState: BookOverviewViewState,
@@ -93,9 +89,9 @@ internal fun Library(
   modifier: Modifier = Modifier,
 ) {
   var entered by rememberSaveable { mutableStateOf(false) }
-  // an author can be in two sections, and only the tapped tile flies
+  // ux: an author can be in two sections, and only the tapped tile flies
   var openedAuthor by rememberSaveable { mutableStateOf<String?>(null) }
-  // by identity, as a loaded empty library can equal the loading state
+  // guard: by identity, as a loaded empty library can equal the loading state
   val loading = viewState === BookOverviewViewState.Loading
   HoldSplashScreenWhile(loading = loading)
   if (loading) return
@@ -111,11 +107,12 @@ internal fun Library(
 
   CenteredContent(modifier = modifier) { centeredPadding ->
     val horizontalPadding = if (grid) 16.dp else centeredPadding
-    // sections further down join the stagger at the same time, so they don't lag behind when
+    // ux: sections further down join the stagger at the same time, so they don't lag behind when
     // scrolled to
     var nextEntranceIndex = 0
     fun entranceIndex() = nextEntranceIndex++.coerceAtMost(MAX_ENTRANCE_INDEX)
-    // in the grid, a card across a wide grid would leave a lot of empty space next to its content
+    // ux: in the grid, a card across a wide grid would leave a lot of empty space next to its
+    // content
     val cardWidth = Modifier.wrapContentWidth(Alignment.Start).widthIn(max = MaxContentWidth)
     LazyVerticalGrid(
       state = gridState,
@@ -125,7 +122,7 @@ internal fun Library(
           start = horizontalPadding,
           end = horizontalPadding,
           top = 8.dp,
-          // room to scroll the last books above the floating play button or toolbar
+          // ux: room to scroll the last books above the floating play button or toolbar
           bottom = if (viewState.playButtonState != null || selection != null) 104.dp else 24.dp,
         ),
       horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -313,7 +310,7 @@ internal fun Library(
           }
         }
       }
-      // where the books were, so they can still be found weeks later
+      // product: where the books were, so they can still be found weeks later
       if (viewState.hiddenBookCount > 0 && !viewState.showHiddenBooks) {
         val index = entranceIndex()
         item(
@@ -370,7 +367,7 @@ internal fun LibraryGreeting(
       }
     if (listenedThisWeek == null) {
       if (inProgress != null) {
-        // the same height as the row below, so the books don't jump when the time loads
+        // ux: the same height as the row below, so the books don't jump when the time loads
         Text(
           text = inProgress,
           style = MaterialTheme.typography.titleMedium,

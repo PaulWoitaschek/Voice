@@ -19,7 +19,10 @@ import kotlinx.coroutines.launch
 import voice.app.features.widget.BaseWidgetProvider
 import voice.core.logging.api.Logger
 
-/** A widget can have several receivers, so the picker offers it in more than one default size. */
+/**
+ * platform: A widget can have several receivers, so the picker offers it in more than one default
+ * size.
+ */
 internal enum class WidgetKind(val receivers: List<Class<out GlanceAppWidgetReceiver>>) {
   NowPlaying(listOf(BaseWidgetProvider::class.java, SmallNowPlayingWidgetReceiver::class.java)),
   Shelf(listOf(ShelfWidgetReceiver::class.java, SmallShelfWidgetReceiver::class.java));
@@ -31,7 +34,7 @@ internal enum class WidgetKind(val receivers: List<Class<out GlanceAppWidgetRece
     }
 }
 
-/** Which widgets are on a home screen, so nothing is watched for widgets nobody placed. */
+/** perf: Which widgets are on a home screen, so nothing is watched for widgets nobody placed. */
 @SingleIn(AppScope::class)
 @Inject
 class PlacedWidgets(
@@ -41,8 +44,8 @@ class PlacedWidgets(
 
   private val placed = MutableStateFlow<Set<WidgetKind>?>(null)
 
-  // one at a time and in order, so a refresh that read the widgets earlier can't overwrite a newer
-  // one
+  // guard: one at a time and in order, so a refresh that read the widgets earlier can't overwrite a
+  // newer one
   private val refreshDispatcher = Dispatchers.IO.limitedParallelism(1)
 
   internal fun placed(kind: WidgetKind): Flow<Boolean> =
@@ -61,7 +64,7 @@ class PlacedWidgets(
             }
             .toSet()
         } catch (e: RuntimeException) {
-          // the widget service is missing on some devices
+          // platform: the widget service is missing on some devices
           Logger.w(e, "Can't read the placed widgets")
           emptySet()
         }

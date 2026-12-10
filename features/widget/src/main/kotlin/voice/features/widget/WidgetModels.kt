@@ -24,7 +24,7 @@ internal data class WidgetColorSettings(
   val coverColors: Boolean,
 )
 
-/** The [key] identifies the cover, so its shaped versions can be cached. */
+/** perf: The [key] identifies the cover, so its shaped versions can be cached. */
 internal data class WidgetCover(
   val key: String,
   val bitmap: Bitmap,
@@ -67,12 +67,15 @@ internal data class NowPlayingBook(
   val sleepTimerEnd: SleepTimerEnd?,
 )
 
-/** When a running sleep timer stops playback, rounded to the minute as the widgets show minutes. */
+/**
+ * perf: When a running sleep timer stops playback, rounded to the minute as the widgets show
+ * minutes.
+ */
 internal sealed interface SleepTimerEnd {
 
   data class At(val time: Instant) : SleepTimerEnd
 
-  /** The countdown waits while playback is paused, so there is no clock time yet. */
+  /** product: The countdown waits while playback is paused, so there is no clock time yet. */
   data class After(val duration: Duration) : SleepTimerEnd
 
   data object EndOfChapter : SleepTimerEnd
@@ -104,8 +107,8 @@ internal data class ShelfBook(
 internal const val SHELF_MAX_BOOKS = 5
 
 /**
- * The position only counts in whole minutes, so a playing book changes the widget once a minute and
- * not with every position update.
+ * perf: The position only counts in whole minutes, so a playing book changes the widget once a
+ * minute and not with every position update.
  */
 internal fun nowPlayingBook(
   book: Book,
@@ -165,7 +168,9 @@ internal fun sleepTimerEnd(
   }
 }
 
-/** The current book is on the shelf even before it was started, as it's what plays next. */
+/**
+ * product: The current book is on the shelf even before it was started, as it's what plays next.
+ */
 internal fun shelfBooks(
   books: List<Book>,
   currentBookId: BookId?,
@@ -200,7 +205,7 @@ private fun progress(
   }
 }
 
-// the same rule the library uses to show a book as completed
+// mirror: the same rule as [Book.category] uses for a finished book
 internal fun Book.finished(): Boolean =
   position > 0 && position >= duration - 5.seconds.inWholeMilliseconds
 

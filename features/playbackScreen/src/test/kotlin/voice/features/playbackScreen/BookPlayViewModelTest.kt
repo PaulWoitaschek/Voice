@@ -419,7 +419,6 @@ class BookPlayViewModelTest {
     viewModel.onChapterClick(number = 2)
     runCurrent()
 
-    // The second mark starts at 2 minutes position in the first chapter
     verify(exactly = 1) {
       player.setPosition(
         time = 2.minutes.inWholeMilliseconds,

@@ -32,9 +32,10 @@ android {
 
   testOptions.managedDevices.localDevices.register("baselineProfileDevice") {
     device = "Pixel 6"
-    // From API 34 the profile rule reinstalls the app before it records, which removes the library.
+    // platform: From API 34 the profile rule reinstalls the app before it records, which removes
+    // the library.
     apiLevel = 33
-    // With Google Play services, so Firebase runs the same code as on listeners' phones.
+    // platform: With Google Play services, so Firebase runs the same code as on listeners' phones.
     systemImageSource = "google"
   }
 }
@@ -45,7 +46,7 @@ kotlin {
 
 baselineProfile {
   managedDevices += "baselineProfileDevice"
-  // The test installs its own build of the app, so it must never run on a listener's phone.
+  // guard: The test installs its own build of the app, so it must never run on a listener's phone.
   useConnectedDevices = false
 }
 

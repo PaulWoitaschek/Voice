@@ -219,7 +219,7 @@ private fun BookmarkScreen(
           val label = stringResource(R.string.bookmark_save_moment)
           ExtendedFloatingActionButton(
             text = { Text(label) },
-            // the text alone doesn't reach accessibility services
+            // a11y: the text alone doesn't reach accessibility services
             icon = {
               Icon(painterResource(UiR.drawable.ic_bookmark_add), contentDescription = label)
             },
@@ -229,7 +229,8 @@ private fun BookmarkScreen(
         }
       },
     ) { contentPadding ->
-      // the list scrolls behind the navigation bar at the bottom, but not behind one at the side
+      // ux: the list scrolls behind the navigation bar at the bottom, but not behind one at the
+      // side
       val layoutDirection = LocalLayoutDirection.current
       CenteredContent(
         modifier =
@@ -262,7 +263,6 @@ private fun BookmarkScreen(
   }
 }
 
-/** Starts the list at "You are here", with a bit of what's behind it still showing. */
 @Composable
 private fun OpenWhereYouAre(
   viewState: BookmarkViewState,

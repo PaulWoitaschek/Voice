@@ -90,7 +90,6 @@ class PlaybackSheetSliderTest {
       .id
   }
 
-  // the sheet has its own window
   private fun provider() =
     composeView(ShadowDialog.getLatestDialog().window!!.decorView)!!.let { view ->
       ViewCompat.getAccessibilityDelegate(view)!!.getAccessibilityNodeProvider(view)!!

@@ -97,8 +97,8 @@ internal fun ListSeriesRow(
         SelectionBadge(selected)
         SeriesBadge(
           series = series,
-          // in a series in progress, the bar takes the place of the counts, and the row has its own
-          // hidden label
+          // a11y: in a series in progress, the bar takes the place of the counts, and the row has
+          // its own hidden label
           describe = series.category == BookCategory.CURRENT,
           hidden = false,
           modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp),
@@ -174,7 +174,7 @@ internal fun GridSeries(
         modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp),
       )
     }
-    // right under the cover, so the bars in a row line up however long the titles are
+    // ux: right under the cover, so the bars in a row line up however long the titles are
     if (series.category == BookCategory.CURRENT) {
       Spacer(Modifier.height(8.dp))
       SeriesProgress(
@@ -215,7 +215,6 @@ private fun SeriesProgress(
   ) {
     val gap = SEGMENT_GAP.toPx()
     val fits = (size.width - gap * (progress.size - 1)) / progress.size >= MIN_SEGMENT_WIDTH.toPx()
-    // a series with many books is too long for segments
     val segments = if (fits) progress else listOf(average)
     val width = (size.width - gap * (segments.size - 1)) / segments.size
     val radius = CornerRadius(size.height / 2)
@@ -234,8 +233,8 @@ private fun SeriesProgress(
 private val SEGMENT_GAP = 4.dp
 private val MIN_SEGMENT_WIDTH = 8.dp
 
-// flies as the series and not as its front book, which can be on the Continue listening card at the
-// same time
+// guard: flies as the series and not as its front book, which can be on the Continue listening card
+// at the same time
 @Composable
 internal fun SeriesCover(
   seriesKey: String,
@@ -244,7 +243,7 @@ internal fun SeriesCover(
   gapColor: Color = MaterialTheme.colorScheme.surface,
   badge: @Composable BoxScope.() -> Unit = {},
 ) {
-  // the badge flies along, or the flying covers would hide it
+  // ux: the badge flies along, or the flying covers would hide it
   CoverStack(
     covers = covers,
     modifier = modifier.seriesCoverSharedElementModifier(seriesKey),
@@ -264,7 +263,7 @@ internal fun CoverStack(
     val behind = covers.size - 1
     covers.asReversed().forEachIndexed { index, cover ->
       val depth = if (behind == 0) 0F else (behind - index).toFloat() / behind
-      // a cover keeps its image when another book comes to the front
+      // ux: a cover keeps its image when another book comes to the front
       key(cover) {
         AsyncImage(
           modifier =

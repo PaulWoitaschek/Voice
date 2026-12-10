@@ -32,12 +32,12 @@ data class BookOverviewViewState(
   val selection: SelectionViewState? = null,
   val selectionEdit: SelectionEditViewState? = null,
   val upNext: Boolean = false,
-  // null while Voice never counted any listening
   val listenedThisWeek: Duration? = null,
   val supportCard: SupportCardViewState? = null,
 ) {
 
-  // a switch only shows once it has something to filter, so a library without it stays as it was
+  // product: a switch only shows once it has something to filter, so a library without it stays as
+  // it was
   val showHiddenBooksSwitch: Boolean
     get() = hiddenBookCount > 0 || showHiddenBooks
 
@@ -91,14 +91,14 @@ sealed interface LibraryItem {
 
   @Immutable
   data class Series(val series: SeriesStackViewState) : LibraryItem {
-    // a book id is a URI or starts with abs:, so this never clashes with one
+    // guard: a book id is a URI or starts with abs:, so this never clashes with one
     override val key: String
       get() = "series:${series.key}"
   }
 
   @Immutable
   data class Author(val author: AuthorEntryViewState) : LibraryItem {
-    // an author can be in two sections
+    // guard: an author can be in two sections
     override val key: String
       get() = "author:${author.category}:${author.key.orEmpty()}"
   }

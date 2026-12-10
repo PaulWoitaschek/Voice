@@ -46,8 +46,6 @@ fun Project.baseSetup() {
     }
   }
   tasks.withType(Test::class.java).configureEach {
-    // run tests in parallel
-    // https://docs.gradle.org/current/userguide/performance.html#a_run_tests_in_parallel
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
   }
   extensions.configure<KotlinProjectExtension> {

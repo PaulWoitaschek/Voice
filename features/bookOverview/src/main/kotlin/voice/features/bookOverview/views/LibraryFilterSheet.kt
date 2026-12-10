@@ -57,7 +57,7 @@ internal fun LibraryFilterSheet(
   onSourceChange: (LibrarySource, Boolean) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  // the chips stay while the sheet is open, so one doesn't vanish under the finger
+  // ux: the chips stay while the sheet is open, so one doesn't vanish under the finger
   val showHiddenBooksSwitch = remember { viewState.showHiddenBooksSwitch }
   val showNotDownloadedBooksSwitch = remember { viewState.showNotDownloadedBooksSwitch }
   ModalBottomSheet(
@@ -95,7 +95,7 @@ internal fun LibraryFilterContent(
     modifier =
       modifier
         .fillMaxWidth()
-        // with many sources, the chips can be taller than the screen
+        // ux: with many sources, the chips can be taller than the screen
         .verticalScroll(rememberScrollState())
         .padding(horizontal = 12.dp)
         .padding(bottom = 24.dp),
@@ -203,7 +203,7 @@ private fun LibraryChip(
     modifier = modifier,
     leadingIcon = {
       Icon(
-        // a folder and a server library can have the same name, so a source keeps its icon
+        // ux: a folder and a server library can have the same name, so a source keeps its icon
         painter = painterResource(if (selected && source == null) UiR.drawable.ic_check else icon),
         contentDescription = null,
         modifier = Modifier.size(FilterChipDefaults.IconSize),

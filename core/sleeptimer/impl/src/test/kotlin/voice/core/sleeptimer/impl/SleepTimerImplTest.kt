@@ -136,7 +136,6 @@ class SleepTimerImplTest {
       )
       playerController.record(ListeningEvent.Type.SleepTimerEnded, ListeningEvent.Source.SleepTimer)
     }
-    // a second start would make the stop after the shake a new night
     verify(exactly = 1) { playerController.record(ListeningEvent.Type.SleepTimerStarted, any()) }
     verify(exactly = 2) { playerController.record(ListeningEvent.Type.SleepTimerEnded, any()) }
   }
@@ -234,18 +233,15 @@ class SleepTimerImplTest {
 
   @Test
   fun shake_does_not_cancel_second_countdown_after_window() = testScope.runTest {
-    // Use a LONG duration so we can observe behavior across the 30s window
     val longDuration = SleepTimerImpl.SHAKE_TO_RESET_TIME * 2
 
     sleepTimer.enable(SleepTimerMode.TimedWithDuration(longDuration))
 
-    // 1) Let the first countdown finish and enter the shake window
     advanceTimeBy(longDuration + 1.seconds)
     runCurrent()
     coVerify(exactly = 1) { playerController.pauseWithRewind(any()) }
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
-    // 2) Trigger the shake → a new countdown should start independently of the old timeout
     shakeDetector.shake()
     runCurrent()
     verify(exactly = 1) { playerController.play(source = null) }
@@ -254,7 +250,6 @@ class SleepTimerImplTest {
       actual = sleepTimer.state.value,
     )
 
-    // 3) Advance past the original 30s shake window and allow the second countdown to finish
     advanceTimeBy(SleepTimerImpl.SHAKE_TO_RESET_TIME + longDuration + 2.seconds)
     runCurrent()
 

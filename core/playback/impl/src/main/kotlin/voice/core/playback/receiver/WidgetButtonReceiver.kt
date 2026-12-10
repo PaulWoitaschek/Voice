@@ -88,7 +88,7 @@ class WidgetButtonReceiver : BroadcastReceiver() {
     fun inject(target: WidgetButtonReceiver)
   }
 
-  // the names are sent by automation apps like Tasker, so they must not change
+  // format: the names are sent by automation apps like Tasker, so they must not change
   enum class Action {
     PlayPause,
     Play,

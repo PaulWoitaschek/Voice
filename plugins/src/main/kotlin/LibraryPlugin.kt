@@ -18,7 +18,7 @@ class LibraryPlugin : Plugin<Project> {
             target.layout.projectDirectory.dir("src/main/res").asFile.isDirectory
         }
         target.tasks.withType(Test::class.java).configureEach {
-          // We want all modules to be configured for tests, for the
+          // platform: We want all modules to be configured for tests, for the
           // voiceUnitTest to work
           failOnNoDiscoveredTests.set(false)
         }

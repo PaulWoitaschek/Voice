@@ -4,7 +4,7 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.LoadControl
 import kotlin.time.Duration.Companion.minutes
 
-// a stream loads in long bursts, so the radio can sleep between them
+// perf: a stream loads in long bursts, so the radio can sleep between them
 internal fun streamBuffer(): LoadControl =
   DefaultLoadControl.Builder()
     .setBufferDurationsMsForStreaming(

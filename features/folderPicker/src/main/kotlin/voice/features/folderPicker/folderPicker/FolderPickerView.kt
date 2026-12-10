@@ -142,7 +142,7 @@ private fun FolderOverviewView(
           val text = stringResource(StringsR.string.common_action_add)
           ExtendedFloatingActionButton(
             text = { Text(text) },
-            // the text alone doesn't reach accessibility services
+            // a11y: the text alone doesn't reach accessibility services
             icon = { Icon(painterResource(UiR.drawable.ic_add), contentDescription = text) },
             onClick = onAddClick,
           )
@@ -151,7 +151,7 @@ private fun FolderOverviewView(
     ) { contentPadding ->
       LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        // leaves room to scroll the last folder out from under the add button
+        // ux: leaves room to scroll the last folder out from under the add button
         contentPadding =
           contentPadding + PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -194,7 +194,6 @@ private fun LazyListScope.folders(
     items = viewState.items,
     key = { _, item -> "${item.folderType}/${item.id}" },
   ) { index, item ->
-    // a single file is always one book, a folder can change how its books are found
     val canChangeType =
       viewState.showActions && item.hasAccess && item.folderType != FolderType.SingleFile
     FolderRow(
@@ -218,7 +217,7 @@ private fun LazyListScope.folders(
         } else {
           null
         },
-      // the entrance is over by the time later folders are scrolled to, so they share the last
+      // ux: the entrance is over by the time later folders are scrolled to, so they share the last
       // delay
       modifier = itemModifier.animateItem().entrance(entrance, minOf(index, 6)),
     )

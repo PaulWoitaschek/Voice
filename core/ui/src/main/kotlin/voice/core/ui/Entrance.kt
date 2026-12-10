@@ -12,13 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
-/** Drives a staggered entrance: sections float up one after another when the screen opens. */
 @Stable
 class EntranceState internal constructor(initialProgress: Float) {
   internal val progress = Animatable(initialProgress)
 }
 
-/** Plays the entrance once composed. Without [animate], everything shows right away. */
 @Composable
 fun rememberEntranceState(animate: Boolean = true): EntranceState {
   val state = remember { EntranceState(initialProgress = if (animate) 0F else 1F) }
@@ -28,7 +26,6 @@ fun rememberEntranceState(animate: Boolean = true): EntranceState {
   return state
 }
 
-/** Sections with a higher [index] enter later. */
 fun Modifier.entrance(
   state: EntranceState,
   index: Int,

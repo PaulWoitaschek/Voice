@@ -26,7 +26,7 @@ import voice.navigation.Origin
 
 @Serializable
 enum class FindBooksGroup(val analyticsName: String) {
-  // no answer from the remote config in time, or folders from before the test
+  // compat: no answer from the remote config in time, or folders from before the test
   None("none"),
   Layouts("layouts"),
   FindBooks("find_books"),
@@ -78,7 +78,6 @@ class FindBooksExperiment(
 
   suspend fun group(): FindBooksGroup {
     val flag = flag.flow.first()
-    // the developer settings win over a stored group
     if (flag.isOverridden) return flag.value
     return store.data.first()
       ?: if (audiobookFolders.hasAnyFolders()) FindBooksGroup.None else flag.value
@@ -96,7 +95,7 @@ class FindBooksExperiment(
   }
 
   /**
-   * Call before the first folder or file is added, as the group stays from then on.
+   * order: Call before the first folder or file is added, as the group stays from then on.
    *
    * @param preview null for a single file. The screen the listener saw decides, as Remote Config
    *   can answer while they look at the layouts.
@@ -119,7 +118,7 @@ class FindBooksExperiment(
   }
 }
 
-// at every start, as Firebase drops user properties without analytics consent
+// platform: at every start, as Firebase drops user properties without analytics consent
 @ContributesIntoSet(AppScope::class)
 @Inject
 class FindBooksUserProperty(

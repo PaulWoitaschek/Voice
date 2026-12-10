@@ -70,7 +70,7 @@ internal data class Metadata(
         val series = tags[seriesTag] ?: return@firstNotNullOfOrNull null
         val part =
           tags[partTag]
-            // Mp3tag writes the movement with its count, like 3/7
+            // format: Mp3tag writes the movement with its count, like 3/7
             ?.let { if (partTag == "MVIN") it.substringBefore('/') else it }
             ?: tags["PART"]
             ?: tags["TXXX:PART"]
@@ -83,7 +83,7 @@ internal data class Metadata(
   }
 }
 
-// the series tags Audiobookshelf reads, in its order, each with its part
+// format: the series tags Audiobookshelf reads, in its order, each with its part
 private val seriesAndPartTags =
   listOf(
     "SERIES" to "SERIES-PART",
@@ -92,15 +92,15 @@ private val seriesAndPartTags =
     "MOVEMENTNAME" to "MOVEMENT",
   )
 
-// iTunes moved the grouping of MP3 files from TIT1 to GRP1, and TIT1 became the work
+// format: iTunes moved the grouping of MP3 files from TIT1 to GRP1, and TIT1 became the work
 private val groupingTags = listOf("GROUPING", "GRP1", "TIT1")
 
 private fun String.firstOfSeveral(): String? = substringBefore(';').trim().ifEmpty { null }
 
 private val seriesWithPart = Regex("""^(.+) #([^#\s]+)$""")
 
-// Audiobookshelf writes a book's series into the grouping, like "Cosmere; The Stormlight Archive
-// #2". A grouping
+// format: Audiobookshelf writes a book's series into the grouping, like "Cosmere; The Stormlight
+// Archive #2". A grouping
 // without a part is often a genre or "Audiobook", so it doesn't count.
 private fun parseGrouping(grouping: String): Pair<String, String>? {
   val match =

@@ -104,7 +104,8 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     }
   val bookOverviewViewModel = bookGraph.bookOverviewViewModel
 
-  // Voice stays alive in the background, so books copied meanwhile are found when it comes back
+  // platform: Voice stays alive in the background, so books copied meanwhile are found when it
+  // comes back
   LifecycleEventEffect(Lifecycle.Event.ON_START) {
     bookOverviewViewModel.attach()
   }
@@ -158,7 +159,7 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
       val result =
         snackbarHostState.showSnackbar(
           message = message,
-          // the books that were saved can still go back
+          // product: the books that were saved can still go back
           actionLabel = undoLabel.takeIf { edited.count > 0 },
           duration = if (failed > 0) SnackbarDuration.Long else SnackbarDuration.Short,
         )
@@ -248,8 +249,9 @@ internal fun BookOverview(
   val gridState = rememberLazyGridState()
   var showFilterSheet by rememberSaveable { mutableStateOf(false) }
   LaunchedEffect(scrollBehavior, gridState) {
-    // the bar adds up scroll deltas to tell whether the library is under it. They drift when books
-    // above the visible ones change, which kept the bar tinted with the library at the top.
+    // platform: the bar adds up scroll deltas to tell whether the library is under it. They drift
+    // when books above the visible ones change, which kept the bar tinted with the library at the
+    // top.
     snapshotFlow { gridState.canScrollBackward }
       .collect { scrolled ->
         if (!scrolled) scrollBehavior.scrollState.contentOffset = 0F
@@ -258,7 +260,7 @@ internal fun BookOverview(
   Scaffold(
     modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
-      // while selecting, a new count doesn't swap the bar
+      // ux: while selecting, a new count doesn't swap the bar
       AnimatedContent(
         targetState = viewState.selection,
         contentKey = { it != null },
@@ -287,7 +289,8 @@ internal fun BookOverview(
     snackbarHost = {
       SnackbarHost(
         hostState = snackbarHostState,
-        // the toolbar isn't the Scaffold's own, so the Scaffold doesn't keep the snackbar above it
+        // ux: the toolbar isn't the Scaffold's own, so the Scaffold doesn't keep the snackbar above
+        // it
         modifier =
           if (viewState.selection != null) {
             Modifier.navigationBarsPadding()
@@ -377,10 +380,9 @@ internal fun BookOverview(
   }
 }
 
-/** Whether the hero card's play button is on screen, which makes a floating one redundant. */
 @Composable
 private fun LazyGridState.heroPlayButtonVisible(): Boolean {
-  // the play button sits at the bottom of the card
+  // mirror: the play button sits at the bottom of [ContinueListeningCard]
   val playButtonInset = with(LocalDensity.current) { 56.dp.roundToPx() }
   val visible by
     remember(this, playButtonInset) {

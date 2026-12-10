@@ -32,7 +32,7 @@ class AudiobookshelfDownloadService :
     super.onCreate()
     scope.launch {
       downloads.foregroundNotificationChanges.collect {
-        // once the downloads are done the service stops, an update then would leave the
+        // platform: once the downloads are done the service stops, an update then would leave the
         // notification behind
         if (downloads.hasActiveDownloads()) invalidateForegroundNotification()
       }
@@ -47,7 +47,7 @@ class AudiobookshelfDownloadService :
 
   override fun getDownloadManager(): DownloadManager = downloads.downloadManager
 
-  // since Android 12 a scheduler can't start the service from the background anyway
+  // platform: since Android 12 a scheduler can't start the service from the background anyway
   override fun getScheduler(): Scheduler? = null
 
   override fun getForegroundNotification(

@@ -87,8 +87,8 @@ internal data class AbsSeries(
 
 @Serializable internal data class MediaUpdate(val metadata: MetadataUpdate)
 
-// what's null stays as it is. A list replaces the whole list: the book loses every author or series
-// not in it.
+// format: what's null stays as it is. A list replaces the whole list: the book loses every author
+// or series not in it.
 @Serializable
 internal data class MetadataUpdate(
   val title: String? = null,
@@ -101,7 +101,7 @@ internal data class MetadataUpdate(
 @Serializable
 internal data class AbsTrack(
   val index: Int,
-  // null when the server couldn't stat or probe the file
+  // format: null when the server couldn't stat or probe the file
   val ino: String? = null,
   val startOffset: Double,
   val duration: Double? = null,
@@ -139,8 +139,8 @@ internal data class ProgressUpdate(
   val duration: Double,
   val progress: Double,
   /**
-   * Told that a finished book isn't finished, the server starts it over. Without the flag it takes
-   * the time and un-finishes the book by itself, as long as the time changed.
+   * format: Told that a finished book isn't finished, the server starts it over. Without the flag
+   * it takes the time and un-finishes the book by itself, as long as the time changed.
    */
   val isFinished: Boolean? = null,
 )

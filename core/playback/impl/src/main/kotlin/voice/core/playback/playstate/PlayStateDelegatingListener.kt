@@ -53,7 +53,8 @@ class PlayStateDelegatingListener(
     if (
       playState is PlayStateManager.PlayState.Playing && playState != playStateManager.playState
     ) {
-      // a headset or the notification resumes the book in the player, which can be another one
+      // platform: a headset or the notification resumes the book in the player, which can be
+      // another one
       scope.launch { currentBookStore.updateData { playState.bookId } }
     }
     playStateManager.playState = playState

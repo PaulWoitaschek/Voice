@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Lists strings that still need translating, plus translations whose placeholders don't match the English source.
-// Usage, from the repository root: missing_translations.ts [locale ...], e.g. `de pt-rBR`. No locale means all.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fail, guard } from "../../../../scripts/lib/cli.ts";
@@ -9,7 +7,6 @@ const STRINGS_DIR = "core/strings/src/main/res";
 
 interface Resource {
   name: string;
-  // Plural items by quantity. A plain string has a single entry with an empty key.
   texts: Map<string, string>;
   comment?: string;
 }
@@ -66,7 +63,7 @@ function parse(file: string): Map<string, Resource> {
 
 const PLACEHOLDER = /%(?:(\d+)\$)?[-#+ 0,(]*\d*(?:\.\d+)?([a-zA-Z%])/g;
 
-// Normalizes `%s` and `%1$s` to the same form, so only the argument positions and types are compared.
+// format: Normalizes `%s` and `%1$s` to the same form, so only the argument positions and types are compared.
 function placeholders(text: string): string[] {
   let next = 1;
   return [...text.matchAll(PLACEHOLDER)]

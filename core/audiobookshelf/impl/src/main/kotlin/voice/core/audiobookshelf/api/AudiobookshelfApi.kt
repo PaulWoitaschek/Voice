@@ -84,8 +84,8 @@ internal interface AudiobookshelfApi {
   ): Response<Unit>
 
   /**
-   * An empty [request] only closes the session. With a position, the server would also take it as
-   * the progress.
+   * format: An empty [request] only closes the session. With a position, the server would also take
+   * it as the progress.
    */
   @POST("api/session/{id}/close")
   suspend fun closeSession(

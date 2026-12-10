@@ -43,7 +43,7 @@ async function promote(versionCode: string, versionName: string, dryRun: boolean
     if ((production.releases ?? []).some((release) => release.versionCodes?.includes(versionCode))) {
       fail(`${versionCode} is already on production`);
     }
-    // Google Play keeps the releases on the track that this one doesn't replace. The build doesn't
+    // platform: Google Play keeps the releases on the track that this one doesn't replace. The build doesn't
     // have to be on internal anymore, as Play takes it by its version code.
     const release = { name: versionName, versionCodes: [versionCode], status: "inProgress", userFraction: PRODUCTION_ROLLOUT };
     await call(play.edits.tracks.update({ packageName: PACKAGE, editId, track: "production", requestBody: { track: "production", releases: [release] } }));
@@ -96,7 +96,7 @@ async function uploadMetadata(dryRun: boolean) {
           listing[field] = readFileSync(path, "utf8");
         }
       }
-      // Google Play trims the texts.
+      // platform: Google Play trims the texts.
       if (Object.values(LISTING_FIELDS).some((field) => (listing[field] ?? "").trim() !== (current[field] ?? "").trim())) {
         console.log(`${language}: listing`);
         await call(play.edits.listings.update({ ...edit, language, requestBody: listing }));
@@ -121,7 +121,7 @@ async function uploadMetadata(dryRun: boolean) {
         if (!paths.length) {
           continue;
         }
-        // Keeps the screenshots that already match in order, so an unchanged listing uploads nothing.
+        // perf: Keeps the screenshots that already match in order, so an unchanged listing uploads nothing.
         for (const image of await remoteImages(language, imageType)) {
           if (paths.length && image.sha256 === sha256(paths[0]!)) {
             paths.shift();

@@ -39,10 +39,6 @@ import voice.core.ui.R as UiR
 import voice.core.ui.drawConfetti
 import voice.core.ui.rememberAnimationClock
 
-/**
- * Unlocking the developer menu (the 13th tap) is celebrated with [confetti] bursting out of the
- * badge.
- */
 @Composable
 internal fun AboutFooter(
   appVersion: String,
@@ -70,7 +66,7 @@ internal fun AboutFooter(
     Column(
       modifier =
         Modifier
-          // without a clipping ripple, so the confetti can fly everywhere. The squish is the
+          // ux: without a clipping ripple, so the confetti can fly everywhere. The squish is the
           // feedback.
           .clickable(
             interactionSource = remember { MutableInteractionSource() },

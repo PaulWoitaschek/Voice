@@ -31,14 +31,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import voice.core.logging.api.Logger
 
-/**
- * Provided by the activity. Without it (e.g. in previews or with cover colors off), covers don't
- * re-theme anything.
- */
 val LocalCoverSeedColors = staticCompositionLocalOf<CoverSeedColors?> { null }
 
 /**
- * The theme seed colors extracted from covers, keyed by cover url.
+ * ux: The theme seed colors extracted from covers, keyed by cover url.
  *
  * They are persisted, so after a restart a cover is themed from its very first frame instead of
  * showing the default colors while it is analyzed again. Covers are stored under unique file names,
@@ -52,7 +48,6 @@ class CoverSeedColors(
   private val scope: CoroutineScope,
 ) {
 
-  // Color.Unspecified marks covers without a usable color
   private val memory = ConcurrentHashMap<String, Color>()
 
   private val restored =
@@ -63,7 +58,7 @@ class CoverSeedColors(
         } catch (e: CancellationException) {
           throw e
         } catch (e: Exception) {
-          // only a cache: without it, covers are just analyzed again
+          // guard: only a cache: without it, covers are just analyzed again
           Logger.w(e, "Can't restore the cover colors")
           emptyMap()
         }
@@ -76,7 +71,8 @@ class CoverSeedColors(
     }
 
   /**
-   * Loads the colors of earlier sessions. Await this before showing covers to avoid a color flash.
+   * ux: Loads the colors of earlier sessions. Await this before showing covers to avoid a color
+   * flash.
    */
   suspend fun restore() {
     restored.await()
@@ -84,9 +80,6 @@ class CoverSeedColors(
 
   fun cached(cover: String): Color? = memory[cover]
 
-  /**
-   * The seed for [cover], extracting it if it is not known yet. Null if the cover can't be loaded.
-   */
   suspend fun load(cover: String): Color? {
     restore()
     memory[cover]?.let {
@@ -97,10 +90,10 @@ class CoverSeedColors(
         .data(cover)
         .size(128)
         .allowHardware(false)
-        // its key would be the full size cover's, which this small software bitmap would replace
+        // platform: its key would be the full size cover's, which this small software bitmap would
+        // replace
         .memoryCachePolicy(CachePolicy.DISABLED)
         .build()
-    // failed loads are not cached so they are retried the next time
     val result = application.imageLoader.execute(request) as? SuccessResult ?: return null
     val color =
       withContext(Dispatchers.Default) {
@@ -121,7 +114,7 @@ class CoverSeedColors(
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
-      // e.g. a full disk; the colors stay in memory for this session
+      // guard: e.g. a full disk; the colors stay in memory for this session
       Logger.w(e, "Can't persist the cover colors")
     }
   }
@@ -133,5 +126,5 @@ class CoverSeedColors(
   }
 }
 
-// theme colors are opaque, so fully transparent black can't collide with an extracted color
+// guard: theme colors are opaque, so fully transparent black can't collide with an extracted color
 private const val NO_COLOR = 0

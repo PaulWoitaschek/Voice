@@ -127,9 +127,6 @@ class DeleteBookViewModelTest {
     advanceUntilIdle()
   }
 
-  /**
-   * Answers calls made on the IO dispatcher, which is how a documents provider confirms a deletion.
-   */
   class DocumentsProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
@@ -138,7 +135,8 @@ class DeleteBookViewModelTest {
       arg: String?,
       extras: Bundle?,
     ): Bundle {
-      // a provider can take seconds to delete a folder, which blocks the main thread into an ANR
+      // platform: a provider can take seconds to delete a folder, which blocks the main thread into
+      // an ANR
       check(onIoDispatcher.get() == true)
       return Bundle()
     }

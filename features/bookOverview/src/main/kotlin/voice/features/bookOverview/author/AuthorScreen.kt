@@ -279,7 +279,7 @@ private fun Portrait(
           },
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        // faces sit in the upper half of a portrait
+        // ux: faces sit in the upper half of a portrait
         alignment = BiasAlignment(horizontalBias = 0F, verticalBias = -0.5F),
         modifier = Modifier.fillMaxSize(),
       )
@@ -309,7 +309,7 @@ private fun About(
         modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
       )
       Spacer(Modifier.height(4.dp))
-      // lines the label up with the text
+      // ux: lines the label up with the text
       TextButton(onClick = { onLinkClick(info.url) }, modifier = Modifier.offset(x = (-12).dp)) {
         Text(stringResource(StringsR.string.author_wikipedia))
       }
@@ -318,8 +318,8 @@ private fun About(
   }
 }
 
-// The text and the photo may only be shown with their license. The Commons page of the photo
-// names its own license and the photographer.
+// format: The text and the photo may only be shown with their license. The Commons page of the
+// photo names its own license and the photographer.
 @Composable
 private fun Credits(
   photo: AuthorPhoto?,

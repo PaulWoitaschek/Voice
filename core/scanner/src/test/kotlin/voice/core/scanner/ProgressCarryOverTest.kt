@@ -322,7 +322,6 @@ class ProgressCarryOverTest {
         )
         .copy(lastPlayedAt = lastPlayedAt)
     currentBookStore.updateData { merged.id }
-    // it still has the progress it handed over to the merged book
     val dune =
       bookContent(
           id =
@@ -373,7 +372,6 @@ class ProgressCarryOverTest {
 
       assertEquals(expected = markedAt, actual = carried.markedCompletedAt)
       assertEquals(expected = true, actual = carried.startedBeforeMark)
-      // the nights are in the tally, which moves with the sessions
       coVerify { listeningStatsRepo.moveToBook(from = listOf(old.id), to = new.id) }
     }
 

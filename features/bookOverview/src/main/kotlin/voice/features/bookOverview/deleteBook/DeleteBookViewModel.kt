@@ -42,7 +42,7 @@ class DeleteBookViewModel(
     get() = _state
 
   override suspend fun items(bookId: BookId): List<BottomSheetItem> {
-    // Voice never deletes files on a server
+    // product: Voice never deletes files on a server
     if (bookId.isRemote) return emptyList()
     return listOf(BottomSheetItem.DeleteBook)
   }
@@ -92,9 +92,8 @@ class DeleteBookViewModel(
             DocumentFile.fromSingleUri(application, state.id.toUri())?.delete() == true
           }
         if (deleted) {
-          // the player of a deleted book would be left without a book
           navigator.remove(Destination.Playback(state.id))
-          // first, so that the player cannot load the book again before it unloads it
+          // order: first, so that the player cannot load the book again before it unloads it
           currentBookStore.updateData { if (it == state.id) null else it }
           playerController.unload(state.id)
         }

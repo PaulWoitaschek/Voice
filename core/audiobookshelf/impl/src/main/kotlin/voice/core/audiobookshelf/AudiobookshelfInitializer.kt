@@ -20,7 +20,7 @@ class AudiobookshelfInitializer(
   override fun onAppStart(application: Application) {
     sync.start()
     downloads.start()
-    // coming back to Voice after listening on another device should pick up there
+    // product: coming back to Voice after listening on another device should pick up there
     application.registerActivityLifecycleCallbacks(
       object : Application.ActivityLifecycleCallbacks {
         private var startedActivities = 0

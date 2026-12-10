@@ -66,7 +66,7 @@ class BookPlayViewTest {
     var window by mutableStateOf(DpSize(412.dp, 915.dp))
     var fontScale by mutableFloatStateOf(1F)
     var state by mutableStateOf(viewState)
-    // the seek bar wave never goes idle while playing
+    // platform: the seek bar wave never goes idle while playing
     compose.mainClock.autoAdvance = false
     setPlayer({ window }, { fontScale }, { state })
 
@@ -118,7 +118,6 @@ class BookPlayViewTest {
                 assertTrue(shown.any { it.id == id }, "$size at ${scale}x, ${shownState.upNext}")
               }
             shown.forEach { node ->
-              // unclipped, so a control scrolled out of view counts as outside
               val coordinates = node.layoutInfo.coordinates
               val bounds =
                 with(compose.density) {

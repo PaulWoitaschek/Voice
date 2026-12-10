@@ -76,7 +76,9 @@ class ShelfWidget : GlanceAppWidget() {
   }
 }
 
-/** Each slot keeps its shape, so covers change shape as they move along, like books on a shelf. */
+/**
+ * ux: Each slot keeps its shape, so covers change shape as they move along, like books on a shelf.
+ */
 private val SlotShapes =
   listOf(
     WidgetShape.Cookie9,
@@ -253,7 +255,7 @@ private fun ShelfCover(
   }
 }
 
-/** Keeps the shelf looking like a shelf while only a book or two are in progress. */
+/** ux: Keeps the shelf looking like a shelf while only a book or two are in progress. */
 @Composable
 private fun EmptySlot(
   shape: WidgetShape,

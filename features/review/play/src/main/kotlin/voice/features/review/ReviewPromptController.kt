@@ -34,14 +34,14 @@ class ReviewPromptController(
 
   private var forcedShown = false
 
-  // shown but not answered yet, so it comes back when the activity is recreated
+  // platform: shown but not answered yet, so it comes back when the activity is recreated
   private var showing: ReviewPrompt? = null
 
   internal val versionName: String
     get() = appInfoProvider.versionName
 
-  // showing it counts as an ask right away, so it never comes back too soon, even when the app gets
-  // closed while open
+  // guard: showing it counts as an ask right away, so it never comes back too soon, even when the
+  // app gets closed while open
   internal suspend fun prompt(): ReviewPrompt? {
     showing?.let {
       return it
@@ -50,7 +50,7 @@ class ReviewPromptController(
   }
 
   private suspend fun newPrompt(): ReviewPrompt? {
-    // never interrupt a story
+    // product: never interrupt a story
     if (playStateManager.playState is PlayStateManager.PlayState.Playing) return null
 
     if (force.get() && !forcedShown) {
@@ -115,7 +115,7 @@ class ReviewPromptController(
       installedAt = appInfoProvider.installTime,
       listened = summary.listened,
       listeningDays = summary.listeningDays,
-      // a book that's gone since is nothing to celebrate
+      // guard: a book that's gone since is nothing to celebrate
       finishedBooks = summary.finishedBooks.filter { it.bookId in existing },
     )
   }
@@ -138,8 +138,8 @@ class ReviewPromptController(
   }
 
   /**
-   * Taken from the library rather than the listening sessions, so listeners who were around long
-   * before Voice started to count see all they listened to.
+   * compat: Taken from the library rather than the listening sessions, so listeners who were around
+   * long before Voice started to count see all they listened to.
    */
   private fun stats(
     books: List<Book>,
@@ -159,7 +159,7 @@ class ReviewPromptController(
   }
 
   private companion object {
-    // the same as the finished category in the library
+    // mirror: the same as [Book.category] uses for a finished book
     val FINISHED_WITHIN = 5.seconds
   }
 }

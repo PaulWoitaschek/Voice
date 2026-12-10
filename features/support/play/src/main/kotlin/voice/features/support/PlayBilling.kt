@@ -182,7 +182,8 @@ class PlayBilling(context: Context) : Billing {
     return result.isOk()
   }
 
-  // connects once, as the client reconnects on its own and connecting again while it does fails
+  // platform: connects once, as the client reconnects on its own and connecting again while it does
+  // fails
   private suspend fun connect(): Boolean = connectMutex.withLock {
     if (connected) return@withLock true
     connected = suspendCancellableCoroutine { continuation ->

@@ -82,7 +82,8 @@ class AddContentViewModel(
 
   private val scope = MainScope(dispatcherProvider)
 
-  // a connected server is managed in its settings, connecting another one there signs it out first
+  // product: a connected server is managed in its settings, connecting another one there signs it
+  // out first
   internal fun connectAudiobookshelf() {
     scope.launch {
       navigator.goTo(

@@ -30,7 +30,7 @@ public suspend inline fun ChapterRepo.getOrPut(
   ) {
     return chapter
   }
-  // an unreadable file, like on an offline cloud, keeps its old chapter, and the next scan tries
-  // again
+  // guard: an unreadable file, like on an offline cloud, keeps its old chapter, and the next scan
+  // tries again
   return defaultValue()?.also { put(it) } ?: chapter
 }

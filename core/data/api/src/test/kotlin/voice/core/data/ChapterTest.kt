@@ -114,16 +114,6 @@ class ChapterTest {
     }
   }
 
-  /**
-   * Visual DSL:
-   *
-   * Start lines:
-   * - Timeline form: `A#.....` where first char is label and `#` marks the start tick.
-   * - Numeric form: `A@-2` for explicit (esp. negative) starts.
-   *
-   * Expected line (must be last):
-   * - `=AAAABBB...` (each char = one tick; length = duration)
-   */
   private fun test2(case: String) {
     val lines =
       case.trimIndent().lineSequence().map { it.trimEnd() }.filter { it.isNotBlank() }.toList()
@@ -139,7 +129,6 @@ class ChapterTest {
 
     val startLines = lines.dropLast(1)
 
-    // Enforce visual alignment: starts and expected must share the same timeline length.
     startLines.forEach { line ->
       when {
         '@' in line -> Unit

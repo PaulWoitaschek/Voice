@@ -52,14 +52,14 @@ internal fun FolderHero(
   val hops = remember { FILES.map { Animatable(0F) } }
   val badgePath = remember { MaterialShapes.Sunny.toAndroidPath().asComposePath() }
   LaunchedEffect(open, hops) {
-    // says hello once the screen has floated in
+    // ux: says hello once the screen has floated in
     delay(500)
     toss(open, hops)
   }
   Canvas(
     modifier =
       modifier
-        // tapping is just for fun, so it's hidden from accessibility services
+        // a11y: tapping is just for fun, so it's hidden from accessibility services
         .clearAndSetSemantics {}
         .pointerInput(Unit) {
           detectTapGestures {
@@ -72,8 +72,8 @@ internal fun FolderHero(
     val width = min(min(size.width * 0.62F, size.height * 0.95F), 300.dp.toPx())
     val height = width * 0.78F
     val left = center.x - width / 2
-    // the files sticking out of the top count towards the height, so this shifts the folder down a
-    // bit
+    // ux: the files sticking out of the top count towards the height, so this shifts the folder
+    // down a bit
     val top = center.y - height / 2 + width * 0.08F
     val corner = CornerRadius(width * 0.08F)
 
@@ -114,7 +114,7 @@ internal fun FolderHero(
       }
     }
 
-    // the flap tips forward when opening, which looks like it shrinks towards its bottom edge
+    // ux: the flap tips forward when opening, which looks like it shrinks towards its bottom edge
     val flapTop = top + height * 0.36F
     scale(
       scaleX = 1F + open.value * 0.04F,

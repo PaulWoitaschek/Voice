@@ -28,7 +28,8 @@ internal class FolderGuessTracker(
 
   suspend fun track(folders: Map<FolderType, List<CachedDocumentFile>>) {
     try {
-      // a folder counts once Voice may send its result, also when the listener agrees later
+      // product: a folder counts once Voice may send its result, also when the listener agrees
+      // later
       if (!analyticsConsent.data.first()) return
       folders.forEach { (type, files) ->
         if (type != FolderType.SingleFile) files.forEach { track(type, it) }
@@ -46,11 +47,11 @@ internal class FolderGuessTracker(
     if (folder.uri in reportedFolders.data.first()) return
     val books =
       bookFinder.books(type, folder).map { it.file.audioFiles() }.filter { it.isNotEmpty() }
-    // a folder that's empty for now, like on a card that's not in the phone, counts when its books
-    // are back
+    // guard: a folder that's empty for now, like on a card that's not in the phone, counts when its
+    // books are back
     if (books.isEmpty()) return
     val guessed = folder.findBooks { it.guessContent() }.map { it.file.audioFiles() }
-    // before the event, so that a scan that stops here can't send it a second time
+    // order: before the event, so that a scan that stops here can't send it a second time
     reportedFolders.updateData { it + folder.uri }
     analytics.event(
       "folder_guess",

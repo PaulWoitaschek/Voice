@@ -15,8 +15,8 @@ public data class BookPreview(
   val duration: Duration,
 )
 
-// the analyzed files end up in the chapter cache, so the scan after adding the folder only puts the
-// books together
+// perf: the analyzed files end up in the chapter cache, so the scan after adding the folder only
+// puts the books together
 public fun interface BookPreviewer {
 
   public suspend fun preview(book: FoundBook): BookPreview?
@@ -42,7 +42,6 @@ internal constructor(
       (contentRepo.get(id) ?: bookParser.parse(chapters, book, parseResult.firstChapterMetadata))
         .metadata
         .withOwnTitle(book)
-    // a book that is already in the library keeps the names the listener gave it
     val custom = customMetadataRepo.get(id)
     return BookPreview(
       name = custom.name ?: metadata.name,

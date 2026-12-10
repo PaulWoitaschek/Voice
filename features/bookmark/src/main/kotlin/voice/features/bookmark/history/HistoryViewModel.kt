@@ -47,7 +47,7 @@ class HistoryViewModel(
 
   private val scope = MainScope(dispatcherProvider)
 
-  // going somewhere leaves the screen, so a second tap must not go back once more
+  // guard: going somewhere leaves the screen, so a second tap must not go back once more
   private var leaving = false
 
   @Composable
@@ -58,8 +58,8 @@ class HistoryViewModel(
   }
 
   /**
-   * The position changes many times a second while playing, but the history only depends on the
-   * chapters, so it's built off the main thread only when something it shows changes.
+   * perf: The position changes many times a second while playing, but the history only depends on
+   * the chapters, so it's built off the main thread only when something it shows changes.
    */
   private fun viewStates(): Flow<HistoryViewState> {
     return bookRepository
@@ -88,7 +88,7 @@ class HistoryViewModel(
     scope.launch {
       playerController.pauseIfCurrentBookDifferentFrom(bookId)
       currentBookStore.updateData { bookId }
-      // a seek, so the player offers the way back
+      // product: a seek, so the player offers the way back
       playerController.setPosition(spot.time, spot.chapterId, ListeningEvent.Type.Seek)
       if (wasPlaying) {
         playerController.play()

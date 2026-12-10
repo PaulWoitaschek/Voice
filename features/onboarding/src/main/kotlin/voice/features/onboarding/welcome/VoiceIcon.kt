@@ -41,7 +41,7 @@ import kotlin.math.sqrt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Tapping it is just for fun, so it's hidden from accessibility services. */
+/** a11y: Tapping it is just for fun, so it's hidden from accessibility services. */
 @Composable
 internal fun VoiceIcon(
   clock: () -> Float,
@@ -50,7 +50,7 @@ internal fun VoiceIcon(
   val haptics = LocalHapticFeedback.current
   val colors = MaterialTheme.colorScheme
   val scope = rememberCoroutineScope()
-  // coming back to the screen shows the icon as it was left
+  // ux: coming back to the screen shows the icon as it was left
   var shown by rememberSaveable { mutableStateOf(false) }
   val pop = remember { Animatable(if (shown) 1F else 0F) }
   val rise = remember { Animatable(if (shown) 1F else 0F) }
@@ -66,8 +66,6 @@ internal fun VoiceIcon(
   LaunchedEffect(Unit) {
     if (shown) return@LaunchedEffect
     launch { pop.animateTo(1F, spring(dampingRatio = 0.5F, stiffness = Spring.StiffnessMediumLow)) }
-    // the waves start as a flat line and rise once the icon is there, like a voice starting to
-    // speak
     delay(200)
     rise.animateTo(1F, spring(dampingRatio = 0.3F, stiffness = Spring.StiffnessMediumLow))
     shown = true
@@ -178,8 +176,8 @@ private fun DrawScope.drawWave(
   )
 }
 
-// the wave of the launcher icon, in the units of its vector: a round dip, a slope up, a round crest
-// and a slope down
+// mirror: the wave of ic_launcher_foreground.xml, in the units of its vector: a round dip, a
+// slope up, a round crest and a slope down
 private fun waveY(x: Float): Float {
   val u = ((x % PERIOD) + PERIOD) % PERIOD
   val crestStart = CHORD + SLOPE
@@ -196,7 +194,7 @@ private fun waveY(x: Float): Float {
 private const val ICON_SIZE = 108F
 private const val CENTER = ICON_SIZE / 2
 
-// the part of the vector the Play Store icon shows
+// format: the part of the vector the Play Store icon shows
 private const val VISIBLE_SIZE = ICON_SIZE / 1.3F
 private const val VISIBLE_START = CENTER - VISIBLE_SIZE / 2
 private const val SAMPLES = 160
@@ -210,7 +208,7 @@ private const val TOP = 44F
 private const val BOTTOM = 64F
 private val ARC_OFFSET = sqrt(RADIUS * RADIUS - CHORD * CHORD / 4)
 
-// where the waves of the launcher icon start, so the still icon looks just like it
+// mirror: where the waves start in ic_launcher_foreground.xml and ic_launcher_background.xml
 private const val FRONT_PHASE = 21.26F
 private const val BACK_PHASE = 11.91F
 private const val BACK_DROP = 0.5F

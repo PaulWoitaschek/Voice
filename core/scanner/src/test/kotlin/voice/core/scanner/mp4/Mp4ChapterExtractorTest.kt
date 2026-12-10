@@ -96,7 +96,7 @@ internal class Mp4ChapterExtractorTest {
     val audioEnd = source.indexOf("moov") - 4
     val padding = 3L * 1024 * 1024 * 1024
     val file = tempFolder.newFile("big.m4b")
-    // a sparse file: the free and mdat headers become one mdat header with a 64 bit size
+    // format: a sparse file: the free and mdat headers become one mdat header with a 64 bit size
     RandomAccessFile(file, "rw").use { output ->
       output.write(source, 0, 28)
       output.writeInt(1)
@@ -110,7 +110,7 @@ internal class Mp4ChapterExtractorTest {
     assertEquals(chapters, extract(file))
   }
 
-  // both files come from the test data of androidx/media, under the Apache License 2.0
+  // format: both files come from the test data of androidx/media, under the Apache License 2.0
   private val media3Chapters =
     listOf(
       MarkData(startMs = 0, name = "Chapter 1"),

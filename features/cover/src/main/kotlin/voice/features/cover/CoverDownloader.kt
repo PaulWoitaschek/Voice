@@ -42,12 +42,12 @@ class CoverDownloader(
           return@withContext null
         }
         try {
-          // select a random name so on updating this, the old image is not cached
+          // platform: select a random name so on updating this, the old image is not cached
           val file = File(tempFolder, Uuid.random().toString())
           file.sink().use { sink ->
             response.body.source().readAll(sink)
           }
-          // some image urls lead to a web page instead
+          // guard: some image urls lead to a web page instead
           if (file.isImage()) {
             file
           } else {

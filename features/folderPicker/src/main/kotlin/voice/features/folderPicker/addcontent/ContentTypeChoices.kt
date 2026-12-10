@@ -18,8 +18,8 @@ import voice.core.ui.OnboardingButton
 import voice.features.folderPicker.folderPicker.FileTypeSelection
 
 /**
- * Picking a folder is the way to go: it can hold one book or a whole library. A server is the other
- * way to bring books, and a single file is the exception, so they are quieter.
+ * product: Picking a folder is the way to go: it can hold one book or a whole library. A server is
+ * the other way to bring books, and a single file is the exception, so they are quieter.
  */
 @Composable
 internal fun ColumnScope.ContentTypeChoices(

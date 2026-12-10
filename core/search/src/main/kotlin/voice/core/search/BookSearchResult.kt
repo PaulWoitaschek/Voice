@@ -4,12 +4,10 @@ import voice.core.data.Book
 
 data class BookSearchResult(
   val book: Book,
-  // the ranges point into the field's text, which for a series includes its part
+  // mirror: the ranges point into [BookSearchField.text], which adds the part to a series
   val matches: Map<BookSearchField, List<IntRange>>,
-  // how well the author and the series match, for each whose name has all words of the search
   val nameScores: Map<BookSearchField, Int>,
   val score: Int,
-  // the chapter that explains why the search found the book, null when the other fields do
   val chapter: String? = null,
 ) {
 
@@ -25,7 +23,7 @@ enum class BookSearchField {
   Genre,
   Chapters;
 
-  // a book has many chapters, which BookSearch gets from its chapter list
+  // mirror: a book has many chapters, which [BookSearch] gets from chapterNames instead
   internal fun text(book: Book): String? {
     val text =
       when (this) {

@@ -109,7 +109,7 @@ internal fun FolderHelpCard(
               NoFilesText(onLibriVox = onLibriVox)
             }
             FolderHelpAnswer.NotFound -> {
-              // older versions of Android still let apps open the Download folder
+              // platform: older versions of Android still let apps open the Download folder
               if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Spacer(Modifier.height(12.dp))
                 HelpText(StringsR.string.folder_add_help_download)
@@ -214,7 +214,7 @@ private fun NoFilesText(onLibriVox: () -> Unit) {
     remember(text, linkColor, onLibriVox) {
       buildAnnotatedString {
         append(text)
-        // the translations keep the name, some with an ending, like LibriVoxista
+        // guard: the translations keep the name, some with an ending, like LibriVoxista
         val start = text.indexOf(LIBRIVOX)
         if (start >= 0) {
           addLink(

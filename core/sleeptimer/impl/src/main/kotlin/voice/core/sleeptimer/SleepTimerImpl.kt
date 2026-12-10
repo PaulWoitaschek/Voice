@@ -64,7 +64,7 @@ internal constructor(
       when (mode) {
         is SleepTimerMode.TimedWithDuration -> startCountdown(mode.duration)
         SleepTimerMode.TimedWithDefault -> {
-          // the default duration is only used when the sleep timer turns on by itself
+          // product: the default duration is only used when the sleep timer turns on by itself
           val preference = sleepTimerPreferenceStore.data.first()
           startCountdown(preference.autoSleepDuration ?: preference.duration)
         }
@@ -88,8 +88,8 @@ internal constructor(
 
     val fadeOutDuration = fadeOutStore.data.first()
     val trigger = coroutineScope {
-      // Only listen from the fade-out on, so turning over in bed while falling asleep doesn't
-      // restart the timer
+      // product: Only listen from the fade-out on, so turning over in bed while falling asleep
+      // doesn't restart the timer
       val shake = async(start = CoroutineStart.LAZY) { shakeDetector.detect() }
       val trigger =
         countDown(duration, fadeOutDuration, shake)
@@ -164,8 +164,8 @@ internal constructor(
             shake.await()
             emit(RestartTrigger.ShakeAfterPause)
           },
-          // pauseWithRewind takes effect asynchronously, so the player can still be playing at this
-          // point
+          // guard: pauseWithRewind takes effect asynchronously, so the player can still be playing
+          // at this point
           playStateManager.playStateFlow
             .dropWhile { it is Playing }
             .filter { it is Playing }

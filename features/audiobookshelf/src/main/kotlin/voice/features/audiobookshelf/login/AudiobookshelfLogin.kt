@@ -383,7 +383,6 @@ private fun ColumnScope.LibrariesDetails(
   state: AudiobookshelfLoginViewState.Libraries,
   onLibraryToggle: (String) -> Unit,
 ) {
-  // with a single library there is nothing to choose
   if (state.libraries.size < 2) return
   Spacer(Modifier.height(24.dp))
   FlowRow(

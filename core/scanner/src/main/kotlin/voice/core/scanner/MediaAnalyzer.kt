@@ -23,7 +23,7 @@ import voice.core.scanner.matroska.MatroskaMetaDataExtractor
 import voice.core.scanner.matroska.MatroskaParseException
 import voice.core.scanner.mp4.Mp4ChapterExtractor
 
-// a cloud app whose download stalls never answers, and the scan would wait for it forever
+// platform: a cloud app whose download stalls never answers, and the scan would wait for it forever
 internal val metadataRetrievalTimeout = 1.minutes
 
 @Inject
@@ -96,9 +96,9 @@ internal class MediaAnalyzer(
     builder.chapters += chapters
   }
 
-  // Keep the retriever's default MediaSourceFactory: its extractor flags are tuned for metadata
-  // retrieval, e.g. skipping the MP4 sample table and estimating the duration of raw AAC files.
-  // A single retriever prepares the file once for both the duration and the track groups.
+  // platform: Keep the retriever's default MediaSourceFactory: its extractor flags are tuned for
+  // metadata retrieval, e.g. skipping the MP4 sample table and estimating the duration of raw AAC
+  // files. A single retriever prepares the file once for both the duration and the track groups.
   private suspend fun retrieveDurationAndTrackGroups(uri: Uri): Pair<Duration, TrackGroupArray>? {
     return try {
       MetadataRetriever.Builder(context, MediaItem.fromUri(uri)).build().use {

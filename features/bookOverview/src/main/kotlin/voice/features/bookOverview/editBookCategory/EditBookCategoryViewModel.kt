@@ -13,7 +13,7 @@ import voice.features.bookOverview.di.BookActionsScope
 class EditBookCategoryViewModel(private val bookCategoryChanger: BookCategoryChanger) :
   BottomSheetItemViewModel {
 
-  // the menu shows every status in its status picker, so there are no items to list
+  // mirror: [StatusPicker] shows every status, so this lists no items
   override suspend fun items(bookId: BookId): List<BottomSheetItem> = emptyList()
 
   override suspend fun onItemClick(

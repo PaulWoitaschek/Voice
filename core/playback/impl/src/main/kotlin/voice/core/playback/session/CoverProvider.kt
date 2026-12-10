@@ -18,11 +18,12 @@ import kotlinx.coroutines.runBlocking
 
 private const val CACHED_PATH = "cache"
 
-// Android Auto only reads artwork from content uris, so server covers go through the image cache
+// platform: Android Auto only reads artwork from content uris, so server covers go through the
+// image cache
 class CoverProvider : FileProvider() {
 
-  // Android can call a provider before Application.onCreate sets up the image loader on the main
-  // thread
+  // platform: Android can call a provider before Application.onCreate sets up the image loader on
+  // the main thread
   private val appStarted = lazy {
     val started = CountDownLatch(1)
     Handler(Looper.getMainLooper()).post(started::countDown)
@@ -35,7 +36,7 @@ class CoverProvider : FileProvider() {
   ): ParcelFileDescriptor? {
     val cover = uri.cachedCover() ?: return super.openFile(uri, mode)
     val context = requireNotNull(context)
-    // a pipe frees the binder thread while the cover loads from the server
+    // perf: a pipe frees the binder thread while the cover loads from the server
     return openPipeHelper(uri, "image/jpeg", null, cover) { output, _, _, _, _ ->
       appStarted.value
       FileOutputStream(output.fileDescriptor).use { runBlocking { writeCover(context, cover, it) } }
@@ -66,7 +67,7 @@ internal suspend fun writeCover(
       snapshot.data.toFile().inputStream().use { it.copyTo(output) }
     }
   } catch (_: IOException) {
-    // the other app stopped reading, an exception here would end Voice
+    // platform: the other app stopped reading, an exception here would end Voice
   }
 }
 

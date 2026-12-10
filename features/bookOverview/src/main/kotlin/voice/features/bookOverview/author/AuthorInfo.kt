@@ -43,8 +43,8 @@ data class AuthorPhoto(
 
 @Qualifier annotation class AuthorInfoClient
 
-// A name alone often leads to someone else, like the composer for John Williams, so a page only
-// counts when Wikidata knows its person as the author of a work
+// product: A name alone often leads to someone else, like the composer for John Williams, so a page
+// only counts when Wikidata knows its person as the author of a work
 @Inject
 class AuthorInfoLookup(
   @AuthorInfoClient private val client: OkHttpClient,
@@ -112,7 +112,8 @@ class AuthorInfoLookup(
     }
   }
 
-  // Wikipedia also shows images that it may only use as fair use, which doesn't extend to apps
+  // format: Wikipedia also shows images that it may only use as fair use, which doesn't extend to
+  // apps
   private fun commonsPhoto(url: String): AuthorPhoto? {
     val segments = url.toHttpUrlOrNull()?.pathSegments ?: return null
     if (segments.take(2) != listOf("wikipedia", "commons")) return null
@@ -150,7 +151,7 @@ class AuthorInfoLookup(
 
 internal fun wikipediaLanguage(locale: Locale): String {
   val language = locale.toLanguageTag().substringBefore('-')
-  // Norwegian Bokmål has its Wikipedia under no
+  // format: Norwegian Bokmål has its Wikipedia under no
   return if (language == "nb") "no" else language
 }
 
@@ -168,7 +169,7 @@ object AuthorInfoModule {
     return okHttpClient
       .newBuilder()
       .cache(Cache(File(context.cacheDir, "authorInfo"), maxSize = 5L * 1024 * 1024))
-      // Wikipedia allows 5 minutes and Wikidata none, but what we show about an author rarely
+      // perf: Wikipedia allows 5 minutes and Wikidata none, but what we show about an author rarely
       // changes. Missing pages are kept as well, so authors without one cost no requests.
       .addNetworkInterceptor { chain ->
         chain

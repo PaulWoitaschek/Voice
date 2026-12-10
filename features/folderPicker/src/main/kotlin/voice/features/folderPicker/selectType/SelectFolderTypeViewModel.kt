@@ -54,13 +54,10 @@ class SelectFolderTypeViewModel(
   private var findsOtherBooks: Boolean? = null
   private var adding: Job? = null
 
-  // until the user picks one, this is the current mode or the guess
   private val selectedMode = mutableStateOf(currentMode)
 
-  // books without playable files map to null
   private val previews = mutableStateMapOf<Uri, BookPreview?>()
 
-  // books whose analysis failed keep showing what their files tell
   private val failedPreviews = mutableStateSetOf<Uri>()
 
   internal fun selectMode(mode: FolderMode) {
@@ -86,7 +83,6 @@ class SelectFolderTypeViewModel(
       navigator.goBack()
       return
     }
-    // a second tap while the folder is being added would add it twice
     if (adding?.isActive == true) return
     adding = scope.launch {
       findBooksExperiment.settle(findsOtherBooks, preview = false)
@@ -123,7 +119,8 @@ class SelectFolderTypeViewModel(
           }
         if (selectedMode.value == null) {
           selectedMode.value = loaded.guess
-          // only once and only for a new folder, as one added before starts with its own mode
+          // product: only once and only for a new folder, as one added before starts with its own
+          // mode
           analytics.event(
             "folder_review",
             mapOf("books" to loaded.books.getValue(loaded.guess).size.toString()),
@@ -137,7 +134,7 @@ class SelectFolderTypeViewModel(
     LaunchedEffect(selectedBooks) {
       analyze(selectedBooks)
     }
-    // the books are analyzed from the top, so this is the one in the works
+    // mirror: [analyze] works from the top, so the first book not analyzed is the one in the works
     val analyzing = selectedBooks.firstOrNull { !it.isAnalyzed() }?.file?.uri
     return SelectFolderTypeViewState(
       folderName = folderName,
@@ -157,7 +154,7 @@ class SelectFolderTypeViewModel(
     )
   }
 
-  // one book after the other, so the books on top fill in first
+  // ux: one book after the other, so the books on top fill in first
   private suspend fun analyze(books: List<FolderBook>) {
     books.forEach { book ->
       if (book.isAnalyzed()) return@forEach
@@ -178,7 +175,7 @@ class SelectFolderTypeViewModel(
 
   private fun FolderBook.isAnalyzed(): Boolean = file.uri in previews || file.uri in failedPreviews
 
-  // books without playable files are left out, the scan skips them as well
+  // mirror: books without playable files are left out, as [MediaScanner] skips them too
   private fun List<FolderBook>.withPreviews(analyzing: Uri?): List<SelectFolderTypeViewState.Book> {
     return mapNotNull { folderBook ->
       val uri = folderBook.file.uri

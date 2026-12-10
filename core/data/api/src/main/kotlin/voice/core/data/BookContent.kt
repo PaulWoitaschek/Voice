@@ -21,9 +21,7 @@ public data class BookContent(
   val positionInChapter: Long,
   @ColumnInfo(defaultValue = "0") val gain: Float,
   @Embedded val metadata: BookMetadata,
-  // null for books on the device, and for server books until the next sync
   val serverLibraryId: String? = null,
-  // only set when the listener marked the book as completed, not when playback reached its end
   val markedCompletedAt: Instant? = null,
   @ColumnInfo(defaultValue = "0") val startedBeforeMark: Boolean = false,
 ) {
@@ -47,8 +45,8 @@ public data class BookMetadata(
   val series: String?,
   val part: String?,
   val cover: File?,
-  // null for books on a server, and for books from before it was stored, which the scan reads again
+  // compat: null for books on a server, and for books from before it was stored, which the scan
+  // reads again
   @ColumnInfo(name = "metadataFileLastModified") val fileLastModified: Instant?,
-  // back to false when the scan reads a changed first file again, so it looks for a cover once more
   @ColumnInfo(defaultValue = "0") val noEmbeddedCover: Boolean = false,
 )

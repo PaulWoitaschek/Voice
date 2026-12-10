@@ -27,17 +27,13 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.channels.Channel
 
-/**
- * Confetti made of Material shapes. Every [burst] tosses a handful out of a ring around the center,
- * which then floats down like paper and fades out. Draw it with [drawConfetti].
- */
 @Stable
 class ConfettiState internal constructor() {
 
   internal val paths = CONFETTI_SHAPES.map { it.toAndroidPath().asComposePath() }
   private val flying = mutableListOf<Particle>()
 
-  // the same list after every step, which still makes everything drawing it redraw
+  // platform: the same list after every step, which still makes everything drawing it redraw
   private val state = mutableStateOf<List<Particle>>(flying, neverEqualPolicy())
   internal val particles: List<Particle> by state
   private val bursts = Channel<Unit>(Channel.CONFLATED)
@@ -76,7 +72,6 @@ class ConfettiState internal constructor() {
           x = cos(angle) * 0.8F,
           y = sin(angle) * 0.8F,
           vx = cos(angle) * speed,
-          // a bit of an upward toss, so it rains down afterwards
           vy = sin(angle) * speed - 1.6F,
           rotation = random.nextFloat() * 360F,
           spin = (random.nextFloat() - 0.5F) * 720F,
@@ -90,7 +85,6 @@ class ConfettiState internal constructor() {
   }
 
   private fun step(seconds: Float) {
-    // lots of air resistance, so it floats down like paper instead of dropping like stones
     val drag = 1F - 2.4F * seconds
     val iterator = flying.iterator()
     while (iterator.hasNext()) {
@@ -102,7 +96,6 @@ class ConfettiState internal constructor() {
       }
       particle.vx *= drag
       particle.vy = particle.vy * drag + GRAVITY * seconds
-      // swaying from side to side on the way down
       particle.x += (particle.vx + sin(particle.age * 3F + particle.flip) * 0.3F) * seconds
       particle.y += particle.vy * seconds
       particle.rotation += particle.spin * seconds
@@ -110,10 +103,6 @@ class ConfettiState internal constructor() {
   }
 }
 
-/**
- * Confetti that flies while composed. Confetti is pure motion, so with animations turned off,
- * there's none.
- */
 @Composable
 fun rememberConfettiState(): ConfettiState {
   val state = remember { ConfettiState() }
@@ -124,11 +113,6 @@ fun rememberConfettiState(): ConfettiState {
   return state
 }
 
-/**
- * Draws the flying confetti of [state] around [center]. Positions, speeds and sizes are in
- * multiples of [radius], so the physics don't depend on the screen size. Each piece picks one of
- * the [colors].
- */
 fun DrawScope.drawConfetti(
   state: ConfettiState,
   center: Offset,
@@ -140,7 +124,6 @@ fun DrawScope.drawConfetti(
     val fade = ((particle.lifetime - particle.age) / 0.5F).coerceIn(0F, 1F)
     translate(left = center.x + particle.x * radius, top = center.y + particle.y * radius) {
       rotate(degrees = particle.rotation, pivot = Offset.Zero) {
-        // squashing it horizontally back and forth looks like it's flipping over in the air
         scale(
           scaleX = sizePx * cos(particle.age * particle.flip),
           scaleY = sizePx,

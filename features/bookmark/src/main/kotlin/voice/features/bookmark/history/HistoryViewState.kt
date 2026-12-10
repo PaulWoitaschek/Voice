@@ -7,10 +7,6 @@ import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
 import voice.features.bookmark.DayLabel
 
-/**
- * What happened while listening, under the part of the day each listening session started in,
- * newest first.
- */
 @Immutable internal data class HistoryViewState(val days: List<HistoryDay>)
 
 @Immutable
@@ -30,12 +26,11 @@ internal sealed interface HistoryRow {
   val key: Long
   val at: LocalTime
 
-  /** Whether the book played from the row that happened before this one until this one. */
   val playingBefore: Boolean
 }
 
 /**
- * Something that happened at [place]. A jump also has [to], unless that spot is gone after a
+ * guard: Something that happened at [place]. A jump also has [to], unless that spot is gone after a
  * rescan.
  */
 @Immutable
@@ -66,7 +61,6 @@ internal data class HistoryInterruption(
   val duration: Duration,
 ) : HistoryRow
 
-/** A place in the book a row can go to, and how it reads. */
 @Immutable
 internal data class HistoryPlace(
   val spot: HistorySpot,
@@ -79,7 +73,6 @@ internal data class HistorySpot(
   val time: Long,
 )
 
-/** Where something happened. [chapterNumber] is null when the book has a single chapter. */
 @Immutable
 internal data class HistoryLocation(
   val chapterNumber: Int?,

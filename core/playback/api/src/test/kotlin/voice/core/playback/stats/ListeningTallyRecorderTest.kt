@@ -52,7 +52,6 @@ class ListeningTallyRecorderTest {
 
   @Test
   fun `a stop after midnight counts on the new day`() = scope.runTest {
-    // 00:10 in Berlin
     now = Instant.parse("2026-10-07T22:10:00Z")
 
     recorder.add(dune, "sleep_timer_night")

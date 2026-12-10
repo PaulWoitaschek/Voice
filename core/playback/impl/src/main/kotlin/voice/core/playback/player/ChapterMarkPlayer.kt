@@ -21,8 +21,8 @@ import voice.core.playback.session.encode
 import voice.core.playback.session.toMediaIdOrNull
 
 /**
- * Presents the wrapped player, which holds one media item per audio file, as a playlist with one
- * media item per chapter mark.
+ * perf: Presents the wrapped player, which holds one media item per audio file, as a playlist with
+ * one media item per chapter mark.
  *
  * A single file book is therefore extracted once instead of once per chapter, while the session,
  * the notification and the UI still see chapters as individual playlist entries.
@@ -84,7 +84,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     this.playlist = playlist
     markItems = mediaItems.mapIndexed { index, mediaItem ->
       val mark = marks[index]
-      // Not the media id: it contains the mark's end, which moves when the file duration is
+      // guard: Not the media id: it contains the mark's end, which moves when the file duration is
       // corrected.
       MediaItemData.Builder(mark.chapterId to mark.markIndex)
         .setMediaItem(mediaItem)
@@ -107,10 +107,11 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
   }
 
   /**
-   * The stored durations come from the scanner and can be off. [DurationInconsistenciesUpdater]
-   * corrects them for the next time the book is loaded, but the marks of the current book have to
-   * follow the duration the wrapped player resolved right away. Otherwise the last mark of a file
-   * would end too early, cutting off its progress and its seek range.
+   * guard: The stored durations come from the scanner and can be off.
+   * [DurationInconsistenciesUpdater] corrects them for the next time the book is loaded, but the
+   * marks of the current book have to follow the duration the wrapped player resolved right away.
+   * Otherwise the last mark of a file would end too early, cutting off its progress and its seek
+   * range.
    */
   private fun adoptResolvedDurations(timeline: Timeline) {
     val playlist = playlist ?: return
@@ -124,7 +125,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
       if (window.isPlaceholder || durationMs == C.TIME_UNSET) return@forEach
       val itemIndex = playlist.lastItemIndexOf(fileIndex)
       val mark = playlist.marks[itemIndex]
-      // the last mark ends 1ms before the end of the file, as in Chapter.chapterMarks
+      // mirror: the last mark ends 1ms before the end of the file, as in [Chapter.chapterMarks]
       val endMs = (durationMs - 1).coerceAtLeast(mark.startMs + 1)
       if (endMs != mark.endMs) {
         changed = true
@@ -150,11 +151,11 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
   }
 
   /**
-   * Crossing a mark boundary is a media item transition for everyone above us, but the wrapped
-   * player just keeps playing the same file and reports nothing. These messages fire exactly at the
-   * boundary so that the state is re-evaluated without polling. Whether a transition actually
-   * happened is decided in [getState], because ExoPlayer also delivers a message when a seek lands
-   * exactly on its position.
+   * platform: Crossing a mark boundary is a media item transition for everyone above us, but the
+   * wrapped player just keeps playing the same file and reports nothing. These messages fire
+   * exactly at the boundary so that the state is re-evaluated without polling. Whether a transition
+   * actually happened is decided in [getState], because ExoPlayer also delivers a message when a
+   * seek lands exactly on its position.
    */
   private fun registerBoundaryMessages(playlist: ChapterMarkPlaylist) {
     playlist.marks.forEachIndexed { index, mark ->
@@ -190,7 +191,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
   override fun getState(): State {
     val state = super.getState().withPresentedCommands()
     val playlist = playlist ?: return state
-    // The wrapped playlist is set asynchronously, so ignore states that do not match it yet.
+    // guard: The wrapped playlist is set asynchronously, so ignore states that do not match it yet.
     if (state.timeline.windowCount != playlist.files.size) return state
 
     val fileIndex = state.currentMediaItemIndex.takeUnless { it == C.INDEX_UNSET } ?: 0
@@ -226,8 +227,8 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
   }
 
   /**
-   * Repeat and shuffle would be applied to the files of the wrapped player, so they would act on
-   * whole files instead of on the chapters we present.
+   * platform: Repeat and shuffle would be applied to the files of the wrapped player, so they would
+   * act on whole files instead of on the chapters we present.
    *
    * Next and previous stay available in the first and the last chapter, because [VoicePlayer] turns
    * them into skips, and headsets and cars only send them while they are available.
@@ -257,15 +258,16 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
   }
 
   /**
-   * The wrapped player combines the metadata embedded in the file with the file's media item. Keep
-   * that and overlay the mark's own metadata, the same way ExoPlayer does for its items.
+   * platform: The wrapped player combines the metadata embedded in the file with the file's media
+   * item. Keep that and overlay the mark's own metadata, the same way ExoPlayer does for its items.
    */
   private fun playlistWithCurrentItem(
     itemIndex: Int,
     state: State,
   ): List<MediaItemData> {
     val current = markItems[itemIndex]
-    // Android shows a display title in place of the title, and this one is only for the queue.
+    // platform: Android shows a display title in place of the title, and this one is only for the
+    // queue.
     val metadata =
       state.currentMetadata
         .buildUpon()
@@ -285,7 +287,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     seekCommand: Int,
   ): ListenableFuture<*> {
     val playlist = playlist ?: return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
-    // a seek without a target, like next in the last chapter, does nothing
+    // guard: a seek without a target, like next in the last chapter, does nothing
     val mark = playlist.marks.getOrNull(mediaItemIndex) ?: return Futures.immediateVoidFuture()
     val positionInItem = positionMs.takeUnless { it == C.TIME_UNSET } ?: 0L
     reportedItemIndex = mediaItemIndex
@@ -296,7 +298,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     return Futures.immediateVoidFuture()
   }
 
-  // Controllers can replace the whole book or clear it.
+  // product: Controllers can replace the whole book or clear it.
   // Editing single chapters would have to be translated into edits of the files of the wrapped
   // player, so such requests are ignored.
 
@@ -347,5 +349,5 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
   }
 }
 
-// More than the audio ExoPlayer processes ahead of what plays, even at the highest speed.
+// platform: More than the audio ExoPlayer processes ahead of what plays, even at the highest speed.
 private const val CHAPTER_ENDING_MS = 5_000L

@@ -12,9 +12,7 @@ import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
 
 public data class FoundBookLocation(
-  // the added folder
   val folder: Uri,
-  // the book, or the folder of a series
   val row: Uri,
 )
 
@@ -25,7 +23,7 @@ public class FoundBookLocator(
   private val dispatcherProvider: DispatcherProvider,
 ) {
 
-  // no walk through the files, as the book actions wait for it
+  // perf: no walk through the files, as the book actions wait for it
   public suspend fun locate(id: BookId): FoundBookLocation? {
     val added = autoFolders().addedFolderOf(id) ?: return null
     return FoundBookLocation(added.uri, id.toUri())
@@ -44,7 +42,7 @@ public class FoundBookLocator(
         .map { id -> books.find { BookId(it.file.uri) == id }?.folder?.uri }
         .distinct()
         .singleOrNull() ?: return null
-    // the chosen folder has no row in the preview
+    // mirror: [FindBooksViewModel] shows no row for the chosen folder itself
     if (folder == added.documentFile.uri) return null
     return FoundBookLocation(added.uri, folder)
   }

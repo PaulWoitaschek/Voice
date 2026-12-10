@@ -13,7 +13,6 @@ import voice.core.documentfile.nameWithoutExtension
 
 public data class FoundBook(
   val file: CachedDocumentFile,
-  // null when the book is the added folder
   val folder: CachedDocumentFile? = null,
   val author: String? = null,
   val series: String? = null,
@@ -52,14 +51,14 @@ public class BookFinder(private val contents: FolderContentStore) {
   }
 }
 
-// no guess for a folder without audio files, so Voice guesses once its files are there
+// product: no guess for a folder without audio files, so Voice guesses once its files are there
 public fun CachedDocumentFile.findBooks(
   contentOf: (CachedDocumentFile) -> FolderContent,
 ): List<FoundBook> {
   return when {
     audioFileCount() == 0 -> emptyList()
     contentOf(this) == FolderContent.Book -> listOf(FoundBook(this))
-    // the added folder is mostly named Audiobooks, so it is never an author or a series
+    // product: the added folder is mostly named Audiobooks, so it is never an author or a series
     else -> booksInside(contentOf, isAdded = true, around = null)
   }
 }
@@ -99,7 +98,7 @@ public fun CachedDocumentFile.bookCandidates(): List<CachedDocumentFile> {
   return children.filter { it.isAudioFile() } + audioFolders()
 }
 
-// one folder is enough, so each join can be undone
+// product: one folder is enough, so each join can be undone
 public fun CachedDocumentFile.canSplit(): Boolean {
   return audioFolders().isNotEmpty() || children.count { it.isAudioFile() } > 1
 }

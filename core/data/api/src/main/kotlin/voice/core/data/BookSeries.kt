@@ -5,8 +5,8 @@ import voice.core.common.comparator.NaturalOrderComparator
 
 public fun nameKey(name: String): String? {
   return Normalizer.normalize(name, Normalizer.Form.NFKD)
-    // accents like the one of ä can go, but in scripts like Devanagari the marks are part of the
-    // letters
+    // format: accents like the one of ä can go, but in scripts like Devanagari the marks are part
+    // of the letters
     .filter { it.isLetterOrDigit() || (it.category in Marks && it !in Accents) }
     .lowercase()
     .takeIf { it.isNotEmpty() }
@@ -29,8 +29,8 @@ public val Book.seriesPart: String?
 public val Book.seriesLine: String?
   get() = seriesName?.let { name -> listOfNotNull(name, seriesPart).joinToString(" ") }
 
-// Voice doesn't store file names, so books without a part follow their names, which mostly come
-// from their files
+// product: Voice doesn't store file names, so books without a part follow their names, which mostly
+// come from their files
 public val SeriesOrder: Comparator<Book> =
   compareBy<Book, String?>(nullsLast(NaturalOrderComparator.stringComparator)) { it.seriesPart }
     .then(BookComparator.ByName)

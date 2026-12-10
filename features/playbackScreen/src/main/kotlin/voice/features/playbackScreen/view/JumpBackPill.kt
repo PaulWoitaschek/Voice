@@ -56,7 +56,6 @@ import voice.features.playbackScreen.BookPlayViewState.JumpBackViewState
 
 private val JUMP_BACK_VISIBLE = 10.seconds
 
-/** How long the pill stays, longer for people who need more time to react. */
 @Composable
 internal fun rememberJumpBackVisibleFor(): Duration {
   val accessibilityManager = LocalAccessibilityManager.current
@@ -119,7 +118,7 @@ private fun Pill(
       Animatable((remaining / visibleFor).toFloat().coerceIn(0F, 1F))
     }
   LaunchedEffect(state.id) {
-    // the ring is only decoration, so it may skip ahead when animations are off
+    // a11y: the ring is only decoration, so it may skip ahead when animations are off
     launch {
       countdown.animateTo(
         targetValue = 0F,

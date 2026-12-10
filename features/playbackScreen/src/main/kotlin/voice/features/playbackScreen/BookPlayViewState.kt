@@ -26,7 +26,6 @@ data class BookPlayViewState(
   val chapterSegments: List<Float>,
   val skipAmount: Duration,
   val jumpBack: JumpBackViewState?,
-  /** A server book that isn't downloaded while the server can't be reached. */
   val unavailable: Boolean = false,
   val upNext: UpNextViewState? = null,
   val times: PlayerTimes = PlayerTimes(),
@@ -41,13 +40,6 @@ data class BookPlayViewState(
     val unavailable: Boolean,
   )
 
-  /**
-   * Offers to undo the last big jump for a few seconds.
-   *
-   * @param id identifies the jump, a new jump restarts the countdown
-   * @param chapterNumber set if the jump left the chapter
-   * @param elapsed since the jump. The pill decides how long it stays.
-   */
   @Immutable
   data class JumpBackViewState(
     val id: Long,

@@ -49,7 +49,7 @@ internal fun GridBook(
       selected = selected,
       modifier = Modifier.fillMaxWidth().aspectRatio(1F),
     )
-    // right under the cover, so the bars in a row line up however long the titles are
+    // ux: right under the cover, so the bars in a row line up however long the titles are
     if (!finished && book.progress > 0F) {
       Spacer(Modifier.height(8.dp))
       LinearProgressIndicator(

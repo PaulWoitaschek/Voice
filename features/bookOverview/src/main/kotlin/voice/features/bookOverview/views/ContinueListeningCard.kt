@@ -43,7 +43,10 @@ import voice.core.ui.bookText
 import voice.core.ui.playButtonSharedElementModifier
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 
-/** Uses the same cover theme as the player, so cover and play button hand over seamlessly. */
+/**
+ * mirror: Uses the same cover theme as [BookPlayView], so cover and play button hand over
+ * seamlessly.
+ */
 @Composable
 internal fun ContinueListeningCard(
   book: BookOverviewItemViewState,
@@ -58,7 +61,7 @@ internal fun ContinueListeningCard(
   CoverTheme(cover = book.cover) {
     val colors = MaterialTheme.colorScheme
     val percentFormat = remember { NumberFormat.getPercentInstance() }
-    // Dark containers can be bright for warm covers, so the tint is kept subtle there. Text and
+    // ux: Dark containers can be bright for warm covers, so the tint is kept subtle there. Text and
     // accents use surface / primary roles, which stay legible on either.
     val tint = if (colors.surface.luminance() < 0.5F) 0.35F else 0.85F
     Box(
@@ -125,7 +128,7 @@ internal fun ContinueListeningCard(
                   style = MaterialTheme.typography.bodyMedium.bookText(),
                   color = colors.onSurfaceVariant,
                   maxLines = 1,
-                  // the part at the end says which book it is
+                  // ux: the part at the end says which book it is
                   overflow = TextOverflow.MiddleEllipsis,
                 )
               }
@@ -142,8 +145,8 @@ internal fun ContinueListeningCard(
                     cap = StrokeCap.Round,
                   )
                 }
-              // Material takes the amplitude as a share of the room the stroke leaves in its
-              // container
+              // platform: Material takes the amplitude as a share of the room the stroke leaves in
+              // its container
               val amplitude =
                 ProgressWave.Amplitude /
                   ((WavyProgressIndicatorDefaults.LinearContainerHeight -
@@ -160,7 +163,8 @@ internal fun ContinueListeningCard(
                 waveSpeed = ProgressWave.Wavelength * ProgressWave.WavesPerSecond,
               )
               Spacer(Modifier.height(8.dp))
-              // the time left gets its full width first, the percentage gives way on narrow cards
+              // ux: the time left gets its full width first, the percentage gives way on narrow
+              // cards
               Row {
                 Text(
                   modifier = Modifier.weight(1F),
@@ -186,7 +190,7 @@ internal fun ContinueListeningCard(
                 )
               }
             }
-            // while selecting, a tap on the card selects it, but a play button would play
+            // product: while selecting, a tap on the card selects it, but a play button would play
             if (selected == null) {
               Spacer(Modifier.width(16.dp))
               PlayButton(

@@ -20,7 +20,7 @@ fun NowPlayingBars(
   color: Color,
   modifier: Modifier = Modifier,
 ) {
-  // unlike an infinite transition, the clock stops requesting frames while paused
+  // perf: unlike an infinite transition, the clock stops requesting frames while paused
   val clock = rememberAnimationClock(running = playing)
   val amplitude by animateFloatAsState(if (playing) 1F else 0F, label = "barsAmplitude")
   Canvas(modifier = modifier.size(20.dp)) {

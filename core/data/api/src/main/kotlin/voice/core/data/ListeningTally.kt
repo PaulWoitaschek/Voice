@@ -7,7 +7,7 @@ import java.time.LocalDate
 public data class ListeningTally(
   val day: LocalDate,
   val bookId: BookId,
-  // a text and not a column for each number, so that a new number needs no migration
+  // compat: a text and not a column for each number, so that a new number needs no migration
   val name: String,
   val number: Long,
 )

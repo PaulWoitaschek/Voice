@@ -29,7 +29,7 @@ class AutoEnableSleepTimer(
 
   override fun onAppStart(application: Application) {
     playStateManager.playStateFlow
-      // only a start, and not another book that plays right away
+      // product: only a start, and not another book that plays right away
       .map { it is Playing }
       .distinctUntilChanged()
       .filter { it }

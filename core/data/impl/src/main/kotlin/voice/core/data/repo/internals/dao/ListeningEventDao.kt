@@ -17,8 +17,8 @@ public interface ListeningEventDao {
   public fun events(bookId: BookId): Flow<List<ListeningEvent>>
 
   /**
-   * The nights from the sleep timer's bookmarks are older than anything recorded and no more come,
-   * so they don't count and stay.
+   * product: The nights from the sleep timer's bookmarks are older than anything recorded and no
+   * more come, so they don't count and stay.
    */
   @Query(
     """
