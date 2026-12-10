@@ -113,6 +113,17 @@ class PlayerControllerImpl(
     }
   }
 
+  override fun unload(id: BookId) {
+    scope.launch {
+      val controller = awaitConnect() ?: return@launch
+      if (controller.currentBookId() != id) return@launch
+      controller.stop()
+      controller.clearMediaItems()
+      // stop keeps playWhenReady, so the next book would start on its own
+      if (controller.playWhenReady) controller.pause()
+    }
+  }
+
   override fun skipSilence(skip: Boolean) = executeAfterPrepare { controller ->
     controller.sendCustomCommand(CustomCommand.SetSkipSilence(skip))
   }

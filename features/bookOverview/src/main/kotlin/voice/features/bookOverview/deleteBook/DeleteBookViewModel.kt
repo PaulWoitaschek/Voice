@@ -13,7 +13,9 @@ import voice.core.common.MainScope
 import voice.core.data.BookId
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
+import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
+import voice.core.playback.PlayerController
 import voice.core.scanner.MediaScanTrigger
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.bottomSheet.BottomSheetItemViewModel
@@ -28,6 +30,8 @@ class DeleteBookViewModel(
   private val mediaScanTrigger: MediaScanTrigger,
   private val repo: BookRepository,
   private val navigator: Navigator,
+  private val playerController: PlayerController,
+  private val currentBookStore: CurrentBookStore,
   private val dispatcherProvider: DispatcherProvider,
 ) : BottomSheetItemViewModel {
 
@@ -90,6 +94,9 @@ class DeleteBookViewModel(
         if (deleted) {
           // the player of a deleted book would be left without a book
           navigator.remove(Destination.Playback(state.id))
+          // first, so that the player cannot load the book again before it unloads it
+          currentBookStore.updateData { if (it == state.id) null else it }
+          playerController.unload(state.id)
         }
         mediaScanTrigger.scan(restartIfScanning = true)
       }
