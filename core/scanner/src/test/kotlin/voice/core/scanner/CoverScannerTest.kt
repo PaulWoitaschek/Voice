@@ -1,5 +1,8 @@
 package voice.core.scanner
 
+import android.content.ContentResolver
+import android.content.Context
+import android.net.Uri
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -112,6 +115,25 @@ class CoverScannerTest {
   }
 
   @Test
+  fun `an image Voice may not read makes way for the next one`() = runTest {
+    val folder = testFolder.newFolder("Book")
+    File(folder, "1.mp3").writeText("audio")
+    val forbidden = File(folder, "Cover.jpg").apply { writeText("forbidden") }
+    File(folder, "back.jpg").writeText("back")
+    val contentResolver =
+      mockk<ContentResolver> {
+        every { openInputStream(any()) } answers { File(firstArg<Uri>().path!!).inputStream() }
+        every { openInputStream(forbidden.toUri()) } throws
+          SecurityException("Document is not a descendant of downloads")
+      }
+    val context = mockk<Context> { every { this@mockk.contentResolver } returns contentResolver }
+
+    scan(book(folder), scanner(FileBasedDocumentFactory, context))
+
+    assertEquals(expected = listOf("back"), actual = savedImages)
+  }
+
+  @Test
   fun `a picked cover that is gone makes way for the one in the files`() = runTest {
     val folder = testFolder.newFolder("Book")
     File(folder, "1.mp3").writeText("audio")
@@ -212,9 +234,12 @@ class CoverScannerTest {
     scanner.scan(listOf(book))
   }
 
-  private fun scanner(documentFileFactory: CachedDocumentFileFactory) =
+  private fun scanner(
+    documentFileFactory: CachedDocumentFileFactory,
+    context: Context = ApplicationProvider.getApplicationContext(),
+  ) =
     CoverScanner(
-      context = ApplicationProvider.getApplicationContext(),
+      context = context,
       coverSaver = coverSaver,
       coverExtractor = coverExtractor,
       documentFileFactory = documentFileFactory,

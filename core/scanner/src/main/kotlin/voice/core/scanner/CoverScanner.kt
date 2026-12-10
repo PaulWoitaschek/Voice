@@ -81,6 +81,10 @@ internal class CoverScanner(
               // not.
               Logger.w(e, "Can't copy a cover image")
               false
+            } catch (e: SecurityException) {
+              // a provider can refuse a file in a folder it granted, like Android 9's downloads
+              Logger.w(e, "Can't copy a cover image")
+              false
             }
           if (copied && coverSaver.saveExtractedCover(image, book.id)) {
             return@withContext true
