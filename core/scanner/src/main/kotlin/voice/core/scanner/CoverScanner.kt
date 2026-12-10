@@ -3,7 +3,6 @@ package voice.core.scanner
 import android.content.Context
 import dev.zacsweers.metro.Inject
 import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import voice.core.data.Book
@@ -73,16 +72,9 @@ internal class CoverScanner(
                 }
               }
               true
-            } catch (e: IOException) {
-              Logger.w(e, "Can't copy a cover image")
-              false
-            } catch (e: IllegalStateException) {
-              // On some Samsung Devices, openInputStream throws this exception, though it should
-              // not.
-              Logger.w(e, "Can't copy a cover image")
-              false
-            } catch (e: SecurityException) {
-              // a provider can refuse a file in a folder it granted, like Android 9's downloads
+            } catch (e: Exception) {
+              // the storage provider can send any exception across the binder, like a
+              // SecurityException for a file in a folder it granted
               Logger.w(e, "Can't copy a cover image")
               false
             }
