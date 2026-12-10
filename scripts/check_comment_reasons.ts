@@ -1,15 +1,16 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { guard, run } from "./lib/cli.ts";
 
-const HELP = `Checks that each code comment a change adds or edits starts with the marker of its reason.
+const HELP = `Checks that each code comment starts with the marker of its reason.
 
-Usage: scripts/check_comment_reasons.ts [base]
-Without a base it checks the staged changes. With a base it checks the changes from base to HEAD.`;
+Usage: scripts/check_comment_reasons.ts [--staged]
+Without --staged it checks all files. With --staged it checks the staged files, as they are staged.`;
 
 const MARKERS: Record<string, string> = {
   platform: "Android, a library or a tool behaves in a surprising way",
   order: "the order must stay as it is",
-  format: "a rule from outside, like a file format, a server or Play",
+  format: "a rule from outside, like a file format, a server, Play or a license",
   guard: "protects against a case that looks impossible, like a broken file or a second tap",
   perf: "makes the code fast or keeps memory low",
   compat: "keeps old data or old versions working",
@@ -21,28 +22,8 @@ const MARKERS: Record<string, string> = {
 
 interface Comment {
   file: string;
-  start: number;
-  end: number;
+  line: number;
   text: string;
-}
-
-function addedLines(diff: string): Map<string, Set<number>> {
-  const added = new Map<string, Set<number>>();
-  let lines: Set<number> | undefined;
-  for (const line of diff.split("\n")) {
-    if (line.startsWith("+++ ")) {
-      lines = new Set();
-      added.set(line.slice("+++ b/".length), lines);
-      continue;
-    }
-    const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(line);
-    if (hunk && lines) {
-      const start = Number(hunk[1]);
-      const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
-      for (let number = start; number < start + count; number++) lines.add(number);
-    }
-  }
-  return added;
 }
 
 function comments(file: string, source: string): Comment[] {
@@ -69,7 +50,7 @@ function comments(file: string, source: string): Comment[] {
       )
       .filter((part) => part !== "")
       .join(" ");
-    found.push({ file, start: start + 1, end: index + 1, text });
+    found.push({ file, line: start + 1, text });
   }
   return found;
 }
@@ -81,34 +62,19 @@ function hasReason(text: string): boolean {
   return text.startsWith("renovate:");
 }
 
-function check(base: string | undefined) {
-  const range = base === undefined ? ["--cached"] : [`${base}...HEAD`];
-  const diff = run(
+function check(staged: boolean) {
+  const extensions = ["*.kt", "*.kts", "*.ts"];
+  const files = run(
     "git",
-    [
-      "diff",
-      ...range,
-      "-U0",
-      "--no-color",
-      "--no-ext-diff",
-      "--src-prefix=a/",
-      "--dst-prefix=b/",
-      "--diff-filter=AMR",
-      "--",
-      "*.kt",
-      "*.kts",
-      "*.ts",
-    ],
+    staged ? ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "--", ...extensions] : ["ls-files", "--", ...extensions],
     { check: true },
-  ).stdout;
+  )
+    .stdout.split("\n")
+    .filter((file) => file !== "");
   const missing: Comment[] = [];
-  for (const [file, lines] of addedLines(diff)) {
-    const source = run("git", ["show", `${base === undefined ? "" : "HEAD"}:${file}`], { check: true }).stdout;
-    for (const comment of comments(file, source)) {
-      let changed = false;
-      for (let number = comment.start; number <= comment.end; number++) changed ||= lines.has(number);
-      if (changed && !hasReason(comment.text)) missing.push(comment);
-    }
+  for (const file of files) {
+    const source = staged ? run("git", ["show", `:${file}`], { check: true }).stdout : readFileSync(file, "utf8");
+    missing.push(...comments(file, source).filter((comment) => !hasReason(comment.text)));
   }
   if (missing.length === 0) return;
 
@@ -116,7 +82,7 @@ function check(base: string | undefined) {
   console.error(
     [
       "These comments have no marker for their reason:",
-      ...missing.map((comment) => `  ${comment.file}:${comment.start}  ${comment.text.slice(0, 100)}`),
+      ...missing.map((comment) => `  ${comment.file}:${comment.line}  ${comment.text.slice(0, 100)}`),
       "",
       "A comment only stays when it says why, and the code can't say it. Delete the others.",
       'Start each comment that stays with its marker, like "// guard: a second tap would add the folder twice":',
@@ -127,8 +93,8 @@ function check(base: string | undefined) {
 }
 
 const args = process.argv.slice(2);
-if (args.includes("-h") || args.includes("--help") || args.length > 1) {
+if (args.length > 1 || (args.length === 1 && args[0] !== "--staged")) {
   console.log(HELP);
 } else {
-  await guard(() => check(args[0]));
+  await guard(() => check(args[0] === "--staged"));
 }

@@ -52,18 +52,15 @@ jobs:
       - name: Type check the scripts, artwork and website
         run: npm run typecheck
   comments:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
-      - name: Check that each new comment names its reason
-        run: scripts/check_comment_reasons.ts HEAD^1
+      - name: Check that each comment names its reason
+        run: scripts/check_comment_reasons.ts
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 45
