@@ -9,6 +9,7 @@ Voice is a modular Android audiobook player.
   After `npm ci`, `npm run typecheck` checks them with `artwork/` and `website/`. Only a few lines of CI glue, the git
   hooks and the ffmpeg commands next to test files stay in shell.
 - Only write code comments when absolutely necessary, to explain a non-obvious *why*. Don't restate what the code does or describe the change you made. This includes KDoc.
+- Start each comment with the marker of its reason: `platform:`, `order:`, `format:`, `guard:`, `perf:`, `compat:`, `mirror:`, `ux:`, `a11y:` or `product:`. For example, `// guard: a second tap would add the folder twice`. If no marker fits, delete the comment. The commit hook and CI check each new comment, and `scripts/check_comment_reasons.ts` says what each marker means.
 - Keep complexity low, as every line of code is maintained for years. Build the simplest version that solves the problem listeners actually have. If an edge case would add a lot of code, stored data or a migration, leave it out and name it in the pull request, or ask first.
 - In the Play build, logs from `Logger.d` up go to Crashlytics. Never log names, titles, URIs, ids, server addresses, what the listener typed or whole objects. Log counts, positions and types instead. Pass exceptions as the throwable, don't put them in the message. Use `Logger.nonFatal` only for what should never happen.
 
