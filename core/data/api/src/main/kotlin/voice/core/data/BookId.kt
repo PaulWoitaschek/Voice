@@ -21,16 +21,14 @@ public data class BookId(val value: String) {
   }
 }
 
-/** The scheme of books that live on an Audiobookshelf server instead of the device. */
 public const val AUDIOBOOKSHELF_SCHEME: String = "abs"
 
-/** Whether the book is streamed from a server rather than found on the device by the scanner. */
 public val BookId.isRemote: Boolean
   get() = value.startsWith("$AUDIOBOOKSHELF_SCHEME:")
 
 public fun BookId.isIn(folder: Uri): Boolean {
   val book = toUri()
-  // a single file added on its own has a document uri, so nothing is in it
+  // platform: a single file added on its own has a document uri, so nothing is in it
   return DocumentsContract.isTreeUri(folder) &&
     DocumentsContract.isTreeUri(book) &&
     book.authority == folder.authority &&

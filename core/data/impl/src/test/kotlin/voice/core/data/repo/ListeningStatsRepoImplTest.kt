@@ -45,7 +45,6 @@ class ListeningStatsRepoImplTest {
     listened: Duration,
     bookId: BookId = dune,
     reachedEnd: Boolean = false,
-    // Berlin in summer
     utcOffset: Duration = 2.hours,
   ): ListeningSession {
     val started = Instant.parse(startedAt).toEpochMilliseconds()
@@ -74,7 +73,6 @@ class ListeningStatsRepoImplTest {
 
   @Test
   fun `the summary adds up listening, local days and finished books`() = runTest {
-    // still the 5th in UTC, but 00:30 on the 6th in Berlin
     insert(session("2026-10-05T22:30:00Z", listened = 1.hours))
     insert(session("2026-10-06T08:00:00Z", listened = 1.hours, reachedEnd = true))
     insert(
@@ -87,7 +85,6 @@ class ListeningStatsRepoImplTest {
         ListeningSummary(
           listened = 3.hours + 30.minutes,
           listeningDays = 2,
-          // newest first, and each book once
           finishedBooks =
             listOf(
               FinishedBook(dune, at = Instant.parse("2026-10-07T10:30:00Z")),
@@ -102,7 +99,6 @@ class ListeningStatsRepoImplTest {
   fun `the time listened on some days counts each session on its local day`() = runTest {
     assertEquals(expected = null, actual = repo.listened(day, day.plusDays(1)).first())
 
-    // still the 6th in UTC, but 00:30 on the 7th in Berlin
     insert(session("2026-10-06T22:30:00Z", listened = 1.hours))
     insert(session("2026-10-07T10:00:00Z", listened = 30.minutes))
     insert(session("2026-10-08T10:00:00Z", listened = 2.hours))

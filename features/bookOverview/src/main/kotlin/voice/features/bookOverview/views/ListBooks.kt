@@ -72,7 +72,7 @@ internal fun ListBookRow(
           onLongClick = { onBookLongClick(book.id) },
         )
         .semantics {
-          // while selecting, selected means in the selection
+          // a11y: while selecting, selected means in the selection
           if (current && selected == null) this.selected = true
         },
     shape = shape,
@@ -83,7 +83,7 @@ internal fun ListBookRow(
       modifier = Modifier.padding(10.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      // like the current chapter in the chapter list
+      // mirror: like the current chapter in the chapter list
       if (current) {
         Box(
           modifier =

@@ -57,8 +57,6 @@ class SyncedBooksTest {
 
   @Test
   fun `a name that is the files' name here is unchanged`() {
-    // another device's folder is called differently, and a name equal to the files' name isn't kept
-    // as a rename
     val own = SyncedBook(name = SyncedText(value = "Book", changedAt = 1000))
 
     assertEquals(own.name, listOf(book(path = "Book")).synced(own).name)

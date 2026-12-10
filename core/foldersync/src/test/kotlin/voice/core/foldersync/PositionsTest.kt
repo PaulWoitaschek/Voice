@@ -62,8 +62,6 @@ class PositionsTest {
 
   @Test
   fun `a newer time at the same place is not taken over`() {
-    // taking over a place seeks, which stores a newer time at that place, and the other device must
-    // not take it back
     val book = book(currentFile = 1, position = 5000, lastPlayedAt = 1000)
 
     assertNull(book.positionFrom(place(file = 1, position = 6000, playedAt = 2000)))

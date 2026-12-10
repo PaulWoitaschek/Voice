@@ -169,7 +169,6 @@ class AuthorViewModelTest {
         viewModel.viewState()
       }
       .test {
-        // the books are still loading
         assertEquals(expected = null, actual = awaitItem())
         validate()
       }

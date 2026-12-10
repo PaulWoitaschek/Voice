@@ -213,7 +213,7 @@ private fun TierCard(
       targetValue = if (selected) colors.onPrimaryContainer else colors.onSurface,
       label = "tierContent",
     )
-  // with large fonts, a price beside the text leaves the title too little room
+  // ux: with large fonts, a price beside the text leaves the title too little room
   val stacked = LocalDensity.current.fontScale >= 1.5F
   val priceDescription = pricePer(tier.formattedPrice, frequency)
   Surface(

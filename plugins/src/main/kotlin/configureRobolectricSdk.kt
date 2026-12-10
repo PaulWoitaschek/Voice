@@ -12,7 +12,7 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
 import org.gradle.work.DisableCachingByDefault
 
-// there is no global way to set the Robolectric SDK version,
+// platform: there is no global way to set the Robolectric SDK version,
 // so we generate a file in the test resources
 fun configureRobolectricSdk(target: Project) {
   val libs = target.extensions.getByType(VersionCatalogsExtension::class.java).named("libs")

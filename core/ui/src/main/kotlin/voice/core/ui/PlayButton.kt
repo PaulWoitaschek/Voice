@@ -46,8 +46,8 @@ import androidx.graphics.shapes.Morph
 import voice.core.strings.R as StringsR
 
 /**
- * The icon scales with the button's measured size, so it stays proportional while a shared element
- * transition animates the button between screens.
+ * ux: The icon scales with the button's measured size, so it stays proportional while a shared
+ * element transition animates the button between screens.
  */
 @Composable
 fun PlayButton(
@@ -128,7 +128,8 @@ fun PlayPauseIcon(
   modifier: Modifier = Modifier,
   tint: Color = LocalContentColor.current,
 ) {
-  // animated vectors always mirror in right to left layouts, but a play arrow never points left
+  // platform: animated vectors always mirror in right to left layouts, but a play arrow never
+  // points left
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Icon(
       painter = rememberPlayPausePainter(playing),

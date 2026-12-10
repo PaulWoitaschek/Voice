@@ -207,18 +207,15 @@ class WidgetModelsTest {
 
   @Test
   fun `as the strip gets narrower, it keeps play, then the cover, then the title, then rewind, then fast forward`() {
-    // a 4x1 widget on a Pixel 9 with 4 columns
     val wide = stripSizes(DpSize(374.dp, 96.dp))!!
     assertTrue(wide.title)
     assertEquals(2, wide.skips)
 
-    // and with 5 columns
     val narrow = stripSizes(DpSize(296.dp, 96.dp))!!
     assertTrue(narrow.title)
     assertEquals(1, narrow.skips)
     assertTrue(narrow.middleWidth >= 80.dp)
 
-    // a 3x1 widget with 5 columns
     val narrower = stripSizes(DpSize(220.dp, 96.dp))!!
     assertFalse(narrower.title)
     assertEquals(0, narrower.skips)

@@ -40,7 +40,7 @@ public data class Book(
   val coverUrl: String?
     get() = cover?.toURI()?.toString() ?: serverCoverUrl
 
-  // each change of the book on the server can bring a new cover, so it gets a new url
+  // guard: each change of the book on the server can bring a new cover, so it gets a new url
   val serverCoverUrl: String?
     get() =
       if (id.isRemote) {

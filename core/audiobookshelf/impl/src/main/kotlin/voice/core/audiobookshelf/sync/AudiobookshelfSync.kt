@@ -43,10 +43,6 @@ import voice.core.playback.playstate.PlayStateManager
 
 private val MIN_SYNC_INTERVAL = 1.minutes
 
-/**
- * Runs the syncs with the server: the whole library when the app starts, when the library opens and
- * when the device gets back online, and the position of a book shortly after it changed here.
- */
 @SingleIn(AppScope::class)
 @Inject
 public class AudiobookshelfSync
@@ -64,7 +60,7 @@ internal constructor(
   private val context: Context,
 ) {
 
-  // a sync must never take the app down, whatever the server answers
+  // guard: a sync must never take the app down, whatever the server answers
   private val scope =
     CoroutineScope(
       SupervisorJob() +
@@ -97,15 +93,11 @@ internal constructor(
     sync(force = true)
   }
 
-  /**
-   * Syncs the library with the server, unless a sync is already running. Without [force], a sync
-   * that finished less than a minute ago is enough.
-   */
-  // the network callback calls this from another thread
+  // guard: the network callback calls this from another thread
   @Synchronized
   public fun sync(force: Boolean = false) {
     if (syncJob?.isActive == true) {
-      // the running sync may have read the account before it changed
+      // guard: the running sync may have read the account before it changed
       if (force) resyncRequested = true
       return
     }
@@ -137,8 +129,8 @@ internal constructor(
     syncJob?.cancelAndJoin()
   }
 
-  // the books of a server stay hidden while signed out, for example after a restore from a backup
-  // without the login
+  // guard: the books of a server stay hidden while signed out, for example after a restore from a
+  // backup without the login
   private suspend fun hideBooksWithoutAccount() {
     if (accountStore.data.first() != null) return
     contentRepo
@@ -153,7 +145,8 @@ internal constructor(
       @Suppress("RETURN_VALUE_NOT_USED") api.me()
       reachability.value = ServerReachability.Reachable
       syncLibrary(account)
-      // the library sync can take a while, the progress fetched after it is as fresh as it gets
+      // order: the library sync can take a while, the progress fetched after it is as fresh as it
+      // gets
       val user = api.me()
       val books = bookRepository.all()
       progressSync.syncAll(account, user.mediaProgress)
@@ -169,8 +162,8 @@ internal constructor(
     }
   }
 
-  // a book that moved since Voice started, like after a seek. What moved before goes through the
-  // sync, which first
+  // guard: a book that moved since Voice started, like after a seek. What moved before goes through
+  // the sync, which first
   // checks whether another device listened since.
   private fun pushLocalChanges() {
     scope.launch {
@@ -181,7 +174,7 @@ internal constructor(
           books.filter { it.id.isRemote }.associate { it.id to it.position }
         }
         .distinctUntilChanged()
-        // while playing the position changes all the time and the listening session sends it
+        // perf: while playing the position changes all the time and the listening session sends it
         .debounce(3.seconds)
         .collect { positions ->
           val before = previous
@@ -189,7 +182,7 @@ internal constructor(
             previous = positions
             return@collect
           }
-          // the listening session sends the book that plays
+          // mirror: the listening session sends the book that plays
           val playing = (playStateManager.playState as? PlayStateManager.PlayState.Playing)?.bookId
           val moved =
             positions.keys.filter { it in before && before[it] != positions[it] && it != playing }
@@ -201,7 +194,7 @@ internal constructor(
               pushed += bookId
             }
           }
-          // what couldn't go up stays moved, so it goes up with the next change
+          // guard: what couldn't go up stays moved, so it goes up with the next change
           previous = positions.mapValues { (bookId, position) ->
             if (bookId in moved && bookId !in pushed) before.getValue(bookId) else position
           }
@@ -214,7 +207,7 @@ internal constructor(
       librarySync.sync(account)
       downloads.reconcile()
     } catch (e: HttpException) {
-      // the progress and the bookmarks still go both ways
+      // guard: the progress and the bookmarks still go both ways
       Logger.w(e, "Could not sync the library: HTTP ${e.code()}")
     } catch (e: SerializationException) {
       Logger.w(e, "The server answered the library sync in an unexpected way")
@@ -225,7 +218,8 @@ internal constructor(
     val connectivityManager = context.getSystemService<ConnectivityManager>() ?: return
     connectivityManager.registerDefaultNetworkCallback(
       object : ConnectivityManager.NetworkCallback() {
-        // capabilities change all the time, only a network that just got online is worth a sync
+        // perf: capabilities change all the time, only a network that just got online is worth a
+        // sync
         override fun onCapabilitiesChanged(
           network: Network,
           networkCapabilities: NetworkCapabilities,

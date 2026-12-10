@@ -108,8 +108,8 @@ class PlaySupportBackend(
         if (purchased.isNotEmpty()) {
           handle(purchased)
           val subscriptions = purchased.filter { it.productId in SupportProducts.subscriptions }
-          // set right away, so a failing reload can't lead to a second subscription instead of a
-          // switch
+          // guard: set right away, so a failing reload can't lead to a second subscription instead
+          // of a switch
           if (subscriptions.isNotEmpty()) {
             updateSubscription(subscriptions)
             (_state.value as? SupportBackendState.Play)?.let { state ->
@@ -129,7 +129,7 @@ class PlaySupportBackend(
       PurchaseUpdate.Failed -> {
         analytics.event("support_purchase_failed")
         _events.emit(SupportEvent.Failed)
-        // e.g. it was owned already
+        // guard: e.g. it was owned already
         load()
       }
     }
@@ -173,7 +173,7 @@ class PlaySupportBackend(
   }
 
   private suspend fun updateSubscription(subscriptions: List<BillingPurchase>) {
-    // after switching tiers, the newest one is the one running
+    // platform: after switching tiers, the newest one is the one running
     activePurchase = subscriptions.maxByOrNull { it.purchaseTime }
     supporterStatusStore.updateData { status ->
       status.withSubscription(
@@ -189,7 +189,7 @@ class PlaySupportBackend(
     return activePurchase?.let { SupportProducts.subscriptions[it.productId] }
   }
 
-  // Google Play refunds subscriptions that aren't acknowledged within three days
+  // format: Google Play refunds subscriptions that aren't acknowledged within three days
   private suspend fun handle(purchased: List<BillingPurchase>) {
     purchased.forEach { purchase ->
       when (purchase.productId) {
@@ -199,7 +199,8 @@ class PlaySupportBackend(
           }
         }
         in SupportProducts.tips -> {
-          // credited first, as a consumed tip is gone even when the result doesn't make it back
+          // order: credited first, as a consumed tip is gone even when the result doesn't make it
+          // back
           supporterStatusStore.updateData {
             it.withTip(Instant.fromEpochMilliseconds(purchase.purchaseTime))
           }

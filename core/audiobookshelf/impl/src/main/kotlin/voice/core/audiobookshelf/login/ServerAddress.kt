@@ -4,9 +4,9 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * Turns whatever was typed into the server urls to try, the most likely first. People paste the
- * address of the web app, sometimes with a page like `/login` at the end, or leave out the scheme.
- * Servers at home are often only reachable over http, so for them http goes first.
+ * product: Turns whatever was typed into the server urls to try, the most likely first. People
+ * paste the address of the web app, sometimes with a page like `/login` at the end, or leave out
+ * the scheme. Servers at home are often only reachable over http, so for them http goes first.
  */
 internal fun serverUrlCandidates(input: String): List<String> {
   val trimmed = input.trim().trimEnd('/')

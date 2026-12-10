@@ -9,8 +9,8 @@ import okhttp3.ResponseBody
 import retrofit2.Converter
 import retrofit2.Retrofit
 
-// Retrofit's converter reads a response into one string first, and the books of a large library
-// don't fit into memory that way
+// perf: Retrofit's converter reads a response into one string first, and the books of a large
+// library don't fit into memory that way
 internal class StreamingJsonConverterFactory(private val json: Json) : Converter.Factory() {
 
   @OptIn(ExperimentalSerializationApi::class)

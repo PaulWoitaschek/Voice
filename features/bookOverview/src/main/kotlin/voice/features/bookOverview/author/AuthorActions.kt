@@ -66,7 +66,7 @@ object AuthorActionsProvider {
   @IntoSet
   fun authorActionsNavEntryProvider(): NavEntryProvider<*> =
     NavEntryProvider<Destination.AuthorActions> { key ->
-      // the default content key holds every book id, too much for the saved state
+      // platform: the default content key holds every book id, too much for the saved state
       NavEntry(key, contentKey = "AuthorActions:${key.name}", metadata = OverlayNav.overlay()) {
         AuthorActionsScreen(key)
       }
@@ -81,7 +81,7 @@ private fun AuthorActionsScreen(destination: Destination.AuthorActions) {
         .authorActionsViewModelFactory
         .create(destination)
     }
-  // shown once the books are loaded, so the sheet rises at its full height
+  // ux: shown once the books are loaded, so the sheet rises at its full height
   val author = viewModel.state() ?: return
   CoverTheme(cover = author.covers.first()) {
     val sheetState =
@@ -90,7 +90,7 @@ private fun AuthorActionsScreen(destination: Destination.AuthorActions) {
         enabledValues = setOf(Hidden, Expanded),
       )
     val scope = rememberCoroutineScope()
-    // the first choice wins, so taps while the sheet slides away can't add a second action
+    // guard: the first choice wins, so taps while the sheet slides away can't add a second action
     var closing by remember { mutableStateOf(false) }
     ModalBottomSheet(
       sheetState = sheetState,
@@ -104,7 +104,7 @@ private fun AuthorActionsScreen(destination: Destination.AuthorActions) {
           if (!closing) {
             closing = true
             scope.launch {
-              // a second tap or a back press stops the slide, the choice still counts
+              // platform: a second tap or a back press stops the slide, the choice still counts
               try {
                 sheetState.hide()
               } finally {

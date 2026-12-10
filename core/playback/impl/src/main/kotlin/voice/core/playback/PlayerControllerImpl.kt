@@ -119,7 +119,7 @@ class PlayerControllerImpl(
       if (controller.currentBookId() != id) return@launch
       controller.stop()
       controller.clearMediaItems()
-      // stop keeps playWhenReady, so the next book would start on its own
+      // platform: stop keeps playWhenReady, so the next book would start on its own
       if (controller.playWhenReady) controller.pause()
     }
   }
@@ -142,8 +142,8 @@ class PlayerControllerImpl(
   ) {
     scope.launch {
       val controller = awaitConnect() ?: return@launch
-      // At the end of the book the player still wants to play, so a seek out of it would start
-      // playback.
+      // platform: At the end of the book the player still wants to play, so a seek out of it would
+      // start playback.
       if (controller.playbackState == Player.STATE_ENDED) controller.pause()
       val canSeek =
         when (maybePrepare(controller)) {
@@ -194,7 +194,7 @@ class PlayerControllerImpl(
   override fun playPause(source: ListeningEvent.Source) {
     scope.launch {
       val controller = awaitConnect() ?: return@launch
-      // Loading a finished book again makes it look as if it plays.
+      // order: Loading a finished book again makes it look as if it plays.
       val play = controller.showsPlayButton()
       if (maybePrepare(controller) == Preparation.NoBook) return@launch
       if (play) {
@@ -230,7 +230,6 @@ class PlayerControllerImpl(
     )
   }
 
-  /** While the player holds no book yet, the position comes from the book itself. */
   private suspend fun storedPosition(): PlaybackPosition? {
     val bookId = currentBookStoreId.data.first() ?: return null
     val content = bookRepository.get(bookId)?.content ?: return null
@@ -252,9 +251,9 @@ class PlayerControllerImpl(
       return Preparation.AlreadyLoaded
     }
     val book = bookRepository.get(bookId) ?: return Preparation.NoBook
-    // Not the book as one item: the player replaces it with the chapter marks, and commands sent in
-    // between, like from dragging the speed slider, crash the controller with "Invalid PlayerInfo
-    // update".
+    // platform: Not the book as one item: the player replaces it with the chapter marks, and
+    // commands sent in between, like from dragging the speed slider, crash the controller with
+    // "Invalid PlayerInfo update".
     val items = mediaItemProvider.mediaItemsWithStartPosition(book)
     controller.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
     controller.prepare()
@@ -262,8 +261,8 @@ class PlayerControllerImpl(
   }
 
   override fun pauseWithRewind(rewind: Duration) = executeAfterPrepare { controller ->
-    // Seeking first lets the auto rewind of the pause go back from there, instead of racing with
-    // it.
+    // order: Seeking first lets the auto rewind of the pause go back from there, instead of racing
+    // with it.
     controller.seekBackBy(
       rewind = rewind,
       crossMediaItems = true,
@@ -284,7 +283,7 @@ class PlayerControllerImpl(
     it.volume = volume
   }
 
-  // the controller only answers on the main thread
+  // platform: the controller only answers on the main thread
   override suspend fun livePlaybackState(bookId: BookId?): LivePlaybackState? =
     withContext(Dispatchers.Main.immediate) {
       val controller = awaitConnect() ?: return@withContext null
@@ -377,8 +376,8 @@ class PlayerControllerImpl(
   }
 }
 
-// A book that Voice just loaded can't seek before it is ready, and the session drops a skip until
-// then. The controller can still show the seek commands of the book it held before.
+// platform: A book that Voice just loaded can't seek before it is ready, and the session drops a
+// skip until then. The controller can still show the seek commands of the book it held before.
 internal suspend fun Player.awaitReady(command: Int): Boolean =
   withTimeoutOrNull(5.seconds) {
     callbackFlow {
@@ -402,9 +401,10 @@ internal suspend fun Player.awaitReady(command: Int): Boolean =
   } != null
 
 /**
- * Skipping back restarts the current chapter when it already played for a while, or when there is
- * no chapter before it. That is only a seek, so it can be undone only when it goes back far enough.
- * Returns null when playback is already where it would go, or when it's not known where it goes.
+ * product: Skipping back restarts the current chapter when it already played for a while, or when
+ * there is no chapter before it. That is only a seek, so it can be undone only when it goes back
+ * far enough. Returns null when playback is already where it would go, or when it's not known where
+ * it goes.
  */
 internal fun previousJumpType(
   from: PlaybackPosition?,
@@ -417,18 +417,18 @@ internal fun previousJumpType(
     else -> ListeningEvent.Type.ChapterChange
   }
 
-// Headsets and cars skip instead, see VoicePlayer.seekToNext. A skip past the end of the book uses
-// this end too.
+// mirror: Headsets and cars skip instead, see VoicePlayer.seekToNext. A skip past the end of the
+// book uses this end too.
 internal fun Player.nextChapterTarget(): Pair<Int, Long>? {
   val nextIndex = nextMediaItemIndex
   if (nextIndex != C.INDEX_UNSET) return nextIndex to 0L
-  // Not the duration of the player: right after the book is loaded, it isn't known yet.
+  // platform: Not the duration of the player: right after the book is loaded, it isn't known yet.
   val mark = currentMediaItem?.mediaId?.toMediaIdOrNull() as? MediaId.ChapterMark ?: return null
   if (currentPosition >= mark.durationMs) return null
   return currentMediaItemIndex to mark.durationMs
 }
 
-// Like seekToPrevious, which VoicePlayer turns into a skip for headsets and cars.
+// mirror: Like seekToPrevious, which VoicePlayer turns into a skip for headsets and cars.
 internal fun Player.previousChapterIndex(): Int {
   if (currentPosition > maxSeekToPreviousPosition) return currentMediaItemIndex
   return previousMediaItemIndex.takeUnless { it == C.INDEX_UNSET } ?: currentMediaItemIndex

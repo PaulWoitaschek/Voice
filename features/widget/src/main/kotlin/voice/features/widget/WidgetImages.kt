@@ -52,9 +52,10 @@ internal data class ProgressImages(
 )
 
 /**
- * App widgets are RemoteViews, which can't clip to a path or draw a wave. So shaped covers, shaped
- * buttons and the progress line are drawn into bitmaps. They are white where they're not a cover,
- * so the widget tints them with its colors, which keeps them right in light and dark mode.
+ * platform: App widgets are RemoteViews, which can't clip to a path or draw a wave. So shaped
+ * covers, shaped buttons and the progress line are drawn into bitmaps. They are white where they're
+ * not a cover, so the widget tints them with its colors, which keeps them right in light and dark
+ * mode.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -91,8 +92,8 @@ class WidgetImages(private val context: Context) {
       ImageRequest.Builder(context)
         .data(cover)
         .size(COVER_SIZE_PX)
-        // RemoteViews can't hold hardware bitmaps, and the memory cache shared with the app may
-        // have one
+        // platform: RemoteViews can't hold hardware bitmaps, and the memory cache shared with the
+        // app may have one
         .allowHardware(false)
         .memoryCachePolicy(CachePolicy.DISABLED)
         .build()
@@ -151,9 +152,9 @@ class WidgetImages(private val context: Context) {
   }
 
   /**
-   * The progress line split in two, so the played part and the track can be tinted differently. The
-   * played part is a wave while [wavy] and ends in a gap, and the track ends in a dot, like the
-   * Material progress indicators.
+   * platform: The progress line split in two, so the played part and the track can be tinted
+   * differently. The played part is a wave while [wavy] and ends in a gap, and the track ends in a
+   * dot, like the Material progress indicators.
    */
   internal fun progress(
     progress: Float,

@@ -186,7 +186,6 @@ class LibrarySyncTest {
           }
         coEvery { put(any<List<Chapter>>()) } answers
           {
-            // the listener seeks while the sync writes the chapters
             current = current.copy(positionInChapter = 20_000)
           }
       }
@@ -218,7 +217,6 @@ class LibrarySyncTest {
         coEvery { put(any<List<BookContent>>()) } answers
           {
             val written = firstArg<List<BookContent>>()
-            // the listener seeks while the sync writes the new books
             if (written.any { it.id.value == "abs://item/added" }) {
               current = current.copy(positionInChapter = 20_000)
             }
@@ -298,7 +296,7 @@ class LibrarySyncTest {
     return written.sumOf { it.size }
   }
 
-  // writes like the real repository, which reads each book again under its lock
+  // mirror: writes like the real repository, which reads each book again under its lock
   private fun bookRepository(contentRepo: BookContentRepo): BookRepository {
     val bookRepository = mockk<BookRepository>()
     coEvery { bookRepository.updateBooks(any(), any()) } coAnswers

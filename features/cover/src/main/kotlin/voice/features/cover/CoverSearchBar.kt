@@ -30,7 +30,7 @@ internal fun CoverSearchBar(
   val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
   SearchBarDefaults.InputField(
     textFieldState = query,
-    // this screen is all search, so the field never collapses
+    // ux: this screen is all search, so the field never collapses
     searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded),
     onSearch = { onSearch() },
     modifier = modifier.fillMaxWidth(),

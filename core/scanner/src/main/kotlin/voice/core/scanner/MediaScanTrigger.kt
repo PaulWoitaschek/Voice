@@ -40,7 +40,8 @@ internal constructor(
 
   public fun scan(restartIfScanning: Boolean = false) {
     Logger.i("scanForFiles with restartIfScanning=$restartIfScanning")
-    // looking for covers can take long, so a request then starts over instead of missing new books
+    // guard: looking for covers can take long, so a request then starts over instead of missing new
+    // books
     if (scannerActive.value && !restartIfScanning) {
       return
     }

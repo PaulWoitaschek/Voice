@@ -55,7 +55,7 @@ internal fun timeText(time: LocalTime): String {
 }
 
 /**
- * Formats with ICU itself: some languages' 12-hour patterns use a day period like "in the
+ * platform: Formats with ICU itself: some languages' 12-hour patterns use a day period like "in the
  * afternoon", which java.time can't read before Android 14.
  */
 internal class TimeOfDayFormat(

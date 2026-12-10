@@ -174,7 +174,8 @@ internal fun streak(
     .toSortedSet()
     .forEach { runs[it] = (runs[it.minusDays(1)] ?: 0) + 1 }
   val longest = runs.values.maxOrNull() ?: 0
-  // today counts only from its first listening, so the run of yesterday stays until midnight
+  // product: today counts only from its first listening, so the run of yesterday stays until
+  // midnight
   val current = runs[today] ?: runs[today.minusDays(1)] ?: 0
   return SmallFact.Streak(current, longest).takeIf { longest >= 2 }
 }

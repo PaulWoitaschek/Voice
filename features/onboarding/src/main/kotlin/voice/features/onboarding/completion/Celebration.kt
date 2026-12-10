@@ -43,7 +43,9 @@ import kotlinx.coroutines.launch
 import voice.core.ui.drawConfetti
 import voice.core.ui.rememberConfettiState
 
-/** Tapping it throws more confetti just for fun, so it's hidden from accessibility services. */
+/**
+ * a11y: Tapping it throws more confetti just for fun, so it's hidden from accessibility services.
+ */
 @Composable
 internal fun Celebration(
   clock: () -> Float,
@@ -114,7 +116,6 @@ internal fun Celebration(
 
     val badgeSize = radius * 2F * pop.value * squish * (1F + 0.025F * sin(t * 2.4F))
     translate(left = center.x - badgeSize / 2, top = center.y - badgeSize / 2) {
-      // spins in while popping up, then keeps turning slowly
       rotate(
         degrees = t * 10F - (1F - pop.value) * 120F,
         pivot = Offset(badgeSize / 2, badgeSize / 2),
@@ -143,7 +144,6 @@ internal fun Celebration(
   }
 }
 
-/** A check mark in a 1x1 box. */
 private fun checkPath(): Path =
   Path().apply {
     moveTo(0.3F, 0.52F)

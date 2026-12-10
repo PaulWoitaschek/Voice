@@ -77,7 +77,7 @@ public abstract class AppDb : RoomDatabase() {
     const val VERSION = 72
     const val DATABASE_NAME = "autoBookDB"
 
-    // the last app with an older database shipped in September 2022
+    // compat: the last app with an older database shipped in September 2022
     const val OLDEST_MIGRATED_VERSION = 56
   }
 }

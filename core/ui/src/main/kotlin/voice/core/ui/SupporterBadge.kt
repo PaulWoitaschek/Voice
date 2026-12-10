@@ -129,7 +129,7 @@ private fun SupporterBadge.style(): BadgeStyle {
         container = colors.primary,
         content = colors.onPrimary,
       )
-    // gold reads as gold in every theme, so it doesn't follow the color scheme
+    // product: gold reads as gold in every theme, so it doesn't follow the color scheme
     SupporterBadge.OneYear ->
       BadgeStyle(
         shape = MaterialShapes.VerySunny,

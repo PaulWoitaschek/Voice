@@ -28,13 +28,13 @@ public class ServerCovers internal constructor(private val accountStore: Account
   ): Fetcher? {
     if (data.scheme != AUDIOBOOKSHELF_SCHEME || data.authority != "item") return null
     val itemId = data.pathSegments.firstOrNull() ?: return null
-    // the server address isn't part of the key, so the cache stays when it changes
+    // perf: the server address isn't part of the key, so the cache stays when it changes
     val cacheOptions = options.copy(diskCacheKey = options.diskCacheKey ?: data.toString())
     return Fetcher {
       val serverUrl = accountStore.data.first()?.serverUrl ?: throw IOException("Signed out")
       val url = "${serverUrl}api/items/$itemId/cover?width=800&format=jpeg".toUri()
       val result = imageLoader.components.newFetcher(url, cacheOptions, imageLoader)?.first?.fetch()
-      // a captive portal answers with a page, which must not stay in the cache as the cover
+      // guard: a captive portal answers with a page, which must not stay in the cache as the cover
       if (result is SourceFetchResult && result.mimeType?.startsWith("image/") != true) {
         result.source.close()
         imageLoader.diskCache?.remove(cacheOptions.diskCacheKey!!)

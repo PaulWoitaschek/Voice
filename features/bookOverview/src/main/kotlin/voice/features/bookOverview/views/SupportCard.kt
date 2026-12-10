@@ -148,10 +148,10 @@ private fun BookCard(
 ) {
   CoverTheme(cover = state.cover) {
     val colors = MaterialTheme.colorScheme
-    // the same tint as the Continue listening card, which stays legible on bright covers
+    // mirror: the same tint as the Continue listening card, which stays legible on bright covers
     val tint = if (colors.surface.luminance() < 0.5F) 0.35F else 0.85F
     val confetti = rememberConfettiState()
-    // one time, not each time the card scrolls back in
+    // ux: one time, not each time the card scrolls back in
     var celebrated by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(confetti) {
       if (!celebrated) {

@@ -89,8 +89,8 @@ internal fun AppearanceSection(
   onCoverColorsToggle: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  // a stored dynamic scheme falls back to Voice blue where it's not supported, so that's what shows
-  // as selected
+  // mirror: a stored dynamic scheme falls back to Voice blue where it's not supported, so that's
+  // what shows as selected
   val selectedColorScheme =
     if (themeColorScheme == ThemeColorScheme.Dynamic && !dynamicColorAvailable) {
       ThemeColorScheme.VoiceBlue
@@ -119,7 +119,7 @@ internal fun AppearanceSection(
           )
         }
       }
-      // it only changes the dark theme
+      // product: it only changes the dark theme
       AnimatedVisibility(visible = themeMode != ThemeMode.Light) {
         IslandSwitchRow(
           modifier = Modifier.padding(top = 12.dp),
@@ -273,7 +273,6 @@ private fun ThemeModeTile(
   }
 }
 
-/** A cover, a title, a progress bar and a play button. Just enough to look like Voice. */
 private fun DrawScope.drawMiniScreen(
   colors: ColorScheme,
   playPath: Path,
@@ -326,7 +325,6 @@ private fun DrawScope.drawMiniScreen(
   }
 }
 
-/** A play triangle in a 1x1 box. */
 private fun playIconPath(): Path =
   Path().apply {
     moveTo(0.4F, 0.32F)
@@ -360,7 +358,7 @@ private fun PaletteSwatch(
           onClick = onClick,
           role = Role.RadioButton,
         )
-        // with semantics children, Compose moves the name to a made-up child node
+        // a11y: with semantics children, Compose moves the name to a made-up child node
         .clearAndSetSemantics { contentDescription = label },
     contentAlignment = Alignment.Center,
   ) {
@@ -368,14 +366,14 @@ private fun PaletteSwatch(
       Modifier.fillMaxSize()
         .graphicsLayer {
           rotationZ = progress * 40F
-          // the cookie's bumps stick out, so it shrinks a little to keep the same visual size
+          // ux: the cookie's bumps stick out, so it shrinks a little to keep the same visual size
           scaleX = 1F - progress * 0.04F
           scaleY = 1F - progress * 0.04F
         }
         .clip(MorphShape(morph, progress)),
     ) {
       drawRect(colors.primary, size = Size(size.width, size.height / 2))
-      // the muted secondary and tertiary look grey at the tones of primary, lighter tones show
+      // ux: the muted secondary and tertiary look grey at the tones of primary, lighter tones show
       // their hue
       drawRect(
         colors.secondaryFixedDim,

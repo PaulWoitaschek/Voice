@@ -63,7 +63,7 @@ async function renderOne(
   index: number,
 ): Promise<string> {
   const url = `${baseUrl}${asset.template}?locale=${encodeURIComponent(locale)}&index=${index}`
-  // Render at 3× then downsample with Lanczos3. The browser rasterises text and
+  // ux: Render at 3× then downsample with Lanczos3. The browser rasterises text and
   // image scaling with more pixel data, so the final 1× PNG (esp. the small
   // phone-mockup inside the feature graphic) reads as crisp rather than fuzzy.
   // 3× over 2× makes a visible difference on the 1024×500 feature graphic

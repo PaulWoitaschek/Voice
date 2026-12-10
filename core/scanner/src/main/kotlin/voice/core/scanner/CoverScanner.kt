@@ -15,7 +15,7 @@ import voice.core.logging.api.Logger
 
 private val imageExtensions = setOf("jpg", "jpeg", "png", "webp")
 
-// Windows Media Player saves a small Folder.jpg next to the files
+// format: Windows Media Player saves a small Folder.jpg next to the files
 private val coverNames = listOf("cover", "front", "folder")
 
 @Inject
@@ -28,13 +28,13 @@ internal class CoverScanner(
 
   suspend fun scan(books: List<Book>) {
     books.forEach { book ->
-      // gone after a restore if picked in 26.10.2 or earlier, and it would hide the cover found
-      // again
+      // compat: gone after a restore if picked in 26.10.2 or earlier, and it would hide the cover
+      // found again
       val customCover = book.custom.cover
       if (customCover != null && !customCover.exists())
         coverSaver.forgetCustomCover(book.id, customCover)
     }
-    // server books bring their covers along
+    // product: server books bring their covers along
     books.filterNot { it.id.isRemote }.forEach { findCoverForBook(it) }
   }
 
@@ -73,7 +73,7 @@ internal class CoverScanner(
               }
               true
             } catch (e: Exception) {
-              // the storage provider can send any exception across the binder, like a
+              // platform: the storage provider can send any exception across the binder, like a
               // SecurityException for a file in a folder it granted
               Logger.w(e, "Can't copy a cover image")
               false

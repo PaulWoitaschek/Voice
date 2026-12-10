@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { guard, run } from "./lib/cli.ts";
 
-// Writes the chapter_track_*.m4b and chpl_version_0.m4b test files of the scanner.
+// format: Writes the chapter_track_*.m4b and chpl_version_0.m4b test files of the scanner.
 // ffmpeg writes a Nero chpl box, ASCII names and one chunk for the chapter track.
 // This script removes the chpl box and patches the chapter track for each case.
 
@@ -73,7 +73,7 @@ function write(name: string, base: Buffer, variant: Variant) {
   const [chpl] = find(tree, "moov", "udta", "chpl");
   const replaced = new Map<number, Buffer>();
   if (variant.neroVersion0) {
-    // version 0 has no 4 reserved bytes before the count; the lower case names tell it from the chapter track
+    // format: version 0 has no 4 reserved bytes before the count; the lower case names tell it from the chapter track
     const entries = file.subarray(chpl.start + 16, chpl.start + chpl.size);
     replaced.set(chpl.start, box("chpl", Buffer.concat([uint32(0), Buffer.from(entries.toString("latin1").toLowerCase(), "latin1")])));
   } else {
@@ -82,7 +82,7 @@ function write(name: string, base: Buffer, variant: Variant) {
   const [audio, text] = find(tree, "moov", "trak");
   const table = (type: string) => find([text], "trak", "mdia", "minf", "stbl", type)[0];
   const stsz = table("stsz");
-  // the names have the same length, so ffmpeg writes one size for all samples
+  // platform: the names have the same length, so ffmpeg writes one size for all samples
   const sampleSize = file.readUInt32BE(stsz.start + 12);
   const count = file.readUInt32BE(stsz.start + 16);
   const firstOffset = file.readUInt32BE(table("stco").start + 16);

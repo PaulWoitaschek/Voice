@@ -75,7 +75,7 @@ internal fun SelectionEditSheet(
       enabledValues = setOf(Hidden, Expanded),
     )
   val scope = rememberCoroutineScope()
-  // the first choice wins, so taps while the sheet slides away can't change it
+  // guard: the first choice wins, so taps while the sheet slides away can't change it
   var closing by remember { mutableStateOf(false) }
   val hideThen: (() -> Unit) -> Unit = { action ->
     if (!closing) {
@@ -96,7 +96,8 @@ internal fun SelectionEditSheet(
   ModalBottomSheet(
     onDismissRequest = { if (!closing) onDismiss() },
     sheetState = sheetState,
-    // a save on the server can't be called back, so the sheet waits until all books are saved
+    // format: a save on the server can't be called back, so the sheet waits until all books are
+    // saved
     sheetGesturesEnabled = !viewState.saving,
     properties =
       ModalBottomSheetProperties(
@@ -120,7 +121,6 @@ private fun SelectionEditContent(
   onSave: (String) -> Unit,
   onCancel: () -> Unit,
 ) {
-  // the whole name starts selected, so typing replaces it
   var value by
     remember(viewState.field) {
       mutableStateOf(
@@ -190,7 +190,7 @@ private fun SelectionEditContent(
         ),
       keyboardActions = KeyboardActions(onDone = { if (canSave) onSave(value.text) }),
     )
-    // the name all books share needs no suggestion
+    // product: the name all books share needs no suggestion
     val suggestions =
       if (readOnly || value.text == viewState.value) emptyList()
       else viewState.suggestions.matching(value.text)

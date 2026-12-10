@@ -26,7 +26,7 @@ class PlaybackServiceTest {
   fun `the session plays through the same player as the service`() {
     val application = ApplicationProvider.getApplicationContext<Application>()
     rootGraph = createGraphFactory<AppGraph.Factory>().create(application)
-    // Robolectric connects bound services without a component name, which crashes the
+    // platform: Robolectric connects bound services without a component name, which crashes the
     // MediaController.
     shadowOf(application)
       .setComponentNameAndServiceForBindService(
@@ -39,8 +39,8 @@ class PlaybackServiceTest {
     assertSame(service.player, service.session.player)
   }
 
-  // During a backup, Android starts the process with a plain Application, so App.onCreate never
-  // sets the root graph.
+  // platform: During a backup, Android starts the process with a plain Application, so App.onCreate
+  // never sets the root graph.
   @Test
   fun `the service declines controllers and stops when Android starts it during a backup`() {
     Class.forName("voice.core.common.RootGraphKt")

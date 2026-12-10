@@ -7,17 +7,15 @@ import kotlin.time.Instant
 import voice.core.data.BookId
 import voice.core.data.repo.FinishedBook
 
-/** What the policy needs to know about the listener. */
 internal data class ReviewSignals(
   val now: Instant,
   val installedAt: Instant,
   val listened: Duration,
   val listeningDays: Int,
-  /** Newest first. */
+  /** order: Newest first. */
   val finishedBooks: List<FinishedBook>,
 )
 
-/** The win the prompt celebrates. */
 internal sealed interface ReviewTrigger {
   data class BookFinished(val bookId: BookId) : ReviewTrigger
 
@@ -33,8 +31,8 @@ internal enum class ReviewAnswer {
 }
 
 /**
- * Decides when to ask for a rating: after a win, once the listener got to know Voice, and never
- * pushy.
+ * format: Decides when to ask for a rating: after a win, once the listener got to know Voice, and
+ * never pushy.
  *
  * Everyone sees the same prompt with the same choices, whatever they think of Voice.
  */
@@ -45,10 +43,11 @@ internal object ReviewPromptPolicy {
   const val MIN_LISTENING_DAYS = 3
   const val MAX_ASKS = 3
 
-  // listening in between asks, so the prompt doesn't come back unless Voice is still in use
+  // product: listening in between asks, so the prompt doesn't come back unless Voice is still in
+  // use
   val LISTENED_BETWEEN_ASKS = 5.hours
 
-  // a book finished a while ago is no reason to celebrate anymore
+  // product: a book finished a while ago is no reason to celebrate anymore
   val RECENTLY_FINISHED = 3.days
   val MILESTONES = listOf(5, 10, 25, 50, 100, 250, 500, 1000).map { it.hours }
   val SNOOZE = 30.days
@@ -78,7 +77,7 @@ internal object ReviewPromptPolicy {
     return null
   }
 
-  /** The prompt is showing. Until there's an answer, it counts as one to ask later. */
+  /** product: The prompt is showing. Until there's an answer, it counts as one to ask later. */
   fun asked(
     state: ReviewPromptState,
     signals: ReviewSignals,

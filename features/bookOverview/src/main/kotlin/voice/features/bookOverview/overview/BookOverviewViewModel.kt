@@ -108,7 +108,7 @@ class BookOverviewViewModel(
   private var selection by mutableStateOf<Set<BookId>?>(null)
   private var selectionEdit by mutableStateOf<SelectionEditViewState?>(null)
 
-  // the books on screen, so Select all takes what the listener sees
+  // product: the books on screen, so Select all takes what the listener sees
   private var shownBookIds: Set<BookId> = emptySet()
 
   internal val hiddenBooks: Flow<HiddenBooks>
@@ -140,8 +140,8 @@ class BookOverviewViewModel(
     }
       .collectAsState()
       .value
-    // Everything shown on the first frame stays loading until known, so the library never shows a
-    // half loaded state (e.g. no hero card, or top bar icons that disappear again).
+    // ux: Everything shown on the first frame stays loading until known, so the library never shows
+    // a half loaded state (e.g. no hero card, or top bar icons that disappear again).
     val library = remember { library() }.collectAsStateWithLifecycle(initialValue = null).value
     val currentBook = remember {
       currentBookStoreDataStore.data.map(::CurrentBook)
@@ -180,7 +180,7 @@ class BookOverviewViewModel(
       .collectAsState(initial = null)
       .value
     val grouping = remember { libraryGroupingStore.data }.collectAsState(initial = null).value
-    // not loaded yet shows like no time, so the library doesn't wait for it
+    // ux: not loaded yet shows like no time, so the library doesn't wait for it
     val listenedThisWeek = remember {
       weekListening.listened()
     }
@@ -196,19 +196,19 @@ class BookOverviewViewModel(
         showHiddenBooks == null ||
         showNotDownloadedBooks == null ||
         grouping == null ||
-        // server books would pop in and out of the library while their downloads load
+        // ux: server books would pop in and out of the library while their downloads load
         (downloadStates == null && library.books.any { it.id.isRemote })
     ) {
       return BookOverviewViewState.Loading
     }
-    // the current book stays, so the library keeps its controls while it plays
+    // product: the current book stays, so the library keeps its controls while it plays
     fun Book.notDownloaded() =
       id.isRemote &&
         id != currentBook.id &&
         downloadStates?.get(id) !is BookDownloadState.Downloaded
     fun Book.passesHiddenFilter() = showHiddenBooks || !custom.hidden
     fun Book.passesNotDownloadedFilter() = showNotDownloadedBooks || !notDownloaded()
-    // each count is what its switch changes, with the other switch as it is
+    // product: each count is what its switch changes, with the other switch as it is
     val hiddenBookCount =
       library.shownBooks.count { it.custom.hidden && it.passesNotDownloadedFilter() }
     val notDownloadedBookCount =
@@ -223,24 +223,24 @@ class BookOverviewViewModel(
       ) {
         library.shownBooks.filter { it.passesHiddenFilter() && it.passesNotDownloadedFilter() }
       }
-    // a deleted book can stay the current one
+    // guard: a deleted book can stay the current one
     val currentBookId = currentBook.id?.takeIf { id -> books.any { it.id == id } }
     val bookIds = remember(books) { books.mapTo(mutableSetOf()) { it.id } }
     SideEffect { shownBookIds = bookIds }
-    // books that leave the library, like hidden ones, leave the selection too, so they don't come
-    // back selected
+    // product: books that leave the library, like hidden ones, leave the selection too, so they
+    // don't come back selected
     val selected = selection?.intersect(bookIds)?.takeIf { it.isNotEmpty() }
     LaunchedEffect(bookIds, selection) {
       selection = selection?.intersect(bookIds)?.takeIf { it.isNotEmpty() }
     }
 
-    // with every book hidden, the folders still have books, so there's nothing to add
+    // product: with every book hidden, the folders still have books, so there's nothing to add
     val showEmptyLibrary = !hasStoragePermissionBug && !scannerActive && library.books.isEmpty()
     LaunchedEffect(showEmptyLibrary) {
       if (showEmptyLibrary) emptyLibraryTracker.track()
     }
 
-    // adding books comes first
+    // product: adding books comes first
     val showSurveyCard = hasSurvey && !showEmptyLibrary
     val supportCardNow =
       (supportCardOffer as? SupportCardOffer.Now)?.takeIf { !showEmptyLibrary && !showSurveyCard }
@@ -248,7 +248,7 @@ class BookOverviewViewModel(
       when (supportCardNow?.look) {
         SupportCardLook.Letter ->
           SupportCardViewState.Letter(supportCardNow.listened.inWholeHours.toInt())
-        // a hidden book stays hidden
+        // product: a hidden book stays hidden
         SupportCardLook.Book ->
           books
             .firstOrNull { it.id == supportCardNow.finishedBook }
@@ -296,14 +296,15 @@ class BookOverviewViewModel(
       )
 
     val currentBookItem = currentBookId?.let { id -> books.find { it.id == id } }
-    // from all books, so the library offers the same book as the player, also once the completed
-    // book is hidden
+    // mirror: from all books, so the library offers the same book as the player, also once the
+    // completed book is hidden
     val upNext =
       remember(library.books, currentBook.id, playState) {
         library.books
           .find { it.id == currentBook.id }
           ?.takeIf {
-            // a book counts as completed in its last seconds, and a pause there would rewind it
+            // guard: a book counts as completed in its last seconds, and a pause there would rewind
+            // it
             it.category == BookCategory.FINISHED &&
               playState != PlayStateManager.PlayState.Playing(it.id)
           }
@@ -312,7 +313,7 @@ class BookOverviewViewModel(
     val heroBook = upNext ?: currentBookItem
     val entries =
       remember(books, library.books, heroBook?.id) {
-        // the Continue listening card shows it
+        // product: the Continue listening card shows it
         libraryEntries(books, library.books).mapValues { (_, entries) ->
           entries.filterNot { it is LibraryEntry.Single && it.book.id == heroBook?.id }
         }
@@ -382,7 +383,7 @@ class BookOverviewViewModel(
           (source as? LibrarySource.Folder)?.uri?.toUri()
         }
         val sourceOf = books.associate { it.id to it.source(folders) }
-        // a book whose source has no chip, like one from a removed library, always shows
+        // product: a book whose source has no chip, like one from a removed library, always shows
         val hidden =
           sources.map { (source) -> source }.filterTo(mutableSetOf()) { it in storedHidden }
         SourcedLibrary(
@@ -403,7 +404,7 @@ class BookOverviewViewModel(
 
   private fun sources(): Flow<List<Pair<LibrarySource, String>>> {
     return combine(audiobookFolders.all(), serverLibrary.libraries) { folders, libraries ->
-      // a book that is a folder or a file of its own can be hidden on its own
+      // product: a book that is a folder or a file of its own can be hidden on its own
       val sourceFolders =
         listOf(FolderType.Root, FolderType.Author, FolderType.Auto).flatMap {
           folders[it].orEmpty()
@@ -518,7 +519,7 @@ class BookOverviewViewModel(
   }
 
   internal fun onSelectAll() {
-    // the top bar still takes taps while it fades out
+    // guard: the top bar still takes taps while it fades out
     if (selection != null) selection = shownBookIds
   }
 
@@ -545,7 +546,7 @@ class BookOverviewViewModel(
   internal fun onSelectionEdit(field: BookField) {
     scope.launch {
       val books = repo.all()
-      // while the books load, a second tap or an action that ends selecting can come in
+      // guard: while the books load, a second tap or an action that ends selecting can come in
       val ids = selectedIds()
       if (ids.isEmpty() || selectionEdit != null) return@launch
       val selectedBooks = books.filter { it.id in ids }
@@ -553,7 +554,7 @@ class BookOverviewViewModel(
         SelectionEditViewState(
           field = field,
           ids = selectedBooks.mapTo(mutableSetOf()) { it.id },
-          // a value all of them share is likely what the listener wants to fix
+          // product: a value all of them share is likely what the listener wants to fix
           value = selectedBooks.map { field.of(it) }.distinct().singleOrNull().orEmpty(),
           suggestions = books.nameSuggestions { field.of(it) },
         )
@@ -565,7 +566,7 @@ class BookOverviewViewModel(
     selectionEdit = edit.copy(saving = true)
     scope.launch {
       val edited = selectedBooksEditor.set(edit.field, edit.ids, value)
-      // the books that failed stay selected, so the listener can try again
+      // product: the books that failed stay selected, so the listener can try again
       selection = edited.failed.takeIf { it.isNotEmpty() }
       selectionEdit = selectionEdit?.copy(saving = false, saved = true)
       Logger.d("Set the ${edit.field} of ${edited.count} books, ${edited.failed.size} failed")
@@ -582,9 +583,9 @@ class BookOverviewViewModel(
       val undone = selectedBooksEditor.undo(edited)
       if (undone.failed.isNotEmpty()) {
         Logger.d("Undo of the ${edited.field} failed for ${undone.failed.size} books")
-        // like after a failed edit, so the listener sees which books kept the new value
+        // product: like after a failed edit, so the listener sees which books kept the new value
         selection = selection.orEmpty() + undone.failed
-        // an undo of the undo would go in circles
+        // guard: an undo of the undo would go in circles
         booksEdited.emit(undone.copy(count = 0, undo = emptyMap()))
       }
     }
@@ -687,5 +688,5 @@ private class SourcedLibrary(
   val sources: List<LibrarySourceViewState>,
 )
 
-/** Distinguishes "no current book" from "not loaded yet". */
+/** guard: Distinguishes "no current book" from "not loaded yet". */
 internal data class CurrentBook(val id: BookId?)

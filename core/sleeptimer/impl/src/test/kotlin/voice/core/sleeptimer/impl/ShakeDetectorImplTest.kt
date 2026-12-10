@@ -118,7 +118,6 @@ class ShakeDetectorImplTest {
   }
 
   private fun shake(acceleration: Float = 20F) {
-    // A shake is reported once most samples over at least 250ms exceed the acceleration threshold.
     repeat(4) { index ->
       val event =
         SensorEventBuilder.newBuilder(accelerometer, floatArrayOf(acceleration, 0F, 0F))

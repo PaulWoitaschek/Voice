@@ -37,7 +37,7 @@ import voice.core.ui.rememberCoverThumbnailRequest
 import voice.core.ui.sharedCoverElementModifier
 import voice.features.bookOverview.overview.DownloadBadge
 
-/** Percentage based so covers keep their look while shared element transitions resize them. */
+/** ux: Percentage based so covers keep their look while shared element transitions resize them. */
 internal val CoverShape = RoundedCornerShape(percent = 12)
 
 @Composable
@@ -60,14 +60,14 @@ internal fun BookCover(
           .clip(shape)
           .alpha(if (unavailable) 0.4F else 1F),
       model = rememberCoverThumbnailRequest(cover),
-      // a soft fill the cover fades in on, instead of the dark default art flashing up
+      // ux: a soft fill the cover fades in on, instead of the dark default art flashing up
       placeholder = ColorPainter(MaterialTheme.colorScheme.surfaceContainerHighest),
       error = painterResource(id = UiR.drawable.album_art),
       contentScale = ContentScale.Crop,
       contentDescription = null,
     )
-    // one badge per cover, what a download or the connection says matters most, being finished
-    // least
+    // order: one badge per cover, what a download or the connection says matters most, being
+    // finished least
     val badgeModifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp)
     val colors = MaterialTheme.colorScheme
     when {
@@ -159,7 +159,7 @@ private fun DownloadBadgeIcon(
         )
         Icon(
           modifier = Modifier.size(12.dp),
-          // a clock, so a waiting download doesn't look stuck
+          // ux: a clock, so a waiting download doesn't look stuck
           painter =
             painterResource(if (waiting) UiR.drawable.ic_schedule else UiR.drawable.ic_download),
           contentDescription = null,

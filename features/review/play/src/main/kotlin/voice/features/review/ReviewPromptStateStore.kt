@@ -27,7 +27,9 @@ class ReviewPromptStateStore(store: DataStore<ReviewPromptState>) :
   )
 }
 
-/** The prompt used to ask once and remember that it did. Whoever saw it isn't asked again. */
+/**
+ * compat: The prompt used to ask once and remember that it did. Whoever saw it isn't asked again.
+ */
 private class ReviewDialogShownMigration(application: Application) :
   DataMigration<ReviewPromptState> {
 

@@ -35,7 +35,7 @@ internal fun MediaItem(
     MediaMetadata.Builder()
       .setAlbumTitle(album)
       .setTitle(title)
-      // with a display title, Android Auto shows the subtitle instead of the artist
+      // platform: with a display title, Android Auto shows the subtitle instead of the artist
       .setDisplayTitle(displayTitle ?: title.takeIf { subtitle != null })
       .setSubtitle(subtitle)
       .setArtist(artist)

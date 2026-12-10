@@ -424,7 +424,6 @@ class SelectFolderTypeViewModelTest {
       }
       .test {
         validate()
-        // the books keep filling in after what a test looks at
         cancelAndIgnoreRemainingEvents()
       }
   }
@@ -448,7 +447,6 @@ class SelectFolderTypeViewModelTest {
     return viewState
   }
 
-  // what the files tell, whichever book is analyzed first
   private fun SelectFolderTypeViewState.unanalyzedBooks(): List<SelectFolderTypeViewState.Book> {
     return books.map { it.copy(analyzing = false) }.sortedBy { it.name }
   }

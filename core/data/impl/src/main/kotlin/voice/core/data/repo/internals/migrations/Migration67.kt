@@ -6,7 +6,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.binding
 
-// an auto migration drops the columns before its spec could copy them
+// platform: an auto migration drops the columns before its spec could copy them
 @ContributesIntoSet(
   scope = AppScope::class,
   binding = binding<Migration>(),
@@ -31,7 +31,7 @@ public class Migration67 : IncrementalMigration(67) {
         .trimIndent(),
     )
 
-    // dropping a column needs Android 14
+    // platform: dropping a column needs Android 14
     db.execSQL(
       """
       CREATE TABLE IF NOT EXISTS `_new_content2` (`id` TEXT NOT NULL, `playbackSpeed` REAL NOT NULL,
@@ -42,13 +42,13 @@ public class Migration67 : IncrementalMigration(67) {
       """
         .trimIndent(),
     )
-    // without the modification time, the next scan reads each book's first file again, so its
-    // series and part arrive
+    // compat: without the modification time, the next scan reads each book's first file again, so
+    // its series and part arrive
     val columns =
       "id, playbackSpeed, skipSilence, isActive, lastPlayedAt, addedAt, chapters, currentChapter, " +
         "positionInChapter, gain, name, author, album, title, genre, narrator, series, part, cover"
     db.execSQL("INSERT INTO _new_content2 ($columns) SELECT $columns FROM content2")
-    // takes the triggers that kept the search table up to date along
+    // platform: takes the triggers that kept the search table up to date along
     db.execSQL("DROP TABLE content2")
     db.execSQL("ALTER TABLE _new_content2 RENAME TO content2")
   }

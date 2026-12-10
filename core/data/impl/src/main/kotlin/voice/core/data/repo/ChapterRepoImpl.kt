@@ -10,7 +10,7 @@ import voice.core.data.ChapterId
 import voice.core.data.repo.internals.dao.ChapterDao
 import voice.core.data.runForMaxSqlVariableNumber
 
-// one cache for the whole app, so chapters a sync updates show up everywhere
+// guard: one cache for the whole app, so chapters a sync updates show up everywhere
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 public class ChapterRepoImpl(private val dao: ChapterDao) : ChapterRepo {
@@ -23,10 +23,10 @@ public class ChapterRepoImpl(private val dao: ChapterDao) : ChapterRepo {
 
   override suspend fun get(id: ChapterId): Chapter? {
     val cached = cache[id]
-    // a missing chapter is cached as `null`
+    // perf: a missing chapter is cached as `null`
     if (cached != null || cache.containsKey(id)) return cached
     val loaded = dao.chapter(id)
-    // a put while this was read is newer
+    // guard: a put while this was read is newer
     return cache.putIfAbsent(id, loaded) ?: loaded
   }
 

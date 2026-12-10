@@ -118,7 +118,7 @@ fun EditCoverDialog(
       CoverCropper(
         cover = coverUri,
         onCropChange = { crop = it },
-        // shrinks to leave room for the buttons on short screens
+        // ux: shrinks to leave room for the buttons on short screens
         modifier = Modifier.weight(1F, fill = false).heightIn(max = 420.dp),
       )
       Spacer(Modifier.size(24.dp))
@@ -141,7 +141,7 @@ fun EditCoverDialog(
                   .execute(
                     ImageRequest.Builder(context)
                       .data(coverUri)
-                      // without a size, Coil 3 decodes at the original size of up to 4096 px
+                      // perf: without a size, Coil 3 decodes at the original size of up to 4096 px
                       .size(CROP_DECODE_SIZE_PX)
                       .transformations(CropTransformation(selected))
                       .build(),
@@ -149,7 +149,8 @@ fun EditCoverDialog(
                   .image
                   ?.toBitmap()
               if (bitmap != null) {
-                // leaving the dialog mid-save would leave the book pointing at a deleted cover
+                // guard: leaving the dialog mid-save would leave the book pointing at a deleted
+                // cover
                 withContext(NonCancellable) {
                   rootGraphAs<EditCoverComponent>().coverSaver.save(bookId, bitmap)
                 }
@@ -177,5 +178,5 @@ fun EditCoverDialog(
   }
 }
 
-// half of the image cropped still fills the saved cover, which is at most 1200 px
+// mirror: half of the image cropped still fills the saved cover, which is at most 1200 px
 private const val CROP_DECODE_SIZE_PX = 2400

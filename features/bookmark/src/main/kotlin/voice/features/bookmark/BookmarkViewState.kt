@@ -34,7 +34,6 @@ internal data class BookBarViewState(
   val percent: Int,
   val remaining: String,
   val pins: List<BookBarPin>,
-  /** For each pin, the key of its row in the list. */
   val pinKeys: List<String>,
 )
 
@@ -48,7 +47,6 @@ internal data class CategoryCount(
   val count: Int,
 )
 
-/** Where an item sits in its group of connected items. */
 internal data class GroupPosition(
   val index: Int,
   val count: Int,
@@ -97,7 +95,6 @@ internal data class BookmarkRowViewState(
   val time: String,
   val percent: Int,
   val savedAt: DayLabel,
-  /** In story order the chapter is in the header above, otherwise the row names it. */
   val showChapter: Boolean,
 )
 
@@ -109,7 +106,6 @@ internal data class BookmarkEditorViewState(
   val kind: Bookmark.Kind,
   val chapterNumber: Int,
   val chapterName: String?,
-  /** False for a book with a single chapter. */
   val showChapter: Boolean,
   val time: String,
   val percent: Int,

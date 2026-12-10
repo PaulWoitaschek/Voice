@@ -73,7 +73,6 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import voice.core.strings.R as StringsR
 
-/** The steps of the first start. The progress wave on top of each of them counts them. */
 enum class OnboardingStep {
   Welcome,
   Explanation,
@@ -81,12 +80,6 @@ enum class OnboardingStep {
   Completion,
 }
 
-/**
- * The [hero] gets the seconds of the clock driving the aurora, so it can move along with it.
- *
- * The hero gives up space for large fonts. When even its minimum size doesn't fit, the screen
- * scrolls. On short, wide screens the hero sits beside the text.
- */
 @Composable
 fun OnboardingScaffold(
   step: OnboardingStep?,
@@ -110,7 +103,7 @@ fun OnboardingScaffold(
       modifier = Modifier.fillMaxSize(),
     )
     Scaffold(
-      // text fields stay above the keyboard
+      // ux: text fields stay above the keyboard
       contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
       containerColor = Color.Transparent,
       contentColor = MaterialTheme.colorScheme.onSurface,
@@ -188,7 +181,6 @@ private fun NudgingArrow(modifier: Modifier = Modifier) {
   Icon(
     modifier =
       modifier.graphicsLayer {
-        // two quick hops, then a rest
         val phase = (clock.value % 1.6F) / 1.6F
         val hop = if (phase < 0.5F) sin(phase * 4 * PI.toFloat()).coerceAtLeast(0F) else 0F
         translationX = hop * 4.dp.toPx() * if (rtl) -1 else 1
@@ -240,10 +232,6 @@ fun OnboardingTopBar(
   }
 }
 
-/**
- * A thick progress wave. Entering a step, it springs on from the previous step's fill, so moving
- * forward feels like filling up a little more. Only once per step, not when coming back to it.
- */
 @Composable
 private fun OnboardingProgress(
   step: OnboardingStep,
@@ -255,7 +243,7 @@ private fun OnboardingProgress(
   val progress = remember { Animatable(if (filled) target else step.ordinal.toFloat() / stepCount) }
   LaunchedEffect(progress) {
     if (!filled) {
-      // lets the screen slide in first, so the fill doesn't happen off screen
+      // ux: lets the screen slide in first, so the fill doesn't happen off screen
       delay(250)
       progress.animateTo(target, spring(dampingRatio = 0.45F, stiffness = Spring.StiffnessVeryLow))
       filled = true
@@ -328,7 +316,7 @@ private fun PortraitLayout(
   text: @Composable () -> Unit,
 ) {
   val layoutDirection = LocalLayoutDirection.current
-  // with the keyboard open the hero gives up all its space, so the field and its action stay in
+  // ux: with the keyboard open the hero gives up all its space, so the field and its action stay in
   // view
   val minHeroHeight = if (WindowInsets.isImeVisible) 0.dp else MIN_HERO_HEIGHT
   val scrollState = rememberScrollState()
@@ -339,7 +327,7 @@ private fun PortraitLayout(
       contents = listOf(hero, text),
       modifier =
         Modifier
-          // without anything to scroll, dragging shouldn't stretch the screen
+          // ux: without anything to scroll, dragging shouldn't stretch the screen
           .verticalScroll(scrollState, enabled = scrollable)
           .padding(
             start = contentPadding.calculateStartPadding(layoutDirection),

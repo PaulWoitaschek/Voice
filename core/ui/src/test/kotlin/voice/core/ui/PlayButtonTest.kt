@@ -42,7 +42,7 @@ class PlayButtonTest {
     compose.mainClock.advanceTimeByFrame()
     val before = compose.onRoot().captureToImage().asAndroidBitmap()
 
-    // a click through semantics has no ripple, which would change the image
+    // platform: a click through semantics has no ripple, which would change the image
     compose.onNode(hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     compose.waitForIdle()
     compose.mainClock.advanceTimeBy(1_000)

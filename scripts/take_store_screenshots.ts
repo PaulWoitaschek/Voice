@@ -30,7 +30,7 @@ function chapterSeconds(book: DemoBook): number[] {
   return weights.map((weight) => ((hours * 3600 + minutes * 60 + seconds) * weight) / total);
 }
 
-// The books of KioskModeDemoData, so that the kiosk screens and the real ones show the same library.
+// mirror: The books of KioskModeDemoData, so that the kiosk screens and the real ones show the same library.
 const ECHOES: DemoBook = {
   title: "Echoes of Tomorrow",
   author: "Daniel Hartwell",
@@ -189,7 +189,7 @@ function ffmpeg(...args: (string | number)[]) {
 function generateLibrary() {
   rmSync(LIBRARY, { recursive: true, force: true });
   mkdirSync(LIBRARY, { recursive: true });
-  // The chapters loop this with stream copy, which keeps 34 hours of audio at about 20 MB.
+  // perf: The chapters loop this with stream copy, which keeps 34 hours of audio at about 20 MB.
   const silence = join(LIBRARY, "silence.m4a");
   ffmpeg("-f", "lavfi", "-i", "anullsrc=r=22050:cl=mono", "-t", 600, "-c:a", "aac", "-b:a", "16k", silence);
   for (const book of [ECHOES, BOOKSHOP, HORIZON]) {
@@ -258,7 +258,7 @@ function longPress(x: number, y: number) {
 }
 
 function drag([x1, y1]: Point, [x2, y2]: Point) {
-  // `input draganddrop` is too quick for the launcher to pick an icon up
+  // platform: `input draganddrop` is too quick for the launcher to pick an icon up
   const moves = [1, 2, 3, 4]
     .map((step) => `input motionevent MOVE ${x1 + Math.floor(((x2 - x1) * step) / 4)} ${y1 + Math.floor(((y2 - y1) * step) / 4)}`)
     .join("; ");
@@ -300,7 +300,7 @@ function setUpDevice() {
   adb("shell", "pm", "clear", PACKAGE);
   adb("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS");
   adb("shell", "cmd", "time_detector", "set_auto_detection_enabled", "false");
-  // Animations off keep the sleep timer's digits from rolling mid capture. The waves still show.
+  // ux: Animations off keep the sleep timer's digits from rolling mid capture. The waves still show.
   for (const scale of ["animator_duration_scale", "window_animation_scale", "transition_animation_scale"]) {
     adb("shell", "settings", "put", "global", scale, 0);
   }
@@ -318,7 +318,7 @@ function addLibrary() {
   for (const query of ["Let's go", "Next", "Choose a folder"]) {
     tap(query);
   }
-  // the picker opens where the base AVD added its test library, so this goes back to the storage root
+  // platform: the picker opens where the base AVD added its test library, so this goes back to the storage root
   waitFor("breadcrumb_text");
   const storage = dump().find((node) => node.resourceId === "breadcrumb_text")!;
   adb("shell", "input", "tap", ...storage.center);
@@ -378,16 +378,16 @@ function addWidget(name: string) {
   }
   tap(widget, false);
   tap("Add");
-  // dismisses the resize frame
+  // platform: dismisses the resize frame
   adb("shell", "input", "keyevent", "KEYCODE_BACK");
 }
 
 function setUpHomeScreen() {
   adb("shell", "input", "keyevent", "KEYCODE_HOME");
   const dockY = waitFor("Phone").center[1];
-  // The dump only shows the "Item removed" snackbar after a drag, so everything is looked up once.
+  // platform: The dump only shows the "Item removed" snackbar after a drag, so everything is looked up once.
   const nodes = dump();
-  // Two 4×2 widgets only fit without the row of apps above the dock.
+  // ux: Two 4×2 widgets only fit without the row of apps above the dock.
   const icons = nodes
     .filter((node) => node.clickable && ["Play Store", "Gmail", "Photos", "YouTube"].includes(node.ownLabel) && node.center[1] < dockY)
     .map((node) => node.center);
@@ -396,15 +396,15 @@ function setUpHomeScreen() {
     .map((node) => node.center)
     .reduce((last, center) => (center[0] > last[0] ? center : last));
   for (const icon of icons) {
-    // the Remove target only shows up while dragging
+    // platform: the Remove target only shows up while dragging
     drag(icon, [540, 300]);
   }
-  // otherwise the launcher suggests another app in the last spot of the dock
+  // platform: otherwise the launcher suggests another app in the last spot of the dock
   adb("shell", "input", "swipe", 540, 1700, 540, 600, 300);
   drag(waitFor(APP_LABEL).center, lastInDock);
   addWidget("Now playing");
   addWidget("Shelf");
-  // the launcher puts a widget that doesn't fit on a new page and shows that one
+  // platform: the launcher puts a widget that doesn't fit on a new page and shows that one
   waitFor("Now playing");
 }
 

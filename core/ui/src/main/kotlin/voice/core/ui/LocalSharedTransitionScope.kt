@@ -29,7 +29,7 @@ val LocalSharesSeriesCovers =
 fun sharedCoverKey(bookId: BookId): String = "book-cover-${bookId.value}"
 
 /**
- * A stiff, critically damped spring: shared elements settle together with the screen cross-fade
+ * ux: A stiff, critically damped spring: shared elements settle together with the screen cross-fade
  * instead of creeping into place after it.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -86,7 +86,7 @@ fun Modifier.seriesCoverSharedElementModifier(seriesKey: String): Modifier {
   }
 }
 
-// bounds, as the covers of the author's tile turn into their photo
+// ux: bounds, as the covers of the author's tile turn into their photo
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.authorSharedBoundsModifier(authorKey: String): Modifier {

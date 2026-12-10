@@ -18,8 +18,8 @@ import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.store.CurrentBookStore
 
-// Audio files show up under a new book id when a folder's mode changes, when a folder is added
-// again through another
+// platform: Audio files show up under a new book id when a folder's mode changes, when a folder is
+// added again through another
 // folder, or when a book is renamed or moved. Documents stay the same across folders, files across
 // moves.
 @Inject
@@ -31,8 +31,8 @@ internal class ProgressCarryOver(
   private val customMetadataRepo: CustomMetadataRepo,
 ) {
 
-  // books are scanned at once, and two copies of a book carrying over at the same time would split
-  // its bookmarks and history between them
+  // guard: books are scanned at once, and two copies of a book carrying over at the same time would
+  // split its bookmarks and history between them
   private val mutex = Mutex()
 
   suspend fun carryOver(
@@ -52,7 +52,7 @@ internal class ProgressCarryOver(
 
     val playedHere = previous.filter { it.currentChapter in moved }
     moveCurrentBook(playedHere, content.id)
-    // sessions don't know their chapters, so they go along with where the listener was
+    // product: sessions don't know their chapters, so they go along with where the listener was
     listeningStatsRepo.moveToBook(from = playedHere.map { it.id }, to = content.id)
 
     val withEdits =
@@ -79,7 +79,6 @@ internal class ProgressCarryOver(
   private fun BookContent.withEditsOf(sameBook: BookContent): BookContent {
     return copy(
       addedAt = sameBook.addedAt,
-      // the files are the same, so their cover is as well
       metadata = metadata.copy(cover = metadata.cover ?: sameBook.metadata.cover),
     )
   }
@@ -132,7 +131,7 @@ internal class PreviousBooks(
   suspend fun of(content: BookContent): Predecessors? {
     val isNew = content.id !in inLibrary
     return sharingDocuments(content, isNew)
-      // a book that was in the library already is a copy, not the one that moved
+      // guard: a book that was in the library already is a copy, not the one that moved
       ?: if (isNew) withSameFiles(content.chapters) else null
   }
 
@@ -148,8 +147,8 @@ internal class PreviousBooks(
         .flatMap { it.chapters }
         .mapNotNull { chapter -> chapterByKey[chapter.documentKey()]?.let { chapter to it } }
         .toMap()
-    // a split up book gets its names from its files, and a book that was in the library already
-    // keeps its own
+    // product: a split up book gets its names from its files, and a book that was in the library
+    // already keeps its own
     val bookKey = content.id.toUri().documentKey()
     val sameBook =
       if (isNew) {
@@ -178,7 +177,7 @@ internal class PreviousBooks(
     }
     val chapters = chapterRepo.get(books.flatMap { it.chapters }).associateBy { it.id }
     return books
-      // of copies with the same files, the one played last wins
+      // product: of copies with the same files, the one played last wins
       .sortedBy { it.lastPlayedAt }
       .mapNotNull { book ->
         val files = book.chapters.map { chapters[it] ?: return@mapNotNull null }.fingerprints()
@@ -197,7 +196,7 @@ internal class Predecessors(
 
 private fun ChapterId.documentKey(): String = value.toUri().documentKey()
 
-// the same document opened through another folder has another uri
+// platform: the same document opened through another folder has another uri
 internal fun Uri.documentKey(): String {
   if (scheme != "content") return toString()
   return try {

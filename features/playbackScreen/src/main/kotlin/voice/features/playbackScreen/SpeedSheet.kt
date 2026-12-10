@@ -101,7 +101,8 @@ internal fun SpeedSheet(
         Slider(
           modifier =
             Modifier.weight(1F).padding(horizontal = 12.dp).semantics {
-              // TalkBack skips a content description that Compose moves to a child of the slider
+              // a11y: TalkBack skips a content description that Compose moves to a child of the
+              // slider
               text = AnnotatedString(title)
               stateDescription = speedText
             },

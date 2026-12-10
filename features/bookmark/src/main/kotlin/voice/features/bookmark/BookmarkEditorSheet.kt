@@ -70,8 +70,8 @@ import voice.core.ui.R as UiR
 import voice.core.ui.bookmarkStyle
 
 /**
- * Details for a bookmark. A new bookmark is already saved when this opens, so swiping the sheet
- * away loses nothing.
+ * product: Details for a bookmark. A new bookmark is already saved when this opens, so swiping the
+ * sheet away loses nothing.
  */
 @Composable
 internal fun BookmarkEditorSheet(
@@ -174,7 +174,7 @@ private fun EditorHeader(editor: BookmarkEditorViewState) {
   val percentFormat = remember { NumberFormat.getPercentInstance() }
   Row(verticalAlignment = Alignment.CenterVertically) {
     if (editor.isNew) {
-      // the burst from the player's long press, popping in
+      // mirror: the burst from the player's long press, popping in
       val pop = remember { Animatable(0F) }
       LaunchedEffect(Unit) {
         pop.animateTo(
@@ -267,7 +267,7 @@ private fun KindPicker(
   editor: BookmarkEditorViewState,
   onKindChange: (Bookmark.Kind) -> Unit,
 ) {
-  // the tiles share the width: they don't all fit side by side at full size on a small phone
+  // ux: the tiles share the width: they don't all fit side by side at full size on a small phone
   Row(
     modifier = Modifier.fillMaxWidth().selectableGroup(),
     horizontalArrangement = Arrangement.SpaceEvenly,

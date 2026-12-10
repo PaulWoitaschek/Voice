@@ -61,7 +61,6 @@ class ListeningSessionRecorderTest {
       endedAtMillis = start.toEpochMilliseconds() + ended.inWholeMilliseconds,
       listenedMillis = listened.inWholeMilliseconds,
       audioMillis = audio.inWholeMilliseconds,
-      // summer time in Berlin
       utcOffsetSeconds = 2.hours.inWholeSeconds.toInt(),
       reachedEnd = reachedEnd,
       id = id,
@@ -308,7 +307,6 @@ class ListeningSessionRecorderTest {
       recorder.playPressed(ListeningEvent.Source.Notification)
       listen(10.minutes)
 
-      // a call ended
       listen(5.minutes)
 
       assertEquals(
@@ -352,7 +350,6 @@ class ListeningSessionRecorderTest {
       output = "bluetooth"
       listen(30.minutes)
 
-      // Voice pauses when the headphones turn off
       output = "speaker"
       listen(10.minutes)
 
@@ -390,7 +387,6 @@ class ListeningSessionRecorderTest {
 
   @Test
   fun `android auto, listen 40 minutes, 40 minutes in the car`() = scope.runTest {
-    // the sound of Android Auto looks like any Bluetooth device
     output = "bluetooth"
 
     recorder.playPressed(ListeningEvent.Source.Car)
@@ -466,7 +462,6 @@ class ListeningSessionRecorderTest {
     private val start: Instant,
   ) : Clock {
 
-    // how far the wall clock was moved, e.g. by the listener
     var moved: Duration = Duration.ZERO
 
     override fun now(): Instant = start + scheduler.currentTime.milliseconds + moved

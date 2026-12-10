@@ -64,7 +64,7 @@ class VolumeGainSetter {
     try {
       setTargetGain(gain.milliBel)
     } catch (e: RuntimeException) {
-      // throws random crashes. We catch and report them
+      // platform: throws random crashes. We catch and report them
       Logger.w(e, "Could not set the loudness gain")
     }
   }
@@ -75,7 +75,7 @@ class VolumeGainSetter {
         enabled = true
       }
     } catch (e: RuntimeException) {
-      // the enhancer actually throws these oO
+      // platform: the enhancer actually throws these oO
       Logger.w(e, "Could not create the LoudnessEnhancer")
       return null
     }

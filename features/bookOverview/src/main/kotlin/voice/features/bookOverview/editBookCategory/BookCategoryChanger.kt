@@ -44,15 +44,15 @@ class BookCategoryChanger(
       it.copy(
         currentChapter = currentChapter,
         positionInChapter = positionInChapter,
-        // newer than the place other devices wrote, so their place doesn't undo this
+        // guard: newer than the place other devices wrote, so their place doesn't undo this
         lastPlayedAt = now,
         playbackSpeed = speed,
         markedCompletedAt = now.takeIf { completed },
         startedBeforeMark = completed && book.category != BookCategory.NOT_STARTED,
       )
     }
-    // The player keeps the position of the book it has loaded and would write it back. It seeks in
-    // its current book,
+    // guard: The player keeps the position of the book it has loaded and would write it back. It
+    // seeks in its current book,
     // so that has to be this one too.
     if (
       currentBookStore.data.first() == book.id &&
@@ -60,7 +60,7 @@ class BookCategoryChanger(
     ) {
       playerController.setPosition(positionInChapter, currentChapter)
       if (category == BookCategory.NOT_STARTED) {
-        // playing on would start the book right away
+        // product: playing on would start the book right away
         playerController.pauseWithRewind(Duration.ZERO)
       }
     }

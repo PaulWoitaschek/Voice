@@ -33,8 +33,8 @@ internal class MediaScanner(
     }
 
     val bookIds = books.map { BookId(it.file.uri) }
-    // before the books found again become active, so they can be told apart from the books still in
-    // the library
+    // order: before the books found again become active, so they can be told apart from the books
+    // still in the library
     val previousBooks =
       PreviousBooks(
         library = contentRepo.all().filterNot { it.id.isRemote },
@@ -75,8 +75,8 @@ internal class MediaScanner(
     val parseResult = chapterParser.parse(file)
     val chapters = parseResult.chapters
     if (chapters.isEmpty()) {
-      // the folder of a book can stay behind without its audio files, like after a deletion that
-      // stopped halfway
+      // guard: the folder of a book can stay behind without its audio files, like after a deletion
+      // that stopped halfway
       val content = contentRepo.get(BookId(file.uri))
       if (content?.isActive == true) contentRepo.put(content.copy(isActive = false))
       return

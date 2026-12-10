@@ -9,7 +9,7 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
-// stores written before durations kept plain numbers, so the files stay readable
+// compat: stores written before durations kept plain numbers, so the files stay readable
 abstract class WholeDurationSerializer(private val unit: DurationUnit) : KSerializer<Duration> {
 
   override val descriptor =

@@ -15,13 +15,12 @@ import voice.core.data.isUndoableJump
 import voice.features.bookmark.BookIndex
 import voice.features.bookmark.sessionLabel
 
-/** Shorter interruptions, like navigation prompts, would crowd a drive. */
+/** product: Shorter interruptions, like navigation prompts, would crowd a drive. */
 private val MIN_INTERRUPTION = 1.minutes
 
-/** Shorter pauses, like making a coffee, show as a dotted line instead of a new card. */
+/** product: Shorter pauses, like making a coffee, show as a dotted line instead of a new card. */
 private val SESSION_GAP = 30.minutes
 
-/** Taps further apart show at their own time. */
 private val SKIP_RUN = 1.minutes
 
 private const val SLOWEST_SPEED = 0.5
@@ -38,7 +37,7 @@ internal fun historyViewState(
       .filter { it.rows.isNotEmpty() }
       .asReversed()
   return HistoryViewState(
-    // each label covers one stretch of time, so grouping keeps the sessions in order
+    // order: each label covers one stretch of time, so grouping keeps the sessions in order
     sessions
       .groupBy { sessionLabel(it.start, now, zone) }
       .map { (label, inDay) ->
@@ -68,7 +67,8 @@ private class Timeline(
       val gap =
         if (previous == null) Duration.INFINITE
         else (event.atMillis - previous.atMillis).milliseconds
-      // the pause gets lost when the app is killed while playing, and then the book stands still
+      // platform: the pause gets lost when the app is killed while playing, and then the book
+      // stands still
       if (playing && previous != null && gap >= SESSION_GAP && !movedOn(previous, event, gap)) {
         playing = false
       }
@@ -93,7 +93,8 @@ private class Timeline(
           playing = true
           position++
         }
-        // syncing and going to a place from here make small seeks too, so they'd only be noise
+        // product: syncing and going to a place from here make small seeks too, so they'd only be
+        // noise
         event.type == Type.Seek && !event.isUndoableJump() -> Unit
         back != null -> {
           val last = rows.lastOrNull()
@@ -140,7 +141,8 @@ private class Timeline(
     return sessions
   }
 
-  // a play always comes after a pause, even when the pause got lost because the app was killed
+  // guard: a play always comes after a pause, even when the pause got lost because the app was
+  // killed
   private fun playingBefore(event: ListeningEvent): Boolean = playing && event.type != Type.Play
 
   private fun movedOn(

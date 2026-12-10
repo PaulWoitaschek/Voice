@@ -11,7 +11,7 @@ import voice.core.playback.di.PlaybackScope
 data class CommandSource(val source: ListeningEvent.Source)
 
 /**
- * Tells where a command that reaches the session's player came from.
+ * mirror: Tells where a command that reaches the session's player came from.
  *
  * Commands from the app's own controllers are recorded where they are sent, with their intent, so
  * they resolve to null here.
@@ -61,15 +61,15 @@ class CommandSourceResolver(private val context: Context) {
       SystemClock.elapsedRealtime() - it.atMillis < MEDIA_BUTTON_WINDOW_MS
     }
     if (session.isMediaNotificationController(controller)) {
-      // media buttons from headsets are passed on as if the notification sent them
+      // platform: media buttons from headsets are passed on as if the notification sent them
       return mediaButton?.source ?: CommandSource(ListeningEvent.Source.Notification)
     }
     if (controller.packageName == context.packageName) {
       return null
     }
     if (mediaButton != null && mediaButton.sentBy(controller)) {
-      // a single press on play / pause waits for a possible double tap and is then sent by the
-      // caller of the media button
+      // platform: a single press on play / pause waits for a possible double tap and is then sent
+      // by the caller of the media button
       return mediaButton.source
     }
     return sourceForPackage(session, controller)

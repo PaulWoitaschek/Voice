@@ -250,7 +250,6 @@ internal data class StripSizes(
   val middleWidth: Dp,
 )
 
-/** Null if even the cover and the play button don't fit next to each other. */
 internal fun stripSizes(
   size: DpSize,
   fontScale: Float = 1F,
@@ -267,8 +266,8 @@ internal fun stripSizes(
       STRIP_END_GAP
   if (middle < 0.dp) return null
   val minTitle = STRIP_MIN_TITLE_WIDTH * fontScale
-  // the cover stays before the title: sighted listeners recognize their book faster by it, and it
-  // needs less room
+  // product: the cover stays before the title: sighted listeners recognize their book faster by it,
+  // and it needs less room
   val title = middle >= minTitle
   val skips = if (title) skipButtons(room = middle - minTitle, button, STRIP_CONTROLS_GAP) else 0
   return StripSizes(
@@ -280,7 +279,10 @@ internal fun stripSizes(
   )
 }
 
-/** Rewind comes before fast forward, as listeners jump back far more often than they skip ahead. */
+/**
+ * product: Rewind comes before fast forward, as listeners jump back far more often than they skip
+ * ahead.
+ */
 private fun skipButtons(
   room: Dp,
   button: Dp,
@@ -734,7 +736,7 @@ private fun CheckBurst(
   )
 }
 
-/** Three layers of confetti, so each can take a color of the theme. */
+/** platform: Three layers of confetti, so each can take a color of the theme. */
 @Composable
 private fun Confetti() {
   listOf(

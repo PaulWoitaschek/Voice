@@ -92,7 +92,8 @@ internal fun VolumeGainSheet(
       Slider(
         modifier =
           Modifier.fillMaxWidth().semantics {
-            // TalkBack skips a content description that Compose moves to a child of the slider
+            // a11y: TalkBack skips a content description that Compose moves to a child of the
+            // slider
             text = AnnotatedString(title)
             stateDescription = gainText
           },

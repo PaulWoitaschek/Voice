@@ -14,12 +14,10 @@ const PNG_OPTIONS = {
 interface IconOutput {
   path: string
   size: number
-  /** Scale applied via SVG wrapping so the adaptive-icon safe-zone padding is */
-  /* removed. 1.0 = full 108dp viewport (with padding); 1.18 ≈ Play Store mask. */
   zoom: number
 }
 
-// zoom 1.30 ≈ Android Studio's launcher mask: crops the
+// format: zoom 1.30 ≈ Android Studio's launcher mask: crops the
 // adaptive-icon safe-zone padding so waves fill the visible area instead of
 // floating in a sea of blue. The Play Store renders icon.png as-is (no mask),
 // so this is also how the user sees it on the storefront.
@@ -31,8 +29,6 @@ async function rasterize(svg: string, size: number, zoom: number): Promise<Buffe
   if (zoom === 1) {
     return sharp(Buffer.from(svg), { density: 384 }).resize(size, size).png(PNG_OPTIONS).toBuffer()
   }
-  // Wrap the source SVG and scale its contents around the center so the inner
-  // padding of the adaptive icon disappears — mimics the Play Store circle mask.
   const wrapped = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
     <g transform="translate(54 54) scale(${zoom}) translate(-54 -54)">
       ${svg.replace(/<\?xml[^>]*\?>/, '').replace(/<svg[^>]*>/, '').replace(/<\/svg>/, '')}

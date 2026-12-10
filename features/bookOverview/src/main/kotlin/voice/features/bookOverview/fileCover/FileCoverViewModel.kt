@@ -16,12 +16,12 @@ import voice.navigation.Navigator
 class FileCoverViewModel(private val navigator: Navigator) : BottomSheetItemViewModel {
 
   override suspend fun items(bookId: BookId): List<BottomSheetItem> {
-    // server books show the cover from the server
+    // product: server books show the cover from the server
     if (bookId.isRemote) return emptyList()
     return listOf(BottomSheetItem.FileCover)
   }
 
-  // the menu launches the picker itself, as only the UI can
+  // platform: the menu launches the picker itself, as only the UI can
   override suspend fun onItemClick(
     bookId: BookId,
     item: BottomSheetItem,

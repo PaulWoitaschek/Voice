@@ -271,13 +271,12 @@ class BookmarkViewModelTest {
       scope.backgroundScope.launch {
         viewModel.viewEffects.collect { effect ->
           shown += effect
-          // the snackbar stays until it times out
           delay(4.seconds)
         }
       }
       bookmarks.forEach { viewModel.onDelete(it.id) }
       awaitState { it.totalCount == 0 }
-      // advanceUntilIdle doesn't run the background collector
+      // platform: advanceUntilIdle doesn't run the background collector
       scope.testScheduler.advanceTimeBy(1.minutes)
       assertEquals<List<BookmarkViewEffect>>(
         expected = bookmarks.map { BookmarkViewEffect.Deleted(it) },
@@ -339,7 +338,6 @@ class BookmarkViewModelTest {
   @Test
   fun `the time left of a book that was never played is at the last speed`() {
     viewModel(lastPlaybackSpeed = 2F).test {
-      // 5 of 20 minutes are left
       val state = awaitState { it.bookBar != null }
       assertEquals(
         expected = formatTime(2.5.minutes.inWholeMilliseconds),
@@ -353,7 +351,6 @@ class BookmarkViewModelTest {
     val viewModel = viewModel()
     viewModel.onSortChange(BookmarkSort.Story)
     viewModel.test {
-      // the stored position: 5 minutes into the second of two 10 minute chapters
       awaitState { it.bookBar?.percent == 75 }
       livePlaybackState.value =
         LivePlaybackState(
@@ -450,7 +447,6 @@ class BookmarkViewModelTest {
       cancelAndIgnoreRemainingEvents()
     }
 
-    // as after process death: a new view model, with what the screen saved
     val restored =
       SaveableStateRegistry(restoredValues = registry.performSave(), canBeSaved = { true })
     viewModel(editBookmarkId = editBookmarkId).states(restored).test {
@@ -548,7 +544,6 @@ class BookmarkViewModelTest {
       }
     testScheduler.runCurrent()
 
-    // a rotation keeps the view model, but composes its view state again
     firstComposition.cancel()
     backgroundScope
       .launchStartedMolecule { viewModel.viewState() }

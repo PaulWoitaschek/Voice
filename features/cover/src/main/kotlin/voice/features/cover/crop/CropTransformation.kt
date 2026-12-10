@@ -6,7 +6,6 @@ import coil3.size.Size
 import coil3.transform.Transformation
 import kotlin.math.roundToInt
 
-/** Cuts a square out of the image. [crop] is relative to the image, from 0 to 1 on both axes. */
 internal class CropTransformation(private val crop: Rect) : Transformation() {
 
   override val cacheKey: String = "crop(${crop.left},${crop.top},${crop.right},${crop.bottom})"

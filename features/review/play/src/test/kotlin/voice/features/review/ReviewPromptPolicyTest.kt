@@ -114,14 +114,12 @@ class ReviewPromptPolicyTest {
     val asked = ReviewPromptPolicy.asked(ReviewPromptState(), signals(listened = 7.hours))
     val finishedLater = listOf(FinishedBook(dune, at = now + 40.days))
 
-    // still snoozed
     assertNull(
       trigger(
         asked,
         signals(now = now + 29.days, listened = 20.hours, finishedBooks = finishedLater),
       ),
     )
-    // not listened since
     assertNull(
       trigger(
         asked,

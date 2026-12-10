@@ -86,7 +86,6 @@ class BookmarkSyncTest {
     assertEquals(80.0, body.getValue("time").jsonPrimitive.double)
     assertEquals("Two", body.getValue("title").jsonPrimitive.content)
     assertEquals(mapOf("item@80" to "Two"), synced.data.first())
-    // the bookmark here stays untitled
     coVerify(exactly = 0) {
       bookmarkRepo.addBookmark(any())
       bookmarkRepo.deleteBookmark(any())

@@ -49,7 +49,7 @@ class AuthorViewModel(
 
   private val scope = MainScope(dispatcherProvider)
 
-  // a placeholder like "Unknown" from the player lists the books with no author too
+  // product: a placeholder like "Unknown" from the player lists the books with no author too
   private val key = authorKey(name)
 
   private val info: StateFlow<AuthorInfo?> = flow {
@@ -69,14 +69,14 @@ class AuthorViewModel(
       }
     }
     if (authorBooks.isEmpty()) return null
-    // in progress first, then the ones left to listen to, like in the library
+    // mirror: in progress first, then the ones left to listen to, like in the library
     val entries =
       remember(authorBooks) { libraryEntries(authorBooks).values.flatten() }
         .map { entry ->
           when (entry) {
             is LibraryEntry.Single ->
               AuthorViewState.Entry.Book(
-                // the header names the author already
+                // product: the header names the author already
                 book = entry.book.toItemViewState(serverStates).copy(author = null),
                 finished = entry.book.category == BookCategory.FINISHED,
               )

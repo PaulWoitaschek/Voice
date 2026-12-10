@@ -51,7 +51,6 @@ class AudiobookshelfSettingsViewModel(
       downloads.downloadOverMobileData
     }
       .collectAsState(initial = false)
-    // the libraries come in once the server answers
     LaunchedEffect(reachability) {
       if (libraries == null) loadLibraries()
     }
@@ -103,7 +102,7 @@ class AudiobookshelfSettingsViewModel(
     selectedIds: List<String>,
   ) {
     val updated = if (id in selectedIds) selectedIds - id else selectedIds + id
-    // without a library there would be nothing left to sync
+    // product: without a library there would be nothing left to sync
     if (updated.isEmpty()) return
     scope.launch {
       serverAccount.setLibraries(updated)
@@ -155,7 +154,7 @@ class AudiobookshelfSettingsViewModel(
     signedOut = true
     confirmSignOut = false
     navigator.goBack()
-    // the screen is gone by then, the sign out finishes anyway
+    // platform: the screen is gone by then, the sign out finishes anyway
     scope.launch {
       serverAccount.signOut()
     }
@@ -171,10 +170,8 @@ internal data class AudiobookshelfSettingsViewState(
   val username: String,
   val status: ServerStatus,
   val libraries: List<LibraryViewState>?,
-  /** The server didn't answer, so its libraries can't be picked right now. */
   val librariesUnavailable: Boolean = false,
   val usedBytes: Long,
-  /** The books that are downloaded, or on their way. */
   val downloads: List<DownloadViewState> = emptyList(),
   val downloadOverMobileData: Boolean,
   val confirmSignOut: Boolean,

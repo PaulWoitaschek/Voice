@@ -46,7 +46,7 @@ private fun widgetColors(
     }
   return when {
     night -> Material3ColorProviders(scheme(dark = true))
-    // these follow wallpaper changes without the widget having to update
+    // platform: these follow wallpaper changes without the widget having to update
     seed == null &&
       theme.themeColorScheme == ThemeColorScheme.Dynamic &&
       Build.VERSION.SDK_INT >= 31 -> DynamicThemeColorProviders
@@ -54,7 +54,7 @@ private fun widgetColors(
   }
 }
 
-// before Android 12 the system doesn't round widgets, so the background does
+// platform: before Android 12 the system doesn't round widgets, so the background does
 internal fun GlanceModifier.widgetSurface(
   color: ColorProvider,
   pill: Boolean = false,

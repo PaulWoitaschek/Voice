@@ -14,7 +14,7 @@ public class FolderSyncInitializer(private val folderSync: FolderSync) : AppInit
 
   override fun onAppStart(application: Application) {
     folderSync.start()
-    // coming back to Voice after listening on another device should pick up there
+    // product: coming back to Voice after listening on another device should pick up there
     application.registerActivityLifecycleCallbacks(
       object : Application.ActivityLifecycleCallbacks {
         private var startedActivities = 0

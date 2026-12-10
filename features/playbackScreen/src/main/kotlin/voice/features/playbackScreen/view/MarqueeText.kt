@@ -25,10 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import java.text.Bidi
 
-/**
- * A single line that scrolls once if it doesn't fit, then rests at its start with the cut off end
- * faded out. It scrolls up to [bleed] beyond its bounds, into the padding around it.
- */
 @Composable
 internal fun MarqueeText(
   text: String,
@@ -38,7 +34,7 @@ internal fun MarqueeText(
   bleed: Dp = 0.dp,
 ) {
   var textWidth by remember { mutableIntStateOf(0) }
-  // the marquee rests at the side of the layout direction, so an English title in an RTL layout
+  // ux: the marquee rests at the side of the layout direction, so an English title in an RTL layout
   // would show its end
   val textDirection =
     remember(text) {

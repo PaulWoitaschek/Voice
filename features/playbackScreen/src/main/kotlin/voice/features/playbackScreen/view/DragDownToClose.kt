@@ -29,7 +29,7 @@ internal enum class DragPosition {
   Closed,
 }
 
-// the drag acts as a back gesture, so the library shows behind the player while it slides down
+// ux: the drag acts as a back gesture, so the library shows behind the player while it slides down
 @Stable
 internal class DragDownToCloseState(private val playerDrag: PlayerDrag) {
   val input = DirectNavigationEventInput()
@@ -68,7 +68,7 @@ internal class DragDownToCloseState(private val playerDrag: PlayerDrag) {
             input.backProgressed(navigationEvent(progress))
             if (progress == 0F) {
               input.backCancelled()
-              // the library stays for a moment, and the cover would fly to it
+              // ux: the library stays for a moment, and the cover would fly to it
               snapshotFlow(isSettled).first { it }
               dragged = false
             }
@@ -95,7 +95,7 @@ internal fun rememberDragDownToCloseState(): DragDownToCloseState {
     dispatcher?.addInput(state.input)
     onDispose { dispatcher?.removeInput(state.input) }
   }
-  // a closed player stays dragged, and the next one would open without its cover flying in
+  // ux: a closed player stays dragged, and the next one would open without its cover flying in
   DisposableEffect(playerDrag) { onDispose { playerDrag.active = false } }
   val scenes =
     LocalSharedTransitionScope.current?.let {
@@ -113,9 +113,9 @@ internal fun Modifier.dragDownToClose(state: DragDownToCloseState): Modifier = o
   state.onHeightChanged(it.height)
 }
   .anchoredDraggable(state.draggable, Orientation.Vertical)
-// inside the draggable, so the drag isn't measured in the moving coordinates
+// order: inside the draggable, so the drag isn't measured in the moving coordinates
 .graphicsLayer {
     translationY = state.draggable.offset.takeUnless { it.isNaN() } ?: 0F
-    // the aurora draws past the edges, over the library
+    // ux: the aurora draws past the edges, over the library
     clip = true
   }

@@ -13,9 +13,10 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.LocalAppWidgetOptions
 
 /**
- * Nova reports widgets taller than it lays them out. Then none of the sizes fits, and Android shows
- * the one with the smallest area, often the landscape one in portrait. So on Nova every size is
- * laid out for the current orientation, a bit shorter than Nova reports, so nothing gets cut off.
+ * platform: Nova reports widgets taller than it lays them out. Then none of the sizes fits, and
+ * Android shows the one with the smallest area, often the landscape one in portrait. So on Nova
+ * every size is laid out for the current orientation, a bit shorter than Nova reports, so nothing
+ * gets cut off.
  */
 @Composable
 internal fun ProvideNovaSize(content: @Composable () -> Unit) {
@@ -35,7 +36,7 @@ internal fun novaSize(
   options: Bundle,
   orientation: Int,
 ): DpSize? {
-  // before Android 12, Android itself shows the layout for the orientation
+  // platform: before Android 12, Android itself shows the layout for the orientation
   if (Build.VERSION.SDK_INT < 31 || options.keySet().none { it.startsWith(NOVA_OPTION_PREFIX) })
     return null
   val landscape = orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -55,5 +56,5 @@ internal fun novaSize(
 
 private const val NOVA_OPTION_PREFIX = "com.teslacoilsw.launcher."
 
-// measured 12 to 21% too tall
+// platform: measured 12 to 21% too tall
 private const val NOVA_HEIGHT_FACTOR = 0.8F

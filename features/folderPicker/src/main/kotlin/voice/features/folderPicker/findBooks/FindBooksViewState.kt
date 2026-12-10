@@ -9,9 +9,7 @@ internal data class FindBooksViewState(
   val bookCount: Int,
   val rows: List<Row>,
   val focusedRow: Int?,
-  // the rows offer Split and Join
   val fixing: Boolean,
-  // the whole folder can become one book
   val joinAll: Boolean,
   val sheet: Sheet?,
   val confirmSave: Boolean,
@@ -20,7 +18,6 @@ internal data class FindBooksViewState(
 ) {
 
   sealed interface Row {
-    // 0 for what is directly in the chosen folder
     val depth: Int
   }
 
@@ -30,11 +27,9 @@ internal data class FindBooksViewState(
     override val depth: Int,
     val content: Content,
     val action: Action?,
-    // null until Voice read the book
     val preview: BookPreview? = null,
   ) : Row
 
-  // the rest of a long folder
   data class More(
     val folder: Uri,
     val count: Int,

@@ -43,8 +43,8 @@ class MediaItemProvider(
       mediaType = MediaType.AudioBookFolder,
     )
 
-  // Blocking on purpose: legacy browsers get the library root on the main thread and wait for it
-  // there, so a
+  // platform: Blocking on purpose: legacy browsers get the library root on the main thread and wait
+  // for it there, so a
   // coroutine that resumes on the main thread would never finish.
   fun recent(): MediaItem? =
     MediaItem(
@@ -63,7 +63,7 @@ class MediaItemProvider(
       is MediaId.Book -> {
         bookRepository.get(mediaId.id)?.let(::mediaItem)
       }
-      // only the files inside the player have these ids, controllers never see them
+      // guard: only the files inside the player have these ids, controllers never see them
       is MediaId.Chapter -> null
       is MediaId.ChapterMark -> {
         val book = bookRepository.get(mediaId.bookId) ?: return null
@@ -100,8 +100,8 @@ class MediaItemProvider(
       }
       is MediaId.ChapterMark -> {
         val book = bookRepository.get(mediaId.bookId) ?: return null
-        // Not the whole id: the end of a mark moves when a file duration is corrected, so a car can
-        // still hold an id with the old end, or the id of a mark that a rescan removed.
+        // compat: Not the whole id: the end of a mark moves when a file duration is corrected, so a
+        // car can still hold an id with the old end, or the id of a mark that a rescan removed.
         val startItem =
           book.playbackItems().firstOrNull {
             it.chapter.id == mediaId.chapterId && it.markIndex == mediaId.markIndex
@@ -131,7 +131,7 @@ class MediaItemProvider(
   suspend fun children(id: String): List<MediaItem>? {
     val mediaId = id.toMediaIdOrNull() ?: return null
     return when (mediaId) {
-      // Android Auto shows these as tabs
+      // platform: Android Auto shows these as tabs
       MediaId.Root -> {
         val categories = libraryBooks().map { it.category }.toSet()
         BookCategory.entries.filter { it in categories }.map(::mediaItem)
@@ -169,7 +169,7 @@ class MediaItemProvider(
       extras = book.completionExtras(),
     )
 
-  // Android Auto doesn't always draw the progress bar
+  // platform: Android Auto doesn't always draw the progress bar
   private fun Book.subtitle(): String? {
     if (category != BookCategory.CURRENT) return null
     val remainingSeconds = ((duration - position) / content.playbackSpeed / 1000).toLong()
@@ -203,7 +203,8 @@ class MediaItemProvider(
         } else {
           null
         }
-    // What plays shows the title, the artist and the album, and the queue shows the display title.
+    // platform: What plays shows the title, the artist and the album, and the queue shows the
+    // display title.
     return MediaItem(
       title = book.name,
       displayTitle = chapterName,
@@ -214,7 +215,7 @@ class MediaItemProvider(
       sourceUri = playbackItem.chapter.id.toUri(),
       imageUri = book.imageUri(),
       artist = chapterName ?: book.author,
-      // empty, so that the album tag of the file doesn't show
+      // platform: empty, so that the album tag of the file doesn't show
       album = book.author.orEmpty().takeIf { chapterName != null },
       durationMs = playbackItem.mark.durationMs,
       mediaType = MediaType.AudioBookChapter,
@@ -225,7 +226,7 @@ class MediaItemProvider(
     cover?.let(imageFileProvider::uri) ?: serverCoverUrl?.let(imageFileProvider::uri)
 }
 
-// the same order as in the library
+// mirror: the same order as in the library
 private val BookCategory.comparator: Comparator<Book>
   get() =
     when (this) {

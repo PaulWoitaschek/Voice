@@ -17,13 +17,13 @@ import androidx.compose.runtime.setValue
 import voice.core.data.folders.FolderType
 import voice.core.logging.api.Logger
 
-// the picker starts where the folder or file was. Picking the same one again brings its books back
-// as they were.
+// product: the picker starts where the folder or file was. Picking the same one again brings its
+// books back as they were.
 @Composable
 internal fun rememberAllowAccess(
   onPick: (uri: Uri, folderType: FolderType, pickedUri: Uri) -> Unit,
 ): (FolderPickerViewState.Item) -> Unit {
-  // the picker can outlive the process
+  // platform: the picker can outlive the process
   var uri by rememberSaveable { mutableStateOf<Uri?>(null) }
   var folderType by rememberSaveable { mutableStateOf<FolderType?>(null) }
   val onResult: (Uri?) -> Unit = { pickedUri ->
@@ -46,7 +46,7 @@ internal fun rememberAllowAccess(
         FolderType.Root,
         FolderType.Author,
         FolderType.Auto -> {
-          // the picker ignores a tree uri as the place to start
+          // platform: the picker ignores a tree uri as the place to start
           treeLauncher.launch(
             DocumentsContract.buildDocumentUriUsingTree(
               item.id,

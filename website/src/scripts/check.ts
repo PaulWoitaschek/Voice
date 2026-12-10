@@ -64,7 +64,7 @@ export async function checkFile(file: File, onProgress: (progress: number) => vo
       result = 'no length'
     }
 
-    // The converter reads the same tags and fails on them.
+    // mirror: The converter reads the same tags and fails on them.
     const canConvert = verdict !== 'fine' && tagsReadable && (await track.canDecode())
     const details = [
       `Type: ${format.name}`,
@@ -83,7 +83,7 @@ export async function checkFile(file: File, onProgress: (progress: number) => vo
   }
 }
 
-// Only known extensions, so that no part of a file name ends up in a public bug report.
+// guard: Only known extensions, so that no part of a file name ends up in a public bug report.
 const EXTENSIONS = ['aa', 'aac', 'aax', 'aaxc', 'ac3', 'aif', 'aiff', 'amr', 'ape', 'caf', 'flac', 'm4a', 'm4b', 'm4p', 'mka', 'mkv', 'mp2', 'mp3', 'mp4', 'oga', 'ogg', 'opus', 'wav', 'webm', 'wma']
 
 function unreadable(file: File): FileCheck {

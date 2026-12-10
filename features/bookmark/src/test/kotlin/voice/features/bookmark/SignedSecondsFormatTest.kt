@@ -23,7 +23,6 @@ class SignedSecondsFormatTest {
   fun `seconds are in the user's language`() {
     val later =
       signedSecondsFormat(Locale.forLanguageTag("ar-EG")).format(Measure(15, MeasureUnit.SECOND))
-    // Arabic digits and unit
     assertTrue("١٥" in later)
     assertTrue("s" !in later)
   }

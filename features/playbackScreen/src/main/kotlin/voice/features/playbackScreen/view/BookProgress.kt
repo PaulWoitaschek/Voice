@@ -112,7 +112,7 @@ internal fun BookProgress(
   }
 }
 
-// with large text, the time left gets its own line rather than losing the speed to an ellipsis
+// ux: with large text, the time left gets its own line rather than losing the speed to an ellipsis
 @Composable
 private fun ProgressLine(content: @Composable () -> Unit) {
   Layout(content = content) { measurables, constraints ->

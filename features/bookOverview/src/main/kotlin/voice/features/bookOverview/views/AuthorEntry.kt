@@ -112,7 +112,7 @@ internal fun GridAuthor(
     modifier = modifier,
     onLongClick = onLongClick,
   ) {
-    // the badge flies along, or the flying covers would hide it
+    // ux: the badge flies along, or the flying covers would hide it
     Box(Modifier.fillMaxWidth().aspectRatio(1F).flying(author, flies)) {
       AuthorCovers(covers = author.covers, modifier = Modifier.fillMaxSize())
       CountBadge(
@@ -134,14 +134,14 @@ internal fun GridAuthor(
   }
 }
 
-// "No author" has no photo to fly into
+// ux: "No author" has no photo to fly into
 @Composable
 private fun Modifier.flying(
   author: AuthorEntryViewState,
   flies: Boolean,
 ): Modifier = if (flies && author.key != null) authorSharedBoundsModifier(author.key) else this
 
-// a grid and not a stack, so an author doesn't look like a series
+// product: a grid and not a stack, so an author doesn't look like a series
 @Composable
 internal fun AuthorCovers(
   covers: List<String?>,
@@ -151,7 +151,7 @@ internal fun AuthorCovers(
     AuthorCover(covers.single(), modifier)
     return
   }
-  // two covers in opposite corners, so the grid doesn't look half empty
+  // ux: two covers in opposite corners, so the grid doesn't look half empty
   val cells =
     if (covers.size == 2) listOf(0, null, null, 1) else List(4) { it.takeIf { it < covers.size } }
   Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -190,7 +190,7 @@ private fun AuthorCover(
 internal fun authorName(author: AuthorEntryViewState): String =
   author.name ?: stringResource(StringsR.string.library_no_author)
 
-// "No author" is Voice's own words, not the book's
+// product: "No author" is Voice's own words, not the book's
 internal fun TextStyle.nameText(name: String?): TextStyle = if (name != null) bookText() else this
 
 @Composable

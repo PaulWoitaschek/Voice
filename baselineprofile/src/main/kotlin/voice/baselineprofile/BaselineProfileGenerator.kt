@@ -22,7 +22,7 @@ private const val PACKAGE = "de.ph1b.audiobook"
 private const val BOOK = "Book"
 private const val TIMEOUT = 30_000L
 
-// Listeners start on their library, so a book is added before the profile is recorded.
+// perf: Listeners start on their library, so a book is added before the profile is recorded.
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
 
@@ -35,7 +35,7 @@ class BaselineProfileGenerator {
     copyBookToDevice()
     device.executeShellCommand("pm grant $PACKAGE android.permission.POST_NOTIFICATIONS")
     device.executeShellCommand("am start -W -n $PACKAGE/voice.app.MainActivity")
-    // The Play build asks for analytics on its first screen.
+    // product: The Play build asks for analytics on its first screen.
     val startScreen =
       By.pkg(PACKAGE).text(Pattern.compile("Let's go|Continue without analytics|$BOOK"))
     check(device.wait(Until.hasObject(startScreen), TIMEOUT)) {
@@ -70,18 +70,20 @@ class BaselineProfileGenerator {
     val folder = "Audiobooks/$BOOK"
     device.executeShellCommand("mkdir -p /sdcard/$folder")
     assets.list(folder)!!.forEach { file ->
-      // UiAutomation runs commands without a shell, so dd writes the file instead of a redirect.
+      // platform: UiAutomation runs commands without a shell, so dd writes the file instead of a
+      // redirect.
       val (output, input) =
         instrumentation.uiAutomation.executeShellCommandRw("dd of=/sdcard/$folder/$file")
       AutoCloseOutputStream(input).use { assets.open("$folder/$file").copyTo(it) }
-      // dd closes its output when it exits, so this waits until the file is written.
+      // platform: dd closes its output when it exits, so this waits until the file is written.
       AutoCloseInputStream(output).use { it.readBytes() }
     }
   }
 
   private fun completeOnboarding() {
     val startListening = app("Start Listening")
-    // The most advanced step comes first, as earlier screens can still show behind later ones.
+    // order: The most advanced step comes first, as earlier screens can still show behind later
+    // ones.
     val buttons =
       listOf(
         startListening,
@@ -107,7 +109,7 @@ class BaselineProfileGenerator {
         SystemClock.sleep(500)
         continue
       }
-      // Screens animate in and out, so the button can be gone by the time it is clicked.
+      // guard: Screens animate in and out, so the button can be gone by the time it is clicked.
       try {
         button.click()
       } catch (_: StaleObjectException) {

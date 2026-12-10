@@ -26,11 +26,6 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * Soft blobs of the theme's container colors drifting around as the [clock] ticks. A pure black
- * theme stays black, so the blobs fade out there. With [showStars], a field of twinkling sparkles
- * fades in (the player shows them while a sleep timer runs).
- */
 @Composable
 fun AuroraBackground(
   clock: () -> Float,
@@ -51,16 +46,16 @@ fun AuroraBackground(
       label = "blobAlpha",
     )
   val stars = remember { generateStars() }
-  // a star under the status bar makes the clock hard to read
+  // ux: a star under the status bar makes the clock hard to read
   val starsTop = starInsets.getTop(LocalDensity.current).toFloat()
-  // Dark containers can still be quite bright (yellows especially), so keep the blobs subtle there
-  // to preserve text contrast against the surface.
+  // ux: Dark containers can still be quite bright (yellows especially), so keep the blobs subtle
+  // there to preserve text contrast against the surface.
   val strength = if (colorScheme.surface.luminance() < 0.5F) 0.35F else 0.85F
   Spacer(
     modifier =
       modifier.drawWithCache {
         val sparkle = sparklePath()
-        // built once and moved around per frame, as every new gradient allocates a shader
+        // perf: built once and moved around per frame, as every new gradient allocates a shader
         val primaryBlob = blobBrush(colorScheme.primaryContainer.copy(alpha = strength))
         val tertiaryBlob = blobBrush(colorScheme.tertiaryContainer.copy(alpha = strength * 0.8F))
         val secondaryBlob = blobBrush(colorScheme.secondaryContainer.copy(alpha = strength * 0.85F))
@@ -119,7 +114,6 @@ fun AuroraBackground(
   )
 }
 
-/** A soft blob with a radius of 1, centered at the origin. */
 private fun blobBrush(color: Color): Brush =
   Brush.radialGradient(
     0F to color,
@@ -163,7 +157,6 @@ private fun generateStars(): List<Star> {
   }
 }
 
-/** A four pointed sparkle with a radius of 1, centered at the origin. */
 private fun sparklePath(): Path =
   Path().apply {
     moveTo(0F, -1F)

@@ -7,12 +7,6 @@ import voice.core.documentfile.nameWithoutExtension
 import voice.core.scanner.findBooks
 import voice.core.scanner.guessContent
 
-/**
- * Guesses how the books in this folder are organized, looking at its first two levels:
- * - Only folders like "CD 1" and "CD 2", or mostly loose chapter files: one book.
- * - Mostly folders that hold further book folders: authors (or series) with their books.
- * - Otherwise: a library where every folder or audiobook file is a book.
- */
 internal fun CachedDocumentFile.guessFolderMode(): FolderMode {
   val folders = audioFolders()
   if (folders.isNotEmpty() && folders.all { it.isPartFolder() }) {
@@ -27,7 +21,10 @@ internal fun CachedDocumentFile.guessFolderMode(): FolderMode {
   return if (authorFolders * 2 > folders.size) FolderMode.Authors else FolderMode.Audiobooks
 }
 
-/** The books Voice finds in this folder in the given [mode]. This mirrors what the scanner does. */
+/**
+ * mirror: The books Voice finds in this folder in the given [mode]. This mirrors what the scanner
+ * does.
+ */
 internal fun CachedDocumentFile.books(mode: FolderMode): List<FolderBook> {
   return when (mode) {
     FolderMode.SingleBook -> listOf(toFolderBook(author = null))
@@ -44,13 +41,11 @@ internal fun CachedDocumentFile.books(mode: FolderMode): List<FolderBook> {
   }.filter { it.book.fileCount > 0 }
 }
 
-/** Whether finding the books gives other books than the guessed layout. */
 internal fun CachedDocumentFile.findsOtherBooks(): Boolean {
   val found = findBooks { it.guessContent() }.map { it.file.uri }.toSet()
   return found != books(guessFolderMode()).map { it.file.uri }.toSet()
 }
 
-/** A book in the folder and what its files tell without analyzing them. */
 internal class FolderBook(
   val file: CachedDocumentFile,
   val book: SelectFolderTypeViewState.Book,
@@ -66,7 +61,7 @@ private fun CachedDocumentFile.toFolderBook(author: String?): FolderBook {
         author = author,
         fileCount = audioFileCount(),
         partCount = parts.size,
-        // a single sub folder is often just bonus material
+        // product: a single sub folder is often just bonus material
         possibleBookCount = books.size.takeIf { it > 1 } ?: 0,
       ),
   )
@@ -76,7 +71,6 @@ private fun CachedDocumentFile.audioFolders(): List<CachedDocumentFile> {
   return children.filter { it.isDirectory && it.audioFileCount() > 0 }
 }
 
-// an author folder only holds book folders
 private fun CachedDocumentFile.looksLikeAuthor(): Boolean {
   return children.none { it.isAudioFile() } && audioFolders().any { !it.isPartFolder() }
 }
@@ -88,7 +82,7 @@ private fun CachedDocumentFile.looksLikeWholeBook(): Boolean {
 private fun CachedDocumentFile.isPartFolder(): Boolean =
   partFolderName.matches(name.orEmpty().trim())
 
-// "CD 1", "Disc 02", "My Book - CD2", "Part 3", "Teil 1", "Vol. 2" or just "01"
+// format: "CD 1", "Disc 02", "My Book - CD2", "Part 3", "Teil 1", "Vol. 2" or just "01"
 private val partFolderName =
   Regex(
     """(?i)^((.*[\s._-])?(cd|disc|disk|tape|side)|part|teil|vol\.?|volume)?[\s._-]*\d{1,3}$""",

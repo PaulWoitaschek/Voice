@@ -98,8 +98,8 @@ class VoicePlayer(
     }
 
   /**
-   * Rewinds when playback actually paused, so a pause command while already paused doesn't rewind
-   * again, and the pauses ExoPlayer does on its own rewind as well.
+   * guard: Rewinds when playback actually paused, so a pause command while already paused doesn't
+   * rewind again, and the pauses ExoPlayer does on its own rewind as well.
    */
   private val autoRewindListener =
     object : Player.Listener {
@@ -113,8 +113,8 @@ class VoicePlayer(
       }
     }
 
-  // At the end of the book, after an error or with another book, play starts playback although
-  // the player may still want to play.
+  // platform: At the end of the book, after an error or with another book, play starts playback
+  // although the player may still want to play.
   private var stopped = false
 
   private val stoppedListener =
@@ -133,8 +133,8 @@ class VoicePlayer(
     player.addListener(endOfChapterSleepTimerListener)
     player.addListener(autoRewindListener)
     player.addListener(stoppedListener)
-    // ExoPlayer adds skipped silence to the position as soon as it processes it, while the audio
-    // before it still
+    // platform: ExoPlayer adds skipped silence to the position as soon as it processes it, while
+    // the audio before it still
     // plays. So the position would reach the end of the chapter, and the sleep timer would pause,
     // before its last
     // words were heard.
@@ -145,8 +145,8 @@ class VoicePlayer(
     }
   }
 
-  // Next and previous from headsets, cars and watches skip instead of changing the chapter, so
-  // listeners keep their
+  // product: Next and previous from headsets, cars and watches skip instead of changing the
+  // chapter, so listeners keep their
   // place.
   override fun seekToPreviousMediaItem() {
     seekBack()
@@ -194,7 +194,7 @@ class VoicePlayer(
           val (index, endMs) = player.nextChapterTarget() ?: return@launch
           player.seekTo(index, endMs)
         } else {
-          // The listener should hear the first words of the new chapter.
+          // product: The listener should hear the first words of the new chapter.
           player.seekTo(nextMediaItemIndex, 0)
         }
       } else {
@@ -216,7 +216,7 @@ class VoicePlayer(
     super.seekTo(mediaItemIndex, positionMs)
   }
 
-  // Media3 calls this before play when the player ended.
+  // platform: Media3 calls this before play when the player ended.
   override fun seekToDefaultPosition() {
     if (isAtTheEndOfTheBook()) {
       player.seekTo(0, 0)
@@ -312,9 +312,11 @@ class VoicePlayer(
   }
 
   private fun trackPlay(commandSource: CommandSource?) {
-    // without a book, play from a headset or a car still reaches the player, but nothing plays
+    // platform: without a book, play from a headset or a car still reaches the player, but nothing
+    // plays
     val bookId = player.currentBookId() ?: return
-    // the app's own controllers resolve to no source, but record theirs right before they play
+    // mirror: the app's own controllers resolve to no source, but record theirs right before they
+    // play
     val source = commandSource?.source ?: historyRecorder.lastSource
     listeningSessionRecorder.playPressed(source)
     analytics.event(
@@ -330,7 +332,7 @@ class VoicePlayer(
   }
 
   private fun autoRewind() {
-    // a finished book stays at its end
+    // product: a finished book stays at its end
     if (player.playbackState == STATE_ENDED) return
     val currentPosition =
       player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: ZERO
@@ -349,7 +351,8 @@ class VoicePlayer(
   }
 
   private fun updateLastPlayedAt() {
-    // the book that plays, which can differ from the current book until the app loads that one
+    // guard: the book that plays, which can differ from the current book until the app loads that
+    // one
     val bookId = player.currentBookId() ?: return
     scope.launch {
       repo.updateBook(bookId) {
@@ -358,10 +361,6 @@ class VoicePlayer(
     }
   }
 
-  /**
-   * Applies the settings of the book that is about to play. Unlike the setters, it doesn't store
-   * them, as they already are the book's own.
-   */
   fun applySettings(content: BookContent) {
     player.setPlaybackSpeed(content.playbackSpeed)
     skipSilence = content.skipSilence
@@ -377,7 +376,7 @@ class VoicePlayer(
     rememberSpeed(speed)
   }
 
-  /** Books that were never played start at this speed, see [withDefaultSpeed]. */
+  /** mirror: Books that were never played start at this speed, see [withDefaultSpeed]. */
   private fun rememberSpeed(speed: Float) {
     scope.launch {
       lastPlaybackSpeedStore.updateData { speed }
@@ -422,7 +421,7 @@ private fun speedRange(speed: Float): String =
     else -> "faster"
   }
 
-// the listening counts on the phone are stored under these names too, so they must stay
+// compat: the listening counts on the phone are stored under these names too, so they must stay
 internal fun ListeningEvent.Source?.analyticsName(): String =
   when (this) {
     ListeningEvent.Source.Widget -> "widget"

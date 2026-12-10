@@ -86,7 +86,7 @@ class SkipButtonTest {
     setContent()
     val before = compose.onRoot().captureToImage().asAndroidBitmap()
 
-    // a click through semantics has no ripple, which would change the image
+    // platform: a click through semantics has no ripple, which would change the image
     compose
       .onNode(hasClickAction() and hasParent(hasTestTag("forward")))
       .performSemanticsAction(SemanticsActions.OnClick)

@@ -26,7 +26,7 @@ data class AuthorViewState(
     }
 
     data class Series(val series: SeriesStackViewState) : Entry {
-      // a book id is a URI or starts with abs:, so this never clashes with one
+      // guard: a book id is a URI or starts with abs:, so this never clashes with one
       override val key: String
         get() = "series:${series.key}"
     }

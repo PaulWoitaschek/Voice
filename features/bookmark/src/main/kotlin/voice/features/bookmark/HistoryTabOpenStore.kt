@@ -7,8 +7,8 @@ import dev.zacsweers.metro.SingleIn
 import voice.core.datastore.VoiceDataStoreFactory
 
 /**
- * Whether the bookmarks screen had the history open last, so it opens on that tab again. It starts
- * on the history.
+ * product: Whether the bookmarks screen had the history open last, so it opens on that tab again.
+ * It starts on the history.
  */
 @SingleIn(AppScope::class)
 class HistoryTabOpenStore(store: DataStore<Boolean>) : DataStore<Boolean> by store {

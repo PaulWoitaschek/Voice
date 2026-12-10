@@ -23,7 +23,6 @@ data class BookOverviewItemViewState(
   val id: BookId,
   val remainingTime: String,
   val series: String? = null,
-  /** A server book that isn't downloaded while the server can't be reached. */
   val unavailable: Boolean = false,
   val download: DownloadBadge? = null,
   val hidden: Boolean = false,

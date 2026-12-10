@@ -38,11 +38,11 @@ class WeekListening(
         val week = PeriodKind.Week.period(today, back = 0, weekStart())
         repo.listened(week.start, week.end)
       }
-      // the playback saves often, the library shows whole minutes
+      // perf: the playback saves often, the library shows whole minutes
       .map { it?.inWholeMinutes?.minutes }
       .distinctUntilChanged()
 
-  // a tick, as a delay until midnight would come late after the phone slept
+  // platform: a tick, as a delay until midnight would come late after the phone slept
   internal fun days(): Flow<LocalDate> = flow {
     while (true) {
       emit(today())
@@ -60,7 +60,7 @@ class WeekListening(
 @ContributesTo(AppScope::class)
 object WeekStartProvider {
 
-  // the region of the phone, as the language of the app can come without one
+  // platform: the region of the phone, as the language of the app can come without one
   @Provides
   fun weekStart(): DayOfWeek =
     WeekFields.of(Resources.getSystem().configuration.locales[0]).firstDayOfWeek

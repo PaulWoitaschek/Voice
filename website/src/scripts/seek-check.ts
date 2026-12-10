@@ -22,7 +22,7 @@ function header(view: DataView, pos: number): Header | null {
   return { mpeg1, sampleRate, bitrate, size, mono: ((h >>> 6) & 3) === 3 }
 }
 
-// Mirrors how Media3's Mp3Extractor seeks, as Voice configures it, and returns the largest gap
+// mirror: Mirrors how Media3's Mp3Extractor seeks, as Voice configures it, and returns the largest gap
 // between the time a seek reports and the time of the audio that then plays.
 export async function checkSeeking(file: File, onProgress: (progress: number) => void): Promise<SeekCheck> {
   const chunkSize = 8 << 20
@@ -36,7 +36,7 @@ export async function checkSeeking(file: File, onProgress: (progress: number) =>
 
   await load(0)
   let pos = 0
-  // Like Media3, skip every ID3 tag in front of the audio, not only the first.
+  // mirror: Like Media3, skip every ID3 tag in front of the audio, not only the first.
   while (true) {
     if (pos + 10 > chunkStart + chunk.byteLength) await load(pos)
     const at = pos - chunkStart
@@ -54,7 +54,7 @@ export async function checkSeeking(file: File, onProgress: (progress: number) =>
     if (pos + 4 > chunkStart + chunk.byteLength) await load(pos)
     const frame = header(chunk, pos - chunkStart)
     if (!frame || (first && (frame.sampleRate !== first.sampleRate || frame.mpeg1 !== first.mpeg1))) {
-      // Media3 gives up looking for the first frame after the same number of bytes.
+      // mirror: Media3 gives up looking for the first frame after the same number of bytes.
       if (!first && pos - audioStart > 128 * 1024) return { kind: 'not-mp3' }
       pos++
       continue

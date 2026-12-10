@@ -641,7 +641,6 @@ class BookSearchTest {
         }
       books.forEach { addBook(it) }
 
-      // this ensures that inactive books are never accounted for
       books.forEach { addBook(it.withNewIdAndInactive()) }
 
       testBase.run()

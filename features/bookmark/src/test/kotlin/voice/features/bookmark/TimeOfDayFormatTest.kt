@@ -34,11 +34,11 @@ class TimeOfDayFormatTest {
 
   @Test
   fun `languages that name the time of the day work too`() {
-    // traditional Chinese says "at night" instead of PM, a pattern java.time can't read on older
-    // Android versions
+    // platform: traditional Chinese says "at night" instead of PM, a pattern java.time can't read
+    // on older Android versions
     assertTrue("10:58" in TimeOfDayFormat(Locale.TAIWAN, is24HourFormat = false).format(evening))
   }
 }
 
-/** ICU puts a narrow no-break space before AM and PM. */
+/** platform: ICU puts a narrow no-break space before AM and PM. */
 private fun String.plainSpaces(): String = replace(Regex("""\p{Zs}"""), " ")

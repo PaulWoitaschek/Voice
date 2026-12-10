@@ -51,8 +51,8 @@ object PlaybackModule {
     context: Context,
     @RemoteMediaDataSource remoteDataSourceFactory: DataSource.Factory,
   ): MediaSource.Factory {
-    // schemes the default data source doesn't know, like the ids of server books, go to the remote
-    // one
+    // platform: schemes the default data source doesn't know, like the ids of server books, go to
+    // the remote one
     val dataSourceFactory = DefaultDataSource.Factory(context, remoteDataSourceFactory)
     val extractorsFactory = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
     return DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
@@ -111,8 +111,8 @@ object PlaybackModule {
         }
         player.addListener(
           object : Player.Listener {
-            // a server book streams, and over Wi-Fi that needs the Wi-Fi to stay awake while the
-            // screen is off
+            // platform: a server book streams, and over Wi-Fi that needs the Wi-Fi to stay awake
+            // while the screen is off
             override fun onMediaItemTransition(
               mediaItem: MediaItem?,
               reason: Int,

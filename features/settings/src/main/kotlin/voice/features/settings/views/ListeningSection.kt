@@ -237,7 +237,7 @@ private fun Stepper(
   ) {
     Icon(
       painter = painterResource(if (increase) UiR.drawable.ic_add else UiR.drawable.ic_remove),
-      // both settings have steppers, so say which one this is
+      // a11y: both settings have steppers, so say which one this is
       contentDescription = "$action, $settingTitle",
     )
   }
@@ -257,7 +257,8 @@ private fun secondsText(value: Duration): String {
 private fun SecondsValue(value: Duration) {
   val text = secondsText(value)
   AnimatedContent(
-    // while rolling, both the old and the new value are shown, but only the new one is announced
+    // a11y: while rolling, both the old and the new value are shown, but only the new one is
+    // announced
     modifier =
       Modifier.clearAndSetSemantics {
         contentDescription = text
@@ -299,7 +300,7 @@ private fun SecondsPresets(
     presets.forEachIndexed { index, preset ->
       val description = secondsText(preset)
       val labelStyle = MaterialTheme.typography.labelLarge
-      // "Off" is a long word in some languages. When it doesn't fit, the number says the same.
+      // ux: "Off" is a long word in some languages. When it doesn't fit, the number says the same.
       var wordFits by remember(description, LocalDensity.current.fontScale) { mutableStateOf(true) }
       ToggleButton(
         checked = value == preset,
@@ -465,13 +466,12 @@ private fun RewindIllustration(
   val rewind = remember { Animatable(target) }
   LaunchedEffect(target) {
     if (rewind.value == target) return@LaunchedEffect
-    // the jump back starts from where it was paused
     rewind.snapTo(0F)
     rewind.animateTo(target, spring(dampingRatio = 0.5F, stiffness = Spring.StiffnessLow))
   }
   val colors = MaterialTheme.colorScheme
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-  // the wave moves with every frame, so everything that doesn't is only created when the size
+  // perf: the wave moves with every frame, so everything that doesn't is only created when the size
   // changes
   Spacer(
     Modifier.fillMaxSize().drawWithCache {

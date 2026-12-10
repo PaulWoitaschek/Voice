@@ -106,7 +106,8 @@ internal constructor(
     } catch (_: IOException) {
       LoginResult.Unreachable
     } catch (e: SerializationException) {
-      // something in front of the server, like a proxy with its own login page, answered instead
+      // guard: something in front of the server, like a proxy with its own login page, answered
+      // instead
       Logger.w(e, "Could not log in")
       LoginResult.Failed
     }

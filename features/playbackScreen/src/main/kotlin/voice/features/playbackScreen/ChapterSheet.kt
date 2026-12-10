@@ -76,7 +76,7 @@ internal fun ChapterSheet(
         )
       }
     }
-    // -1 because we want to show the previous chapter on the screen
+    // ux: -1 because we want to show the previous chapter on the screen
     val initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0)
     LazyColumn(
       state = rememberLazyListState(initialFirstVisibleItemIndex = initialFirstVisibleItemIndex),

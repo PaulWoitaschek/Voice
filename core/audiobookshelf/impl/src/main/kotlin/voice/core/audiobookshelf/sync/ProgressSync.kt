@@ -28,9 +28,9 @@ import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 
 /**
- * Keeps the position of server books in step with the server. The newest position wins: what was
- * played on this device goes up, what was played on another device comes down. A position that
- * couldn't be sent stays different from the [SyncedProgress] and goes up with the next sync.
+ * product: Keeps the position of server books in step with the server. The newest position wins:
+ * what was played on this device goes up, what was played on another device comes down. A position
+ * that couldn't be sent stays different from the [SyncedProgress] and goes up with the next sync.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -59,19 +59,15 @@ internal class ProgressSync(
       .filter { it.id.isRemote }
       .forEach { stale ->
         val itemId = stale.id.itemId ?: return@forEach
-        // read right before deciding, as sending the books before can take a while
+        // guard: read right before deciding, as sending the books before can take a while
         val book = bookRepository.get(stale.id) ?: return@forEach
         sync(account, book, syncedProgress[book.id.value], progressByItem[itemId], changes)
       }
-    // one write each, as each write of a book updates the whole library
+    // perf: one write each, as each write of a book updates the whole library
     bookRepository.updateBooks(changes.positions.keys) { changes.positions.getValue(it.id)(it) }
     if (changes.synced.isNotEmpty()) syncedProgressStore.updateData { it + changes.synced }
   }
 
-  /**
-   * Sends the position of [bookId] if it moved since it was last synced. Returns whether the server
-   * is up to date.
-   */
   suspend fun push(
     account: Account,
     bookId: BookId,
@@ -84,9 +80,6 @@ internal class ProgressSync(
     sent != null
   }
 
-  /**
-   * Remembers that the server got the position of [book] in another way, like a listening session.
-   */
   suspend fun markSent(book: Book) = mutex.withLock {
     val previous = syncedProgressStore.data.first()[book.id.value]
     remember(book.id, book.syncedProgress(serverLastUpdate = previous?.serverLastUpdate ?: 0))
@@ -101,7 +94,8 @@ internal class ProgressSync(
   ) {
     val localChanged = book.movedAwayFrom(synced)
     val serverProgress = server?.let(book::progressOnServer)
-    // what Voice sent itself comes back with a newer time, which isn't a change of another device
+    // guard: what Voice sent itself comes back with a newer time, which isn't a change of another
+    // device
     val serverChanged =
       server != null &&
         serverProgress != null &&
@@ -142,7 +136,7 @@ internal class ProgressSync(
   ) {
     val serverProgress = book.progressOnServer(server)
     if (isPlaying(book.id)) {
-      // what plays here is newer than anything on the server
+      // product: what plays here is newer than anything on the server
       return
     }
     if (book.movedAwayFrom(serverProgress)) {
@@ -157,7 +151,7 @@ internal class ProgressSync(
         )
       }
       changes.positions[book.id] = { content ->
-        // a pause, a seek or a play since then is newer
+        // guard: a pause, a seek or a play since then is newer
         if (
           content.currentChapter != book.content.currentChapter ||
             content.positionInChapter != book.content.positionInChapter ||
@@ -182,7 +176,7 @@ internal class ProgressSync(
     stored: Book,
     serverLastUpdate: Long,
   ): SyncedProgress? {
-    // while the book plays, the stored position lags behind
+    // guard: while the book plays, the stored position lags behind
     val book =
       playerController.livePlaybackState(stored.id)?.takeIf { it.isPlaying }?.let(stored::overlay)
         ?: stored
@@ -198,8 +192,8 @@ internal class ProgressSync(
         isFinished =
           when {
             finished -> true
-            // told that a finished book isn't, the server starts it over, which is right for a book
-            // at its start
+            // format: told that a finished book isn't, the server starts it over, which is right
+            // for a book at its start
             book.position < BOOK_START_MS -> false
             else -> null
           },
@@ -244,7 +238,8 @@ private fun Book.syncedProgress(serverLastUpdate: Long) =
 private fun Book.progressOnServer(server: AbsMediaProgress): SyncedProgress {
   val serverPosition = (server.currentTime * 1000).toLong().coerceIn(0, duration)
   return SyncedProgress(
-    // a book finished elsewhere ends up at its end here, unless it is already in its last seconds
+    // product: a book finished elsewhere ends up at its end here, unless it is already in its last
+    // seconds
     positionMs =
       if (server.isFinished && duration - serverPosition >= FINISHED_REMAINING_MS) {
         duration
@@ -256,7 +251,7 @@ private fun Book.progressOnServer(server: AbsMediaProgress): SyncedProgress {
   )
 }
 
-/** Small differences come from rounding the position to the seconds the server stores. */
+/** format: Small differences come from rounding the position to the seconds the server stores. */
 private fun Book.movedAwayFrom(progress: SyncedProgress?): Boolean {
   if (progress == null) return position > 0
   return isFinished != progress.finished ||

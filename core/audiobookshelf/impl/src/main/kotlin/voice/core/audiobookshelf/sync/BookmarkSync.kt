@@ -25,8 +25,8 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 
 /**
- * Brings bookmarks over in both directions. The server only knows a time and a title, so a bookmark
- * is identified by its book and the second it points to.
+ * format: Brings bookmarks over in both directions. The server only knows a time and a title, so a
+ * bookmark is identified by its book and the second it points to.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -94,16 +94,16 @@ internal class BookmarkSync(
                 serverTitle
               }
               serverTitle == syncedTitle -> {
-                // the server finds the bookmark by its exact time, which other apps store with a
-                // fraction
+                // format: the server finds the bookmark by its exact time, which other apps store
+                // with a fraction
                 val request = BookmarkRequest(time = serverBookmark.time, title = title)
                 if (!api.updateBookmark(itemId, request).isSuccessful) return@forEach
                 title
               }
-              // both renamed it, and this device is where the listener is right now
+              // product: both renamed it, and this device is where the listener is right now
               else -> {
-                // the server finds the bookmark by its exact time, which other apps store with a
-                // fraction
+                // format: the server finds the bookmark by its exact time, which other apps store
+                // with a fraction
                 val request = BookmarkRequest(time = serverBookmark.time, title = title)
                 if (!api.updateBookmark(itemId, request).isSuccessful) return@forEach
                 title
@@ -130,7 +130,7 @@ internal class BookmarkSync(
 
 private fun Response<Unit>.isSuccessfulOrGone(): Boolean = isSuccessful || code() == 404
 
-// the server finds a bookmark by its exact time, which other apps store with a fraction
+// format: the server finds a bookmark by its exact time, which other apps store with a fraction
 private fun Double.asPathSegment(): String =
   if (this % 1.0 == 0.0) toLong().toString() else toString()
 
@@ -153,7 +153,9 @@ private fun Book.bookmarkAt(bookmark: AbsBookmark): Bookmark {
   )
 }
 
-/** The server needs a title, and the chapter tells most about where an untitled bookmark is. */
+/**
+ * format: The server needs a title, and the chapter tells most about where an untitled bookmark is.
+ */
 private fun Book.markNameAt(bookmark: Bookmark): String {
   val chapter = chapters.firstOrNull { it.id == bookmark.chapterId }
   return chapter?.markForPosition(bookmark.time)?.name?.takeIf { it.isNotBlank() }

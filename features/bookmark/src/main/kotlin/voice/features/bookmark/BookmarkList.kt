@@ -144,7 +144,7 @@ internal fun BookmarkList(
   }
 }
 
-/** The book bar and the chips come before the bookmarks. */
+/** mirror: The book bar and the chips come before the bookmarks. */
 internal const val HEADER_ITEMS = 2
 
 @Composable
@@ -312,13 +312,14 @@ private fun BookmarkRow(
   val deleteLabel = stringResource(R.string.common_action_delete)
   val description = listOf(kind, headline, meta, savedAt).joinToString(", ")
 
-  // Not saveable: the list keeps saved state per key, so a row brought back by undo would come
-  // back swiped away and be deleted again.
+  // platform: Not saveable: the list keeps saved state per key, so a row brought back by undo would
+  // come back swiped away and be deleted again.
   val positionalThreshold = SwipeToDismissBoxDefaults.positionalThreshold
   val dismissState = remember {
     SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold)
   }
-  // a new callback would restart the box's effect and delete the swiped away row once more
+  // platform: a new callback would restart the box's effect and delete the swiped away row once
+  // more
   val currentOnDelete by rememberUpdatedState(onDelete)
   val onDismiss = remember(row.id) { { _: SwipeToDismissBoxValue -> currentOnDelete(row.id) } }
   SwipeToDismissBox(
@@ -406,7 +407,7 @@ private fun BookmarkRow(
   }
 }
 
-/** A friendly delete: a shape that grows and pops under the row instead of a red slab. */
+/** product: A friendly delete: a shape that grows and pops under the row instead of a red slab. */
 @Composable
 private fun DeleteBackground(
   progress: Float,
@@ -499,7 +500,7 @@ private fun EmptyHero(modifier: Modifier = Modifier) {
           .graphicsLayer { rotationZ = wiggle.value }
           .clip(MaterialShapes.Cookie12Sided.toShape())
           .background(colors.tertiaryContainer)
-          // before the click, so screen readers don't offer a button without a label
+          // a11y: before the click, so screen readers don't offer a button without a label
           .clearAndSetSemantics {}
           .combinedClickable(
             onClick = {

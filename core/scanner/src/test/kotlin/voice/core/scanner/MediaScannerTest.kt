@@ -94,7 +94,6 @@ class MediaScannerTest {
 
     scan(FolderType.Root, audiobookFolder)
 
-    // only the first file again, for the name of the book
     assertEquals(expected = 4, actual = analyzeCalls)
     assertBookContents(
       BookContentView(id = book, chapters = book.listFiles()!!.sortedBy { it.name }),
@@ -878,7 +877,6 @@ class MediaScannerTest {
     val audiobookFolder = folder("audiobooks")
     val slowBook = File(audiobookFolder, "slow")
     val slowFile = audioFile(slowBook, "1.mp3")
-    // with more files, so a scan one book after another would read it last
     val quickBook = File(audiobookFolder, "quick")
     audioFile(quickBook, "1.mp3")
     audioFile(quickBook, "2.mp3")
@@ -1113,7 +1111,6 @@ class MediaScannerTest {
 
       val book = bookRepo.get(BookId(File(episodes, "Folge 063.mp3").toUri()))!!
       assertEquals(expected = "Folge 63: Monster-Wolken", actual = book.name)
-      // the numbers in the file names make the folder the series
       assertEquals(expected = "Hoerspiele", actual = book.series)
     }
 
@@ -1288,7 +1285,6 @@ class MediaScannerTest {
     var artist: String? = "Author"
     var series: String? = "Series"
 
-    // by file name
     val albums = mutableMapOf<String, String?>()
     val titles = mutableMapOf<String, String?>()
     var part: String? = "Part"
@@ -1334,7 +1330,6 @@ class MediaScannerTest {
 
     val bookRepo = BookRepositoryImpl(chapterRepo, bookContentRepo, customMetadataRepo)
 
-    // with its own chapter repo like in the app, so only the database is shared with the scanner
     val previewer =
       BookPreviewerImpl(
         contentRepo = bookContentRepo,
@@ -1362,7 +1357,6 @@ class MediaScannerTest {
       scanner.scan(mapOf(type to roots.map(::FileBasedDocumentFile)))
     }
 
-    // how a book looked after Migration66, with the name in both places
     suspend fun migrated(
       book: File,
       name: String,
@@ -1440,7 +1434,6 @@ class MediaScannerTest {
       )
     }
 
-    // how a chapter looked when a scanner from before the update read it
     suspend fun readBeforeTheUpdate(file: File) {
       chapterRepo.put(
         chapter(file)
@@ -1458,7 +1451,7 @@ class MediaScannerTest {
       check(file.setLastModified(file.lastModified() + 60_000))
     }
 
-    // long names, so fewer files are needed
+    // perf: long names, so fewer files are needed
     fun filesThatDontFitIntoOneBook(parent: File) {
       val folder = File(parent, "a".repeat(200)).also { it.mkdirs() }
       var bytes = 0

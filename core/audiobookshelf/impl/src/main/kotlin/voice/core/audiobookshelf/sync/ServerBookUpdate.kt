@@ -35,7 +35,7 @@ internal class ServerBookUpdate(
     val account =
       accountStore.data.first()?.takeUnless { it.needsLogin } ?: return ServerEdit.Failed
     val title = edit.title?.trim()?.takeIf { it.isNotEmpty() }
-    // Voice shows the authors of a server book joined by commas
+    // mirror: Voice shows the authors of a server book joined by commas
     val authors = edit.author?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
     return try {
       val api = http.authenticatedApi(account.serverUrl)
@@ -90,11 +90,12 @@ internal class ServerBookUpdate(
   ): List<AbsSeries>? {
     val trimmed = name.trim().takeIf { it.isNotEmpty() }
     val edited = trimmed?.let { AbsSeries(it, sequence = part.trim().takeIf(String::isNotEmpty)) }
-    // Voice shows only one series, and the server would drop the others if they were left out
+    // format: Voice shows only one series, and the server would drop the others if they were left
+    // out
     val item = api.items(BatchGetRequest(listOf(itemId))).libraryItems.singleOrNull() ?: return null
     val current = item.media.metadata.series.orEmpty()
-    // only the series the listener saw is theirs to replace, not one the server got since the last
-    // sync
+    // guard: only the series the listener saw is theirs to replace, not one the server got since
+    // the last sync
     val shown = bookRepository.get(bookId)?.content?.metadata?.series
     val replaced = current.firstOrNull { it.name.equals(shown, ignoreCase = true) }
     val others = current.filter { it != replaced && !it.name.equals(trimmed, ignoreCase = true) }

@@ -10,23 +10,18 @@ internal fun Int.isActive(): Boolean {
     this == Download.STATE_RESTARTING
 }
 
-/** A download of one audio file of a book, as Voice last saw it. */
 internal data class FileDownload(
   val bookId: BookId?,
   @param:Download.State val state: Int,
   val bytesDownloaded: Long,
 )
 
-/**
- * The download state of a book, judged by the files it has now. A book that got new files on the
- * server isn't downloaded anymore until those are. Null when none of its files are downloaded.
- */
 internal fun bookDownloadState(
   chapters: List<Chapter>,
   files: Map<String, FileDownload>,
   waitingFor: WaitingFor?,
 ): BookDownloadState? {
-  // a stopped download is on its way out
+  // platform: a stopped download is on its way out
   val tracked = chapters.map { chapter ->
     chapter to files[chapter.id.value]?.takeUnless { it.state == Download.STATE_REMOVING }
   }
@@ -34,7 +29,7 @@ internal fun bookDownloadState(
   if (tracked.all { it.second?.state == Download.STATE_COMPLETED }) {
     return BookDownloadState.Downloaded(bytes = tracked.sumOf { it.second!!.bytesDownloaded })
   }
-  // the other files go on after one failed, the book only failed once they are done
+  // product: the other files go on after one failed, the book only failed once they are done
   val active = tracked.any { (_, file) -> file != null && file.state.isActive() }
   if (!active && tracked.any { it.second?.state == Download.STATE_FAILED })
     return BookDownloadState.Failed

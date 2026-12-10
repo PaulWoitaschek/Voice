@@ -9,7 +9,7 @@ import { Exit, fail, main, repoRoot, run, type RunOptions, shellQuote, sleep, wh
 const BASELINE = "voice";
 const DEVICE = "Pixel 9";
 const API_LEVEL = "36";
-// simlock's longest lease. `start` again renews it.
+// format: simlock's longest lease. `start` again renews it.
 const TTL = "4h";
 export const PACKAGE = "de.ph1b.audiobook";
 export const ACTIVITY = `${PACKAGE}/voice.app.MainActivity`;
@@ -45,7 +45,7 @@ class SimlockError extends Exit {
 function simlock(...args: string[]): string {
   const result = run("simlock", args);
   if (result.status !== 0) {
-    // Every failure writes one JSON line on stderr.
+    // format: Every failure writes one JSON line on stderr.
     for (const line of result.stderr.trim().split("\n").reverse()) {
       try {
         const error = JSON.parse(line).error;
@@ -78,14 +78,14 @@ function adbServerPort(): string {
 function ownLease(): Lease | undefined {
   const principal = simlockJson("whoami").principal;
   const status = simlockJson("status");
-  // status leaves out the serials, list has them
+  // platform: status leaves out the serials, list has them
   const addresses = new Map<string, string>(JSON.parse(simlock("list")).map((device: { id: string; address: string }) => [device.id, device.address]));
   const lease = status.leases.find((lease: { ownerId?: string }) => lease.ownerId === principal);
   return lease && { id: lease.id, serial: addresses.get(lease.deviceId) ?? "" };
 }
 
 function sessionName(lease: Lease): string {
-  // One agent-device session per lease, so a later lease on the same serial starts clean.
+  // guard: One agent-device session per lease, so a later lease on the same serial starts clean.
   return `voice-${lease.id.replace(/^lse_/, "").slice(0, 8)}`;
 }
 
@@ -110,8 +110,6 @@ function leaseDevice(baseline?: string): Lease {
   }
   return leaseFromGrant(JSON.parse(simlock(...args)));
 }
-
-// Everything below works on the emulator in ANDROID_SERIAL, through simlock's adb server.
 
 export function serial(): string {
   const value = process.env.ANDROID_SERIAL;
@@ -142,10 +140,11 @@ function trailblazeReady(work: string): boolean {
 }
 
 function trailblazeWorkDir(root: string): string {
-  // Trailblaze writes its settings into the working directory.
+  // platform: Trailblaze writes its settings into the working directory.
   const work = join(root, "build", "smoke");
   mkdirSync(work, { recursive: true });
-  // The one Trailblaze daemon per machine keeps the adb server and the workspace with Voice's tools that it started with.
+  // platform: The one Trailblaze daemon per machine keeps the adb server and the workspace with Voice's tools that it
+  // started with.
   if (!trailblazeReady(work)) {
     console.log("Trailblaze doesn't see your emulator or Voice's tools. Starting its daemon again.");
     run("trailblaze", ["app", "--stop"], { cwd: work });
@@ -160,7 +159,7 @@ function trailblazeWorkDir(root: string): string {
 function checkTrails(root: string) {
   const result = run("trailblaze", ["check"], { cwd: join(root, "smoke-tests") });
   const output = result.stdout + result.stderr;
-  // A trail that doesn't load, or that the check skips, is in the output but not in the exit code.
+  // platform: A trail that doesn't load, or that the check skips, is in the output but not in the exit code.
   if (result.status !== 0 || output.includes("Load/run errors") || output.includes("Skipped (no manifest)")) {
     fail(`${output}\ntrailblaze check failed. Correct the trail or the tool that it names.`);
   }
@@ -182,12 +181,12 @@ let runningTrail: ReturnType<typeof spawn> | undefined;
 
 async function runTrail(work: string, path: string): Promise<boolean> {
   console.log(`Trail ${trailName(path)}`);
-  // Async, so that a SIGINT or SIGTERM reaches the handler in smoke while the trail runs.
+  // platform: Async, so that a SIGINT or SIGTERM reaches the handler in smoke while the trail runs.
   const trail = spawn("trailblaze", ["run", path, "-d", `android/${serial()}`, "--no-save-recording"], { cwd: work, stdio: "inherit" });
   runningTrail = trail;
   const status = await new Promise<number | null>((resolve) => trail.on("close", resolve));
   runningTrail = undefined;
-  // agent-device can't read the screen while the Trailblaze app runs.
+  // platform: agent-device can't read the screen while the Trailblaze app runs.
   adb(["shell", "am", "force-stop", TRAILBLAZE_RUNNER], { check: false });
   return status === 0;
 }
@@ -202,7 +201,7 @@ async function runTrailsInOrder(root: string, names: string[]) {
 }
 
 function installLibrary(root: string) {
-  // Right after boot, the shared storage refuses new files for a while.
+  // platform: Right after boot, the shared storage refuses new files for a while.
   const deadline = Date.now() + 60_000;
   while (adb(["shell", "touch /sdcard/.voice-probe && rm /sdcard/.voice-probe"], { check: false }).status !== 0) {
     if (Date.now() > deadline) {
@@ -375,7 +374,7 @@ function books(all: boolean) {
     }
     const database = new DatabaseSync(path);
     const columns = database.prepare("PRAGMA table_info(content2)").all().map((column) => column.name);
-    // databases from before the listener's name was stored apart have no customName
+    // compat: databases from before the listener's name was stored apart have no customName
     const name = columns.includes("customName") ? "coalesce(customName, name)" : "name";
     rows = database.prepare(`SELECT id, ${name} AS name, author, isActive FROM content2 ORDER BY lastPlayedAt DESC`).all() as typeof rows;
     database.close();
@@ -398,14 +397,14 @@ function emulatorSnapshot(action: "save" | "load") {
   if (output.includes("KO")) {
     fail(`The emulator couldn't ${action} the snapshot ${SMOKE_SNAPSHOT}: ${output.trim()}`);
   }
-  // adb loses the emulator for a moment after a load, and a load can also crash the emulator.
+  // platform: adb loses the emulator for a moment after a load, and a load can also crash the emulator.
   const deadline = Date.now() + 60_000;
   while (!packageManagerAnswers()) {
     if (Date.now() > deadline) {
       const state = run("adb", ["-s", serial(), "get-state"]);
       fail(`The emulator didn't come back after the ${action} of the snapshot ${SMOKE_SNAPSHOT}. adb: ${(state.stdout + state.stderr).trim()}`);
     }
-    // adb can keep a loaded emulator as offline until it connects again.
+    // platform: adb can keep a loaded emulator as offline until it connects again.
     run("adb", ["reconnect", "offline"]);
     sleep(1000);
   }
@@ -430,7 +429,7 @@ async function smoke(names: string[]) {
   checkTrails(root);
   const work = trailblazeWorkDir(root);
   adb(["shell", "am", "force-stop", TRAILBLAZE_RUNNER], { check: false });
-  // Without the last load, the next run would save the state that a trail left behind.
+  // guard: Without the last load, the next run would save the state that a trail left behind.
   let stopped = false;
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => {
@@ -438,7 +437,6 @@ async function smoke(names: string[]) {
       runningTrail?.kill();
     });
   }
-  // Every trail starts from this state and may change what it likes. The last load gives the emulator back as it was.
   emulatorSnapshot("save");
   const failed: string[] = [];
   try {

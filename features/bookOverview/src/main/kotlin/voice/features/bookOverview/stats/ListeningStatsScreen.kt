@@ -195,7 +195,7 @@ private fun Modifier.periodSwipe(
     detectHorizontalDragGestures(
       onDragStart = { total = 0F },
       onDragEnd = {
-        // like turning back a page, the earlier period comes from the start side
+        // ux: like turning back a page, the earlier period comes from the start side
         val towardsEnd = if (rtl) -total else total
         if (towardsEnd > threshold && viewState.canGoBack) onEarlierClick()
         if (towardsEnd < -threshold && viewState.canGoForward) onLaterClick()
@@ -234,7 +234,7 @@ private fun Hero(
   val colors = MaterialTheme.colorScheme
   Surface(
     shape = MaterialTheme.shapes.extraLargeIncreased,
-    // the primary is a light tone in the dark theme, which glares as a whole tile
+    // ux: the primary is a light tone in the dark theme, which glares as a whole tile
     color = if (colors.surface.luminance() < 0.5F) colors.primaryContainer else colors.primary,
     modifier = Modifier.fillMaxWidth(),
   ) {
@@ -385,7 +385,7 @@ internal fun Bars(
           color = LocalContentColor.current.copy(alpha = 0.8F),
           maxLines = 1,
           softWrap = false,
-          // a day like 29 is wider than the bar of a month
+          // ux: a day like 29 is wider than the bar of a month
           modifier = Modifier.wrapContentWidth(unbounded = true),
         )
       }
@@ -455,8 +455,8 @@ private fun ShelfBook(
       spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
     )
   }
-  // large text needs room for more of the name. At 96 dp, a phone cuts the next cover, which shows
-  // that the shelf scrolls.
+  // ux: large text needs room for more of the name. At 96 dp, a phone cuts the next cover, which
+  // shows that the shelf scrolls.
   val width = if (LocalDensity.current.fontScale >= 1.5F) 136.dp else 96.dp
   Column(
     Modifier.width(width)

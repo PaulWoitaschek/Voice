@@ -15,7 +15,7 @@ import voice.navigation.Navigator
 class InternetCoverViewModel(private val navigator: Navigator) : BottomSheetItemViewModel {
 
   override suspend fun items(bookId: BookId): List<BottomSheetItem> {
-    // server books show the cover from the server
+    // product: server books show the cover from the server
     if (bookId.isRemote) return emptyList()
     return listOf(BottomSheetItem.InternetCover)
   }

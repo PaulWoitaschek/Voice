@@ -38,8 +38,9 @@ import voice.core.ui.CoverSeedColors
 import voice.core.ui.ThemeColorSchemeStore
 
 /**
- * What the widgets show. The models are cheap and only change when what the widgets show does, so
- * they decide when widgets update. Covers and colors are only loaded for the widgets themselves.
+ * perf: What the widgets show. The models are cheap and only change when what the widgets show
+ * does, so they decide when widgets update. Covers and colors are only loaded for the widgets
+ * themselves.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -90,7 +91,7 @@ class WidgetData(
             lastPlaybackSpeedStore.data,
           ) { book, playing, _, defaultSpeed ->
             if (book != null && playing) {
-                // the stored position lags behind while playing
+                // ux: the stored position lags behind while playing
                 currentBookResolver.value.book(id) ?: book
               } else {
                 book
@@ -168,7 +169,7 @@ class WidgetData(
   private fun libraryEmpty(): Flow<Boolean> =
     currentBookId
       .flatMapLatest { id ->
-        // only an empty widget asks, so the whole library isn't followed while a book plays
+        // perf: only an empty widget asks, so the whole library isn't followed while a book plays
         if (id == null) {
           bookRepository.flow().map { it.isEmpty() }
         } else {
@@ -177,8 +178,9 @@ class WidgetData(
       }
       .distinctUntilChanged()
 
-  // building every book of the library for each position save would be wasted on the shelf. Books
-  // that weren't saved keep their instance, so only the one that plays is compared field by field.
+  // perf: building every book of the library for each position save would be wasted on the shelf.
+  // Books that weren't saved keep their instance, so only the one that plays is compared field by
+  // field.
   private fun library(): Flow<List<Book>> =
     combine(
       bookContentRepo.flow().distinctUntilChanged { old, new ->
@@ -204,11 +206,12 @@ class WidgetData(
   }
 }
 
-// the position is saved several times a second while playing, but the widgets only show minutes
+// perf: the position is saved several times a second while playing, but the widgets only show
+// minutes
 private fun BookContent.withoutPlaybackNoise(): BookContent =
   copy(
     positionInChapter = positionInChapter / 60_000,
-    // whether the book was played stays, because a book that never was shows the last speed
+    // mirror: whether the book was played stays, because a book that never was shows the last speed
     lastPlayedAt =
       if (lastPlayedAt == Instant.fromEpochMilliseconds(0)) lastPlayedAt
       else Instant.DISTANT_FUTURE,

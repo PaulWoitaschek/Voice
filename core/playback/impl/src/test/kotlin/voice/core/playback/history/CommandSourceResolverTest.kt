@@ -32,8 +32,6 @@ class CommandSourceResolverTest {
 
   @Test
   fun `a single press on play pause comes from the headset`() {
-    // the framework sends the media button, and once no double tap followed, the play / pause under
-    // the same caller
     resolver.onMediaButtonEvent(legacyController(SYSTEM_PACKAGE))
 
     assertEquals(

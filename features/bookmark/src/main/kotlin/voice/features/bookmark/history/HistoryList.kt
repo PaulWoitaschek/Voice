@@ -123,7 +123,7 @@ private fun Session(
   val timeStyle = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
   val measurer = rememberTextMeasurer()
   val density = LocalDensity.current
-  // the line has to be straight, so every time takes the room of the widest one
+  // ux: the line has to be straight, so every time takes the room of the widest one
   val timeWidth =
     remember(times, timeStyle, density) {
       with(density) { times.maxOf { measurer.measure(it, timeStyle).size.width }.toDp() }
@@ -304,7 +304,7 @@ private fun Places(
     PlaceButton(event.place, onGoTo)
     val to = event.to
     if (to != null) {
-      // the arrow wraps with where the jump went, so a second line still reads as its end
+      // ux: the arrow wraps with where the jump went, so a second line still reads as its end
       Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -373,7 +373,7 @@ private fun eventText(event: HistoryEvent): String {
         Type.SkipForward -> R.string.history_event_moved
       },
     )
-  // playing on after a call isn't an interruption, it's the end of one
+  // product: playing on after a call isn't an interruption, it's the end of one
   val source =
     if (event.source == Source.AudioFocus && event.type == Type.Play) null
     else sourceLabel(event.source)

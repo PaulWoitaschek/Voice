@@ -44,7 +44,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import voice.core.ui.R as UiR
 
-/** Content lines up with the title when it keeps [IslandContentPadding] to the island's edges. */
+/**
+ * mirror: Content lines up with the title when it keeps [IslandContentPadding] to the island's
+ * edges.
+ */
 @Composable
 internal fun SettingsIsland(
   title: String,
@@ -94,8 +97,8 @@ internal fun IslandLabel(
 }
 
 /**
- * Its ripple keeps a little distance to the island's edges, while the text still lines up with the
- * island's title.
+ * ux: Its ripple keeps a little distance to the island's edges, while the text still lines up with
+ * the island's title.
  */
 @Composable
 internal fun IslandRow(
@@ -120,7 +123,7 @@ internal fun IslandRow(
   )
 }
 
-/** The whole row is the switch for accessibility services. */
+/** a11y: The whole row is the switch for accessibility services. */
 @Composable
 internal fun IslandSwitchRow(
   title: String,

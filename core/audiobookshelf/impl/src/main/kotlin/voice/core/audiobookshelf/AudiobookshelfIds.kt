@@ -7,9 +7,9 @@ import voice.core.data.ChapterId
 private const val ITEM_PREFIX = "$AUDIOBOOKSHELF_SCHEME://item/"
 
 /**
- * Server books keep their ids whether they are streamed or downloaded, so progress, bookmarks and
- * the listening history stay with them. The track index comes first so the chapters sort in the
- * order of the book.
+ * compat: Server books keep their ids whether they are streamed or downloaded, so progress,
+ * bookmarks and the listening history stay with them. The track index comes first so the chapters
+ * sort in the order of the book.
  */
 internal object AudiobookshelfIds {
 

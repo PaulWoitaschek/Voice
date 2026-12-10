@@ -378,7 +378,7 @@ private fun ResultTrailing(result: SearchResultViewState) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
-    // the cover shows a check
+    // mirror: the cover shows a check
     BookCategory.FINISHED -> Unit
   }
 }

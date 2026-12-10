@@ -50,9 +50,6 @@ class BottomSheetViewModel(
 
   private val scope = MainScope()
 
-  /**
-   * Null until the book is loaded. Follows the book from then on, e.g. its progress while it plays.
-   */
   @Composable
   internal fun state(): EditBookBottomSheetState? {
     val book = remember { book() }.collectAsStateWithLifecycle(initialValue = null).value
@@ -66,7 +63,6 @@ class BottomSheetViewModel(
     }
       .collectAsState(initial = null)
       .value
-    // the download goes on while the sheet is open
     val download =
       if (bookId.isRemote) {
         remember {
@@ -118,7 +114,7 @@ class BottomSheetViewModel(
     )
   }
 
-  // with books only on the device there is nothing to tell apart
+  // product: with books only on the device there is nothing to tell apart
   private fun source(
     serverName: String?,
     download: BookDownloadState?,
@@ -138,20 +134,20 @@ class BottomSheetViewModel(
       repo
         .flow(bookId)
         .onEach { book ->
-          // with no book there is no menu to show, and an invisible one would swallow the next back
-          // press
+          // guard: with no book there is no menu to show, and an invisible one would swallow the
+          // next back press
           if (book == null) onClose()
         }
         .filterNotNull()
-    // the stored position of the playing book lags behind
+    // ux: the stored position of the playing book lags behind
     return book.combine(playerController.livePlaybackStateFlow(bookId)) { book, livePlaybackState ->
       livePlaybackState?.let(book::overlay) ?: book
     }
   }
 
   /**
-   * Returns once the item is handled, e.g. when the sheet it opens has its state. The work itself
-   * runs in this scope, so it completes even if the caller goes away.
+   * platform: Returns once the item is handled, e.g. when the sheet it opens has its state. The
+   * work itself runs in this scope, so it completes even if the caller goes away.
    */
   internal suspend fun onItemClick(item: BottomSheetItem) {
     scope

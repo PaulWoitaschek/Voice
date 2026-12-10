@@ -176,7 +176,7 @@ internal fun BookSearch(
   modifier: Modifier = Modifier,
 ) {
   val keyboard = LocalSoftwareKeyboardController.current
-  // scrolling the results means reading them, so the keyboard makes room
+  // ux: scrolling the results means reading them, so the keyboard makes room
   val hideKeyboardOnScroll =
     remember(keyboard) {
       object : NestedScrollConnection {
@@ -272,7 +272,7 @@ private fun SearchField(
   modifier: Modifier = Modifier,
 ) {
   val focusRequester = remember { FocusRequester() }
-  // only when opening the search, not when coming back to the results from the player
+  // ux: only when opening the search, not when coming back to the results from the player
   var focused by rememberSaveable { mutableStateOf(false) }
   LaunchedEffect(Unit) {
     if (!focused) {
@@ -284,7 +284,7 @@ private fun SearchField(
   val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
   SearchBarDefaults.InputField(
     textFieldState = query,
-    // this screen is the expanded search, so the field never collapses
+    // ux: this screen is the expanded search, so the field never collapses
     searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded),
     onSearch = { onSearch() },
     modifier = modifier.searchBarSharedBounds(shape).fillMaxWidth().focusRequester(focusRequester),

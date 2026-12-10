@@ -8,8 +8,8 @@ import voice.core.data.markForPosition
 import voice.core.ui.formatTime
 
 /**
- * Chapters here are the book's chapter marks, numbered across all files, the same way the player
- * counts them.
+ * mirror: Chapters here are the book's chapter marks, numbered across all files, the same way the
+ * player counts them.
  */
 internal data class BookLocation(
   val chapterNumber: Int,
@@ -46,7 +46,6 @@ internal class BookIndex(private val book: Book) {
 
   val current: BookLocation? = locate(book.content.currentChapter, book.content.positionInChapter)
 
-  /** The chapter segments of the book bar, as fractions of the whole book. */
   val segments: List<Float> =
     if (duration <= 0L) {
       emptyList()

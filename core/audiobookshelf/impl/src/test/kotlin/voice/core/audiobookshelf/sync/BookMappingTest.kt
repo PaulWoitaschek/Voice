@@ -178,7 +178,6 @@ class BookMappingTest {
           currentChapter = previousChapters[1].id,
           positionInChapter = 10_000,
         )
-    // merged into one file, like the tools of the server do
     val after = item(tracks = listOf(track(1, 0.0, 120.0, "book.m4b", ino = "merged")))
     val chapters = after.chapters()!!
 

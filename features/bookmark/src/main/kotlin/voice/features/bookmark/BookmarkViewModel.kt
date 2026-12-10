@@ -62,7 +62,8 @@ class BookmarkViewModel(
 
   private val scope = MainScope(dispatcherProvider)
 
-  // buffered, so that no undo gets lost while the screen still shows the snackbar of an earlier one
+  // guard: buffered, so that no undo gets lost while the screen still shows the snackbar of an
+  // earlier one
   private val viewEffectChannel = Channel<BookmarkViewEffect>(Channel.UNLIMITED)
   internal val viewEffects: Flow<BookmarkViewEffect> = viewEffectChannel.receiveAsFlow()
 
@@ -70,14 +71,13 @@ class BookmarkViewModel(
   private var selectedCategory by mutableStateOf<Bookmark.Kind?>(null)
   private var draft by mutableStateOf<Draft?>(null)
 
-  // only once the listener picks a tab here, so that until then it follows the stored one
   private var pickedTab by mutableStateOf<BookmarkTab?>(null)
   private var saving = false
 
-  // the view model outlives a rotation, so the same tab doesn't count again
+  // platform: the view model outlives a rotation, so the same tab doesn't count again
   private var trackedTab: BookmarkTab? = null
 
-  // a jump or close leaves the screen, so a second tap must not go back once more
+  // guard: a jump or close leaves the screen, so a second tap must not go back once more
   private var leaving = false
 
   private var book: Book? = null
@@ -88,7 +88,8 @@ class BookmarkViewModel(
     val kioskMode = remember { kioskModeFeatureFlag.get() }
     if (kioskMode) return kioskModeBookmarkViewState(tab = pickedTab ?: BookmarkTab.Bookmarks)
 
-    // saved, so that the editor does not open again once the screen comes back after process death
+    // platform: saved, so that the editor does not open again once the screen comes back after
+    // process death
     var openedEditorFromNavigation by rememberSaveable { mutableStateOf(false) }
     val defaultSpeed = remember { lastPlaybackSpeedStore.data }.collectAsState(initial = null).value
     val historyTabOpen =
@@ -98,7 +99,7 @@ class BookmarkViewModel(
         .collectAsState(initial = null)
         .value
         ?.withDefaultSpeed { defaultSpeed ?: return null } ?: return null
-    // the stored position lags behind while playing
+    // platform: the stored position lags behind while playing
     val livePlaybackState =
       remember(bookId) { playerController.livePlaybackStateFlow(bookId) }
         .collectAsStateWithLifecycle(initialValue = null)
@@ -129,7 +130,6 @@ class BookmarkViewModel(
     val tab =
       pickedTab
         ?: when {
-          // the bookmark to edit is in the list of bookmarks
           editBookmarkId != null -> BookmarkTab.Bookmarks
           historyTabOpen -> BookmarkTab.History
           else -> BookmarkTab.Bookmarks
@@ -229,9 +229,9 @@ class BookmarkViewModel(
     edit(bookmark, isNew = false)
   }
 
-  /** Saves the current position right away, the sheet only offers to add details. */
+  /** product: Saves the current position right away, the sheet only offers to add details. */
   fun onSaveClick() {
-    // a double tap would save the moment twice
+    // guard: a double tap would save the moment twice
     if (saving || draft != null) return
     saving = true
     scope.launch {
@@ -243,7 +243,7 @@ class BookmarkViewModel(
             title = null,
           )
         analytics.event("bookmark_saved", mapOf("from" to "bookmarks_screen"))
-        // a filter for another kind would hide the new bookmark
+        // ux: a filter for another kind would hide the new bookmark
         selectedCategory = null
         edit(bookmark, isNew = true)
       } finally {
@@ -275,7 +275,7 @@ class BookmarkViewModel(
     this.draft = draft.copy(time = (draft.time + offset).coerceIn(0L, chapterDuration))
   }
 
-  /** Done, or the sheet was swiped away: either way the changes are kept. */
+  /** product: Done, or the sheet was swiped away: either way the changes are kept. */
   internal fun onEditorDone() {
     val draft = draft ?: return
     this.draft = null

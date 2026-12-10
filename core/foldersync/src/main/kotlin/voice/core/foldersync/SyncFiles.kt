@@ -9,13 +9,12 @@ import java.io.IOException
 import voice.core.logging.api.Logger
 
 /**
- * The sync files of every device, in a `.voice` folder inside a library folder. The folder's name
- * starts with a dot, so the scanner skips it.
+ * mirror: The sync files of every device, in a `.voice` folder inside a library folder. The
+ * folder's name starts with a dot, so the scanner skips it.
  */
 @Inject
 internal class SyncFiles(private val context: Context) {
 
-  /** Every device's file, by its name, or null when the folder can't be read. */
   fun read(folder: Uri): Map<String, SyncFile>? = fromProvider {
     val voiceFolder =
       children(folder, DocumentsContract.getTreeDocumentId(folder)).find { it.name == FOLDER_NAME }
@@ -92,8 +91,9 @@ internal class SyncFiles(private val context: Context) {
     } ?: emptyList()
   }
 
-  // the storage provider can send any exception across the binder, like a SecurityException when
-  // the listener took away the access, or a NullPointerException from a bug of its own
+  // platform: the storage provider can send any exception across the binder, like a
+  // SecurityException when the listener took away the access, or a NullPointerException from a bug
+  // of its own
   private inline fun <T> fromProvider(action: () -> T): T? =
     try {
       action()

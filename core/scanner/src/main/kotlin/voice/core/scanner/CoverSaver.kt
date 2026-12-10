@@ -17,7 +17,8 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 
-// kept out of the cloud backup, as the scan finds these covers again. Covers listeners picked in
+// compat: kept out of the cloud backup, as the scan finds these covers again. Covers listeners
+// picked in
 // 26.10.2 or earlier
 // are in here too, as they had no folder of their own.
 private const val EXTRACTED_COVERS = "bookCovers"
@@ -81,7 +82,7 @@ internal constructor(
     return true
   }
 
-  // ImageDecoder turns a photo upright as its EXIF data says, which BitmapFactory doesn't
+  // platform: ImageDecoder turns a photo upright as its EXIF data says, which BitmapFactory doesn't
   private fun decode(image: File): Bitmap? {
     return try {
       ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(image.readBytes()))) {
@@ -89,7 +90,7 @@ internal constructor(
         info,
         _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        // decoding a large embedded image at full size could run out of memory
+        // perf: decoding a large embedded image at full size could run out of memory
         var sampleSize = 1
         while (max(info.size.width, info.size.height) / (sampleSize * 2) >= MAX_COVER_SIZE) {
           sampleSize *= 2

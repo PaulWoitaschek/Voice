@@ -126,8 +126,8 @@ internal fun testEvent(
   )
 
 /**
- * A time as the bookmark and history rows show it. A chapter without marks has a single mark that
- * ends a millisecond before the chapter does.
+ * mirror: A time as the bookmark and history rows show it. A chapter without marks has a single
+ * mark that ends a millisecond before the chapter does.
  */
 internal fun chapterTime(
   time: Duration,

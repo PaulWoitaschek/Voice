@@ -23,7 +23,7 @@ internal constructor(
 
   override suspend fun save(session: ListeningSession): Long {
     val id = dao.upsert(session)
-    // an update returns -1
+    // platform: an update returns -1
     return if (id == -1L) session.id else id
   }
 

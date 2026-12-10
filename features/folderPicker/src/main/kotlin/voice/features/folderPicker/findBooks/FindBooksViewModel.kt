@@ -50,7 +50,6 @@ import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
 
-// a nested folder with more entries shows only its first ones
 private const val MAX_ENTRIES = 8
 private const val FOLDED_ENTRIES = 3
 
@@ -75,7 +74,7 @@ class FindBooksViewModel(
 
   private val scope = MainScope(dispatcherProvider)
 
-  // read once, so adding the folder doesn't read all of its files again
+  // perf: read once, so adding the folder doesn't read all of its files again
   private val folder: CachedDocumentFile by lazy { documentFileFactory.create(documentFile.uri) }
   private var adding: Job? = null
 
@@ -86,17 +85,17 @@ class FindBooksViewModel(
       else -> "settings"
     }
 
-  // what the listener split and joined here
   private val answers = mutableStateMapOf<Uri, FolderContent>()
   private val unfolded = mutableStateSetOf<Uri>()
   private var found: Found? = null
 
-  // the first order of each folder's rows, so a row keeps its place when it turns into a book
+  // ux: the first order of each folder's rows, so a row keeps its place when it turns into a book
   // or a folder
   private val shownOrder = ConcurrentHashMap<Uri, List<Uri>>()
   private var sheetFolder by mutableStateOf<Uri?>(null)
 
-  // a folder that is being added offers Split and Join only after the listener asks to fix it
+  // product: a folder that is being added offers Split and Join only after the listener asks to fix
+  // it
   private var fixing by mutableStateOf(added)
   private var confirmSave by mutableStateOf(false)
 
@@ -110,7 +109,8 @@ class FindBooksViewModel(
   private suspend fun readVisibleBooks() {
     visibleBooks.collectLatest { uris ->
       uris.forEach { uri ->
-        // a read that is under way can't always stop, so the books after it are checked again
+        // guard: a read that is under way can't always stop, so the books after it are checked
+        // again
         if (uri in previews || uri !in visibleBooks.value) return@forEach
         val book = found?.books?.find { it.file.uri == uri } ?: return@forEach
         try {
@@ -161,7 +161,7 @@ class FindBooksViewModel(
   ) {
     sheetFolder = null
     if (found?.contents?.get(folder) == content) return
-    // the rows of a split folder show the books first
+    // ux: the rows of a split folder show the books first
     if (content == FolderContent.Books) shownOrder.remove(folder)
     answers[folder] = content
     analytics.event(
@@ -171,7 +171,6 @@ class FindBooksViewModel(
   }
 
   internal fun onCloseClick() {
-    // back from fixing shows the books again
     if (fixing && !added) onDoneClick() else navigator.goBack()
   }
 
@@ -181,7 +180,7 @@ class FindBooksViewModel(
 
   internal fun add() {
     val found = found ?: return
-    // a second tap while the folder is being added would add it twice
+    // guard: a second tap while the folder is being added would add it twice
     if (adding?.isActive == true) return
     adding = scope.launch {
       if (added) {
@@ -199,7 +198,7 @@ class FindBooksViewModel(
       }
       val findsOtherBooks = withContext(dispatcherProvider.io) { folder.findsOtherBooks() }
       findBooksExperiment.settle(findsOtherBooks, preview = true)
-      // also what is below a joined folder, so a later split brings it back as it was
+      // product: also what is below a joined folder, so a later split brings it back as it was
       val _ = folderContents.updateData { it + found.contents + answers }
       audiobookFolders.add(uri, FolderType.Auto)
       when (origin) {
@@ -311,7 +310,7 @@ class FindBooksViewModel(
     }
 
     fun CachedDocumentFile.rowsInside(depth: Int): List<FindBooksViewState.Row> {
-      // books first, so the panels of a folder and its last folder end together
+      // ux: books first, so the panels of a folder and its last folder end together
       val booksFirst =
         bookCandidates()
           .sortedWith(
@@ -321,16 +320,14 @@ class FindBooksViewModel(
               .thenBy(NaturalOrderComparator.stringComparator) { it.name.orEmpty() },
           )
       val order = shownOrder.getOrPut(uri) { booksFirst.map { it.uri } }
-      // new entries go last, in their own order
       val entries = booksFirst.sortedBy { entry ->
         order.indexOf(entry.uri).takeIf { it >= 0 } ?: Int.MAX_VALUE
       }
-      // the chosen folder shows everything
       val folded =
         depth > 0 &&
           entries.size > MAX_ENTRIES &&
           uri !in unfolded &&
-          // the row the library asked for stays in sight
+          // ux: the row the library asked for stays in sight
           entries.drop(FOLDED_ENTRIES).none { entry -> entry.walk().any { it.uri == focus } }
       val shown = if (folded) entries.take(FOLDED_ENTRIES) else entries
       return shown.flatMap { entry ->
@@ -348,7 +345,7 @@ class FindBooksViewModel(
                   count = inside.size,
                   series = entry.uri in series,
                 ),
-              // a book of one file can't be split, so its join couldn't be undone
+              // guard: a book of one file can't be split, so its join couldn't be undone
               action = FindBooksViewState.Action.Join.takeIf { entry.canSplit() },
             ),
           ) + entry.rowsInside(depth + 1)
@@ -379,7 +376,7 @@ class FindBooksViewModel(
     val folder = folders[uri] ?: return null
     val name = folder.nameWithoutExtension()
     return if (contents[uri] == FolderContent.Book) {
-      // a folder inside keeps its own content, so it can turn into several books
+      // product: a folder inside keeps its own content, so it can turn into several books
       val split = folder.findBooks { if (it.uri == uri) FolderContent.Books else contentOf(it) }
       FindBooksViewState.Sheet.Split(
         uri = uri,

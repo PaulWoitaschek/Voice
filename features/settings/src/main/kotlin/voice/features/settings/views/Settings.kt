@@ -86,7 +86,6 @@ private fun Settings(
   val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
   val clock = rememberAnimationClock(running = true)
   var entered by rememberSaveable { mutableStateOf(false) }
-  // the sections float in once the settings are read
   val entrance = if (viewState != null) rememberEntranceState(animate = !entered) else null
   LaunchedEffect(entrance) { if (entrance != null) entered = true }
   Box(Modifier.fillMaxSize()) {
@@ -135,7 +134,8 @@ private fun LazyListScope.sections(
     key: String,
     content: @Composable (Modifier) -> Unit,
   ) {
-    // the entrance is over by the time later sections are scrolled to, so they share the last delay
+    // ux: the entrance is over by the time later sections are scrolled to, so they share the last
+    // delay
     val entranceIndex = minOf(index++, 6)
     item(key = key) {
       content(

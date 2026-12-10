@@ -1,4 +1,4 @@
-// Approximations of the MaterialShapes the app uses for its stickers and the aurora's sparkles.
+// mirror: Approximations of the MaterialShapes the app uses for its stickers and the aurora's sparkles.
 export type ShapeKind = 'cookie' | 'clover' | 'sunny' | 'flower' | 'burst'
 
 const SHAPES: Record<ShapeKind, { lobes: number; depth: number; sharpness: number }> = {

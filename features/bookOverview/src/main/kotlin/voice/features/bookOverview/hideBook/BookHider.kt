@@ -14,12 +14,12 @@ import voice.features.bookOverview.overview.series
 @Inject
 class BookHider(private val repo: BookRepository) {
 
-  // no replay, so only a library that's on screen while the books leave it offers the undo
+  // product: no replay, so only a library that's on screen while the books leave it offers the undo
   internal val hidden: SharedFlow<HiddenBooks>
     field = MutableSharedFlow<HiddenBooks>(extraBufferCapacity = 1)
 
   internal suspend fun hide(ids: List<BookId>) {
-    // the undo leaves the books that were hidden before hidden
+    // product: the undo leaves the books that were hidden before hidden
     val books = ids.mapNotNull { repo.get(it) }.filterNot { it.custom.hidden }
     if (books.isEmpty()) return
     books.forEach { book -> repo.updateCustomMetadata(book.id) { it.copy(hidden = true) } }
@@ -28,7 +28,7 @@ class BookHider(private val repo: BookRepository) {
 
   internal suspend fun hideSeries(name: String) {
     val series = repo.all().inSeries(name).series().singleOrNull() ?: return
-    // the undo leaves the books that were hidden before hidden
+    // product: the undo leaves the books that were hidden before hidden
     val ids = series.books.filterNot { it.custom.hidden }.map { it.id }
     if (ids.isEmpty()) return
     ids.forEach { id -> repo.updateCustomMetadata(id) { it.copy(hidden = true) } }

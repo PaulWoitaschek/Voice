@@ -52,8 +52,8 @@ class StartDestinationProvider(
     return listOf(Destination.BookOverview)
   }
 
-  // Lets debug builds start on any screen, see the emulator skill. Release builds ignore it, since
-  // the activity is exported.
+  // guard: Lets debug builds start on any screen, see the emulator skill. Release builds ignore it,
+  // since the activity is exported.
   private fun debugBackStack(intent: Intent): List<Destination.Compose>? {
     if (!BuildConfig.DEBUG) return null
     val backStack = intent.getStringExtra(MainActivity.DEBUG_BACK_STACK) ?: return null

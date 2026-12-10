@@ -135,7 +135,7 @@ internal fun SleepTimerDialog(
                 MaterialTheme.colorScheme.onTertiaryContainer
               },
             onClick = { onAcceptSleepTime(time) },
-            // shrinks evenly when four don't fit, e.g. with a large display size
+            // ux: shrinks evenly when four don't fit, e.g. with a large display size
             modifier = Modifier.weight(1F, fill = false),
           )
         }

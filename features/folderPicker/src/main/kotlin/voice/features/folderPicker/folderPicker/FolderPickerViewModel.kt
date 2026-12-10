@@ -49,7 +49,7 @@ class FolderPickerViewModel(
       .collectAsState(initial = null)
     return FolderPickerViewState(
       items = folders.orEmpty(),
-      // keeps the empty state from flashing up while the folders are read
+      // ux: keeps the empty state from flashing up while the folders are read
       loading = folders == null,
     )
   }
@@ -76,14 +76,14 @@ class FolderPickerViewModel(
             )
           }
         }
-        // right after access is allowed again, the two flows can disagree for a moment
+        // guard: right after access is allowed again, the two flows can disagree for a moment
         val uris = withAccess.map { it.id }.toSet()
         val withoutAccess =
           foldersWithoutAccess
             .flatMap { (folderType, uris) ->
               uris.map { uri ->
                 FolderPickerViewState.Item(
-                  // the folder can't be asked for its name without access
+                  // platform: the folder can't be asked for its name without access
                   name = uri.nameFromPath(),
                   id = uri,
                   folderType = folderType,
@@ -144,7 +144,7 @@ class FolderPickerViewModel(
       audiobookFolders.add(pickedUri, folderType)
       mediaScanTrigger.scan(restartIfScanning = true)
     } else {
-      // another folder can hold its books differently, so its books are found again
+      // product: another folder can hold its books differently, so its books are found again
       navigator.goTo(
         if (folderType == FolderType.Auto) {
           Destination.FindBooks(uri = pickedUri, origin = Origin.Default)
@@ -156,7 +156,7 @@ class FolderPickerViewModel(
   }
 
   private companion object {
-    // made up folders, each with its own uri, as the uri tells them apart
+    // guard: made up folders, each with its own uri, as the uri tells them apart
     val kioskModeItems =
       listOf(
         FolderPickerViewState.Item(

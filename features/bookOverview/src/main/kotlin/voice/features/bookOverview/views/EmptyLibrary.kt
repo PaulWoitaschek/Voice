@@ -42,7 +42,7 @@ internal fun EmptyLibrary(
   onShowFoldersClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  // on short windows, like a phone in landscape, the button would end up below the fold
+  // ux: on short windows, like a phone in landscape, the button would end up below the fold
   val showHero =
     with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } >= 600.dp
   Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

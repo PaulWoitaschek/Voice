@@ -1,12 +1,11 @@
 import { trailblaze } from "@trailblaze/scripting";
 
 export interface TapWithAdbInput {
-  /** The text of the element, as textRegex in a selector. */
   textRegex: string;
 }
 
 /**
- * Tap the one element with this text through adb. Android's folder picker ignores the taps of
+ * platform: Tap the one element with this text through adb. Android's folder picker ignores the taps of
  * tapOnElementBySelector, but takes these.
  */
 export const voice_tapWithAdb = trailblaze.tool<TapWithAdbInput>(

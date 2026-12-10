@@ -133,7 +133,7 @@ private fun Words(
         style = MaterialTheme.typography.bodyMedium.bookText(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
-        // the part at the end says which book is next
+        // ux: the part at the end says which book is next
         overflow = TextOverflow.MiddleEllipsis,
       )
     }

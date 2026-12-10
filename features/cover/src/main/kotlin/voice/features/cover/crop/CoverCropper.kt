@@ -63,7 +63,6 @@ import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 import voice.core.ui.ShapedIcon
 
-/** [onCropChange] gets the frame relative to the image, from 0 to 1 on both axes. */
 @Composable
 internal fun CoverCropper(
   cover: Uri,
@@ -91,8 +90,8 @@ internal fun CoverCropper(
       AsyncImage(
         model = cover,
         contentDescription = null,
-        // the box takes the image's aspect ratio, so nothing is distorted and the frame maps onto
-        // the image
+        // ux: the box takes the image's aspect ratio, so nothing is distorted and the frame maps
+        // onto the image
         contentScale = ContentScale.FillBounds,
         modifier =
           Modifier.matchParentSize()
@@ -220,8 +219,8 @@ private fun CropFrame(
             Path().apply {
               addRoundRect(RoundRect(crop, CornerRadius(crop.width * FRAME_CORNER_RADIUS)))
             }
-          // the frame itself is drawn unclipped, so it stays whole when it reaches the edges of the
-          // image
+          // ux: the frame itself is drawn unclipped, so it stays whole when it reaches the edges of
+          // the image
           clipPath(image) {
             clipPath(frame, ClipOp.Difference) {
               drawRect(Color.Black.copy(alpha = 0.55F))
@@ -353,7 +352,6 @@ private fun DrawScope.drawCornerBrackets(
       lineTo(crop.left + radius + length, crop.top)
     }
   val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-  // the frame is square, so turning the top left bracket around the center gives the others
   for (quarter in 0..3) {
     rotate(degrees = quarter * 90F, pivot = crop.center) {
       drawPath(bracket, Color.White, style = stroke)

@@ -123,7 +123,7 @@ class BookOverviewViewModelTest {
     mockk<ServerDownloads> {
       every { states } returns flowOf(emptyMap())
     }
-  // combine yields, and the test dispatcher's scheduler isn't the one runTest advances
+  // platform: combine yields, and the test dispatcher's scheduler isn't the one runTest advances
   private val dispatcherProvider =
     DispatcherProvider(
       main = testDispatcher,
@@ -1673,7 +1673,7 @@ class BookOverviewViewModelTest {
     coVerify {
       val _ = serverLibrary.updateBook(book.id, ServerBookEdit(series = "Saga", part = "3"))
     }
-    // the server has no "follow the files", so the undo takes the series off
+    // format: the server has no "follow the files", so the undo takes the series off
     coVerify {
       val _ = serverLibrary.updateBook(book.id, ServerBookEdit(series = "", part = "3"))
     }
@@ -1893,7 +1893,6 @@ class BookOverviewViewModelTest {
     scope: CoroutineScope,
   ): StateFlow<BookOverviewViewState> = scope.launchStartedMolecule { state() }
 
-  // a repository that keeps the books in memory, so edits show in the library
   private fun libraryRepo(vararg books: Book): BookRepository {
     val stored = MutableStateFlow(books.toList())
     val repo = mockk<BookRepository>()

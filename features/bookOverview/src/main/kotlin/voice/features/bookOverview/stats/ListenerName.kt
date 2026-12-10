@@ -64,7 +64,7 @@ internal fun PeriodStats.names(
       hours.fold(Duration.ZERO) { sum, hour -> sum + workdayHours[hour] } / listened
     if (commute(6..8) >= 0.25 && commute(16..18) >= 0.25) add(ListenerName.Commuter)
     val juggled = books.count { it.value >= 30.minutes }
-    // over a month or a year, the books come one after the other
+    // product: over a month or a year, the books come one after the other
     if (juggled >= 3 && kind == PeriodKind.Week) add(ListenerName.Juggler(juggled))
     if (speed >= 1.5F) add(ListenerName.Speedster(speed))
     val saturday = weekdays[DayOfWeek.SATURDAY] ?: Duration.ZERO

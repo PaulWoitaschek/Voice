@@ -30,14 +30,14 @@ export async function startConversion(file: File, onProgress: (progress: number)
       }),
     }),
     video: { discard: true },
-    // Browser AAC encoders often reject the low sample rates of speech MP3 files.
+    // platform: Browser AAC encoders often reject the low sample rates of speech MP3 files.
     audio: async (track) => ({
       codec: 'aac',
       bitrate: 64_000,
       numberOfChannels: Math.min(await track.getNumberOfChannels(), 2),
       sampleRate: 44_100,
     }),
-    // Raw ID3 frames would end up as unknown MP4 tags, and MP4 only stores a front cover.
+    // format: Raw ID3 frames would end up as unknown MP4 tags, and MP4 only stores a front cover.
     tags: ({ raw, images, ...tags }) => {
       chapters = id3Chapters(raw?.CHAP, version)
       const cover = images?.find((image) => image.kind === 'coverFront') ?? images?.[0]

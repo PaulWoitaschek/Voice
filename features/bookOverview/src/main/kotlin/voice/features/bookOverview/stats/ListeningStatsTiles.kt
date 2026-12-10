@@ -58,7 +58,7 @@ import voice.core.ui.rememberAnimationClock
 internal fun NameTile(name: ListenerName) {
   val large = LocalDensity.current.fontScale >= 1.5F
   val colors = MaterialTheme.colorScheme
-  // the tertiary container is a light tone in the dark theme, which glares as a whole tile
+  // ux: the tertiary container is a light tone in the dark theme, which glares as a whole tile
   val dark = colors.surface.luminance() < 0.5F
   val color =
     if (dark) {
@@ -93,7 +93,7 @@ internal fun NameTile(name: ListenerName) {
         Spacer(Modifier.height(6.dp))
         Text(name.reason(), style = MaterialTheme.typography.bodyMedium)
       }
-      // with large text, the sticker gives up its space first
+      // ux: with large text, the sticker gives up its space first
       if (!large) {
         Spacer(Modifier.width(16.dp))
         NameSticker(
@@ -106,7 +106,7 @@ internal fun NameTile(name: ListenerName) {
   }
 }
 
-// StepBased lets a word break. This shrinks until the text fits and no word breaks.
+// platform: StepBased lets a word break. This shrinks until the text fits and no word breaks.
 private data class ShrinkToFit(
   val min: TextUnit,
   val max: TextUnit,
@@ -129,7 +129,7 @@ private data class ShrinkToFit(
   }
 }
 
-// these scripts have no spaces, so a line can break between any two letters
+// format: these scripts have no spaces, so a line can break between any two letters
 private val scriptsWithoutSpaces =
   setOf(
     Character.UnicodeScript.HAN,
@@ -141,7 +141,7 @@ private val scriptsWithoutSpaces =
 private fun Char.inWord(): Boolean =
   isLetter() && Character.UnicodeScript.of(code) !in scriptsWithoutSpaces
 
-// a line height in sp stays as it is when the text shrinks
+// platform: a line height in sp stays as it is when the text shrinks
 private fun TextStyle.shrinkable(): TextStyle =
   copy(lineHeight = (lineHeight.value / fontSize.value).em)
 
@@ -253,7 +253,6 @@ private fun WhenYouListenTile(fact: WideFact.WhenYouListen) {
           with(LocalDensity.current) {
             DayPart.entries.maxOf { measurer.measure(it.label(), style).size.width }.toDp()
           }
-        // as many in a row as leave room for the longest label, like "Nachmittag"
         val inRow =
           listOf(4, 2).firstOrNull {
             widest <= (maxWidth - PartGap * (it - 1)) / it - PartPadding * 2

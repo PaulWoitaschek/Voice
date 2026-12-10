@@ -138,8 +138,8 @@ class ProgressSyncTest {
 
   @Test
   fun `listening to a finished book again doesn't send it back to its start`() = runTest {
-    // told that a finished book isn't finished, the server starts it over. Without the flag it
-    // keeps the time.
+    // format: told that a finished book isn't finished, the server starts it over. Without the flag
+    // it keeps the time.
     val repo = MemoryBookRepository(book(positionMs = 30_000))
     syncedProgress.updateData {
       mapOf(bookId.value to SyncedProgress(120_000, finished = true, serverLastUpdate = 10))
@@ -160,8 +160,8 @@ class ProgressSyncTest {
 
   @Test
   fun `a finished book marked as not started starts over on the server too`() = runTest {
-    // the server keeps a finished book finished when only its time is sent and the time didn't
-    // change
+    // format: the server keeps a finished book finished when only its time is sent and the time
+    // didn't change
     val repo = MemoryBookRepository(book(positionMs = 0))
     syncedProgress.updateData {
       mapOf(bookId.value to SyncedProgress(120_000, finished = true, serverLastUpdate = 10))
@@ -181,8 +181,8 @@ class ProgressSyncTest {
 
   @Test
   fun `a book in its last seconds stays there when the server marked it finished`() = runTest {
-    // the server counts the last ten seconds as finished and resets a finished book when it's told
-    // otherwise
+    // format: the server counts the last ten seconds as finished and resets a finished book when
+    // it's told otherwise
     val repo = MemoryBookRepository(book(positionMs = 112_000))
     syncedProgress.updateData {
       mapOf(bookId.value to SyncedProgress(112_000, finished = true, serverLastUpdate = 10))
@@ -230,7 +230,6 @@ class ProgressSyncTest {
 
   @Test
   fun `what Voice sent itself doesn't count as a change on the server`() = runTest {
-    // marked as finished here, without playing, after the earlier position went up
     val repo = MemoryBookRepository(book(positionMs = 120_000, lastPlayedAt = 1))
     syncedProgress.updateData {
       mapOf(bookId.value to SyncedProgress(30_000, finished = false, serverLastUpdate = 10))
@@ -295,7 +294,6 @@ class ProgressSyncTest {
       mockk<PlayerController> {
         coEvery { livePlaybackState(any()) } coAnswers
           {
-            // the listener seeks while the sync decides
             repo.updateBook(bookId) { it.copy(positionInChapter = 20_000) }
             null
           }
@@ -314,7 +312,6 @@ class ProgressSyncTest {
       mockk<PlayerController> {
         coEvery { livePlaybackState(any()) } coAnswers
           {
-            // the listener starts the book while the sync decides
             repo.updateBook(bookId) { it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(5)) }
             null
           }

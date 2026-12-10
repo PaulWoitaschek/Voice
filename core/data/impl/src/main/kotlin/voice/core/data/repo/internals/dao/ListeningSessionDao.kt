@@ -14,7 +14,7 @@ public interface ListeningSessionDao {
 
   @Query("SELECT * FROM listening_session") public fun all(): Flow<List<ListeningSession>>
 
-  // SUM of no rows is null
+  // platform: SUM of no rows is null
   @Query(
     """
     SELECT SUM(

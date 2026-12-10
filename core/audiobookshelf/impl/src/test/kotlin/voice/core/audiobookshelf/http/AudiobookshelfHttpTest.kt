@@ -23,7 +23,7 @@ class AudiobookshelfHttpTest {
 
   @Test
   fun `a response that doesn't fit into memory as text is read`() = runTest {
-    // as text, a response is in memory twice: as its bytes and as the string made from them
+    // perf: as text, a response is in memory twice: as its bytes and as the string made from them
     val size = Runtime.getRuntime().maxMemory() / 2
     val server =
       OkHttpClient.Builder()
@@ -44,7 +44,6 @@ class AudiobookshelfHttpTest {
     assertEquals(listOf("book"), response.libraryItems.map { it.id })
   }
 
-  /** A book as the server sends it, with the many fields Voice doesn't read. */
   private class BookWithManyFiles(size: Long) : ResponseBody() {
 
     private val start =

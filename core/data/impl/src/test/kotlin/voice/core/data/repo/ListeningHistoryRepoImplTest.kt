@@ -132,7 +132,6 @@ class ListeningHistoryRepoImplTest {
         ),
       actual = repo.events(newBook).first().map { Triple(it.type, it.chapterId, it.toChapterId) },
     )
-    // the chapter that is not part of the new book stays where it was
     assertEquals(
       expected = listOf(oldChapters[2]),
       actual = repo.events(bookId).first().map { it.chapterId },

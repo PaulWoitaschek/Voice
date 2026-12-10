@@ -19,7 +19,7 @@ internal class Mp4Input(
   val position: Long
     get() = input.position
 
-  // a file can end in the middle of a box
+  // guard: a file can end in the middle of a box
   fun readFully(
     target: ByteArray,
     offset: Int,
@@ -31,7 +31,7 @@ internal class Mp4Input(
       false
     }
 
-  // skipFully reads the bytes it skips, and the audio of a book is most of the file
+  // perf: skipFully reads the bytes it skips, and the audio of a book is most of the file
   fun skip(length: Long): Boolean =
     if (length <= MAX_SKIP_BY_READING) {
       try {

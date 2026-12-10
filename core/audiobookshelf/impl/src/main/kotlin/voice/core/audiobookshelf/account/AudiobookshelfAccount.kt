@@ -61,8 +61,8 @@ internal constructor(
   override suspend fun signOut() {
     val account = accountStore.data.first() ?: return
     analytics.event("audiobookshelf_signed_out")
-    // without the account no sync starts anymore, and the one that may still run would bring the
-    // books back
+    // order: without the account no sync starts anymore, and the one that may still run would bring
+    // the books back
     accountStore.updateData { null }
     sync.cancel()
     if (currentBookStore.data.first()?.isRemote == true) {
@@ -74,7 +74,7 @@ internal constructor(
     remoteBooks.forEach { contentRepo.put(it.copy(isActive = false)) }
     progressSync.forget(remoteBooks.map { it.id }.toSet())
     sync.onSignedOut()
-    // last, as a server that can't be reached takes a while to answer
+    // order: last, as a server that can't be reached takes a while to answer
     try {
       @Suppress("RETURN_VALUE_NOT_USED") http.api(account.serverUrl).logout(account.refreshToken)
     } catch (_: IOException) {}

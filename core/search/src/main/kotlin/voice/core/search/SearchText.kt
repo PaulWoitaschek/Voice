@@ -3,11 +3,6 @@ package voice.core.search
 import java.text.Normalizer
 import java.util.Locale
 
-/**
- * A text split into lowercase words without diacritics, so "Café" and "cafe" become the same word.
- * Words are separated by anything that isn't a letter, a digit or a mark, and remember where they
- * came from in the original.
- */
 internal class SearchText(original: String) {
 
   class Word(
@@ -16,7 +11,6 @@ internal class SearchText(original: String) {
     private val originalEnds: IntArray,
   ) {
 
-    /** The range in the original text that the first [length] characters of this word came from. */
     fun originalRange(length: Int): IntRange = originalStarts.first()..originalEnds[length - 1]
   }
 

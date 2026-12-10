@@ -81,7 +81,7 @@ internal fun DeleteBookSheet(
       enabledValues = setOf(Hidden, Expanded),
     )
   val scope = rememberCoroutineScope()
-  // the first choice wins, so taps while the sheet slides away can't change or undo it
+  // guard: the first choice wins, so taps while the sheet slides away can't change or undo it
   var closing by remember { mutableStateOf(false) }
   val hideThen: (() -> Unit) -> Unit = { action ->
     if (!closing) {

@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import voice.core.ui.LocalSharedTransitionScope
 
-/** Lets the library's search pill grow into the search field, and shrink back. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun Modifier.searchBarSharedBounds(shape: Shape): Modifier {

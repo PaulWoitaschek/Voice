@@ -13,7 +13,7 @@ internal class Series(
   val key: String,
   val name: String,
   val books: List<Book>,
-  // with the books the library filters hide, so a stack counts like its series screen
+  // mirror: with the books the library filters hide, so a stack counts like its series screen
   allBooks: List<Book> = books,
 ) {
 
@@ -30,7 +30,7 @@ internal class Series(
       else -> BookCategory.CURRENT
     }
 
-  // the series screen lists hidden books too, but doesn't offer to continue one
+  // product: the series screen lists hidden books too, but doesn't offer to continue one
   val inProgress: Book? =
     books
       .filter { it.category == BookCategory.CURRENT && !it.custom.hidden }
@@ -78,7 +78,7 @@ internal sealed interface LibraryEntry {
   data class Stack(val series: Series) : LibraryEntry
 }
 
-// a started series stays one stack too, so none of its books disappears from the library
+// product: a started series stays one stack too, so none of its books disappears from the library
 internal fun libraryEntries(
   books: List<Book>,
   allBooks: List<Book> = books,

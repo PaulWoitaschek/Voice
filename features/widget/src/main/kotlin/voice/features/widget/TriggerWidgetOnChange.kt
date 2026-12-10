@@ -44,7 +44,7 @@ class TriggerWidgetOnChange(
     }
     if (Build.VERSION.SDK_INT >= 35) {
       scope.launch(Dispatchers.Default) {
-        // not urgent, and it shouldn't compete with the app starting
+        // perf: not urgent, and it shouldn't compete with the app starting
         delay(30.seconds)
         updatePreviews()
       }
@@ -67,7 +67,6 @@ class TriggerWidgetOnChange(
     }
   }
 
-  /** The widget picker shows the widgets with the current book, from Android 15 on. */
   @RequiresApi(35)
   private suspend fun updatePreviews() {
     val manager = GlanceAppWidgetManager(context)
@@ -77,7 +76,8 @@ class TriggerWidgetOnChange(
         try {
           val result = manager.setWidgetPreviews(receiver.kotlin)
           if (result != GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS) {
-            // the system rate limits this, which is fine as the previews don't have to be current
+            // platform: the system rate limits this, which is fine as the previews don't have to be
+            // current
             Logger.d("The preview of ${receiver.simpleName} wasn't set: $result")
           }
         } catch (e: CancellationException) {

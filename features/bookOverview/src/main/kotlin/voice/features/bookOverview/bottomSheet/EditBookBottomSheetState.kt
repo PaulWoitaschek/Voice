@@ -12,13 +12,9 @@ internal data class EditBookBottomSheetState(
   val book: BookOverviewItemViewState,
   val category: BookCategory,
   val items: List<BottomSheetItem>,
-  /** Where the book comes from, set once books can come from a server as well. */
   val source: BookSource? = null,
-  /** How far the download of a server book got, null for a book on the device. */
   val download: BookDownloadState? = null,
-  /** The size of the files of a server book, or 0 when the server didn't tell. */
   val bookSize: Long = 0,
-  /** Whether a download asks for notifications first, so its progress shows. */
   val askForNotifications: Boolean = false,
 )
 

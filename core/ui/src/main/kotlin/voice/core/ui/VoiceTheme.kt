@@ -21,10 +21,6 @@ import java.util.concurrent.ConcurrentHashMap
 
 val VoiceBlue = Color(0xFF003b7f)
 
-/**
- * The app theme. Switching the [themeColorScheme] (or the mode, where that doesn't recreate the
- * activity) blends the colors over instead of swapping them in a single frame.
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun VoiceTheme(
@@ -47,10 +43,6 @@ fun VoiceTheme(
   )
 }
 
-/**
- * Shows [content] in the dark colors of [themeColorScheme] while it's [night], whatever the app's
- * theme. Day and night blend over into each other.
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NightTheme(
@@ -66,8 +58,9 @@ fun NightTheme(
 }
 
 /**
- * The colors [themeColorScheme] produces, light or [dark], with a black background in the dark
- * theme if [pureBlack]. Dynamic color needs Android 12, below that it falls back to Voice blue.
+ * platform: The colors [themeColorScheme] produces, light or [dark], with a black background in the
+ * dark theme if [pureBlack]. Dynamic color needs Android 12, below that it falls back to Voice
+ * blue.
  */
 @Composable
 fun rememberThemeColorScheme(
@@ -81,9 +74,6 @@ fun rememberThemeColorScheme(
   }
 }
 
-/**
- * The colors [themeColorScheme] produces outside of composition, see [rememberThemeColorScheme].
- */
 fun themeColorScheme(
   context: Context,
   themeColorScheme: ThemeColorScheme,
@@ -94,14 +84,14 @@ fun themeColorScheme(
     if (themeColorScheme == ThemeColorScheme.Dynamic && Build.VERSION.SDK_INT >= 31) {
       if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
-      // The lazy settings list rebuilds its items, and each seed scheme takes milliseconds.
+      // perf: The lazy settings list rebuilds its items, and each seed scheme takes milliseconds.
       seedColorSchemes.getOrPut(themeColorScheme to dark) {
         dynamicColorScheme(
-          // the seed as primary keeps its full saturation, e.g. the deep Voice blue of the launcher
-          // icon
+          // product: the seed as primary keeps its full saturation, e.g. the deep Voice blue of the
+          // launcher icon
           primary = seedColor(themeColorScheme),
           isDark = dark,
-          // derives secondary and tertiary the same way Android does from the wallpaper
+          // mirror: derives secondary and tertiary the same way Android does from the wallpaper
           style = PaletteStyle.TonalSpot,
           specVersion = ColorSpec.SpecVersion.SPEC_2025,
         )
@@ -122,7 +112,7 @@ internal fun prepareSeedColorSchemes(context: Context) {
 }
 
 /**
- * Only the background turns black. Containers keep their tones, so cards, sheets and bars still
+ * ux: Only the background turns black. Containers keep their tones, so cards, sheets and bars still
  * stand out from it.
  */
 internal fun ColorScheme.withPureBlack(): ColorScheme =

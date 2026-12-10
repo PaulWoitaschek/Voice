@@ -45,7 +45,6 @@ import voice.core.strings.R
 import voice.core.ui.R as UiR
 import voice.core.ui.animationsEnabled
 
-/** Pressing stretches the button, nudging its neighbours aside. */
 @Composable
 internal fun SkipButton(
   forward: Boolean,
@@ -101,8 +100,8 @@ internal fun SkipButton(
               .aspectRatio(1F, matchHeightConstraintsFirst = true)
               .graphicsLayer {
                 rotationZ = nudge.value * if (forward) 40F else -40F
-                // the same circular arrows media3 uses in the notification, forward is the mirrored
-                // replay symbol
+                // mirror: the same circular arrows media3 uses in the notification, forward is the
+                // mirrored replay symbol
                 scaleX = if (forward) -1F else 1F
               },
           painter = painterResource(UiR.drawable.ic_replay),

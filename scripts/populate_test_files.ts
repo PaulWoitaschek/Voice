@@ -118,7 +118,7 @@ function audioDurationSeconds(file: string): number {
   return Number.parseFloat(run("ffprobe", args, { check: true }).stdout);
 }
 
-// Silent, so that no emulator plays sound at the desk.
+// product: Silent, so that no emulator plays sound at the desk.
 function silentSample(extension: string, codec: string): string {
   const sample = join(WORK_DIR, `sample.${extension}`);
   const source = join(SAMPLES, `auphonic_chapters_demo.${extension}`);
@@ -170,7 +170,6 @@ function generate(book: Book, sample: string): string[] {
       );
       return output;
     });
-    // tests covers that are found next to the files
     const coverFile = join(outputDir, "cover.jpg");
     ffmpeg("-i", cover(book), coverFile);
     return [...files, coverFile];
@@ -194,7 +193,7 @@ function generate(book: Book, sample: string): string[] {
       "-i", chaptersFile,
       "-map", "0:a",
       "-map", "1:0",
-      // the chapter titles come along with the metadata of the chapters file
+      // platform: the chapter titles come along with the metadata of the chapters file
       "-map_metadata", "2",
       "-map_chapters", "2",
       "-c:a", "copy",
@@ -239,7 +238,7 @@ function populate(skipAdb: boolean) {
   rmSync(WORK_DIR, { recursive: true, force: true });
   mkdirSync(WORK_DIR, { recursive: true });
 
-  // Chapters loop these with stream copy instead of re-encoding, which keeps the generation instant.
+  // perf: Chapters loop these with stream copy instead of re-encoding, which keeps the generation instant.
   const samples: Record<string, string> = {
     mp3: silentSample("mp3", "libmp3lame"),
     m4b: silentSample("m4a", "aac"),

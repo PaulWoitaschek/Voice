@@ -102,7 +102,7 @@ class SelectCoverFromInternetViewModelTest {
     assertEquals(true, state.value.downloadFailed)
   }
 
-  // paging hands its pages to the main looper, which only runs when it is idled.
+  // platform: paging hands its pages to the main looper, which only runs when it is idled.
   // runCurrent rather than advanceUntilIdle, which skips the background scope the presenter runs
   // in.
   private fun TestScope.settle() {

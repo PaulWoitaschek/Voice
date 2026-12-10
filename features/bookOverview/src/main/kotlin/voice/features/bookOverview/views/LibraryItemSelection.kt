@@ -75,14 +75,14 @@ internal fun selectedContainerColor(
   default: Color,
 ): Color = if (selected == true) MaterialTheme.colorScheme.secondaryContainer else default
 
-// the default track has the color of a selected item, so its empty part would disappear
+// ux: the default track has the color of a selected item, so its empty part would disappear
 @Composable
 internal fun progressTrackColor(selected: Boolean?): Color =
   if (selected == true) MaterialTheme.colorScheme.surface
   else ProgressIndicatorDefaults.linearTrackColor
 
-// an empty circle while selecting, so every item shows that it can be selected. It sits at the top,
-// so it doesn't cover the badge at the bottom.
+// ux: an empty circle while selecting, so every item shows that it can be selected. It sits at the
+// top, so it doesn't cover the badge at the bottom.
 @Composable
 internal fun BoxScope.SelectionBadge(
   selected: Boolean?,
@@ -109,7 +109,7 @@ internal fun BoxScope.SelectionBadge(
         modifier =
           Modifier.fillMaxSize()
             .graphicsLayer {
-              // the spring bounces below zero, which would mirror the check
+              // ux: the spring bounces below zero, which would mirror the check
               val scale = checked.coerceAtLeast(0F)
               scaleX = scale
               scaleY = scale

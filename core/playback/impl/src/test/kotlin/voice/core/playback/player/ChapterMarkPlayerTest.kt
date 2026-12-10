@@ -33,7 +33,6 @@ class ChapterMarkPlayerTest {
 
   private lateinit var book: Book
 
-  /** Durations the wrapped player resolves when they differ from the stored ones. */
   private val resolvedDurations = mutableMapOf<ChapterId, Long>()
 
   private val exoPlayer =

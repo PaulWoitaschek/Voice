@@ -493,7 +493,6 @@ class FindBooksViewModelTest {
 
       viewStates(viewModel) {
         awaitLoaded()
-        // a heading is no book, so asking for it reads nothing
         viewModel.onBooksVisible(setOf(File(library, "Woolf").toUri(), dalloway))
 
         val viewState = awaitUntil { state -> state.entry(dalloway)?.preview != null }
@@ -550,7 +549,6 @@ class FindBooksViewModelTest {
         viewModel.onBooksVisible(books.map { it.uri }.toSet())
         val _ = awaitUntil { state -> books.all { state.entry(it.uri)?.preview != null } }
 
-        // scrolling back to books that were read reads nothing again
         viewModel.onBooksVisible(emptySet())
         viewModel.onBooksVisible(books.map { it.uri }.toSet())
         runCurrent()
@@ -1183,7 +1181,6 @@ class FindBooksViewModelTest {
     folder: File,
     added: Boolean = false,
     focus: Uri? = null,
-    // most tests split and join, which a folder that is being added offers only in fixing
     fixing: Boolean = true,
   ) =
     FindBooksViewModel(

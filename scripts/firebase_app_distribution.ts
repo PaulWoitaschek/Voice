@@ -15,8 +15,8 @@ const USAGE =
   "--upload-only   uploads the APK that is already built, as the GitHub workflow does";
 
 function build() {
-  // Without these the release build is unsigned or lacks Firebase. Signing must use the app signing key so tester
-  // builds install over Play Store installs.
+  // platform: Without these the release build is unsigned or lacks Firebase. Signing must use the app signing key so
+  // tester builds install over Play Store installs.
   const mainCheckout = dirname(run("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { check: true }).stdout.trim());
   for (const requiredFile of [join(mainCheckout, "signing/signing.properties"), "app/src/play/google-services.json"]) {
     if (!existsSync(requiredFile)) {
@@ -24,7 +24,7 @@ function build() {
     }
   }
 
-  // Tester builds get a lower version code than the next release, so Play updates can replace them.
+  // platform: Tester builds get a lower version code than the next release, so Play updates can replace them.
   run("git", ["fetch", "--tags", "--quiet", "origin"], { check: true, inherit: true });
   const directory = mkdtempSync(join(tmpdir(), "firebase-version-"));
   let versionOutput: string;

@@ -27,6 +27,6 @@ internal fun Player.livePlaybackStateSnapshot(bookId: BookId? = null): LivePlayb
   )
 }
 
-// TalkBack's speech holds the book back, so a play button here makes TalkBack talk in a loop.
+// a11y: TalkBack's speech holds the book back, so a play button here makes TalkBack talk in a loop.
 internal fun Player.showsPlayButton(): Boolean =
   Util.shouldShowPlayButton(this, /* shouldShowPlayIfSuppressed= */ false)
