@@ -28,6 +28,8 @@ interface PlayerController {
 
   fun pause()
 
+  fun unload(id: BookId)
+
   fun skipSilence(skip: Boolean)
 
   fun fastForward(source: ListeningEvent.Source = ListeningEvent.Source.App)
