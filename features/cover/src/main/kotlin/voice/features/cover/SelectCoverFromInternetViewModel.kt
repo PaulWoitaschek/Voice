@@ -91,7 +91,8 @@ class SelectCoverFromInternetViewModel(
           is Events.CoverClick -> {
             if (downloading == null) {
               downloading = event.cover
-              // ux: apart from the collection, so retrying or searching isn't held up by a slow
+              // product: apart from the collection, so retrying or searching isn't held up by a
+              // slow
               // download
               launch {
                 val downloaded =

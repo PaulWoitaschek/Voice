@@ -266,7 +266,7 @@ internal fun stripSizes(
       STRIP_END_GAP
   if (middle < 0.dp) return null
   val minTitle = STRIP_MIN_TITLE_WIDTH * fontScale
-  // product: the cover stays before the title: sighted listeners recognize their book faster by it,
+  // ux: the cover stays before the title: sighted listeners recognize their book faster by it,
   // and it needs less room
   val title = middle >= minTitle
   val skips = if (title) skipButtons(room = middle - minTitle, button, STRIP_CONTROLS_GAP) else 0

@@ -174,7 +174,7 @@ private fun EditorHeader(editor: BookmarkEditorViewState) {
   val percentFormat = remember { NumberFormat.getPercentInstance() }
   Row(verticalAlignment = Alignment.CenterVertically) {
     if (editor.isNew) {
-      // mirror: the burst from the player's long press, popping in
+      // mirror: the burst of [BookmarkAction] in the player, popping in
       val pop = remember { Animatable(0F) }
       LaunchedEffect(Unit) {
         pop.animateTo(

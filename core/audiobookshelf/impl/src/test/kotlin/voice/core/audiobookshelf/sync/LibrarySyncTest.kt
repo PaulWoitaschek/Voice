@@ -296,7 +296,8 @@ class LibrarySyncTest {
     return written.sumOf { it.size }
   }
 
-  // mirror: writes like the real repository, which reads each book again under its lock
+  // mirror: writes like [BookRepositoryImpl.updateBooks], which reads each book again under
+  // its lock
   private fun bookRepository(contentRepo: BookContentRepo): BookRepository {
     val bookRepository = mockk<BookRepository>()
     coEvery { bookRepository.updateBooks(any(), any()) } coAnswers

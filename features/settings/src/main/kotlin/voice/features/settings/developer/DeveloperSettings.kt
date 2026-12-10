@@ -73,7 +73,7 @@ private fun DeveloperSettings(
           end = contentPadding.calculateEndPadding(layoutDirection),
         ),
     ) { horizontalPadding ->
-      // mirror: the rows bring their own 16dp
+      // platform: the Material ListItem rows bring their own 16dp
       val listPadding = horizontalPadding - 16.dp
       LazyColumn(
         contentPadding =

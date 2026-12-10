@@ -44,7 +44,7 @@ class SupportCard(
       if (answered || supporter.badge != null) return@combine SupportCardOffer.NotNow
       val summary = statsRepo.summary()
       val finished = summary.finishedBooks.firstOrNull()
-      // mirror: the same bar as the rating prompt, so Voice only asks listeners who know it
+      // mirror: the same bar as [ReviewPromptPolicy], so Voice only asks listeners who know it
       if (
         finished == null ||
           finished.at < clock.now() - 3.days ||

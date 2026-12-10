@@ -125,7 +125,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
       if (window.isPlaceholder || durationMs == C.TIME_UNSET) return@forEach
       val itemIndex = playlist.lastItemIndexOf(fileIndex)
       val mark = playlist.marks[itemIndex]
-      // mirror: the last mark ends 1ms before the end of the file, as in Chapter.chapterMarks
+      // mirror: the last mark ends 1ms before the end of the file, as in [Chapter.chapterMarks]
       val endMs = (durationMs - 1).coerceAtLeast(mark.startMs + 1)
       if (endMs != mark.endMs) {
         changed = true

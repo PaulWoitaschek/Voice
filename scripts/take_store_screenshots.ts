@@ -30,7 +30,7 @@ function chapterSeconds(book: DemoBook): number[] {
   return weights.map((weight) => ((hours * 3600 + minutes * 60 + seconds) * weight) / total);
 }
 
-// mirror: The books of KioskModeDemoData, so that the kiosk screens and the real ones show the same library.
+// mirror: The books of [KioskModeDemoData], so that the kiosk screens and the real ones show the same library.
 const ECHOES: DemoBook = {
   title: "Echoes of Tomorrow",
   author: "Daniel Hartwell",

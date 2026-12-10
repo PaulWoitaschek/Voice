@@ -79,7 +79,7 @@ internal fun SelectionToolbar(
     modifier = modifier,
     colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
   ) {
-    // mirror: the same icons as the grouping in the library filter
+    // mirror: the same icons as the grouping in [LibraryFilterSheet]
     ToolbarButton(
       icon = UiR.drawable.ic_collections_bookmark,
       label = StringsR.string.book_edit_series_label,

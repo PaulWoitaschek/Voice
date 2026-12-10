@@ -134,7 +134,7 @@ class SelectFolderTypeViewModel(
     LaunchedEffect(selectedBooks) {
       analyze(selectedBooks)
     }
-    // mirror: the books are analyzed from the top, so this is the one in the works
+    // mirror: [analyze] works from the top, so the first book not analyzed is the one in the works
     val analyzing = selectedBooks.firstOrNull { !it.isAnalyzed() }?.file?.uri
     return SelectFolderTypeViewState(
       folderName = folderName,
@@ -175,7 +175,7 @@ class SelectFolderTypeViewModel(
 
   private fun FolderBook.isAnalyzed(): Boolean = file.uri in previews || file.uri in failedPreviews
 
-  // mirror: books without playable files are left out, the scan skips them as well
+  // mirror: books without playable files are left out, as [MediaScanner] skips them too
   private fun List<FolderBook>.withPreviews(analyzing: Uri?): List<SelectFolderTypeViewState.Book> {
     return mapNotNull { folderBook ->
       val uri = folderBook.file.uri

@@ -8,8 +8,8 @@ import voice.core.data.markForPosition
 import voice.core.ui.formatTime
 
 /**
- * mirror: Chapters here are the book's chapter marks, numbered across all files, the same way the
- * player counts them.
+ * mirror: Chapters here are the book's chapter marks, numbered across all files, the same way
+ * [BookPlayViewModel] counts them.
  */
 internal data class BookLocation(
   val chapterNumber: Int,

@@ -82,11 +82,11 @@ fun themeColorScheme(
       // perf: The lazy settings list rebuilds its items, and each seed scheme takes milliseconds.
       seedColorSchemes.getOrPut(themeColorScheme to dark) {
         dynamicColorScheme(
-          // product: the seed as primary keeps its full saturation, e.g. the deep Voice blue of the
+          // ux: the seed as primary keeps its full saturation, e.g. the deep Voice blue of the
           // launcher icon
           primary = seedColor(themeColorScheme),
           isDark = dark,
-          // mirror: derives secondary and tertiary the same way Android does from the wallpaper
+          // ux: derives secondary and tertiary the same way Android does from the wallpaper
           style = PaletteStyle.TonalSpot,
           specVersion = ColorSpec.SpecVersion.SPEC_2025,
         )

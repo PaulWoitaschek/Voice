@@ -44,7 +44,8 @@ import voice.core.ui.playButtonSharedElementModifier
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 
 /**
- * mirror: Uses the same cover theme as the player, so cover and play button hand over seamlessly.
+ * mirror: Uses the same cover theme as [BookPlayView], so cover and play button hand over
+ * seamlessly.
  */
 @Composable
 internal fun ContinueListeningCard(
@@ -189,7 +190,7 @@ internal fun ContinueListeningCard(
                 )
               }
             }
-            // ux: while selecting, a tap on the card selects it, but a play button would play
+            // product: while selecting, a tap on the card selects it, but a play button would play
             if (selected == null) {
               Spacer(Modifier.width(16.dp))
               PlayButton(

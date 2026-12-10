@@ -83,7 +83,7 @@ internal fun ListBookRow(
       modifier = Modifier.padding(10.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      // mirror: like the current chapter in the chapter list
+      // mirror: like the current chapter in [ChapterSheet]
       if (current) {
         Box(
           modifier =

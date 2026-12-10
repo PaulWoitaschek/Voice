@@ -64,7 +64,7 @@ export async function checkFile(file: File, onProgress: (progress: number) => vo
       result = 'no length'
     }
 
-    // mirror: The converter reads the same tags and fails on them.
+    // mirror: The converter in convert.ts reads the same tags and fails on them.
     const canConvert = verdict !== 'fine' && tagsReadable && (await track.canDecode())
     const details = [
       `Type: ${format.name}`,

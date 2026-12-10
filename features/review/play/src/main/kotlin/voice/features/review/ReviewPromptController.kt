@@ -159,7 +159,7 @@ class ReviewPromptController(
   }
 
   private companion object {
-    // mirror: the same as the finished category in the library
+    // mirror: the same as [Book.category] uses for a finished book
     val FINISHED_WITHIN = 5.seconds
   }
 }

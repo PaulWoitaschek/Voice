@@ -31,7 +31,7 @@ internal fun AbsLibraryItem.chapters(): List<Chapter>? {
         id = AudiobookshelfIds.chapterId(itemId = id, trackIndex = track.index, ino = ino),
         name = marks.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: track.name(),
         duration = (duration * 1000).roundToLong().coerceAtLeast(1),
-        // mirror: tells the sync whether the item changed since it was stored
+        // mirror: [LibrarySync.sync] compares it with updatedAt to find the changed items
         fileLastModified = Instant.fromEpochMilliseconds(updatedAt),
         fileSize = track.metadata?.size ?: 0L,
         markData = marks,

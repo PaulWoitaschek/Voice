@@ -7,7 +7,7 @@ interface Marketing {
 
 type Tone = 'day' | 'amber' | 'night'
 
-// mirror: One tone per raw phone screenshot, matching the colors on that screen.
+// mirror: one tone per phone screenshot of scripts/take_store_screenshots.ts, in the same order
 const PHONE_TONES: Tone[] = ['day', 'amber', 'night', 'day', 'day', 'day', 'day', 'day']
 
 async function fetchMarketing(locale: string): Promise<Marketing> {

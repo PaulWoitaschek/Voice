@@ -124,7 +124,8 @@ class LibrarySessionCallback(
   private suspend fun applySettings(book: Book) {
     val content = book.withDefaultSpeed { lastPlaybackSpeedStore.data.first() }.content
     if (content.playbackSpeed != book.content.playbackSpeed) {
-      // mirror: loading the book marks it as played, so from here on this is its own speed
+      // mirror: [withDefaultSpeed] only applies before the book was played, and loading it
+      // marks it as played
       bookRepository.updateBook(book.id) { it.copy(playbackSpeed = content.playbackSpeed) }
     }
     player.applySettings(content)

@@ -96,7 +96,7 @@ class SeriesViewModel(
       books =
         series.books.map { book ->
           SeriesViewState.Book(
-            // product: the header names the author already
+            // ux: the header names the author already
             book =
               book.toItemViewState(serverStates).let {
                 if (it.author == series.author) it.copy(author = null) else it

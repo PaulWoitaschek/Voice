@@ -31,7 +31,7 @@ class HistoryTimelineTest {
     vararg events: ListeningEvent,
     book: Book = this.book,
   ): HistoryViewState {
-    // mirror: newest first, like the repo
+    // mirror: newest first, like [ListeningEventDao]
     return historyViewState(events.reversed(), BookIndex(book), now = today(20), zone = testZone)
   }
 

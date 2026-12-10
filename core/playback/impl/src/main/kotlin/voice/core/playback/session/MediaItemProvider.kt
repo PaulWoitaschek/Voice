@@ -226,7 +226,7 @@ class MediaItemProvider(
     cover?.let(imageFileProvider::uri) ?: serverCoverUrl?.let(imageFileProvider::uri)
 }
 
-// mirror: the same order as in the library
+// mirror: the same order as the library, see [BookCategory.entryComparator]
 private val BookCategory.comparator: Comparator<Book>
   get() =
     when (this) {

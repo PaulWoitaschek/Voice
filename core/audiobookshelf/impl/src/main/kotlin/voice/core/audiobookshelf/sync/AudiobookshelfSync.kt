@@ -182,7 +182,7 @@ internal constructor(
             previous = positions
             return@collect
           }
-          // mirror: the listening session sends the book that plays
+          // mirror: [ListeningSessionReporter] sends the position of the book that plays
           val playing = (playStateManager.playState as? PlayStateManager.PlayState.Playing)?.bookId
           val moved =
             positions.keys.filter { it in before && before[it] != positions[it] && it != playing }

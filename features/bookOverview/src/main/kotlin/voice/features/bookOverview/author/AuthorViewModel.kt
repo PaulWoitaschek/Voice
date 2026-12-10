@@ -69,14 +69,13 @@ class AuthorViewModel(
       }
     }
     if (authorBooks.isEmpty()) return null
-    // mirror: in progress first, then the ones left to listen to, like in the library
     val entries =
       remember(authorBooks) { libraryEntries(authorBooks).values.flatten() }
         .map { entry ->
           when (entry) {
             is LibraryEntry.Single ->
               AuthorViewState.Entry.Book(
-                // product: the header names the author already
+                // ux: the header names the author already
                 book = entry.book.toItemViewState(serverStates).copy(author = null),
                 finished = entry.book.category == BookCategory.FINISHED,
               )

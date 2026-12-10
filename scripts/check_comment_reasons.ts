@@ -14,10 +14,10 @@ const MARKERS: Record<string, string> = {
   guard: "protects against a case that looks impossible, like a broken file or a second tap",
   perf: "makes the code fast or keeps memory low",
   compat: "keeps old data or old versions working",
-  mirror: "must match code at another place",
-  ux: "prevents a visible jump, flicker or clipped content",
+  mirror: "must match code at another place, which the comment names, like [BookSearch] or a file path",
+  ux: "how a screen looks or feels, like no jump, flicker or clipped content",
   a11y: "makes the app work with TalkBack and other accessibility services",
-  product: "a product decision that looks arbitrary in the code",
+  product: "what Voice does, like a rule for books, sync or the listener, that looks arbitrary in the code",
 };
 
 interface Comment {
@@ -57,6 +57,7 @@ function comments(file: string, source: string): Comment[] {
 
 function hasReason(text: string): boolean {
   const marker = /^([a-z0-9]+): /.exec(text)?.[1];
+  if (marker === "mirror") return /\[[^\]]+\]|[\w./-]+\.(kt|kts|ts|xml|yml|json|toml)\b/.test(text);
   if (marker !== undefined && marker in MARKERS) return true;
   if (text.split(/\s+/).every((word) => /^https?:\/\//.test(word))) return true;
   return text.startsWith("renovate:");
@@ -81,7 +82,7 @@ function check(staged: boolean) {
   const width = Math.max(...Object.keys(MARKERS).map((marker) => marker.length)) + 1;
   console.error(
     [
-      "These comments have no marker for their reason:",
+      "These comments have no marker for their reason, or a mirror: that doesn't name the other place:",
       ...missing.map((comment) => `  ${comment.file}:${comment.line}  ${comment.text.slice(0, 100)}`),
       "",
       "A comment only stays when it says why, and the code can't say it. Delete the others.",

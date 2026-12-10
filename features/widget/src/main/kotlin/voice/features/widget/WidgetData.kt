@@ -91,7 +91,7 @@ class WidgetData(
             lastPlaybackSpeedStore.data,
           ) { book, playing, _, defaultSpeed ->
             if (book != null && playing) {
-                // ux: the stored position lags behind while playing
+                // product: the stored position lags behind while playing
                 currentBookResolver.value.book(id) ?: book
               } else {
                 book
@@ -211,7 +211,8 @@ class WidgetData(
 private fun BookContent.withoutPlaybackNoise(): BookContent =
   copy(
     positionInChapter = positionInChapter / 60_000,
-    // mirror: whether the book was played stays, because a book that never was shows the last speed
+    // mirror: keeps whether the book was played, as [withDefaultSpeed] gives an unplayed book
+    // the last speed
     lastPlayedAt =
       if (lastPlayedAt == Instant.fromEpochMilliseconds(0)) lastPlayedAt
       else Instant.DISTANT_FUTURE,

@@ -388,7 +388,7 @@ private fun Tree(
 private val TopFade = 8.dp
 private val SheetCorner = 28.dp
 
-// mirror: the list items are the header, the top of the sheet, then the rows
+// mirror: the items of [Tree] are the header, the top of the sheet, then the rows
 private const val SHEET_ITEM = 1
 private const val ROW_ITEM = SHEET_ITEM + 1
 

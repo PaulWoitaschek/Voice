@@ -35,7 +35,7 @@ internal class ServerBookUpdate(
     val account =
       accountStore.data.first()?.takeUnless { it.needsLogin } ?: return ServerEdit.Failed
     val title = edit.title?.trim()?.takeIf { it.isNotEmpty() }
-    // mirror: Voice shows the authors of a server book joined by commas
+    // format: the server sends the authors of a book joined by commas
     val authors = edit.author?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
     return try {
       val api = http.authenticatedApi(account.serverUrl)

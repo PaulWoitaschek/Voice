@@ -313,8 +313,8 @@ class VoicePlayer(
 
   private fun trackPlay(commandSource: CommandSource?) {
     val bookId = player.currentBookId() ?: return
-    // mirror: the app's own controllers resolve to no source, but record theirs right before they
-    // play
+    // mirror: [CommandSourceResolver] gives no source for the app's own controllers, which
+    // record theirs right before they play
     val source = commandSource?.source ?: historyRecorder.lastSource
     listeningSessionRecorder.playPressed(source)
     analytics.event(

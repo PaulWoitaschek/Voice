@@ -100,7 +100,7 @@ internal fun SkipButton(
               .aspectRatio(1F, matchHeightConstraintsFirst = true)
               .graphicsLayer {
                 rotationZ = nudge.value * if (forward) 40F else -40F
-                // mirror: the same circular arrows media3 uses in the notification, forward is the
+                // ux: the same circular arrows media3 uses in the notification, forward is the
                 // mirrored replay symbol
                 scaleX = if (forward) -1F else 1F
               },

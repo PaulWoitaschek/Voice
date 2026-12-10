@@ -13,7 +13,7 @@ public interface BookContentRepo {
 
   public suspend fun get(id: BookId): BookContent?
 
-  // mirror: books on a server are left out, their sync decides about them
+  // product: books on a server are left out, their sync decides about them
   public suspend fun setAllInactiveExcept(ids: List<BookId>)
 
   public suspend fun put(content: BookContent)

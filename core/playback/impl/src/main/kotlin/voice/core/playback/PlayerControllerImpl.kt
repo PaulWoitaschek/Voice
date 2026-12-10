@@ -417,8 +417,6 @@ internal fun previousJumpType(
     else -> ListeningEvent.Type.ChapterChange
   }
 
-// mirror: Headsets and cars skip instead, see VoicePlayer.seekToNext. A skip past the end of the
-// book uses this end too.
 internal fun Player.nextChapterTarget(): Pair<Int, Long>? {
   val nextIndex = nextMediaItemIndex
   if (nextIndex != C.INDEX_UNSET) return nextIndex to 0L
@@ -428,7 +426,7 @@ internal fun Player.nextChapterTarget(): Pair<Int, Long>? {
   return currentMediaItemIndex to mark.durationMs
 }
 
-// mirror: Like seekToPrevious, which VoicePlayer turns into a skip for headsets and cars.
+// platform: the rule of Media3's seekToPrevious, which VoicePlayer turns into a skip
 internal fun Player.previousChapterIndex(): Int {
   if (currentPosition > maxSeekToPreviousPosition) return currentMediaItemIndex
   return previousMediaItemIndex.takeUnless { it == C.INDEX_UNSET } ?: currentMediaItemIndex

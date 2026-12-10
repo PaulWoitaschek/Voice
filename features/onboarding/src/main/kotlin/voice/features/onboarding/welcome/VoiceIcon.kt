@@ -176,8 +176,8 @@ private fun DrawScope.drawWave(
   )
 }
 
-// mirror: the wave of the launcher icon, in the units of its vector: a round dip, a slope up, a
-// round crest and a slope down
+// mirror: the wave of ic_launcher_foreground.xml, in the units of its vector: a round dip, a
+// slope up, a round crest and a slope down
 private fun waveY(x: Float): Float {
   val u = ((x % PERIOD) + PERIOD) % PERIOD
   val crestStart = CHORD + SLOPE
@@ -208,7 +208,7 @@ private const val TOP = 44F
 private const val BOTTOM = 64F
 private val ARC_OFFSET = sqrt(RADIUS * RADIUS - CHORD * CHORD / 4)
 
-// mirror: where the waves of the launcher icon start, so the still icon looks just like it
+// mirror: where the waves start in ic_launcher_foreground.xml and ic_launcher_background.xml
 private const val FRONT_PHASE = 21.26F
 private const val BACK_PHASE = 11.91F
 private const val BACK_DROP = 0.5F

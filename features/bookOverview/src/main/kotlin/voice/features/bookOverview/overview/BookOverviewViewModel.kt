@@ -295,8 +295,8 @@ class BookOverviewViewModel(
       )
 
     val currentBookItem = currentBookId?.let { id -> books.find { it.id == id } }
-    // mirror: from all books, so the library offers the same book as the player, also once the
-    // completed book is hidden
+    // mirror: from all books, so the library offers the same book as [BookPlayViewModel], also
+    // once the completed book is hidden
     val upNext =
       remember(library.books, currentBook.id, playState) {
         library.books

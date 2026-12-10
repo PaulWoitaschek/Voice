@@ -42,7 +42,7 @@ public class FoundBookLocator(
         .map { id -> books.find { BookId(it.file.uri) == id }?.folder?.uri }
         .distinct()
         .singleOrNull() ?: return null
-    // mirror: the chosen folder has no row in the preview
+    // mirror: [FindBooksViewModel] shows no row for the chosen folder itself
     if (folder == added.documentFile.uri) return null
     return FoundBookLocation(added.uri, folder)
   }

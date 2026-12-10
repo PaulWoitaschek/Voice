@@ -145,7 +145,7 @@ class BookSearch(
         book.chapterNames().map { BookSearchField.Chapters to it }
     val words = texts.map { (_, text) -> SearchText(text).words }
 
-    // mirror: without the part of the series, which isn't in its name
+    // product: without the part of the series, which isn't in its name
     val names =
       listOfNotNull(
         book.author?.let { BookSearchField.Author to SearchText(it).words },
@@ -196,7 +196,8 @@ private fun BookSearchField.score(quality: Int): Int =
     BookSearchField.Chapters -> quality / 5
   }
 
-// mirror: the names the chapter list shows, so a chapter it calls "Chapter 3" isn't found by that
+// mirror: the names that [ChapterSheet] shows, so a chapter it calls "Chapter 3" isn't found by
+// that
 private fun Book.chapterNames(): List<String> {
   val marks = chapters.flatMap { it.chapterMarks }
   return marks.mapIndexedNotNull { index, mark -> mark.displayName(index + 1, marks.size) }

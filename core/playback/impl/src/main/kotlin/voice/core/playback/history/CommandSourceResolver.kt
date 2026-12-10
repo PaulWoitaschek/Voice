@@ -11,10 +11,8 @@ import voice.core.playback.di.PlaybackScope
 data class CommandSource(val source: ListeningEvent.Source)
 
 /**
- * mirror: Tells where a command that reaches the session's player came from.
- *
- * Commands from the app's own controllers are recorded where they are sent, with their intent, so
- * they resolve to null here.
+ * mirror: Commands from the app's own controllers resolve to null here, as [PlayerControllerImpl]
+ * records them where it sends them.
  */
 @SingleIn(PlaybackScope::class)
 @Inject

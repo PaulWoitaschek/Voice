@@ -382,7 +382,7 @@ internal fun BookOverview(
 
 @Composable
 private fun LazyGridState.heroPlayButtonVisible(): Boolean {
-  // mirror: the play button sits at the bottom of the card
+  // mirror: the play button sits at the bottom of [ContinueListeningCard]
   val playButtonInset = with(LocalDensity.current) { 56.dp.roundToPx() }
   val visible by
     remember(this, playButtonInset) {

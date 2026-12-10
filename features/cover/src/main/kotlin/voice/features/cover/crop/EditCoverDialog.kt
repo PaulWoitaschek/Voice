@@ -178,5 +178,5 @@ fun EditCoverDialog(
   }
 }
 
-// mirror: half of the image cropped still fills the saved cover, which is at most 1200 px
+// mirror: twice the MAX_COVER_SIZE of [CoverSaver], so a crop to half the image still fills it
 private const val CROP_DECODE_SIZE_PX = 2400

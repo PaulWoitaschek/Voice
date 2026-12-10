@@ -466,7 +466,7 @@ internal fun ReviewActions(
           onClick = onChooseAnotherFolder,
         )
       } else {
-        // product: quiet, so adding stays the obvious next step
+        // ux: quiet, so adding stays the obvious next step
         if (onFixClick != null) {
           TextButton(
             modifier = Modifier.fillMaxWidth(),

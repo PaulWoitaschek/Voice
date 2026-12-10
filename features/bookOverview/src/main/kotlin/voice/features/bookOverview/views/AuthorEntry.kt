@@ -141,7 +141,7 @@ private fun Modifier.flying(
   flies: Boolean,
 ): Modifier = if (flies && author.key != null) authorSharedBoundsModifier(author.key) else this
 
-// product: a grid and not a stack, so an author doesn't look like a series
+// ux: a grid and not a stack, so an author doesn't look like a series
 @Composable
 internal fun AuthorCovers(
   covers: List<String?>,
@@ -190,7 +190,7 @@ private fun AuthorCover(
 internal fun authorName(author: AuthorEntryViewState): String =
   author.name ?: stringResource(StringsR.string.library_no_author)
 
-// product: "No author" is Voice's own words, not the book's
+// ux: "No author" is Voice's own words, not the book's
 internal fun TextStyle.nameText(name: String?): TextStyle = if (name != null) bookText() else this
 
 @Composable

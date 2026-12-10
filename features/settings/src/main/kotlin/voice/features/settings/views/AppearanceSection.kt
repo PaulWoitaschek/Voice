@@ -89,8 +89,8 @@ internal fun AppearanceSection(
   onCoverColorsToggle: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  // mirror: a stored dynamic scheme falls back to Voice blue where it's not supported, so that's
-  // what shows as selected
+  // mirror: [themeColorScheme] uses Voice blue for a stored dynamic scheme where it's not
+  // supported, so that shows as selected
   val selectedColorScheme =
     if (themeColorScheme == ThemeColorScheme.Dynamic && !dynamicColorAvailable) {
       ThemeColorScheme.VoiceBlue

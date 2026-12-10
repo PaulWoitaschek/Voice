@@ -7,7 +7,7 @@ package voice.core.data
 public const val MAX_CHAPTER_IDS_BYTES: Int = 2_000_000
 
 public fun List<ChapterId>.fitIntoOneBook(): Boolean {
-  // mirror: the size of the json array they are stored as
+  // mirror: the size of the json array that [Converters.fromChapterList] writes
   val bytes = sumOf { it.value.encodeToByteArray().size + 3 } + 1
   return bytes <= MAX_CHAPTER_IDS_BYTES
 }

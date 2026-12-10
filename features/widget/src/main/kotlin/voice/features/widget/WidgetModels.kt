@@ -205,7 +205,7 @@ private fun progress(
   }
 }
 
-// mirror: the same rule the library uses to show a book as completed
+// mirror: the same rule as [Book.category] uses for a finished book
 internal fun Book.finished(): Boolean =
   position > 0 && position >= duration - 5.seconds.inWholeMilliseconds
 

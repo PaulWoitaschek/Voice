@@ -77,8 +77,7 @@ class ShelfWidget : GlanceAppWidget() {
 }
 
 /**
- * product: Each slot keeps its shape, so covers change shape as they move along, like books on a
- * shelf.
+ * ux: Each slot keeps its shape, so covers change shape as they move along, like books on a shelf.
  */
 private val SlotShapes =
   listOf(

@@ -144,7 +144,7 @@ internal fun BookmarkList(
   }
 }
 
-/** mirror: The book bar and the chips come before the bookmarks. */
+/** mirror: The book bar and the chips that [BookmarkList] puts before the bookmarks. */
 internal const val HEADER_ITEMS = 2
 
 @Composable
@@ -407,7 +407,7 @@ private fun BookmarkRow(
   }
 }
 
-/** product: A friendly delete: a shape that grows and pops under the row instead of a red slab. */
+/** ux: A friendly delete: a shape that grows and pops under the row instead of a red slab. */
 @Composable
 private fun DeleteBackground(
   progress: Float,

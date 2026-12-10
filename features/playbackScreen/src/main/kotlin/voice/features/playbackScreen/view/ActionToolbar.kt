@@ -126,7 +126,7 @@ internal fun ActionToolbar(
         contentDescription = stringResource(R.string.playback_option_skip_silence),
         onClick = onSkipSilenceClick,
         toggle = true,
-        // product: the only option that doesn't open a titled screen, and its icon alone is
+        // ux: the only option that doesn't open a titled screen, and its icon alone is
         // ambiguous
         showTooltipOnClick = true,
       )

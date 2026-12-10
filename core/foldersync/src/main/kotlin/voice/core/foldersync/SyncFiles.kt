@@ -9,8 +9,8 @@ import java.io.IOException
 import voice.core.logging.api.Logger
 
 /**
- * mirror: The sync files of every device, in a `.voice` folder inside a library folder. The
- * folder's name starts with a dot, so the scanner skips it.
+ * mirror: The sync files of every device are in a `.voice` folder inside a library folder.
+ * ParseContents.kt skips names that start with a dot, so the scanner skips this folder.
  */
 @Inject
 internal class SyncFiles(private val context: Context) {

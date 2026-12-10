@@ -13,7 +13,7 @@ internal class Series(
   val key: String,
   val name: String,
   val books: List<Book>,
-  // mirror: with the books the library filters hide, so a stack counts like its series screen
+  // mirror: with the books the library filters hide, so a stack counts like [SeriesViewModel]
   allBooks: List<Book> = books,
 ) {
 

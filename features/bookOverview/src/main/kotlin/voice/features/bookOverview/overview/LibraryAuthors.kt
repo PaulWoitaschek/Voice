@@ -19,7 +19,7 @@ internal val Book.authorKey: String?
 internal fun List<Book>.byAuthor(name: String?): List<Book> =
   byAuthorKey()[authorKey(name)].orEmpty()
 
-// mirror: the whole series too, like in the library
+// mirror: a whole series goes to its most common author, like [Series.author]
 internal fun List<Book>.byAuthorKey(): Map<String?, List<Book>> {
   val seriesAuthors =
     series()
