@@ -37,7 +37,7 @@ If a comment explains code that is hard to follow, a better name or a smaller fu
 Then this must pass:
 
 ```sh
-scripts/check_comment_reasons.ts origin/main
+scripts/check_comment_reasons.ts
 ```
 
 Commit the cut as its own commit, or amend it into the last commit when the branch isn't pushed.
