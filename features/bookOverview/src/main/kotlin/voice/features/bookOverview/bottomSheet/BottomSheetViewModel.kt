@@ -146,8 +146,8 @@ class BottomSheetViewModel(
   }
 
   /**
-   * platform: Returns once the item is handled, e.g. when the sheet it opens has its state. The
-   * work itself runs in this scope, so it completes even if the caller goes away.
+   * guard: Returns once the item is handled, e.g. when the sheet it opens has its state. The work
+   * itself runs in this scope, so it completes even if the caller goes away.
    */
   internal suspend fun onItemClick(item: BottomSheetItem) {
     scope

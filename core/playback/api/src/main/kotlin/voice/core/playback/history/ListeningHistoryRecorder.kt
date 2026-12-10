@@ -87,7 +87,6 @@ class ListeningHistoryRecorder(
     }
   }
 
-  /** guard: Clears [jump] unless a newer jump replaced it in the meantime. */
   fun clearJump(jump: Jump) {
     lastJump.compareAndSet(jump, null)
   }

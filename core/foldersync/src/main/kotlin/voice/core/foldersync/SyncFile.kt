@@ -31,13 +31,6 @@ internal data class SyncedBook(
   val deletedBookmarks: Map<Uuid, Long> = emptyMap(),
 )
 
-/**
- * format: the sync file stores these fields.
- *
- * @param file the index of the audio file in the book
- * @param position the position in that file, in ms
- * @param playedAt when the book was last played, in ms since the epoch
- */
 @Serializable
 internal data class SyncedPlace(
   val file: Int,
@@ -46,36 +39,18 @@ internal data class SyncedPlace(
   val playedAt: Long,
 )
 
-/**
- * format: the sync file stores these fields.
- *
- * @param value what the listener entered, or null for the value from the files
- * @param changedAt when the listener changed it, in ms since the epoch
- */
 @Serializable
 internal data class SyncedText(
   val value: String?,
   val changedAt: Long,
 )
 
-/**
- * format: the sync file stores these fields.
- *
- * @param changedAt when the listener changed it, in ms since the epoch
- */
 @Serializable
 internal data class SyncedFlag(
   val value: Boolean,
   val changedAt: Long,
 )
 
-/**
- * format: the sync file stores these fields.
- *
- * @param file the index of the audio file in the book
- * @param time the position in that file, in ms
- * @param changedAt when the listener added or last changed it, in ms since the epoch
- */
 @Serializable
 internal data class SyncedBookmark(
   val file: Int,

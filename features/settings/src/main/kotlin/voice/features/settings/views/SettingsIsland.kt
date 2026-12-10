@@ -123,7 +123,6 @@ internal fun IslandRow(
   )
 }
 
-/** a11y: The whole row is the switch for accessibility services. */
 @Composable
 internal fun IslandSwitchRow(
   title: String,

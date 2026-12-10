@@ -21,7 +21,6 @@ internal fun bookDownloadState(
   files: Map<String, FileDownload>,
   waitingFor: WaitingFor?,
 ): BookDownloadState? {
-  // platform: a stopped download is on its way out
   val tracked = chapters.map { chapter ->
     chapter to files[chapter.id.value]?.takeUnless { it.state == Download.STATE_REMOVING }
   }

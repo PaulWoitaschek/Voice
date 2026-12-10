@@ -119,7 +119,6 @@ internal fun AppearanceSection(
           )
         }
       }
-      // product: it only changes the dark theme
       AnimatedVisibility(visible = themeMode != ThemeMode.Light) {
         IslandSwitchRow(
           modifier = Modifier.padding(top = 12.dp),

@@ -17,8 +17,6 @@ import androidx.compose.runtime.setValue
 import voice.core.data.folders.FolderType
 import voice.core.logging.api.Logger
 
-// product: the picker starts where the folder or file was. Picking the same one again brings its
-// books back as they were.
 @Composable
 internal fun rememberAllowAccess(
   onPick: (uri: Uri, folderType: FolderType, pickedUri: Uri) -> Unit,

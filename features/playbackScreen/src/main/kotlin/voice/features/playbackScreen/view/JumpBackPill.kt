@@ -56,7 +56,6 @@ import voice.features.playbackScreen.BookPlayViewState.JumpBackViewState
 
 private val JUMP_BACK_VISIBLE = 10.seconds
 
-/** a11y: How long the pill stays, longer for people who need more time to react. */
 @Composable
 internal fun rememberJumpBackVisibleFor(): Duration {
   val accessibilityManager = LocalAccessibilityManager.current

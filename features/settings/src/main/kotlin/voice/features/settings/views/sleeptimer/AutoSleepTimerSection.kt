@@ -57,10 +57,6 @@ import voice.features.settings.SettingsViewState
 import voice.features.settings.views.IslandSwitchRow
 import voice.features.settings.views.TimePickerDialog
 
-/**
- * product: Turning it on turns the island into a night sky with twinkling stars, whatever the app's
- * theme.
- */
 @Composable
 internal fun AutoSleepTimerSection(
   viewState: SettingsViewState.AutoSleepTimerViewState,

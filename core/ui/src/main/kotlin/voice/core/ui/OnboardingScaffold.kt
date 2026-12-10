@@ -103,7 +103,6 @@ fun OnboardingScaffold(
       modifier = Modifier.fillMaxSize(),
     )
     Scaffold(
-      // ux: text fields stay above the keyboard
       contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
       containerColor = Color.Transparent,
       contentColor = MaterialTheme.colorScheme.onSurface,

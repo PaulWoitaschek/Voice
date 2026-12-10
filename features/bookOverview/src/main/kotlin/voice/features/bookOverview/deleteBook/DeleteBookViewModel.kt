@@ -92,7 +92,6 @@ class DeleteBookViewModel(
             DocumentFile.fromSingleUri(application, state.id.toUri())?.delete() == true
           }
         if (deleted) {
-          // guard: the player of a deleted book would be left without a book
           navigator.remove(Destination.Playback(state.id))
           // order: first, so that the player cannot load the book again before it unloads it
           currentBookStore.updateData { if (it == state.id) null else it }

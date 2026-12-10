@@ -471,8 +471,6 @@ private fun RewindIllustration(
   }
   val colors = MaterialTheme.colorScheme
   val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-  // perf: the wave moves with every frame, so everything that doesn't is only created when the size
-  // changes
   Spacer(
     Modifier.fillMaxSize().drawWithCache {
       val wave = Path()

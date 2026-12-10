@@ -317,7 +317,6 @@ private fun Tree(
           Spacer(Modifier.height(16.dp))
         }
       }
-      // ux: keyed, so a card keeps its height when rows above it change
       itemsIndexed(
         items = viewState.rows,
         key = { _, row ->

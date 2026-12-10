@@ -108,7 +108,6 @@ class BookOverviewViewModel(
   private var selection by mutableStateOf<Set<BookId>?>(null)
   private var selectionEdit by mutableStateOf<SelectionEditViewState?>(null)
 
-  // product: the books on screen, so Select all takes what the listener sees
   private var shownBookIds: Set<BookId> = emptySet()
 
   internal val hiddenBooks: Flow<HiddenBooks>

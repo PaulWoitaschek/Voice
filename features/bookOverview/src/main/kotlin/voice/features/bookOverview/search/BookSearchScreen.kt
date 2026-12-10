@@ -176,7 +176,6 @@ internal fun BookSearch(
   modifier: Modifier = Modifier,
 ) {
   val keyboard = LocalSoftwareKeyboardController.current
-  // ux: scrolling the results means reading them, so the keyboard makes room
   val hideKeyboardOnScroll =
     remember(keyboard) {
       object : NestedScrollConnection {

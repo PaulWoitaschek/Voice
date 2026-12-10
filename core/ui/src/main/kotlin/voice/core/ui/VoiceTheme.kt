@@ -57,11 +57,6 @@ fun NightTheme(
   )
 }
 
-/**
- * platform: The colors [themeColorScheme] produces, light or [dark], with a black background in the
- * dark theme if [pureBlack]. Dynamic color needs Android 12, below that it falls back to Voice
- * blue.
- */
 @Composable
 fun rememberThemeColorScheme(
   themeColorScheme: ThemeColorScheme,

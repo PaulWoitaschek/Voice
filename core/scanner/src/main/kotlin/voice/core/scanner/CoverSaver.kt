@@ -90,7 +90,6 @@ internal constructor(
         info,
         _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        // perf: decoding a large embedded image at full size could run out of memory
         var sampleSize = 1
         while (max(info.size.width, info.size.height) / (sampleSize * 2) >= MAX_COVER_SIZE) {
           sampleSize *= 2

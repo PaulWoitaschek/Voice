@@ -312,8 +312,6 @@ class VoicePlayer(
   }
 
   private fun trackPlay(commandSource: CommandSource?) {
-    // platform: without a book, play from a headset or a car still reaches the player, but nothing
-    // plays
     val bookId = player.currentBookId() ?: return
     // mirror: the app's own controllers resolve to no source, but record theirs right before they
     // play

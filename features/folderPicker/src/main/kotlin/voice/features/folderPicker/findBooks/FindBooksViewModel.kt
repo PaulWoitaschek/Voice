@@ -180,7 +180,6 @@ class FindBooksViewModel(
 
   internal fun add() {
     val found = found ?: return
-    // guard: a second tap while the folder is being added would add it twice
     if (adding?.isActive == true) return
     adding = scope.launch {
       if (added) {

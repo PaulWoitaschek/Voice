@@ -21,10 +21,6 @@ import voice.core.common.rootGraphAs
 import voice.core.logging.api.Logger
 import voice.core.strings.R as StringsR
 
-/**
- * product: Shows the rating prompt when the time is right, but only while [canShow], so it never
- * covers anything but the library.
- */
 @Composable
 fun ReviewFeature(canShow: Boolean) {
   val controller = remember { rootGraphAs<ReviewGraph>().reviewPromptController }

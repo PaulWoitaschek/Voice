@@ -104,7 +104,6 @@ private fun SelectCoverFromInternet(
   onDownloadErrorDismiss: () -> Unit,
 ) {
   val keyboard = LocalSoftwareKeyboardController.current
-  // ux: scrolling the covers means looking at them, so the keyboard makes room
   val hideKeyboardOnScroll =
     remember(keyboard) {
       object : NestedScrollConnection {

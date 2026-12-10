@@ -59,7 +59,6 @@ class BookSearch(
     typos: Map<String, MutableMap<String, Int>>?,
     chapterTypos: Boolean,
   ): BookSearchResult? {
-    // perf: a new keystroke or position update starts a new search
     ensureActive()
     val matches = mutableMapOf<Int, MutableList<IntRange>>()
     var score = 0

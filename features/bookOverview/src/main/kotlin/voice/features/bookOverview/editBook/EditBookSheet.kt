@@ -117,7 +117,7 @@ internal fun EditBookSheet(
   ModalBottomSheet(
     onDismissRequest = { if (!closing) onDismiss() },
     sheetState = sheetState,
-    // format: a save on the server can't be called back, so the sheet waits for its answer
+    // guard: a save on the server can't be called back, so the sheet waits for its answer
     sheetGesturesEnabled = !viewState.saving,
     properties =
       ModalBottomSheetProperties(

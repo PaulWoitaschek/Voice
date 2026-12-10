@@ -26,12 +26,6 @@ import voice.core.playback.player.analyticsName
 import voice.core.playback.session.bookId
 import voice.core.playback.session.toMediaIdOrNull
 
-/**
- * platform: Records the listening sessions for the listening stats, from what the player does.
- *
- * While playing, the session is saved every now and then, so little is lost when the app gets
- * killed.
- */
 @SingleIn(AppScope::class)
 @Inject
 class ListeningSessionRecorder(

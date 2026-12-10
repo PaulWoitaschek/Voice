@@ -83,7 +83,6 @@ class SelectFolderTypeViewModel(
       navigator.goBack()
       return
     }
-    // guard: a second tap while the folder is being added would add it twice
     if (adding?.isActive == true) return
     adding = scope.launch {
       findBooksExperiment.settle(findsOtherBooks, preview = false)

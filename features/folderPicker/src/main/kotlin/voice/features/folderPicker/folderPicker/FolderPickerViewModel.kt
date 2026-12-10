@@ -156,7 +156,6 @@ class FolderPickerViewModel(
   }
 
   private companion object {
-    // guard: made up folders, each with its own uri, as the uri tells them apart
     val kioskModeItems =
       listOf(
         FolderPickerViewState.Item(

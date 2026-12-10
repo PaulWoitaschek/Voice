@@ -135,7 +135,6 @@ class MainActivity : AppCompatActivity() {
         val windowWidth = LocalWindowInfo.current.containerSize.width
         val playerDrag = remember { PlayerDrag() }
 
-        // platform: lets the smoke tests find controls by their test tag
         SharedTransitionLayout(Modifier.semantics { testTagsAsResourceId = true }) {
           CompositionLocalProvider(
             LocalSharedTransitionScope provides this,
@@ -245,11 +244,6 @@ class MainActivity : AppCompatActivity() {
     keepSplashScreenUntilContentIsReady()
   }
 
-  /**
-   * guard: Holds back the first frame, which keeps the splash screen up, until the start screen has
-   * its content (see [SplashScreenHolds]). A timeout makes sure a slow load never traps the user on
-   * it.
-   */
   private fun keepSplashScreenUntilContentIsReady() {
     val content = findViewById<View>(android.R.id.content)
     val releaseAt = SystemClock.uptimeMillis() + SPLASH_SCREEN_TIMEOUT_MS
