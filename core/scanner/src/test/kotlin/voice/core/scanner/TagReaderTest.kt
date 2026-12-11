@@ -3,12 +3,16 @@ package voice.core.scanner
 import androidx.media3.common.Metadata.Entry
 import androidx.media3.container.MdtaMetadataEntry
 import androidx.media3.extractor.metadata.id3.BinaryFrame
+import androidx.media3.extractor.metadata.id3.Id3Decoder
 import androidx.media3.extractor.metadata.id3.InternalFrame
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
+import java.nio.ByteBuffer
+import java.nio.charset.Charset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
+import voice.core.data.MarkData
 
 internal class TagReaderTest {
 
@@ -232,6 +236,142 @@ internal class TagReaderTest {
         ),
     )
   }
+
+  @Test
+  fun `mp3 title in utf-8 marked as latin-1`() {
+    assertEquals(
+      expected = "Где мои банан? Том 4",
+      actual = id3(textFrame("TIT2", 0, "Где мои банан? Том 4", Charsets.UTF_8)).title,
+    )
+  }
+
+  @Test
+  fun `mp3 title in windows-1251 marked as latin-1`() {
+    listOf(
+        "Где мои банан? Том 4",
+        "Warhammer 40000. Ересь Хоруса",
+        "Stephen King - Оно",
+        "Київ",
+      )
+      .forEach { title ->
+        assertEquals(
+          expected = title,
+          actual = id3(textFrame("TIT2", 0, title, windows1251)).title,
+        )
+      }
+  }
+
+  @Test
+  fun `mp3 author in utf-8 marked as latin-1`() {
+    assertEquals(
+      expected = "Лев Толстой",
+      actual = id3(textFrame("TPE1", 0, "Лев Толстой", Charsets.UTF_8)).artist,
+    )
+  }
+
+  @Test
+  fun `mp3 author in windows-1251 marked as latin-1`() {
+    assertEquals(
+      expected = "Лев Толстой",
+      actual = id3(textFrame("TPE1", 0, "Лев Толстой", windows1251)).artist,
+    )
+  }
+
+  @Test
+  fun `mp3 chapter name in utf-8 marked as latin-1`() {
+    assertEquals(
+      expected = listOf(MarkData(startMs = 0, name = "Глава 1")),
+      actual = id3(chapterFrame(textFrame("TIT2", 0, "Глава 1", Charsets.UTF_8))).chapters,
+    )
+  }
+
+  @Test
+  fun `mp3 chapter name in windows-1251 marked as latin-1`() {
+    assertEquals(
+      expected = listOf(MarkData(startMs = 0, name = "Глава 1")),
+      actual = id3(chapterFrame(textFrame("TIT2", 0, "Глава 1", windows1251))).chapters,
+    )
+  }
+
+  @Test
+  fun `mp3 movement frame in utf-8 marked as latin-1`() {
+    val metadata =
+      id3(
+        textFrame("MVNM", 0, "Война и мир", Charsets.UTF_8),
+        textFrame("MVIN", 0, "2", Charsets.UTF_8),
+      )
+    assertEquals(expected = "Война и мир" to "2", actual = metadata.series to metadata.part)
+  }
+
+  @Test
+  fun `mp3 title in real latin-1 keeps its accents`() {
+    listOf("Müller", "Être à côté", "Ø", "2×3", "Þýðing", "Jäääär", "¿Qué?", "Öö", "Þú ert")
+      .forEach { title ->
+        assertEquals(
+          expected = title,
+          actual = id3(textFrame("TIT2", 0, title, Charsets.ISO_8859_1)).title,
+        )
+      }
+  }
+
+  @Test
+  fun `mp3 title in ascii stays as it is`() {
+    assertEquals(
+      expected = "The Way of Kings",
+      actual = id3(textFrame("TIT2", 0, "The Way of Kings", Charsets.US_ASCII)).title,
+    )
+  }
+
+  @Test
+  fun `mp3 cyrillic title in utf-8 or utf-16 stays as it is`() {
+    assertEquals(
+      expected = "Где мои банан? Том 4",
+      actual = id3(textFrame("TIT2", 3, "Где мои банан? Том 4", Charsets.UTF_8)).title,
+    )
+    assertEquals(
+      expected = "Где мои банан? Том 4",
+      actual = id3(textFrame("TIT2", 1, "Где мои банан? Том 4", Charsets.UTF_16)).title,
+    )
+  }
+
+  private val windows1251 = Charset.forName("windows-1251")
+
+  private fun id3(vararg frames: ByteArray): Metadata {
+    val body = frames.reduce(ByteArray::plus)
+    val size = body.size
+    val header =
+      "ID3".toByteArray() +
+        byteArrayOf(
+          3,
+          0,
+          0,
+          (size shr 21 and 0x7F).toByte(),
+          (size shr 14 and 0x7F).toByte(),
+          (size shr 7 and 0x7F).toByte(),
+          (size and 0x7F).toByte(),
+        )
+    val decoded = Id3Decoder().decode(header + body, header.size + body.size)!!
+    val builder = Metadata.Builder(fileName = "file")
+    repeat(decoded.length()) { builder.read(decoded.get(it)) }
+    return builder.build(1.minutes)
+  }
+
+  private fun textFrame(
+    id: String,
+    encoding: Int,
+    text: String,
+    charset: Charset,
+  ) = id3Frame(id, byteArrayOf(encoding.toByte()) + text.toByteArray(charset))
+
+  private fun chapterFrame(subFrame: ByteArray): ByteArray {
+    val times = ByteBuffer.allocate(16).putInt(0).putInt(60_000).putInt(-1).putInt(-1).array()
+    return id3Frame("CHAP", "ch0\u0000".toByteArray() + times + subFrame)
+  }
+
+  private fun id3Frame(
+    id: String,
+    body: ByteArray,
+  ) = id.toByteArray() + ByteBuffer.allocate(4).putInt(body.size).array() + byteArrayOf(0, 0) + body
 
   private fun text(
     id: String,

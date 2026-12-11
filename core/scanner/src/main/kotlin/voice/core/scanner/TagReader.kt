@@ -7,6 +7,9 @@ import androidx.media3.extractor.metadata.id3.ChapterFrame
 import androidx.media3.extractor.metadata.id3.InternalFrame
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.Charset
 import voice.core.data.MarkData
 import voice.core.logging.api.Logger
 
@@ -65,13 +68,18 @@ private fun Metadata.Builder.readChapter(entry: ChapterFrame) {
   repeat(entry.subFrameCount) { subFrameIndex ->
     val subFrame = entry.getSubFrame(subFrameIndex)
     if (subFrame is TextInformationFrame) {
-      chapters.add(MarkData(startMs = entry.startTimeMs.toLong(), name = subFrame.values.first()))
+      chapters.add(
+        MarkData(
+          startMs = entry.startTimeMs.toLong(),
+          name = subFrame.values.first().repairLatin1(),
+        ),
+      )
     }
   }
 }
 
 private fun Metadata.Builder.readText(entry: TextInformationFrame) {
-  val value = entry.values.first()
+  val value = entry.values.first().repairLatin1()
   when (entry.id) {
     "TIT2" -> title = value
     "TPE1" -> artist = value
@@ -114,5 +122,28 @@ private fun ByteArray.id3Text(): String? {
       3 -> Charsets.UTF_8
       else -> return null
     }
-  return String(this, 1, size - 1, charset).substringBefore('\u0000')
+  return String(this, 1, size - 1, charset).substringBefore('\u0000').repairLatin1()
 }
+
+// format: many tagging tools write UTF-8 or Windows-1251 into frames that say ISO-8859-1
+private fun String.repairLatin1(): String {
+  if (any { it.code > 0xFF } || none { it.code >= 0x80 }) return this
+  val bytes = toByteArray(Charsets.ISO_8859_1)
+  try {
+    return Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+  } catch (_: CharacterCodingException) {}
+  return if (isWindows1251()) String(bytes, windows1251) else this
+}
+
+// format: in Windows-1251 a Cyrillic word has no Latin letter. A Latin-1 word with accents almost
+// always has one.
+private fun String.isWindows1251(): Boolean {
+  val words = word.findAll(this).map { it.value }.toList()
+  return words.any { word -> word.length >= 3 && word.all { it.code >= 0x80 } } &&
+    words.none { word -> word.any { it.code < 0x80 } && word.any { it.code >= 0x80 } }
+}
+
+private val windows1251 = Charset.forName("windows-1251")
+
+private val word =
+  Regex("[A-Za-z\u00A1\u00A2\u00A5\u00A8\u00AA\u00AF\u00B2-\u00B4\u00B8\u00BA\u00BF\u00C0-\u00FF]+")
