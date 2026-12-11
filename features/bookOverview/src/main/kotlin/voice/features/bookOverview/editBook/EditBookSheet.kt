@@ -250,6 +250,15 @@ private fun EditBookContent(
     )
     val partFocusRequester = remember { FocusRequester() }
     var seriesFocused by remember { mutableStateOf(false) }
+    var focusPart by remember { mutableStateOf(false) }
+    // platform: a keyboard like HeliBoard writes its unfinished word back when the focus moves
+    // before the field has the new text
+    LaunchedEffect(focusPart) {
+      if (focusPart) {
+        partFocusRequester.requestFocus()
+        focusPart = false
+      }
+    }
     // ux: grows with the text, so its label stays on one line at large font sizes
     val partField =
       @Composable {
@@ -307,7 +316,7 @@ private fun EditBookContent(
             onClick = { name ->
               series = TextFieldValue(name, selection = TextRange(name.length))
               onSeriesChange(name)
-              partFocusRequester.requestFocus()
+              focusPart = true
             },
           )
         }
