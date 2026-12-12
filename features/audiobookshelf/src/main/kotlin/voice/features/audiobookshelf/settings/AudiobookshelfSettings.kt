@@ -91,6 +91,7 @@ import java.text.NumberFormat
 import kotlinx.coroutines.launch
 import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.audiobookshelf.download.DownloadStorage
+import voice.core.audiobookshelf.download.DownloadStorageState
 import voice.core.audiobookshelf.download.WaitingFor
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
@@ -525,7 +526,7 @@ internal fun DownloadsIsland(
 
 @Composable
 private fun StorageChoice(
-  storage: StorageViewState,
+  storage: DownloadStorageState,
   onSelect: (DownloadStorage) -> Unit,
 ) {
   Column {
@@ -811,7 +812,7 @@ private fun AudiobookshelfSettingsPreview() {
               ),
             ),
           downloadOverMobileData = false,
-          storage = StorageViewState(DownloadStorage.SdCard, sdCardMissing = false),
+          storage = DownloadStorageState(DownloadStorage.SdCard, sdCardPresent = true),
           confirmSignOut = false,
         ),
       onBack = {},

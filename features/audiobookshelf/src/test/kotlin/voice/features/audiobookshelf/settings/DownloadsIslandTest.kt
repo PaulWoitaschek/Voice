@@ -9,6 +9,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.audiobookshelf.download.DownloadStorage
+import voice.core.audiobookshelf.download.DownloadStorageState
 import voice.core.data.BookId
 import voice.core.ui.VoiceTheme
 
@@ -19,7 +20,7 @@ class DownloadsIslandTest {
 
   @Test
   fun `downloads on the SD card show their size on the SD card`() {
-    setContent(StorageViewState(DownloadStorage.SdCard, sdCardMissing = false))
+    setContent(DownloadStorageState(DownloadStorage.SdCard, sdCardPresent = true))
 
     compose.onNodeWithText("on the SD card", substring = true).assertExists()
     compose.onNodeWithText("on this device", substring = true).assertDoesNotExist()
@@ -27,7 +28,7 @@ class DownloadsIslandTest {
 
   @Test
   fun `downloads on the phone show their size on this device`() {
-    setContent(StorageViewState(DownloadStorage.Phone, sdCardMissing = false))
+    setContent(DownloadStorageState(DownloadStorage.Phone, sdCardPresent = true))
 
     compose.onNodeWithText("on this device", substring = true).assertExists()
   }
@@ -35,7 +36,7 @@ class DownloadsIslandTest {
   @Test
   fun `with the SD card chosen and pulled a failed download says to insert the SD card`() {
     setContent(
-      StorageViewState(DownloadStorage.SdCard, sdCardMissing = true),
+      DownloadStorageState(DownloadStorage.SdCard, sdCardPresent = false),
       BookDownloadState.Failed,
     )
 
@@ -45,7 +46,7 @@ class DownloadsIslandTest {
   }
 
   private fun setContent(
-    storage: StorageViewState,
+    storage: DownloadStorageState,
     state: BookDownloadState = BookDownloadState.Downloaded(bytes = 1_200_000_000),
   ) {
     compose.setContent {

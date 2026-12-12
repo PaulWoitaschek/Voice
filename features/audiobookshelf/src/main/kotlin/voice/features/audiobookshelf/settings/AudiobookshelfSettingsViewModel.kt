@@ -17,6 +17,7 @@ import voice.core.audiobookshelf.ServerLibrary
 import voice.core.audiobookshelf.ServerReachability
 import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.audiobookshelf.download.DownloadStorage
+import voice.core.audiobookshelf.download.DownloadStorageState
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.BookId
@@ -82,10 +83,7 @@ class AudiobookshelfSettingsViewModel(
           )
         },
       downloadOverMobileData = downloadOverMobileData,
-      storage =
-        storage
-          ?.takeIf { it.sdCardPresent || it.chosen == DownloadStorage.SdCard }
-          ?.let { StorageViewState(chosen = it.chosen, sdCardMissing = it.sdCardMissing) },
+      storage = storage?.takeIf { it.sdCardPresent || it.chosen == DownloadStorage.SdCard },
       confirmStorage = confirmStorage,
       confirmSignOut = confirmSignOut,
     )
@@ -208,7 +206,7 @@ internal data class AudiobookshelfSettingsViewState(
   val usedBytes: Long,
   val downloads: List<DownloadViewState> = emptyList(),
   val downloadOverMobileData: Boolean,
-  val storage: StorageViewState? = null,
+  val storage: DownloadStorageState? = null,
   val confirmStorage: DownloadStorage? = null,
   val confirmSignOut: Boolean,
 ) {
@@ -221,11 +219,6 @@ internal data class DownloadViewState(
   val name: String,
   val cover: String?,
   val state: BookDownloadState,
-)
-
-internal data class StorageViewState(
-  val chosen: DownloadStorage,
-  val sdCardMissing: Boolean,
 )
 
 internal data class LibraryViewState(

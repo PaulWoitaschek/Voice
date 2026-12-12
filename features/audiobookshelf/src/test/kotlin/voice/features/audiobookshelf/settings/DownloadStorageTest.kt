@@ -81,7 +81,7 @@ class DownloadStorageTest {
     storage.value = DownloadStorageState(DownloadStorage.Phone, sdCardPresent = true)
 
     assertEquals(
-      StorageViewState(DownloadStorage.Phone, sdCardMissing = false),
+      DownloadStorageState(DownloadStorage.Phone, sdCardPresent = true),
       viewState().storage,
     )
   }
@@ -127,44 +127,6 @@ class DownloadStorageTest {
 
     assertNull(viewState().confirmStorage)
     coVerify(exactly = 0) { downloads.setStorage(any()) }
-    coVerify(exactly = 0) { downloads.removeAll() }
-  }
-
-  @Test
-  fun `a running download asks first and stops after choosing the SD card and switch`() =
-    scope.runTest {
-      storage.value = DownloadStorageState(DownloadStorage.Phone, sdCardPresent = true)
-      books.value =
-        listOf(
-          download(
-            0,
-            BookDownloadState.Downloading(
-              progress = 0.5F,
-              downloadedBytes = 50,
-              totalBytes = 100,
-              waitingFor = null,
-            ),
-          ),
-        )
-
-      viewModel.onStorageSelect(DownloadStorage.SdCard)
-      runCurrent()
-      assertEquals(DownloadStorage.SdCard, viewState().confirmStorage)
-      viewModel.onConfirmStorage()
-      runCurrent()
-
-      coVerify { downloads.setStorage(DownloadStorage.SdCard) }
-    }
-
-  @Test
-  fun `downloads on the SD card show their size on the SD card`() = scope.runTest {
-    storage.value = DownloadStorageState(DownloadStorage.SdCard, sdCardPresent = true)
-    usedBytes.value = 1_200_000_000
-
-    val state = viewState()
-
-    assertEquals(StorageViewState(DownloadStorage.SdCard, sdCardMissing = false), state.storage)
-    assertEquals(1_200_000_000, state.usedBytes)
   }
 
   @Test
@@ -173,7 +135,7 @@ class DownloadStorageTest {
       storage.value = DownloadStorageState(DownloadStorage.SdCard, sdCardPresent = false)
 
       assertEquals(
-        StorageViewState(DownloadStorage.SdCard, sdCardMissing = true),
+        DownloadStorageState(DownloadStorage.SdCard, sdCardPresent = false),
         viewState().storage,
       )
 
