@@ -163,12 +163,17 @@ class SdCardDownloadsTest {
     index(books[0], Download.STATE_QUEUED)
     cardPresent.value = false
     start()
-    assertTrue(downloads.downloadManager.downloadsPaused)
+    downloads.downloadManager.resumeDownloads()
+    eventually {
+      downloads.downloadManager.currentDownloads.firstOrNull()?.state == Download.STATE_STOPPED
+    }
 
+    server.enqueue(MockResponse.Builder().code(200).body(Buffer().write(AUDIO)).build())
     cardPresent.value = true
-    val _ = await { downloads.storage.first { !it.sdCardMissing } }
 
-    assertFalse(downloads.downloadManager.downloadsPaused)
+    eventually {
+      downloads.downloadManager.currentDownloads.single().state != Download.STATE_STOPPED
+    }
   }
 
   @Test
@@ -287,6 +292,15 @@ class SdCardDownloadsTest {
       check(System.currentTimeMillis() < deadline)
     }
     return result.getCompleted()
+  }
+
+  private fun eventually(condition: () -> Boolean) {
+    val deadline = System.currentTimeMillis() + 10_000
+    while (!condition()) {
+      shadowOf(Looper.getMainLooper()).idle()
+      Thread.sleep(5)
+      check(System.currentTimeMillis() < deadline)
+    }
   }
 
   private fun <T> MemoryDataStore<T>.value(): T = await { data.first() }

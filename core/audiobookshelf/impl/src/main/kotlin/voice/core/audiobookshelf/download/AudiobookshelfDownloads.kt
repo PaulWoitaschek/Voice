@@ -162,9 +162,15 @@ internal constructor(
       manager.requirements = requirements(preferencesStore.data.first().downloadOverMobileData)
       notMetRequirements.value = manager.notMetRequirements
       // guard: downloads to a missing SD card would fail, they wait for the card instead
-      storage.collect {
-        if (it.sdCardMissing) manager.pauseDownloads() else manager.resumeDownloads()
-      }
+      storage
+        .map { it.sdCardMissing }
+        .distinctUntilChanged()
+        .collect { missing ->
+          manager.setStopReason(
+            null,
+            if (missing) STOP_REASON_SD_CARD_MISSING else Download.STOP_REASON_NONE,
+          )
+        }
     }
     notifyResults()
   }
@@ -394,6 +400,8 @@ internal constructor(
     }
   }
 }
+
+private const val STOP_REASON_SD_CARD_MISSING = 1
 
 private fun Download.bookId(): BookId? =
   request.data.takeIf { it.isNotEmpty() }?.decodeToString()?.let(::BookId)
