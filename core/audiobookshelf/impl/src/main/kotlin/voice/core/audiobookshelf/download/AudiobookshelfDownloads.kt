@@ -170,6 +170,8 @@ internal constructor(
             null,
             if (missing) STOP_REASON_SD_CARD_MISSING else Download.STOP_REASON_NONE,
           )
+          val waiting = files.value.values.any { it.state == Download.STATE_STOPPED }
+          if (!missing && waiting && appVisible) startService()
         }
     }
     notifyResults()

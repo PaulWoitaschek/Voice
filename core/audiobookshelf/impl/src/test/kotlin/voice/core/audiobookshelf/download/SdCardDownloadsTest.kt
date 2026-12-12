@@ -1,5 +1,6 @@
 package voice.core.audiobookshelf.download
 
+import android.app.Application
 import android.content.Context
 import android.os.Looper
 import androidx.core.net.toUri
@@ -173,6 +174,29 @@ class SdCardDownloadsTest {
 
     eventually {
       downloads.downloadManager.currentDownloads.single().state != Download.STATE_STOPPED
+    }
+  }
+
+  @Test
+  fun `a stopped download to the SD card goes on when the card comes back while Voice is open`() {
+    chooseSdCard()
+    index(books[0], Download.STATE_QUEUED)
+    cardPresent.value = false
+    start()
+    eventually {
+      downloads.downloadManager.currentDownloads.firstOrNull()?.state == Download.STATE_STOPPED
+    }
+    shadowOf(Looper.getMainLooper()).idle()
+    downloads.onAppVisible()
+    shadowOf(Looper.getMainLooper()).idle()
+    val application = shadowOf(context as Application)
+    application.clearStartedServices()
+
+    cardPresent.value = true
+
+    eventually {
+      application.nextStartedService?.component?.className ==
+        AudiobookshelfDownloadService::class.java.name
     }
   }
 
