@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">இன்னும் எந்தப் புத்தகமும் பதிவிறக்கப்படவில்லை</string>
     <string name="audiobookshelf.settings.downloads.remove">அனைத்தையும் அகற்று</string>
     <string name="audiobookshelf.settings.downloads.used">இந்தச் சாதனத்தில் %s</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">SD கார்டில் %s</string>
     <string name="audiobookshelf.settings.libraries">நூலகங்கள்</string>
     <string name="audiobookshelf.settings.mobile_data">மொபைல் டேட்டாவில் பதிவிறக்கு</string>
     <string name="audiobookshelf.settings.mobile_data.summary">இல்லையெனில் பதிவிறக்கங்கள் வைஃபைக்காகக் காத்திருக்கும்</string>
     <string name="audiobookshelf.settings.sign_in_again">உள்நுழை</string>
     <string name="audiobookshelf.settings.sign_out">வெளியேறு</string>
     <string name="audiobookshelf.settings.signed_in_as">%s ஆக உள்நுழைந்துள்ளீர்கள்</string>
+    <string name="audiobookshelf.settings.storage">பதிவிறக்கங்களைச் சேமிக்கும் இடம்</string>
+    <string name="audiobookshelf.settings.storage.missing">SD கார்டு கிடைக்கவில்லை</string>
+    <string name="audiobookshelf.settings.storage.phone">போன்</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD கார்டு</string>
     <string name="audiobookshelf.settings.try_again">மீண்டும் முயற்சிக்கவும்</string>
     <string name="audiobookshelf.sign_out.message">அதன் புத்தகங்களும் அவற்றின் பதிவிறக்கங்களும் இந்தச் சாதனத்திலிருந்து அகற்றப்படும். உங்கள் முன்னேற்றம் சர்வரில் பாதுகாப்பாக இருக்கும்.</string>
     <string name="audiobookshelf.sign_out.title">%s இலிருந்து வெளியேறவா?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">நீங்கள் மீண்டும் உள்நுழைய வேண்டும் என சர்வர் கேட்கிறது</string>
     <string name="audiobookshelf.status.offline">இப்போது சர்வரை அணுக முடியவில்லை. பதிவிறக்கிய புத்தகங்கள் தொடர்ந்து இயங்கும்.</string>
     <string name="audiobookshelf.status.syncing">ஒத்திசைக்கிறது…</string>
+    <string name="audiobookshelf.storage.switch.confirm">மாற்று</string>
+    <string name="audiobookshelf.storage.switch.message">நீங்கள் பதிவிறக்கிய புத்தகங்கள் அகற்றப்படும். அவை சர்வரில் இருக்கும், அவற்றை மீண்டும் பதிவிறக்கலாம்.</string>
+    <string name="audiobookshelf.storage.switch.title">பதிவிறக்கங்களைச் சேமிக்கும் இடத்தை மாற்றவா?</string>
     <string name="author.wikipedia">விக்கிப்பீடியாவில் மேலும் படிக்கவும்</string>
     <string name="book.category.action.mark_completed">முடித்ததாகக் குறி</string>
     <string name="book.category.action.mark_current">தற்போது கேட்பதாகக் குறி</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">புத்தகத்தை நீக்கு</string>
     <string name="book.download.action">பதிவிறக்கு</string>
     <string name="book.download.failed">பதிவிறக்கம் முடியவில்லை</string>
+    <string name="book.download.needs_sd_card">பதிவிறக்க SD கார்டைச் செருகவும்</string>
     <string name="book.download.progress">%2$s இல் %1$s</string>
     <string name="book.download.remove">பதிவிறக்கத்தை அகற்று</string>
     <string name="book.download.retry">மீண்டும் பதிவிறக்கு</string>

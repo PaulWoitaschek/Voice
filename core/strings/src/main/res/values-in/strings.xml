@@ -42,12 +42,17 @@
     <string name="audiobookshelf.settings.downloads.none">Belum ada buku yang diunduh</string>
     <string name="audiobookshelf.settings.downloads.remove">Hapus semua</string>
     <string name="audiobookshelf.settings.downloads.used">%s di perangkat ini</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s di kartu SD</string>
     <string name="audiobookshelf.settings.libraries">Pustaka</string>
     <string name="audiobookshelf.settings.mobile_data">Unduh dengan data seluler</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Jika tidak, unduhan akan menunggu Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Masuk</string>
     <string name="audiobookshelf.settings.sign_out">Keluar</string>
     <string name="audiobookshelf.settings.signed_in_as">Masuk sebagai %s</string>
+    <string name="audiobookshelf.settings.storage">Simpan unduhan di</string>
+    <string name="audiobookshelf.settings.storage.missing">Kartu SD tidak ditemukan</string>
+    <string name="audiobookshelf.settings.storage.phone">Ponsel</string>
+    <string name="audiobookshelf.settings.storage.sd_card">Kartu SD</string>
     <string name="audiobookshelf.settings.try_again">Coba lagi</string>
     <string name="audiobookshelf.sign_out.message">Buku-bukunya beserta unduhannya akan dihapus dari perangkat ini. Progres Anda tetap aman di server.</string>
     <string name="audiobookshelf.sign_out.title">Keluar dari %s?</string>
@@ -55,6 +60,9 @@
     <string name="audiobookshelf.status.needs_login">Server meminta Anda masuk lagi</string>
     <string name="audiobookshelf.status.offline">Server tidak dapat dijangkau saat ini. Buku yang sudah diunduh tetap bisa diputar.</string>
     <string name="audiobookshelf.status.syncing">Menyinkronkan…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Ganti</string>
+    <string name="audiobookshelf.storage.switch.message">Buku yang sudah Anda unduh akan dihapus. Buku tersebut tetap ada di server, dan Anda bisa mengunduhnya lagi.</string>
+    <string name="audiobookshelf.storage.switch.title">Ubah lokasi penyimpanan unduhan?</string>
     <string name="author.wikipedia">Baca selengkapnya di Wikipedia</string>
     <string name="book.category.action.mark_completed">Tandai selesai</string>
     <string name="book.category.action.mark_current">Tandai sedang didengarkan</string>
@@ -65,6 +73,7 @@
     <string name="book.delete.dialog.title">Hapus buku</string>
     <string name="book.download.action">Unduh</string>
     <string name="book.download.failed">Unduhan tidak selesai</string>
+    <string name="book.download.needs_sd_card">Masukkan kartu SD untuk mengunduh</string>
     <string name="book.download.progress">%1$s dari %2$s</string>
     <string name="book.download.remove">Hapus unduhan</string>
     <string name="book.download.retry">Unduh lagi</string>

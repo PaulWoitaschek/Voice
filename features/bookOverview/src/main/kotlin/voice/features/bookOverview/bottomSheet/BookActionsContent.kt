@@ -114,6 +114,7 @@ internal fun BookActionsContent(
   source: BookSource?,
   download: BookDownloadState?,
   bookSize: Long,
+  needsSdCard: Boolean,
   category: BookCategory,
   items: List<BottomSheetItem>,
   onItemClick: (BottomSheetItem) -> Unit,
@@ -151,7 +152,7 @@ internal fun BookActionsContent(
             shape = segmentedShape(index, edits.size),
             onClick = { onItemClick(item) },
             modifier = Modifier.entrance(entrance, 2 + index),
-            supportingText = item.supportingText(download, bookSize),
+            supportingText = item.supportingText(download, bookSize, needsSdCard),
             progress =
               (download as? BookDownloadState.Downloading)?.progress?.takeIf {
                 item == BottomSheetItem.StopDownload
@@ -585,6 +586,7 @@ internal fun ActionRow(
 private fun BottomSheetItem.supportingText(
   download: BookDownloadState?,
   bookSize: Long,
+  needsSdCard: Boolean,
 ): String? {
   val context = LocalContext.current
   return when (this) {
@@ -608,7 +610,11 @@ private fun BottomSheetItem.supportingText(
           }
       }
     }
-    BottomSheetItem.RetryDownload -> stringResource(StringsR.string.book_download_failed)
+    BottomSheetItem.RetryDownload ->
+      stringResource(
+        if (needsSdCard) StringsR.string.book_download_needs_sd_card
+        else StringsR.string.book_download_failed,
+      )
     BottomSheetItem.RemoveDownload ->
       (download as? BookDownloadState.Downloaded)?.let {
         stringResource(

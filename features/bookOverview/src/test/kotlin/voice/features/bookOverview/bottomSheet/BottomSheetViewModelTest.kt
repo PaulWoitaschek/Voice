@@ -31,6 +31,8 @@ import kotlinx.coroutines.test.setMain
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiobookshelf.download.DownloadStorage
+import voice.core.audiobookshelf.download.DownloadStorageState
 import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
@@ -57,6 +59,8 @@ class BottomSheetViewModelTest {
   private val storedBook = MutableStateFlow<Book?>(book)
   private val serverBook = book(time = 0, id = BookId("abs://item/1"))
   private val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
+  private val storage =
+    MutableStateFlow(DownloadStorageState(DownloadStorage.Phone, sdCardPresent = false))
   private val serverAccount =
     mockk<ServerAccount> {
       every { serverName } returns flowOf("audiobooks.example.com")
@@ -64,6 +68,7 @@ class BottomSheetViewModelTest {
   private val serverDownloads =
     mockk<ServerDownloads>(relaxUnitFun = true) {
       every { states } returns downloadStates
+      every { storage } returns this@BottomSheetViewModelTest.storage
       coEvery { shouldAskForNotifications() } returns true
     }
   private val livePlaybackState = MutableStateFlow<LivePlaybackState?>(null)
@@ -205,6 +210,19 @@ class BottomSheetViewModelTest {
           ),
           awaitItem()!!.items,
         )
+      }
+    }
+
+  @Test
+  fun `with the SD card chosen and pulled a new download fails with insert the SD card`() =
+    runTest(dispatcher) {
+      storage.value = DownloadStorageState(DownloadStorage.SdCard, sdCardPresent = false)
+      downloadStates.value = mapOf(serverBook.id to BookDownloadState.Failed)
+
+      viewModel(bookId = serverBook.id).test {
+        val state = awaitLoaded()
+        assertEquals(BookDownloadState.Failed, state.download)
+        assertTrue(state.needsSdCard)
       }
     }
 

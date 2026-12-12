@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Még nincsenek letöltött könyvek</string>
     <string name="audiobookshelf.settings.downloads.remove">Összes törlése</string>
     <string name="audiobookshelf.settings.downloads.used">%s ezen az eszközön</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s az SD-kártyán</string>
     <string name="audiobookshelf.settings.libraries">Könyvtárak</string>
     <string name="audiobookshelf.settings.mobile_data">Letöltés mobiladattal</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Egyébként a letöltések Wi-Fi-re várnak</string>
     <string name="audiobookshelf.settings.sign_in_again">Bejelentkezés</string>
     <string name="audiobookshelf.settings.sign_out">Kijelentkezés</string>
     <string name="audiobookshelf.settings.signed_in_as">Bejelentkezve: %s</string>
+    <string name="audiobookshelf.settings.storage">Letöltések helye</string>
+    <string name="audiobookshelf.settings.storage.missing">Nem található SD-kártya</string>
+    <string name="audiobookshelf.settings.storage.phone">Telefon</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD-kártya</string>
     <string name="audiobookshelf.settings.try_again">Újra</string>
     <string name="audiobookshelf.sign_out.message">A szerver könyvei és letöltéseik eltűnnek erről az eszközről. Az előrehaladása biztonságban marad a szerveren.</string>
     <string name="audiobookshelf.sign_out.title">Kijelentkezik innen: %s?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">A szerver újbóli bejelentkezést kér</string>
     <string name="audiobookshelf.status.offline">A szerver most nem érhető el. A letöltött könyvek továbbra is lejátszhatók.</string>
     <string name="audiobookshelf.status.syncing">Szinkronizálás…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Váltás</string>
+    <string name="audiobookshelf.storage.switch.message">A letöltött könyvek törlődnek. A szerveren megmaradnak, és újra letöltheti őket.</string>
+    <string name="audiobookshelf.storage.switch.title">Módosítja a letöltések helyét?</string>
     <string name="author.wikipedia">Bővebben a Wikipédián</string>
     <string name="book.category.action.mark_completed">Megjelölés befejezettként</string>
     <string name="book.category.action.mark_current">Megjelölés aktuálisként</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Könyv törlése</string>
     <string name="book.download.action">Letöltés</string>
     <string name="book.download.failed">A letöltés nem fejeződött be</string>
+    <string name="book.download.needs_sd_card">A letöltéshez helyezze be az SD-kártyát</string>
     <string name="book.download.progress">%1$s / %2$s</string>
     <string name="book.download.remove">Letöltés törlése</string>
     <string name="book.download.retry">Újbóli letöltés</string>

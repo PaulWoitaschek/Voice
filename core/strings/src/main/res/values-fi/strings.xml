@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Ei vielä ladattuja kirjoja</string>
     <string name="audiobookshelf.settings.downloads.remove">Poista kaikki</string>
     <string name="audiobookshelf.settings.downloads.used">%s tällä laitteella</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s SD-kortilla</string>
     <string name="audiobookshelf.settings.libraries">Kirjastot</string>
     <string name="audiobookshelf.settings.mobile_data">Lataa mobiilidatalla</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Muuten lataukset odottavat Wi-Fi-yhteyttä</string>
     <string name="audiobookshelf.settings.sign_in_again">Kirjaudu sisään</string>
     <string name="audiobookshelf.settings.sign_out">Kirjaudu ulos</string>
     <string name="audiobookshelf.settings.signed_in_as">Kirjautunut käyttäjänä %s</string>
+    <string name="audiobookshelf.settings.storage">Latausten tallennuspaikka</string>
+    <string name="audiobookshelf.settings.storage.missing">SD-korttia ei löydy</string>
+    <string name="audiobookshelf.settings.storage.phone">Puhelin</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD-kortti</string>
     <string name="audiobookshelf.settings.try_again">Yritä uudelleen</string>
     <string name="audiobookshelf.sign_out.message">Palvelimen kirjat ja niiden lataukset poistuvat tältä laitteelta. Edistymisesi pysyy turvassa palvelimella.</string>
     <string name="audiobookshelf.sign_out.title">Kirjaudutaanko ulos palvelimelta %s?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">Palvelin pyytää sinua kirjautumaan uudelleen</string>
     <string name="audiobookshelf.status.offline">Palvelimeen ei saada nyt yhteyttä. Ladattuja kirjoja voit silti kuunnella.</string>
     <string name="audiobookshelf.status.syncing">Synkronoidaan…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Vaihda</string>
+    <string name="audiobookshelf.storage.switch.message">Lataamasi kirjat poistetaan. Ne säilyvät palvelimella, ja voit ladata ne uudelleen.</string>
+    <string name="audiobookshelf.storage.switch.title">Vaihdetaanko latausten tallennuspaikka?</string>
     <string name="author.wikipedia">Lue lisää Wikipediasta</string>
     <string name="book.category.action.mark_completed">Merkitse kuunnelluksi</string>
     <string name="book.category.action.mark_current">Merkitse nykyiseksi</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Poista kirja</string>
     <string name="book.download.action">Lataa</string>
     <string name="book.download.failed">Lataus ei onnistunut</string>
+    <string name="book.download.needs_sd_card">Aseta SD-kortti, jotta voit ladata</string>
     <string name="book.download.progress">%1$s / %2$s</string>
     <string name="book.download.remove">Poista lataus</string>
     <string name="book.download.retry">Lataa uudelleen</string>

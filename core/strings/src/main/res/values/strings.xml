@@ -83,6 +83,8 @@
     <string name="audiobookshelf.settings.downloads.remove">Remove all</string>
     <!-- How much storage the downloaded server books take. %s is a size like 1.2 GB. -->
     <string name="audiobookshelf.settings.downloads.used">%s on this device</string>
+    <!-- How much storage the downloaded server books take when they are saved on the SD card. %s is a size like 1.2 GB. -->
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s on the SD card</string>
     <!-- Title of the section where the listener picks which libraries of the server show up in Voice. -->
     <string name="audiobookshelf.settings.libraries">Libraries</string>
     <!-- Switch that lets books download over mobile data, not only over Wi-Fi. -->
@@ -95,6 +97,14 @@
     <string name="audiobookshelf.settings.sign_out">Sign out</string>
     <!-- Shown under the server address. %s is the username. -->
     <string name="audiobookshelf.settings.signed_in_as">Signed in as %s</string>
+    <!-- Label of the choice where downloaded server books are saved: on the phone or on the SD card. -->
+    <string name="audiobookshelf.settings.storage">Save downloads to</string>
+    <!-- Shown under the storage choice when the SD card is chosen but not in the phone. -->
+    <string name="audiobookshelf.settings.storage.missing">SD card not found</string>
+    <!-- Option of the storage choice: downloads are saved on the phone itself. -->
+    <string name="audiobookshelf.settings.storage.phone">Phone</string>
+    <!-- Option of the storage choice: downloads are saved on the removable SD card. -->
+    <string name="audiobookshelf.settings.storage.sd_card">SD card</string>
     <!-- Button next to the offline status that tries to reach the server again. -->
     <string name="audiobookshelf.settings.try_again">Try again</string>
     <!-- Message of the sheet that confirms signing out: the books of the server and their downloads are removed from the device, the listening progress stays on the server. -->
@@ -109,6 +119,12 @@
     <string name="audiobookshelf.status.offline">Can\'t reach the server right now. Downloaded books still play.</string>
     <!-- Status of the server connection while Voice syncs books and progress with it. -->
     <string name="audiobookshelf.status.syncing">Syncing…</string>
+    <!-- Button of the sheet that confirms changing where downloads are saved. It removes the downloads. -->
+    <string name="audiobookshelf.storage.switch.confirm">Switch</string>
+    <!-- Message of the sheet that confirms changing where downloads are saved. Voice doesn't move the downloads, it removes them. -->
+    <string name="audiobookshelf.storage.switch.message">Your downloaded books will be removed. They stay on the server, and you can download them again.</string>
+    <!-- Title of the sheet that confirms changing where downloads are saved, between the phone and the SD card. -->
+    <string name="audiobookshelf.storage.switch.title">Change where downloads go?</string>
     <!-- Name of the self-hosted audiobook server. Product name, not translated. -->
     <string name="audiobookshelf.title" translatable="false">Audiobookshelf</string>
     <!-- Button below the short text about an author on the author's screen. Opens the author's Wikipedia article in the browser. Write Wikipedia the way the language does, e.g. Википедия in Russian. -->
@@ -131,6 +147,8 @@
     <string name="book.download.action">Download</string>
     <!-- Shown when the download of a server book stopped with an error: in the book actions sheet, in the downloads in the settings and in a notification. -->
     <string name="book.download.failed">The download didn\'t finish</string>
+    <!-- Shown when a server book can't download because downloads go to the SD card and the card isn't in the phone. -->
+    <string name="book.download.needs_sd_card">Insert the SD card to download</string>
     <!-- How far the download of a server book got. %1$s is the size downloaded so far, %2$s the size of the whole book, like "120 MB of 300 MB". -->
     <string name="book.download.progress">%1$s of %2$s</string>
     <!-- Bottom-sheet action that removes the download of a server book. The book stays in the library and streams again. -->

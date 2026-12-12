@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Inga böcker nedladdade än</string>
     <string name="audiobookshelf.settings.downloads.remove">Ta bort alla</string>
     <string name="audiobookshelf.settings.downloads.used">%s på den här enheten</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s på SD-kortet</string>
     <string name="audiobookshelf.settings.libraries">Bibliotek</string>
     <string name="audiobookshelf.settings.mobile_data">Ladda ned via mobildata</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Annars väntar nedladdningar på wifi</string>
     <string name="audiobookshelf.settings.sign_in_again">Logga in</string>
     <string name="audiobookshelf.settings.sign_out">Logga ut</string>
     <string name="audiobookshelf.settings.signed_in_as">Inloggad som %s</string>
+    <string name="audiobookshelf.settings.storage">Spara nedladdningar på</string>
+    <string name="audiobookshelf.settings.storage.missing">SD-kortet hittades inte</string>
+    <string name="audiobookshelf.settings.storage.phone">Telefon</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD-kort</string>
     <string name="audiobookshelf.settings.try_again">Försök igen</string>
     <string name="audiobookshelf.sign_out.message">Böckerna och deras nedladdningar försvinner från den här enheten. Dina framsteg ligger kvar tryggt på servern.</string>
     <string name="audiobookshelf.sign_out.title">Logga ut från %s?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">Servern vill att du loggar in igen</string>
     <string name="audiobookshelf.status.offline">Servern går inte att nå just nu. Nedladdade böcker kan fortfarande spelas.</string>
     <string name="audiobookshelf.status.syncing">Synkroniserar…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Byt</string>
+    <string name="audiobookshelf.storage.switch.message">Dina nedladdade böcker tas bort. De finns kvar på servern och du kan ladda ned dem igen.</string>
+    <string name="audiobookshelf.storage.switch.title">Vill du ändra var nedladdningar sparas?</string>
     <string name="author.wikipedia">Läs mer på Wikipedia</string>
     <string name="book.category.action.mark_completed">Markera som färdiglyssnad</string>
     <string name="book.category.action.mark_current">Markera som pågående</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Ta bort bok</string>
     <string name="book.download.action">Ladda ned</string>
     <string name="book.download.failed">Nedladdningen blev inte klar</string>
+    <string name="book.download.needs_sd_card">Sätt i SD-kortet för att ladda ned</string>
     <string name="book.download.progress">%1$s av %2$s</string>
     <string name="book.download.remove">Ta bort nedladdning</string>
     <string name="book.download.retry">Ladda ned igen</string>

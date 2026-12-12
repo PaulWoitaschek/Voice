@@ -51,12 +51,17 @@
     <string name="audiobookshelf.settings.downloads.none">Завантажених книг ще немає</string>
     <string name="audiobookshelf.settings.downloads.remove">Видалити все</string>
     <string name="audiobookshelf.settings.downloads.used">%s на цьому пристрої</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s на SD-картці</string>
     <string name="audiobookshelf.settings.libraries">Бібліотеки</string>
     <string name="audiobookshelf.settings.mobile_data">Завантажувати через мобільні дані</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Інакше завантаження чекає на Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Увійти</string>
     <string name="audiobookshelf.settings.sign_out">Вийти</string>
     <string name="audiobookshelf.settings.signed_in_as">Ви ввійшли як %s</string>
+    <string name="audiobookshelf.settings.storage">Місце для завантажень</string>
+    <string name="audiobookshelf.settings.storage.missing">SD-картку не знайдено</string>
+    <string name="audiobookshelf.settings.storage.phone">Телефон</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD-картка</string>
     <string name="audiobookshelf.settings.try_again">Повторити</string>
     <string name="audiobookshelf.sign_out.message">Книги з цього сервера та їхні завантаження зникнуть із пристрою. Ваш прогрес надійно збережеться на сервері.</string>
     <string name="audiobookshelf.sign_out.title">Вийти з %s?</string>
@@ -64,6 +69,9 @@
     <string name="audiobookshelf.status.needs_login">Сервер просить увійти знову</string>
     <string name="audiobookshelf.status.offline">Сервер зараз недоступний. Завантажені книги можна слухати й далі.</string>
     <string name="audiobookshelf.status.syncing">Синхронізація…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Перемкнути</string>
+    <string name="audiobookshelf.storage.switch.message">Завантажені книги буде видалено. Вони залишаться на сервері, і ви зможете завантажити їх знову.</string>
+    <string name="audiobookshelf.storage.switch.title">Змінити місце для завантажень?</string>
     <string name="author.wikipedia">Докладніше у Вікіпедії</string>
     <string name="book.category.action.mark_completed">Позначити як завершене</string>
     <string name="book.category.action.mark_current">Позначити як поточне</string>
@@ -74,6 +82,7 @@
     <string name="book.delete.dialog.title">Видалити книгу</string>
     <string name="book.download.action">Завантажити</string>
     <string name="book.download.failed">Завантаження не завершилося</string>
+    <string name="book.download.needs_sd_card">Вставте SD-картку, щоб завантажити</string>
     <string name="book.download.progress">%1$s з %2$s</string>
     <string name="book.download.remove">Видалити завантаження</string>
     <string name="book.download.retry">Завантажити знову</string>
