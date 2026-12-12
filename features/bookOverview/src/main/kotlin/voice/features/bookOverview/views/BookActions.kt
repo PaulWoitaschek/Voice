@@ -200,6 +200,7 @@ private fun BookActions(
           source = state.source,
           download = state.download,
           bookSize = state.bookSize,
+          needsSdCard = state.needsSdCard,
           category = state.category,
           items = state.items,
           onItemClick = { item ->

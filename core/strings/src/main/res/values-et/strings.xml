@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Ühtegi raamatut pole veel alla laaditud</string>
     <string name="audiobookshelf.settings.downloads.remove">Eemalda kõik</string>
     <string name="audiobookshelf.settings.downloads.used">%s selles seadmes</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s SD-kaardil</string>
     <string name="audiobookshelf.settings.libraries">Raamatukogud</string>
     <string name="audiobookshelf.settings.mobile_data">Laadi alla mobiilse andmeside kaudu</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Muidu ootavad allalaadimised WiFi-ühendust</string>
     <string name="audiobookshelf.settings.sign_in_again">Logi sisse</string>
     <string name="audiobookshelf.settings.sign_out">Logi välja</string>
     <string name="audiobookshelf.settings.signed_in_as">Sisse logitud kasutajana %s</string>
+    <string name="audiobookshelf.settings.storage">Allalaadimiste asukoht</string>
+    <string name="audiobookshelf.settings.storage.missing">SD-kaarti ei leitud</string>
+    <string name="audiobookshelf.settings.storage.phone">Telefon</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD-kaart</string>
     <string name="audiobookshelf.settings.try_again">Proovi uuesti</string>
     <string name="audiobookshelf.sign_out.message">Serveri raamatud ja nende allalaadimised kaovad sellest seadmest. Sinu edenemine jääb serverisse turvaliselt alles.</string>
     <string name="audiobookshelf.sign_out.title">Kas logida välja serverist %s?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">Server soovib, et logiksid uuesti sisse</string>
     <string name="audiobookshelf.status.offline">Server pole praegu kättesaadav. Allalaaditud raamatuid saad ikka kuulata.</string>
     <string name="audiobookshelf.status.syncing">Sünkroonimine…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Vaheta</string>
+    <string name="audiobookshelf.storage.switch.message">Sinu allalaaditud raamatud eemaldatakse. Need jäävad serverisse ja saad need uuesti alla laadida.</string>
+    <string name="audiobookshelf.storage.switch.title">Kas muuta allalaadimiste asukohta?</string>
     <string name="author.wikipedia">Loe edasi Vikipeediast</string>
     <string name="book.category.action.mark_completed">Märgi kuulatuks</string>
     <string name="book.category.action.mark_current">Märgi kuulamisel olevaks</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Kustuta heliraamat</string>
     <string name="book.download.action">Laadi alla</string>
     <string name="book.download.failed">Allalaadimine ei õnnestunud</string>
+    <string name="book.download.needs_sd_card">Allalaadimiseks sisesta SD-kaart</string>
     <string name="book.download.progress">%1$s / %2$s</string>
     <string name="book.download.remove">Eemalda allalaadimine</string>
     <string name="book.download.retry">Laadi uuesti alla</string>

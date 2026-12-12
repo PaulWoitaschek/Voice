@@ -42,12 +42,17 @@
     <string name="audiobookshelf.settings.downloads.none">ダウンロードした本はまだありません</string>
     <string name="audiobookshelf.settings.downloads.remove">すべて削除</string>
     <string name="audiobookshelf.settings.downloads.used">この端末で %s 使用中</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">SD カードで %s 使用中</string>
     <string name="audiobookshelf.settings.libraries">ライブラリ</string>
     <string name="audiobookshelf.settings.mobile_data">モバイルデータでダウンロード</string>
     <string name="audiobookshelf.settings.mobile_data.summary">オフのときは Wi-Fi に接続するまでダウンロードを待ちます</string>
     <string name="audiobookshelf.settings.sign_in_again">ログイン</string>
     <string name="audiobookshelf.settings.sign_out">ログアウト</string>
     <string name="audiobookshelf.settings.signed_in_as">%s としてログイン中</string>
+    <string name="audiobookshelf.settings.storage">ダウンロードの保存先</string>
+    <string name="audiobookshelf.settings.storage.missing">SD カードが見つかりません</string>
+    <string name="audiobookshelf.settings.storage.phone">スマートフォン</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD カード</string>
     <string name="audiobookshelf.settings.try_again">再試行</string>
     <string name="audiobookshelf.sign_out.message">このサーバーの本とダウンロードは、この端末から削除されます。進み具合はサーバーに安全に保存されています。</string>
     <string name="audiobookshelf.sign_out.title">%s からログアウトしますか？</string>
@@ -55,6 +60,9 @@
     <string name="audiobookshelf.status.needs_login">サーバーにもう一度ログインしてください</string>
     <string name="audiobookshelf.status.offline">現在サーバーに接続できません。ダウンロード済みの本は引き続き再生できます。</string>
     <string name="audiobookshelf.status.syncing">同期中…</string>
+    <string name="audiobookshelf.storage.switch.confirm">切り替える</string>
+    <string name="audiobookshelf.storage.switch.message">ダウンロードした本は削除されます。本はサーバーに残っているので、もう一度ダウンロードできます。</string>
+    <string name="audiobookshelf.storage.switch.title">ダウンロードの保存先を変更しますか？</string>
     <string name="author.wikipedia">ウィキペディアで続きを読む</string>
     <string name="book.category.action.mark_completed">完了としてマーク</string>
     <string name="book.category.action.mark_current">聴きかけとしてマーク</string>
@@ -65,6 +73,7 @@
     <string name="book.delete.dialog.title">ブックの削除</string>
     <string name="book.download.action">ダウンロード</string>
     <string name="book.download.failed">ダウンロードが完了しませんでした</string>
+    <string name="book.download.needs_sd_card">ダウンロードするには SD カードを挿入してください</string>
     <string name="book.download.progress">%2$s 中 %1$s</string>
     <string name="book.download.remove">ダウンロードを削除</string>
     <string name="book.download.retry">もう一度ダウンロード</string>

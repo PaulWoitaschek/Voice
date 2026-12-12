@@ -51,12 +51,17 @@
     <string name="audiobookshelf.settings.downloads.none">Brak pobranych książek</string>
     <string name="audiobookshelf.settings.downloads.remove">Usuń wszystkie</string>
     <string name="audiobookshelf.settings.downloads.used">%s na tym urządzeniu</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s na karcie SD</string>
     <string name="audiobookshelf.settings.libraries">Biblioteki</string>
     <string name="audiobookshelf.settings.mobile_data">Pobieraj przez dane mobilne</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Inaczej pobieranie czeka na Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Zaloguj się</string>
     <string name="audiobookshelf.settings.sign_out">Wyloguj się</string>
     <string name="audiobookshelf.settings.signed_in_as">Zalogowano jako %s</string>
+    <string name="audiobookshelf.settings.storage">Miejsce na pobrane</string>
+    <string name="audiobookshelf.settings.storage.missing">Nie znaleziono karty SD</string>
+    <string name="audiobookshelf.settings.storage.phone">Telefon</string>
+    <string name="audiobookshelf.settings.storage.sd_card">Karta SD</string>
     <string name="audiobookshelf.settings.try_again">Ponów</string>
     <string name="audiobookshelf.sign_out.message">Książki z serwera i ich pobrane pliki znikną z tego urządzenia. Twoje postępy pozostaną bezpieczne na serwerze.</string>
     <string name="audiobookshelf.sign_out.title">Wylogować się z %s?</string>
@@ -64,6 +69,9 @@
     <string name="audiobookshelf.status.needs_login">Serwer prosi o ponowne zalogowanie</string>
     <string name="audiobookshelf.status.offline">Nie można teraz połączyć się z serwerem. Pobranych książek nadal możesz słuchać.</string>
     <string name="audiobookshelf.status.syncing">Synchronizacja…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Przełącz</string>
+    <string name="audiobookshelf.storage.switch.message">Pobrane książki zostaną usunięte. Pozostaną na serwerze i możesz pobrać je ponownie.</string>
+    <string name="audiobookshelf.storage.switch.title">Zmienić miejsce na pobrane?</string>
     <string name="author.wikipedia">Czytaj więcej w Wikipedii</string>
     <string name="book.category.action.mark_completed">Oznacz jako ukończone</string>
     <string name="book.category.action.mark_current">Oznacz jako aktualne</string>
@@ -74,6 +82,7 @@
     <string name="book.delete.dialog.title">Usuń książkę</string>
     <string name="book.download.action">Pobierz</string>
     <string name="book.download.failed">Nie udało się dokończyć pobierania</string>
+    <string name="book.download.needs_sd_card">Włóż kartę SD, aby pobrać</string>
     <string name="book.download.progress">%1$s z %2$s</string>
     <string name="book.download.remove">Usuń pobrane</string>
     <string name="book.download.retry">Pobierz ponownie</string>

@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Noch keine Bücher heruntergeladen</string>
     <string name="audiobookshelf.settings.downloads.remove">Alle entfernen</string>
     <string name="audiobookshelf.settings.downloads.used">%s auf diesem Gerät</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s auf der SD-Karte</string>
     <string name="audiobookshelf.settings.libraries">Bibliotheken</string>
     <string name="audiobookshelf.settings.mobile_data">Über mobile Daten herunterladen</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Sonst warten Downloads auf WLAN</string>
     <string name="audiobookshelf.settings.sign_in_again">Anmelden</string>
     <string name="audiobookshelf.settings.sign_out">Abmelden</string>
     <string name="audiobookshelf.settings.signed_in_as">Angemeldet als %s</string>
+    <string name="audiobookshelf.settings.storage">Downloads speichern auf</string>
+    <string name="audiobookshelf.settings.storage.missing">SD-Karte nicht gefunden</string>
+    <string name="audiobookshelf.settings.storage.phone">Handy</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD-Karte</string>
     <string name="audiobookshelf.settings.try_again">Erneut versuchen</string>
     <string name="audiobookshelf.sign_out.message">Die Bücher und ihre Downloads verschwinden von diesem Gerät. Dein Fortschritt bleibt sicher auf dem Server.</string>
     <string name="audiobookshelf.sign_out.title">Von %s abmelden?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">Der Server möchte, dass Du Dich erneut anmeldest</string>
     <string name="audiobookshelf.status.offline">Der Server ist gerade nicht erreichbar. Heruntergeladene Bücher kannst Du trotzdem hören.</string>
     <string name="audiobookshelf.status.syncing">Wird synchronisiert…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Wechseln</string>
+    <string name="audiobookshelf.storage.switch.message">Deine heruntergeladenen Bücher werden entfernt. Sie bleiben auf dem Server, und Du kannst sie erneut herunterladen.</string>
+    <string name="audiobookshelf.storage.switch.title">Speicherort für Downloads ändern?</string>
     <string name="author.wikipedia">Mehr auf Wikipedia lesen</string>
     <string name="book.category.action.mark_completed">Als „Abgeschlossen“ markieren</string>
     <string name="book.category.action.mark_current">Als „Aktuell“ markieren</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Buch löschen</string>
     <string name="book.download.action">Herunterladen</string>
     <string name="book.download.failed">Der Download hat nicht geklappt</string>
+    <string name="book.download.needs_sd_card">Zum Herunterladen SD-Karte einlegen</string>
     <string name="book.download.progress">%1$s von %2$s</string>
     <string name="book.download.remove">Download entfernen</string>
     <string name="book.download.retry">Erneut herunterladen</string>

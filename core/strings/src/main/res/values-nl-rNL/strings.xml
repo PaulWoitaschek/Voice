@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Nog geen boeken gedownload</string>
     <string name="audiobookshelf.settings.downloads.remove">Alles verwijderen</string>
     <string name="audiobookshelf.settings.downloads.used">%s op dit apparaat</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s op de SD-kaart</string>
     <string name="audiobookshelf.settings.libraries">Bibliotheken</string>
     <string name="audiobookshelf.settings.mobile_data">Downloaden via mobiele data</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Anders wachten downloads op wifi</string>
     <string name="audiobookshelf.settings.sign_in_again">Inloggen</string>
     <string name="audiobookshelf.settings.sign_out">Uitloggen</string>
     <string name="audiobookshelf.settings.signed_in_as">Ingelogd als %s</string>
+    <string name="audiobookshelf.settings.storage">Downloads opslaan op</string>
+    <string name="audiobookshelf.settings.storage.missing">SD-kaart niet gevonden</string>
+    <string name="audiobookshelf.settings.storage.phone">Telefoon</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD-kaart</string>
     <string name="audiobookshelf.settings.try_again">Opnieuw proberen</string>
     <string name="audiobookshelf.sign_out.message">De boeken en hun downloads verdwijnen van dit apparaat. Je voortgang blijft veilig op de server.</string>
     <string name="audiobookshelf.sign_out.title">Uitloggen bij %s?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">De server wil dat je opnieuw inlogt</string>
     <string name="audiobookshelf.status.offline">De server is nu niet bereikbaar. Gedownloade boeken kun je nog steeds afspelen.</string>
     <string name="audiobookshelf.status.syncing">Synchroniseren…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Wijzigen</string>
+    <string name="audiobookshelf.storage.switch.message">Je gedownloade boeken worden verwijderd. Ze blijven op de server staan en je kunt ze opnieuw downloaden.</string>
+    <string name="audiobookshelf.storage.switch.title">Opslaglocatie voor downloads wijzigen?</string>
     <string name="author.wikipedia">Lees meer op Wikipedia</string>
     <string name="book.category.action.mark_completed">Markeren als voltooid</string>
     <string name="book.category.action.mark_current">Markeren als huidig boek</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Boek verwijderen</string>
     <string name="book.download.action">Downloaden</string>
     <string name="book.download.failed">De download is niet gelukt</string>
+    <string name="book.download.needs_sd_card">Plaats de SD-kaart om te downloaden</string>
     <string name="book.download.progress">%1$s van %2$s</string>
     <string name="book.download.remove">Download verwijderen</string>
     <string name="book.download.retry">Opnieuw downloaden</string>

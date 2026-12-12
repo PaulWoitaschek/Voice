@@ -3,6 +3,7 @@
 package voice.features.audiobookshelf.settings
 
 import android.text.format.Formatter
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,11 +24,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
@@ -46,6 +49,8 @@ import androidx.compose.material3.SheetValue.Hidden
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -69,6 +74,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +90,7 @@ import dev.zacsweers.metro.Provides
 import java.text.NumberFormat
 import kotlinx.coroutines.launch
 import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiobookshelf.download.DownloadStorage
 import voice.core.audiobookshelf.download.WaitingFor
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
@@ -135,6 +142,9 @@ private fun AudiobookshelfSettings() {
     onRemoveDownload = viewModel::onRemoveDownload,
     onRetryDownload = viewModel::onRetryDownload,
     onRemoveDownloads = viewModel::onRemoveDownloads,
+    onStorageSelect = viewModel::onStorageSelect,
+    onConfirmStorage = viewModel::onConfirmStorage,
+    onDismissStorage = viewModel::onDismissStorage,
     onSignInAgain = viewModel::onSignInAgain,
     onSyncNow = viewModel::onSyncNow,
     onSignOut = viewModel::onSignOut,
@@ -152,6 +162,9 @@ private fun AudiobookshelfSettings(
   onRemoveDownload: (BookId) -> Unit,
   onRetryDownload: (BookId) -> Unit,
   onRemoveDownloads: () -> Unit,
+  onStorageSelect: (DownloadStorage) -> Unit,
+  onConfirmStorage: () -> Unit,
+  onDismissStorage: () -> Unit,
   onSignInAgain: () -> Unit,
   onSyncNow: () -> Unit,
   onSignOut: () -> Unit,
@@ -212,6 +225,7 @@ private fun AudiobookshelfSettings(
           onRemoveDownload = onRemoveDownload,
           onRetryDownload = onRetryDownload,
           onRemoveDownloads = onRemoveDownloads,
+          onStorageSelect = onStorageSelect,
         )
         OutlinedButton(
           onClick = onSignOut,
@@ -233,10 +247,24 @@ private fun AudiobookshelfSettings(
         }
       }
       if (viewState.confirmSignOut) {
-        SignOutSheet(
-          serverName = viewState.serverName,
+        ConfirmSheet(
+          icon = UiR.drawable.ic_logout,
+          title =
+            stringResource(StringsR.string.audiobookshelf_sign_out_title, viewState.serverName),
+          message = stringResource(StringsR.string.audiobookshelf_sign_out_message),
+          confirm = stringResource(StringsR.string.audiobookshelf_settings_sign_out),
           onDismiss = onDismissSignOut,
           onConfirm = onConfirmSignOut,
+        )
+      }
+      if (viewState.confirmStorage != null) {
+        ConfirmSheet(
+          icon = UiR.drawable.ic_sd_card,
+          title = stringResource(StringsR.string.audiobookshelf_storage_switch_title),
+          message = stringResource(StringsR.string.audiobookshelf_storage_switch_message),
+          confirm = stringResource(StringsR.string.audiobookshelf_storage_switch_confirm),
+          onDismiss = onDismissStorage,
+          onConfirm = onConfirmStorage,
         )
       }
     }
@@ -415,8 +443,10 @@ private fun DownloadsIsland(
   onRemoveDownload: (BookId) -> Unit,
   onRetryDownload: (BookId) -> Unit,
   onRemoveDownloads: () -> Unit,
+  onStorageSelect: (DownloadStorage) -> Unit,
 ) {
   val context = LocalContext.current
+  val storage = viewState.storage
   Island(title = stringResource(StringsR.string.audiobookshelf_settings_downloads)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Icon(painterResource(UiR.drawable.ic_download_done), contentDescription = null)
@@ -426,7 +456,11 @@ private fun DownloadsIsland(
         text =
           if (viewState.usedBytes > 0) {
             stringResource(
-              StringsR.string.audiobookshelf_settings_downloads_used,
+              if (storage?.chosen == DownloadStorage.SdCard) {
+                StringsR.string.audiobookshelf_settings_downloads_used_sd_card
+              } else {
+                StringsR.string.audiobookshelf_settings_downloads_used
+              },
               Formatter.formatShortFileSize(context, viewState.usedBytes),
             )
           } else {
@@ -446,12 +480,17 @@ private fun DownloadsIsland(
         viewState.downloads.forEachIndexed { index, download ->
           DownloadRow(
             download = download,
+            needsSdCard = storage?.sdCardMissing == true,
             shape = segmentedShape(index, viewState.downloads.size),
             onRemove = { onRemoveDownload(download.bookId) },
             onRetry = { onRetryDownload(download.bookId) },
           )
         }
       }
+    }
+    if (storage != null) {
+      Spacer(Modifier.height(8.dp))
+      StorageChoice(storage, onStorageSelect)
     }
     Spacer(Modifier.height(8.dp))
     Row(
@@ -485,8 +524,67 @@ private fun DownloadsIsland(
 }
 
 @Composable
+private fun StorageChoice(
+  storage: StorageViewState,
+  onSelect: (DownloadStorage) -> Unit,
+) {
+  Column {
+    Row(modifier = Modifier.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+      Icon(painterResource(UiR.drawable.ic_sd_card), contentDescription = null)
+      Spacer(Modifier.width(16.dp))
+      Column(Modifier.weight(1F)) {
+        Text(
+          text = stringResource(StringsR.string.audiobookshelf_settings_storage),
+          style = MaterialTheme.typography.bodyLarge,
+        )
+        if (storage.sdCardMissing) {
+          Text(
+            text = stringResource(StringsR.string.audiobookshelf_settings_storage_missing),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
+      }
+    }
+    Row(
+      modifier = Modifier.fillMaxWidth().selectableGroup(),
+      horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+      val options =
+        listOf(
+          DownloadStorage.Phone to StringsR.string.audiobookshelf_settings_storage_phone,
+          DownloadStorage.SdCard to StringsR.string.audiobookshelf_settings_storage_sd_card,
+        )
+      options.forEachIndexed { index, (option, label) ->
+        ToggleButton(
+          checked = storage.chosen == option,
+          onCheckedChange = { onSelect(option) },
+          modifier = Modifier.weight(1F).semantics { role = Role.RadioButton },
+          shapes =
+            if (index == 0) {
+              ButtonGroupDefaults.connectedLeadingButtonShapes()
+            } else {
+              ButtonGroupDefaults.connectedTrailingButtonShapes()
+            },
+          colors =
+            ToggleButtonDefaults.colors(
+              containerColor = MaterialTheme.colorScheme.surfaceBright,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+              checkedContainerColor = MaterialTheme.colorScheme.secondary,
+              checkedContentColor = MaterialTheme.colorScheme.onSecondary,
+            ),
+        ) {
+          Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+      }
+    }
+  }
+}
+
+@Composable
 private fun DownloadRow(
   download: DownloadViewState,
+  needsSdCard: Boolean,
   shape: Shape,
   onRemove: () -> Unit,
   onRetry: () -> Unit,
@@ -538,7 +636,11 @@ private fun DownloadRow(
                   }
               }
             is BookDownloadState.Downloaded -> Formatter.formatShortFileSize(context, state.bytes)
-            BookDownloadState.Failed -> stringResource(StringsR.string.book_download_failed)
+            BookDownloadState.Failed ->
+              stringResource(
+                if (needsSdCard) StringsR.string.book_download_needs_sd_card
+                else StringsR.string.book_download_failed,
+              )
             BookDownloadState.NotDownloaded -> ""
           },
         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
@@ -582,8 +684,11 @@ private fun DownloadRow(
 }
 
 @Composable
-private fun SignOutSheet(
-  serverName: String,
+private fun ConfirmSheet(
+  @DrawableRes icon: Int,
+  title: String,
+  message: String,
+  confirm: String,
   onDismiss: () -> Unit,
   onConfirm: () -> Unit,
 ) {
@@ -620,7 +725,7 @@ private fun SignOutSheet(
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
       ShapedIcon(
-        icon = UiR.drawable.ic_logout,
+        icon = icon,
         shape = MaterialShapes.Cookie9Sided,
         containerColor = colors.errorContainer,
         contentColor = colors.onErrorContainer,
@@ -628,13 +733,13 @@ private fun SignOutSheet(
       )
       Spacer(Modifier.height(20.dp))
       Text(
-        text = stringResource(StringsR.string.audiobookshelf_sign_out_title, serverName),
+        text = title,
         style = MaterialTheme.typography.headlineSmallEmphasized,
         textAlign = TextAlign.Center,
       )
       Spacer(Modifier.height(12.dp))
       Text(
-        text = stringResource(StringsR.string.audiobookshelf_sign_out_message),
+        text = message,
         style = MaterialTheme.typography.bodyMedium,
         color = colors.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -661,7 +766,7 @@ private fun SignOutSheet(
             ),
           modifier = Modifier.weight(1F).heightIn(min = ButtonDefaults.MediumContainerHeight),
         ) {
-          Text(stringResource(StringsR.string.audiobookshelf_settings_sign_out))
+          Text(confirm)
         }
       }
     }
@@ -706,6 +811,7 @@ private fun AudiobookshelfSettingsPreview() {
               ),
             ),
           downloadOverMobileData = false,
+          storage = StorageViewState(DownloadStorage.SdCard, sdCardMissing = false),
           confirmSignOut = false,
         ),
       onBack = {},
@@ -714,6 +820,9 @@ private fun AudiobookshelfSettingsPreview() {
       onRemoveDownload = {},
       onRetryDownload = {},
       onRemoveDownloads = {},
+      onStorageSelect = {},
+      onConfirmStorage = {},
+      onDismissStorage = {},
       onSignInAgain = {},
       onSyncNow = {},
       onSignOut = {},

@@ -4,6 +4,7 @@ import android.app.Notification
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
@@ -21,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -49,22 +52,36 @@ internal constructor(
   private val bookRepository: BookRepository,
   private val preferencesStore: PreferencesStore,
   private val notifications: DownloadNotifications,
+  sdCard: SdCard,
 ) : ServerDownloads {
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   private val files = MutableStateFlow<Map<String, FileDownload>>(emptyMap())
+  private val refused = MutableStateFlow<Map<String, FileDownload>>(emptyMap())
   private val notMetRequirements = MutableStateFlow(0)
   private val initialized = MutableStateFlow(false)
   private var ticking = false
   private var appVisible = false
 
+  override val storage: SharedFlow<DownloadStorageState> =
+    combine(preferencesStore.data, sdCard.present) { preferences, present ->
+        DownloadStorageState(preferences.downloadStorage, present)
+      }
+      .distinctUntilChanged()
+      .shareIn(scope, SharingStarted.Eagerly, replay = 1)
+
+  // product: while the SD card is missing its downloads count as not there
+  private val present: Flow<Map<String, FileDownload>> =
+    combine(files, refused, storage) { files, refused, storage ->
+      if (storage.sdCardMissing) refused else files
+    }
+
   internal val downloadManager: DownloadManager by lazy {
+    val executor = Executors.newFixedThreadPool(2)
     DownloadManager(
         context,
-        media.databaseProvider,
-        media.cache,
-        media.downloadDataSourceFactory,
-        Executors.newFixedThreadPool(2),
+        DefaultDownloadIndex(media.databaseProvider),
+        { request -> media.downloader(request, executor) },
       )
       .apply {
         maxParallelDownloads = 2
@@ -113,7 +130,7 @@ internal constructor(
   private val tracked: StateFlow<Map<BookId, BookDownload>?> =
     combine(
         initialized,
-        files,
+        present,
         notMetRequirements,
         bookRepository.flow(),
       ) { initialized, files, notMetRequirements, books ->
@@ -172,7 +189,7 @@ internal constructor(
       .distinctUntilChanged()
 
   override val usedBytes: Flow<Long> =
-    files
+    present
       .map { files ->
         files.values.sumOf { it.bytesDownloaded }
       }
@@ -188,6 +205,14 @@ internal constructor(
     }
   }
 
+  override suspend fun setStorage(storage: DownloadStorage) {
+    removeAll()
+    initialized.first { it }
+    files.first { it.isEmpty() }
+    preferencesStore.updateData { it.copy(downloadStorage = storage) }
+    withContext(Dispatchers.IO) { media.clearCache() }
+  }
+
   override suspend fun shouldAskForNotifications(): Boolean =
     !preferencesStore.data.first().askedForNotifications
 
@@ -196,6 +221,15 @@ internal constructor(
   }
 
   override suspend fun download(bookId: BookId) {
+    if (storage.first().sdCardMissing) {
+      val book = bookRepository.get(bookId) ?: return
+      refused.update { refused ->
+        refused +
+          book.chapters.associate { it.id.value to FileDownload(bookId, Download.STATE_FAILED, 0) }
+      }
+      return
+    }
+    refused.value = emptyMap()
     if (addMissingFiles(bookId)) startService()
   }
 
@@ -204,6 +238,7 @@ internal constructor(
   }
 
   private suspend fun remove(bookIds: Set<BookId>) {
+    refused.update { refused -> refused.filterValues { it.bookId !in bookIds } }
     withContext(Dispatchers.Main) {
       files.value
         .filterValues { it.bookId in bookIds }
@@ -214,6 +249,7 @@ internal constructor(
   }
 
   override suspend fun removeAll() {
+    refused.value = emptyMap()
     withContext(Dispatchers.Main) {
       downloadManager.removeAllDownloads()
     }
@@ -221,6 +257,8 @@ internal constructor(
   }
 
   internal suspend fun reconcile() {
+    // guard: the files on a missing SD card can't be removed or added to
+    if (storage.first().sdCardMissing) return
     val books = bookRepository.all().filter { it.id.isRemote }
     val current = books.flatMap { book -> book.chapters.map { it.id.value } }.toSet()
     val present = files.value

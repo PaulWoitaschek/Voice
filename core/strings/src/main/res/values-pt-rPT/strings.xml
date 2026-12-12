@@ -48,12 +48,17 @@
     <string name="audiobookshelf.settings.downloads.none">Ainda sem livros transferidos</string>
     <string name="audiobookshelf.settings.downloads.remove">Remover tudo</string>
     <string name="audiobookshelf.settings.downloads.used">%s neste dispositivo</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s no cartão SD</string>
     <string name="audiobookshelf.settings.libraries">Bibliotecas</string>
     <string name="audiobookshelf.settings.mobile_data">Transferir com dados móveis</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Caso contrário, as transferências esperam pelo Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Iniciar sessão</string>
     <string name="audiobookshelf.settings.sign_out">Terminar sessão</string>
     <string name="audiobookshelf.settings.signed_in_as">Sessão iniciada como %s</string>
+    <string name="audiobookshelf.settings.storage">Guardar transferências em</string>
+    <string name="audiobookshelf.settings.storage.missing">Cartão SD não encontrado</string>
+    <string name="audiobookshelf.settings.storage.phone">Telemóvel</string>
+    <string name="audiobookshelf.settings.storage.sd_card">Cartão SD</string>
     <string name="audiobookshelf.settings.try_again">Tentar novamente</string>
     <string name="audiobookshelf.sign_out.message">Os livros do servidor e as respetivas transferências são removidos deste dispositivo. O seu progresso fica guardado em segurança no servidor.</string>
     <string name="audiobookshelf.sign_out.title">Terminar sessão em %s?</string>
@@ -61,6 +66,9 @@
     <string name="audiobookshelf.status.needs_login">O servidor pede que inicie sessão novamente</string>
     <string name="audiobookshelf.status.offline">Não é possível contactar o servidor neste momento. Pode continuar a ouvir os livros transferidos.</string>
     <string name="audiobookshelf.status.syncing">A sincronizar…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Mudar</string>
+    <string name="audiobookshelf.storage.switch.message">Os livros transferidos são removidos. Continuam no servidor e pode transferi-los novamente.</string>
+    <string name="audiobookshelf.storage.switch.title">Mudar o local das transferências?</string>
     <string name="author.wikipedia">Ler mais na Wikipédia</string>
     <string name="book.category.action.mark_completed">Marcar como concluído</string>
     <string name="book.category.action.mark_current">Marcar como em curso</string>
@@ -71,6 +79,7 @@
     <string name="book.delete.dialog.title">Apagar livro</string>
     <string name="book.download.action">Transferir</string>
     <string name="book.download.failed">A transferência não foi concluída</string>
+    <string name="book.download.needs_sd_card">Insira o cartão SD para transferir</string>
     <string name="book.download.progress">%1$s de %2$s</string>
     <string name="book.download.remove">Remover transferência</string>
     <string name="book.download.retry">Transferir novamente</string>

@@ -48,12 +48,17 @@
     <string name="audiobookshelf.settings.downloads.none">Encara no hi ha cap llibre baixat</string>
     <string name="audiobookshelf.settings.downloads.remove">Suprimeix-les totes</string>
     <string name="audiobookshelf.settings.downloads.used">%s en aquest dispositiu</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s a la targeta SD</string>
     <string name="audiobookshelf.settings.libraries">Biblioteques</string>
     <string name="audiobookshelf.settings.mobile_data">Baixa amb dades mòbils</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Si no, les baixades esperen a tenir Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Inicia la sessió</string>
     <string name="audiobookshelf.settings.sign_out">Tanca la sessió</string>
     <string name="audiobookshelf.settings.signed_in_as">Sessió iniciada com a %s</string>
+    <string name="audiobookshelf.settings.storage">Desa les baixades a</string>
+    <string name="audiobookshelf.settings.storage.missing">No s\'ha trobat la targeta SD</string>
+    <string name="audiobookshelf.settings.storage.phone">Telèfon</string>
+    <string name="audiobookshelf.settings.storage.sd_card">Targeta SD</string>
     <string name="audiobookshelf.settings.try_again">Torna-ho a provar</string>
     <string name="audiobookshelf.sign_out.message">Els llibres del servidor i les seves baixades se suprimiran d\'aquest dispositiu. El vostre progrés queda desat al servidor.</string>
     <string name="audiobookshelf.sign_out.title">Voleu tancar la sessió a %s?</string>
@@ -61,6 +66,9 @@
     <string name="audiobookshelf.status.needs_login">El servidor us demana que torneu a iniciar la sessió</string>
     <string name="audiobookshelf.status.offline">Ara no es pot accedir al servidor. Els llibres baixats encara es poden escoltar.</string>
     <string name="audiobookshelf.status.syncing">S\'està sincronitzant…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Canvia</string>
+    <string name="audiobookshelf.storage.switch.message">Els llibres baixats se suprimiran. Es queden al servidor i els podeu tornar a baixar.</string>
+    <string name="audiobookshelf.storage.switch.title">Voleu canviar on es desen les baixades?</string>
     <string name="author.wikipedia">Llegeix-ne més a la Viquipèdia</string>
     <string name="book.category.action.mark_completed">Marca com a completat</string>
     <string name="book.category.action.mark_current">Marca com en curs</string>
@@ -71,6 +79,7 @@
     <string name="book.delete.dialog.title">Suprimeix el llibre</string>
     <string name="book.download.action">Baixa</string>
     <string name="book.download.failed">La baixada no s\'ha completat</string>
+    <string name="book.download.needs_sd_card">Inseriu la targeta SD per baixar</string>
     <string name="book.download.progress">%1$s de %2$s</string>
     <string name="book.download.remove">Suprimeix la baixada</string>
     <string name="book.download.retry">Torna a baixar</string>

@@ -48,12 +48,17 @@
     <string name="audiobookshelf.settings.downloads.none">עדיין לא הורדו ספרים</string>
     <string name="audiobookshelf.settings.downloads.remove">הסרת הכול</string>
     <string name="audiobookshelf.settings.downloads.used">%s במכשיר הזה</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s בכרטיס ה-SD</string>
     <string name="audiobookshelf.settings.libraries">ספריות</string>
     <string name="audiobookshelf.settings.mobile_data">הורדה בחבילת גלישה</string>
     <string name="audiobookshelf.settings.mobile_data.summary">אחרת ההורדות ימתינו ל-Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">כניסה</string>
     <string name="audiobookshelf.settings.sign_out">יציאה</string>
     <string name="audiobookshelf.settings.signed_in_as">מחוברים בתור %s</string>
+    <string name="audiobookshelf.settings.storage">מיקום ההורדות</string>
+    <string name="audiobookshelf.settings.storage.missing">כרטיס ה-SD לא נמצא</string>
+    <string name="audiobookshelf.settings.storage.phone">טלפון</string>
+    <string name="audiobookshelf.settings.storage.sd_card">כרטיס SD</string>
     <string name="audiobookshelf.settings.try_again">ניסיון חוזר</string>
     <string name="audiobookshelf.sign_out.message">הספרים שלו וההורדות שלהם יוסרו מהמכשיר הזה. ההתקדמות שלכם נשמרת בבטחה בשרת.</string>
     <string name="audiobookshelf.sign_out.title">לצאת מ-%s?</string>
@@ -61,6 +66,9 @@
     <string name="audiobookshelf.status.needs_login">השרת מבקש שתיכנסו שוב</string>
     <string name="audiobookshelf.status.offline">אין כרגע חיבור לשרת. ספרים שהורדו ממשיכים להתנגן.</string>
     <string name="audiobookshelf.status.syncing">סנכרון…</string>
+    <string name="audiobookshelf.storage.switch.confirm">החלפה</string>
+    <string name="audiobookshelf.storage.switch.message">הספרים שהורדתם יוסרו. הם נשארים בשרת, ואפשר להוריד אותם שוב.</string>
+    <string name="audiobookshelf.storage.switch.title">לשנות את מיקום ההורדות?</string>
     <string name="author.wikipedia">קריאה נוספת בוויקיפדיה</string>
     <string name="book.category.action.mark_completed">סימון כהושלם</string>
     <string name="book.category.action.mark_current">סימון כ\"בהאזנה\"</string>
@@ -71,6 +79,7 @@
     <string name="book.delete.dialog.title">מחיקת ספר</string>
     <string name="book.download.action">הורדה</string>
     <string name="book.download.failed">ההורדה לא הושלמה</string>
+    <string name="book.download.needs_sd_card">יש להכניס כרטיס SD כדי להוריד</string>
     <string name="book.download.progress">%1$s מתוך %2$s</string>
     <string name="book.download.remove">הסרת ההורדה</string>
     <string name="book.download.retry">הורדה חוזרת</string>

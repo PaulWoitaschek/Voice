@@ -42,12 +42,17 @@
     <string name="audiobookshelf.settings.downloads.none">还没有下载任何书</string>
     <string name="audiobookshelf.settings.downloads.remove">全部移除</string>
     <string name="audiobookshelf.settings.downloads.used">本设备上占用 %s</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">SD 卡上占用 %s</string>
     <string name="audiobookshelf.settings.libraries">书库</string>
     <string name="audiobookshelf.settings.mobile_data">使用移动数据下载</string>
     <string name="audiobookshelf.settings.mobile_data.summary">否则将等到连接 Wi-Fi 后再下载</string>
     <string name="audiobookshelf.settings.sign_in_again">登录</string>
     <string name="audiobookshelf.settings.sign_out">退出登录</string>
     <string name="audiobookshelf.settings.signed_in_as">已登录为 %s</string>
+    <string name="audiobookshelf.settings.storage">下载保存位置</string>
+    <string name="audiobookshelf.settings.storage.missing">未找到 SD 卡</string>
+    <string name="audiobookshelf.settings.storage.phone">手机</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD 卡</string>
     <string name="audiobookshelf.settings.try_again">重试</string>
     <string name="audiobookshelf.sign_out.message">其中的书及其下载内容将从此设备移除。您的收听进度会安全保存在服务器上。</string>
     <string name="audiobookshelf.sign_out.title">要从 %s 退出登录吗？</string>
@@ -55,6 +60,9 @@
     <string name="audiobookshelf.status.needs_login">服务器需要您重新登录</string>
     <string name="audiobookshelf.status.offline">暂时无法连接服务器。已下载的书仍可播放。</string>
     <string name="audiobookshelf.status.syncing">正在同步…</string>
+    <string name="audiobookshelf.storage.switch.confirm">切换</string>
+    <string name="audiobookshelf.storage.switch.message">您已下载的书将被移除。它们仍保留在服务器上，您可以重新下载。</string>
+    <string name="audiobookshelf.storage.switch.title">要更改下载保存位置吗？</string>
     <string name="author.wikipedia">在维基百科上了解更多</string>
     <string name="book.category.action.mark_completed">标记为已听完</string>
     <string name="book.category.action.mark_current">标记为在听</string>
@@ -65,6 +73,7 @@
     <string name="book.delete.dialog.title">删除有声书</string>
     <string name="book.download.action">下载</string>
     <string name="book.download.failed">下载未完成</string>
+    <string name="book.download.needs_sd_card">请插入 SD 卡以下载</string>
     <string name="book.download.progress">%1$s / %2$s</string>
     <string name="book.download.remove">移除下载</string>
     <string name="book.download.retry">重新下载</string>
