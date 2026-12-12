@@ -179,8 +179,24 @@ class DownloadStorageTest {
 
       viewModel.onStorageSelect(DownloadStorage.Phone)
       runCurrent()
+      assertEquals(DownloadStorage.Phone, viewState().confirmStorage)
+      viewModel.onConfirmStorage()
+      runCurrent()
 
       coVerify { downloads.setStorage(DownloadStorage.Phone) }
+    }
+
+  @Test
+  fun `with the SD card chosen and pulled choosing the phone and then cancel keeps the SD card downloads`() =
+    scope.runTest {
+      storage.value = DownloadStorageState(DownloadStorage.SdCard, sdCardPresent = false)
+
+      viewModel.onStorageSelect(DownloadStorage.Phone)
+      runCurrent()
+      viewModel.onDismissStorage()
+      runCurrent()
+
+      coVerify(exactly = 0) { downloads.setStorage(any()) }
     }
 
   private suspend fun viewState(): AudiobookshelfSettingsViewState {

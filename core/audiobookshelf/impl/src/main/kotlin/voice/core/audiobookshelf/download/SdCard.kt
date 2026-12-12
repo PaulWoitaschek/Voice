@@ -23,8 +23,9 @@ internal class SdCard(private val context: Context) {
       .getExternalFilesDirs(null)
       .firstOrNull {
         it != null &&
-          Environment.isExternalStorageRemovable(it) &&
-          Environment.getExternalStorageState(it) == Environment.MEDIA_MOUNTED
+          Environment.getExternalStorageState(it) == Environment.MEDIA_MOUNTED &&
+          // guard: throws for a card that unmounts during the check
+          runCatching { Environment.isExternalStorageRemovable(it) }.getOrDefault(false)
       }
       ?.let { File(it, "audiobookshelf/downloads") }
 

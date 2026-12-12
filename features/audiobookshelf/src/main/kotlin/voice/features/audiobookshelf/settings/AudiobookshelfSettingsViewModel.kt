@@ -126,8 +126,10 @@ class AudiobookshelfSettingsViewModel(
 
   internal fun onStorageSelect(storage: DownloadStorage) {
     scope.launch {
-      if (downloads.storage.first().chosen == storage) return@launch
-      if (downloads.books.first().isEmpty()) {
+      val current = downloads.storage.first()
+      if (current.chosen == storage) return@launch
+      // guard: while the SD card is missing its downloads don't show, but a switch removes them
+      if (!current.sdCardMissing && downloads.books.first().isEmpty()) {
         downloads.setStorage(storage)
       } else {
         confirmStorage = storage

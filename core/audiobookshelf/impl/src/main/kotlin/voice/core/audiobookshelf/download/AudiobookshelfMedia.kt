@@ -64,10 +64,8 @@ internal class AudiobookshelfMedia(
       dataSpec.withUri("${account.serverUrl}api/items/${track.itemId}/file/${track.ino}".toUri())
     }
 
-  /**
-   * guard: Null while the chosen SD card is missing. A cache that reads files which are gone drops
-   * them from its index, so the downloads would not come back with the card.
-   */
+  // guard: a cache that reads files which are gone drops them from its index, so the downloads
+  // would not come back with the SD card
   fun cache(): SimpleCache? {
     val folder =
       when (runBlocking { preferencesStore.data.first() }.downloadStorage) {
@@ -105,7 +103,7 @@ internal class AudiobookshelfMedia(
     )
   }
 
-  // guard: a removal while the SD card was missing left its files behind
+  // guard: removals while the SD card is missing leave their files on it
   fun clearCache() {
     val cache = cache() ?: return
     cache.keys.forEach(cache::removeResource)

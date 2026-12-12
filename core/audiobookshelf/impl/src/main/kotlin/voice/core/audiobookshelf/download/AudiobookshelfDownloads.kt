@@ -161,6 +161,10 @@ internal constructor(
       val manager = downloadManager
       manager.requirements = requirements(preferencesStore.data.first().downloadOverMobileData)
       notMetRequirements.value = manager.notMetRequirements
+      // guard: downloads to a missing SD card would fail, they wait for the card instead
+      storage.collect {
+        if (it.sdCardMissing) manager.pauseDownloads() else manager.resumeDownloads()
+      }
     }
     notifyResults()
   }

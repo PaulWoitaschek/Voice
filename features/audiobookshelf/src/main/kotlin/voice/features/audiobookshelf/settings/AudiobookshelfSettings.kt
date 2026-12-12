@@ -437,7 +437,7 @@ private fun LibrariesIsland(
 }
 
 @Composable
-private fun DownloadsIsland(
+internal fun DownloadsIsland(
   viewState: AudiobookshelfSettingsViewState,
   onDownloadOverMobileDataChange: (Boolean) -> Unit,
   onRemoveDownload: (BookId) -> Unit,
@@ -574,7 +574,7 @@ private fun StorageChoice(
               checkedContentColor = MaterialTheme.colorScheme.onSecondary,
             ),
         ) {
-          Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+          Text(stringResource(label), textAlign = TextAlign.Center)
         }
       }
     }
@@ -645,7 +645,7 @@ private fun DownloadRow(
           },
         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
         color = if (state == BookDownloadState.Failed) colors.error else colors.onSurfaceVariant,
-        maxLines = 1,
+        maxLines = if (state == BookDownloadState.Failed) 2 else 1,
         overflow = TextOverflow.Ellipsis,
       )
       if (state is BookDownloadState.Downloading) {
@@ -659,7 +659,7 @@ private fun DownloadRow(
       }
     }
     Spacer(Modifier.width(4.dp))
-    if (state == BookDownloadState.Failed) {
+    if (state == BookDownloadState.Failed && !needsSdCard) {
       IconButton(onClick = onRetry) {
         Icon(
           painterResource(UiR.drawable.ic_replay),

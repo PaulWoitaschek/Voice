@@ -158,6 +158,20 @@ class SdCardDownloadsTest {
   }
 
   @Test
+  fun `a download to the SD card waits while the card is missing and goes on when it is back`() {
+    chooseSdCard()
+    index(books[0], Download.STATE_QUEUED)
+    cardPresent.value = false
+    start()
+    assertTrue(downloads.downloadManager.downloadsPaused)
+
+    cardPresent.value = true
+    val _ = await { downloads.storage.first { !it.sdCardMissing } }
+
+    assertFalse(downloads.downloadManager.downloadsPaused)
+  }
+
+  @Test
   fun `a pulled and reinserted SD card plays its downloads offline`() {
     chooseSdCard()
     downloaded(books[0])
