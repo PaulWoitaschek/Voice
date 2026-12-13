@@ -57,7 +57,7 @@ const MAX_LENGTH = 200
 
 function clean(key: string, value: unknown): string {
   if (REMOVED.includes(key.toLowerCase())) return '[removed]'
-  const text = [...String(value).replace(/\r?\n/g, '\\n').replace(EMAIL, '[email]')]
+  const text = [...String(value).replace(EMAIL, '[email]').replace(/\r\n?|\n/g, '\\n')]
   return text.length > MAX_LENGTH ? `${text.slice(0, MAX_LENGTH).join('')}…` : text.join('')
 }
 

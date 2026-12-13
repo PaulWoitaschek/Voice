@@ -156,7 +156,10 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     const changed = root.dataset.state !== state
     root.dataset.state = state
     root.querySelectorAll(`.${state} .status`).forEach((element) => (element.textContent = status))
-    if (changed) focusFor[state]?.focus()
+    if (!changed) return
+    // ux: A plain focus() centers a button below the fold, which scrolls the verdict out of view on a phone.
+    focusFor[state]?.focus({ preventScroll: true })
+    focusFor[state]?.scrollIntoView({ block: 'nearest' })
   }
 
   // Mediabunny parses the index of a long book in one go, which blocks the page on the main thread.
@@ -373,6 +376,7 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     font: 0.95rem/1.5 ui-monospace, monospace;
     resize: none;
     field-sizing: content;
+    max-height: 10lh;
   }
 
   .actions {
