@@ -15,6 +15,7 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
   </p>
 
   <div class="tool" data-state="idle">
+    <p class="error" role="alert"></p>
     <label class="button primary pick">
       Choose an audiobook file
       <input type="file" />
@@ -65,7 +66,6 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
       <a class="button primary download">Download</a>
       <button class="button tonal small again" type="button">Check another file</button>
     </div>
-    <p class="error" role="alert"></p>
     <p aria-live="polite" class="announce"></p>
   </div>
 
@@ -367,7 +367,7 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     background: var(--page);
     color: var(--text);
     font: 0.95rem/1.5 ui-monospace, monospace;
-    height: 10lh;
+    height: 15em;
     resize: none;
   }
 

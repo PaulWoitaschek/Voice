@@ -52,7 +52,7 @@ function fields(values: Fields, indent: string): string[] {
 // product: Account and purchase tags from Apple and iTunes can name the listener and don't help to debug.
 // ffprobe calls apID account_id, akID account_type and purd purchase_date.
 const REMOVED = ['apid', 'ownr', 'purd', 'cnid', 'atid', 'plid', 'geid', 'sfid', 'akid', 'account_id', 'account_type', 'purchase_date']
-const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu
+const EMAIL = /[\p{L}\p{M}\p{N}.!#$%&'*+/=?^_`{|}~-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)+/gu
 const MAX_LENGTH = 200
 
 function clean(key: string, value: unknown): string {
