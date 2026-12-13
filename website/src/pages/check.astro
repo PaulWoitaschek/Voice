@@ -150,16 +150,15 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
   let file: File | undefined
   let cancel: (() => Promise<void>) | undefined
   let conversionId = 0
-  let checkId = 0
 
   const show = (state: string, status = '') => {
     const changed = root.dataset.state !== state
     root.dataset.state = state
     root.querySelectorAll(`.${state} .status`).forEach((element) => (element.textContent = status))
     if (!changed) return
-    // ux: A plain focus() centers a button below the fold, which scrolls the verdict out of view on a phone.
+    // ux: A plain focus() centers the button, which can scroll the verdict or the progress out of view on a phone.
     focusFor[state]?.focus({ preventScroll: true })
-    focusFor[state]?.scrollIntoView({ block: 'nearest' })
+    root.scrollIntoView({ block: 'nearest' })
   }
 
   // Mediabunny parses the index of a long book in one go, which blocks the page on the main thread.
@@ -190,7 +189,6 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
   input.addEventListener('change', async () => {
     file = input.files?.[0]
     if (!file) return
-    const id = ++checkId
     const checked = file
     input.value = ''
     root.querySelectorAll('.file').forEach((element) => (element.textContent = file!.name))
@@ -209,7 +207,7 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     }
     root.querySelector('.format')!.textContent = check.format ?? ''
     root.querySelector('.amount')!.textContent = check.amount ?? ''
-    setDetails(`${check.details}\n\nReading the tags…`)
+    details.value = `${check.details}\n\nReading the tags…`
     root.dataset.verdict = check.verdict
     root.dataset.convert = String(check.canConvert)
     showResult()
@@ -220,13 +218,8 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     } catch (e) {
       console.error(e)
     }
-    if (id === checkId) setDetails(check.details + metadata)
+    if (file === checked) details.value = check.details + metadata
   })
-
-  const setDetails = (text: string) => {
-    details.value = text
-    details.rows = text.split('\n').length
-  }
 
   copy.addEventListener('click', async () => {
     await navigator.clipboard.writeText(details.value)
@@ -374,9 +367,8 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     background: var(--page);
     color: var(--text);
     font: 0.95rem/1.5 ui-monospace, monospace;
+    height: 10lh;
     resize: none;
-    field-sizing: content;
-    max-height: 10lh;
   }
 
   .actions {
