@@ -20,11 +20,14 @@ private const val BOUNDARY_TOLERANCE_SECONDS = 0.5
 // guard: null when the server couldn't read a file of the book, Voice can't play it then
 internal fun AbsLibraryItem.chapters(): List<Chapter>? {
   val bookChapters = media.chapters.orEmpty().sortedBy { it.start }
+  // compat: only the audio files carry the file id on every server, like the official app reads it
+  val inoByPath = media.audioFiles.orEmpty().associate { it.metadata?.path to it.ino }
   return media.tracks
     .orEmpty()
     .sortedBy { it.index }
     .map { track ->
-      val ino = track.ino ?: return null
+      val path = track.metadata?.path ?: return null
+      val ino = inoByPath[path] ?: return null
       val duration = track.duration ?: return null
       val marks = track.marks(duration, bookChapters)
       Chapter(
@@ -33,7 +36,7 @@ internal fun AbsLibraryItem.chapters(): List<Chapter>? {
         duration = (duration * 1000).roundToLong().coerceAtLeast(1),
         // mirror: [LibrarySync.sync] compares it with updatedAt to find the changed items
         fileLastModified = Instant.fromEpochMilliseconds(updatedAt),
-        fileSize = track.metadata?.size ?: 0L,
+        fileSize = track.metadata.size,
         markData = marks,
       )
     }

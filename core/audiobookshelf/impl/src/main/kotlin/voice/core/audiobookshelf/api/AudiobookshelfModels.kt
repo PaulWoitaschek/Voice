@@ -65,6 +65,7 @@ internal data class AbsBookMedia(
   val coverPath: String? = null,
   val duration: Double = 0.0,
   val numTracks: Int = 0,
+  val audioFiles: List<AbsAudioFile>? = null,
   val tracks: List<AbsTrack>? = null,
   val chapters: List<AbsChapter>? = null,
 )
@@ -99,10 +100,17 @@ internal data class MetadataUpdate(
 @Serializable internal data class AbsAuthor(val name: String)
 
 @Serializable
+internal data class AbsAudioFile(
+  // format: null when the server couldn't stat the file
+  val ino: String? = null,
+  val metadata: AbsAudioFileMetadata? = null,
+)
+
+@Serializable internal data class AbsAudioFileMetadata(val path: String? = null)
+
+@Serializable
 internal data class AbsTrack(
   val index: Int,
-  // format: null when the server couldn't stat or probe the file
-  val ino: String? = null,
   val startOffset: Double,
   val duration: Double? = null,
   val title: String? = null,
@@ -113,6 +121,7 @@ internal data class AbsTrack(
 @Serializable
 internal data class AbsFileMetadata(
   val filename: String? = null,
+  val path: String? = null,
   val size: Long = 0,
 )
 
