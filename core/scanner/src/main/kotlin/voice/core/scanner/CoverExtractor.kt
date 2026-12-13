@@ -10,6 +10,7 @@ import androidx.media3.extractor.metadata.id3.ApicFrame
 import androidx.media3.inspector.MetadataRetriever
 import dev.zacsweers.metro.Inject
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -25,6 +26,19 @@ internal class CoverExtractor(
 ) {
 
   suspend fun extractCover(
+    input: Uri,
+    outputFile: File,
+  ): Boolean? =
+    try {
+      extract(input, outputFile)
+    } catch (e: IOException) {
+      // platform: writing the cover fails when the device is out of space, so try again on a
+      // later scan
+      Logger.w(e, "Can't save the embedded cover")
+      null
+    }
+
+  private suspend fun extract(
     input: Uri,
     outputFile: File,
   ): Boolean? {
