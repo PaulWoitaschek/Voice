@@ -10,7 +10,9 @@ const {
   title,
   description = 'Voice is a calm audiobook player for Android that plays your own audiobook files and works with Audiobookshelf. No account, no ads, open source.',
 } = Astro.props
-const fullTitle = title ? `${title} · Voice` : 'Voice · A calm home for your audiobooks'
+const fullTitle = title
+  ? `${title} · Voice Audiobook Player`
+  : 'Voice Audiobook Player · A calm home for your audiobooks'
 const canonical = new URL(Astro.url.pathname, Astro.site)
 const image = new URL(featureGraphic.src, Astro.site)
 const github = 'https://github.com/PaulWoitaschek/Voice'
