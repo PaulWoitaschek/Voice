@@ -103,8 +103,10 @@ internal data class MetadataUpdate(
 internal data class AbsAudioFile(
   // format: null when the server couldn't stat the file
   val ino: String? = null,
-  val metadata: AbsFileMetadata? = null,
+  val metadata: AbsAudioFileMetadata? = null,
 )
+
+@Serializable internal data class AbsAudioFileMetadata(val path: String? = null)
 
 @Serializable
 internal data class AbsTrack(

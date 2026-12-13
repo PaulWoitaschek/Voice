@@ -6,6 +6,7 @@ import kotlin.test.assertNull
 import kotlin.time.Instant
 import voice.core.audiobookshelf.AudiobookshelfIds
 import voice.core.audiobookshelf.api.AbsAudioFile
+import voice.core.audiobookshelf.api.AbsAudioFileMetadata
 import voice.core.audiobookshelf.api.AbsBookMedia
 import voice.core.audiobookshelf.api.AbsBookMetadata
 import voice.core.audiobookshelf.api.AbsChapter
@@ -111,7 +112,7 @@ class BookMappingTest {
   @Test
   fun `a track takes the file id of the audio file at its path`() {
     val track = track(1, 0.0, 10.0, "a.mp3")
-    val excluded = AbsAudioFile(ino = "1", metadata = AbsFileMetadata(path = "/books/Book/x.mp3"))
+    val excluded = AbsAudioFile(ino = "1", AbsAudioFileMetadata(path = "/books/Book/x.mp3"))
     val item = item(tracks = listOf(track), audioFiles = listOf(excluded, audioFile(track, "4711")))
 
     assertEquals(
@@ -301,4 +302,4 @@ internal fun track(
 internal fun audioFile(
   track: AbsTrack,
   ino: String,
-) = AbsAudioFile(ino = ino, metadata = track.metadata)
+) = AbsAudioFile(ino = ino, metadata = AbsAudioFileMetadata(track.metadata?.path))
