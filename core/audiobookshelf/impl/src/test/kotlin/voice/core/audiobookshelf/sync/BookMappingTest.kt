@@ -116,8 +116,9 @@ class BookMappingTest {
   }
 
   @Test
-  fun `a track without an ino and without a content url leaves the book out`() {
-    val track = track(1, 0.0, 10.0, "a.mp3").copy(ino = null)
+  fun `a track without an ino and without a file id in its content url leaves the book out`() {
+    val track =
+      track(1, 0.0, 10.0, "a.mp3").copy(ino = null, contentUrl = "/api/items/item/file/undefined")
 
     assertNull(item(tracks = listOf(track)).chapters())
   }

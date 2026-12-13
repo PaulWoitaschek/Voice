@@ -45,7 +45,7 @@ private fun AbsTrack.fileId(): String? =
     ?: contentUrl
       ?.substringAfterLast("/file/", missingDelimiterValue = "")
       ?.substringBefore('?')
-      ?.takeIf { it.isNotEmpty() && '/' !in it }
+      ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
 
 private fun AbsTrack.marks(
   duration: Double,
