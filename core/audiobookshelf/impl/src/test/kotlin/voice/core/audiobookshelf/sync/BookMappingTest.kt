@@ -2,6 +2,7 @@ package voice.core.audiobookshelf.sync
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import voice.core.audiobookshelf.AudiobookshelfIds
 import voice.core.audiobookshelf.api.AbsBookMedia
@@ -88,6 +89,37 @@ class BookMappingTest {
       ),
       item.chapters()!!.map { it.id },
     )
+  }
+
+  @Test
+  fun `a track without an ino takes the file id from its content url`() {
+    val track =
+      track(1, 0.0, 10.0, "a.mp3").copy(ino = null, contentUrl = "/api/items/item/file/4711")
+
+    val chapters = item(tracks = listOf(track)).chapters()
+
+    assertEquals(
+      listOf(AudiobookshelfIds.chapterId("item", trackIndex = 1, ino = "4711")),
+      chapters?.map { it.id },
+    )
+  }
+
+  @Test
+  fun `a track with an ino keeps it over its content url`() {
+    val track =
+      track(1, 0.0, 10.0, "a.mp3", ino = "11").copy(contentUrl = "/api/items/item/file/4711")
+
+    assertEquals(
+      listOf(AudiobookshelfIds.chapterId("item", trackIndex = 1, ino = "11")),
+      item(tracks = listOf(track)).chapters()!!.map { it.id },
+    )
+  }
+
+  @Test
+  fun `a track without an ino and without a content url leaves the book out`() {
+    val track = track(1, 0.0, 10.0, "a.mp3").copy(ino = null)
+
+    assertNull(item(tracks = listOf(track)).chapters())
   }
 
   @Test

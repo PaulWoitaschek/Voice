@@ -106,6 +106,7 @@ internal data class AbsTrack(
   val startOffset: Double,
   val duration: Double? = null,
   val title: String? = null,
+  val contentUrl: String? = null,
   val mimeType: String? = null,
   val metadata: AbsFileMetadata? = null,
 )

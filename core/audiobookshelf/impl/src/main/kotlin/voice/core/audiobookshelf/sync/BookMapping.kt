@@ -24,7 +24,7 @@ internal fun AbsLibraryItem.chapters(): List<Chapter>? {
     .orEmpty()
     .sortedBy { it.index }
     .map { track ->
-      val ino = track.ino ?: return null
+      val ino = track.fileId() ?: return null
       val duration = track.duration ?: return null
       val marks = track.marks(duration, bookChapters)
       Chapter(
@@ -38,6 +38,14 @@ internal fun AbsLibraryItem.chapters(): List<Chapter>? {
       )
     }
 }
+
+// compat: abscompat for Nextcloud sends the file id only in the content url
+private fun AbsTrack.fileId(): String? =
+  ino
+    ?: contentUrl
+      ?.substringAfterLast("/file/", missingDelimiterValue = "")
+      ?.substringBefore('?')
+      ?.takeIf { it.isNotEmpty() && '/' !in it }
 
 private fun AbsTrack.marks(
   duration: Double,
