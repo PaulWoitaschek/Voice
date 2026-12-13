@@ -15,6 +15,7 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
   </p>
 
   <div class="tool" data-state="idle">
+    <p class="error" role="alert"></p>
     <label class="button primary pick">
       Choose an audiobook file
       <input type="file" />
@@ -43,7 +44,10 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
         paste the details below.
       </p>
       <label class="details-label" for="details">Details for a bug report</label>
-      <textarea id="details" readonly></textarea>
+      <p class="muted" id="details-hint">
+        These details include the file's tags, like its title and author. Remove anything you don't want to share.
+      </p>
+      <textarea aria-describedby="details-hint" id="details" readonly></textarea>
       <div class="actions">
         <button class="button tonal small copy" type="button">Copy</button>
         <button class="button primary small convert" type="button">Convert to M4B</button>
@@ -62,7 +66,6 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
       <a class="button primary download">Download</a>
       <button class="button tonal small again" type="button">Check another file</button>
     </div>
-    <p class="error" role="alert"></p>
     <p aria-live="polite" class="announce"></p>
   </div>
 
@@ -152,7 +155,10 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     const changed = root.dataset.state !== state
     root.dataset.state = state
     root.querySelectorAll(`.${state} .status`).forEach((element) => (element.textContent = status))
-    if (changed) focusFor[state]?.focus()
+    if (!changed) return
+    // ux: A plain focus() centers the button, which can scroll the verdict or the progress out of view on a phone.
+    focusFor[state]?.focus({ preventScroll: true })
+    root.scrollIntoView({ block: 'nearest' })
   }
 
   // Mediabunny parses the index of a long book in one go, which blocks the page on the main thread.
@@ -183,6 +189,7 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
   input.addEventListener('change', async () => {
     file = input.files?.[0]
     if (!file) return
+    const checked = file
     input.value = ''
     root.querySelectorAll('.file').forEach((element) => (element.textContent = file!.name))
     error.textContent = ''
@@ -200,11 +207,18 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     }
     root.querySelector('.format')!.textContent = check.format ?? ''
     root.querySelector('.amount')!.textContent = check.amount ?? ''
-    details.value = check.details
-    details.rows = check.details.split('\n').length
+    details.value = `${check.details}\n\nReading the tags…`
     root.dataset.verdict = check.verdict
     root.dataset.convert = String(check.canConvert)
     showResult()
+    let metadata = ''
+    try {
+      const { probe } = await import('../scripts/probe')
+      metadata = `\n\n${await probe(checked)}`
+    } catch (e) {
+      console.error(e)
+    }
+    if (file === checked) details.value = check.details + metadata
   })
 
   copy.addEventListener('click', async () => {
@@ -353,8 +367,8 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     background: var(--page);
     color: var(--text);
     font: 0.95rem/1.5 ui-monospace, monospace;
+    height: 15em;
     resize: none;
-    field-sizing: content;
   }
 
   .actions {
