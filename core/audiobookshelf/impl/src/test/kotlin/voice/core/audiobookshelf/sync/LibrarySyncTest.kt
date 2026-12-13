@@ -260,7 +260,7 @@ class LibrarySyncTest {
       coEvery { contentRepo.put(capture(written)) } returns Unit
       val track = track(1, 0.0, 60.0, "a.mp3")
       val withoutDuration = item(tracks = listOf(track.copy(duration = null)), id = "noDuration")
-      val withoutIno = item(tracks = listOf(track.copy(ino = null)), id = "noIno")
+      val withoutIno = item(tracks = listOf(track), id = "noIno", audioFiles = emptyList())
 
       syncLargeLibrary(contentRepo, items(118) + withoutDuration + withoutIno)
 

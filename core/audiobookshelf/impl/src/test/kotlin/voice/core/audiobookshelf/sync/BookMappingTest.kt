@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
 import voice.core.audiobookshelf.AudiobookshelfIds
+import voice.core.audiobookshelf.api.AbsAudioFile
 import voice.core.audiobookshelf.api.AbsBookMedia
 import voice.core.audiobookshelf.api.AbsBookMetadata
 import voice.core.audiobookshelf.api.AbsChapter
@@ -12,6 +13,7 @@ import voice.core.audiobookshelf.api.AbsFileMetadata
 import voice.core.audiobookshelf.api.AbsLibraryItem
 import voice.core.audiobookshelf.api.AbsSeries
 import voice.core.audiobookshelf.api.AbsTrack
+import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.data.Book
 import voice.core.data.ChapterMark
 import voice.core.data.CustomMetadata
@@ -73,14 +75,10 @@ class BookMappingTest {
 
   @Test
   fun `the tracks keep their order and become stable ids`() {
+    val b = track(2, 10.0, 10.0, "b.mp3")
+    val a = track(1, 0.0, 10.0, "a.mp3")
     val item =
-      item(
-        tracks =
-          listOf(
-            track(2, 10.0, 10.0, "b.mp3", ino = "22"),
-            track(1, 0.0, 10.0, "a.mp3", ino = "11"),
-          ),
-      )
+      item(tracks = listOf(b, a), audioFiles = listOf(audioFile(b, "22"), audioFile(a, "11")))
 
     assertEquals(
       listOf(
@@ -92,35 +90,41 @@ class BookMappingTest {
   }
 
   @Test
-  fun `a track without an ino takes the file id from its content url`() {
-    val track =
-      track(1, 0.0, 10.0, "a.mp3").copy(ino = null, contentUrl = "/api/items/item/file/4711")
+  fun `a book whose tracks have no ino shows with the file ids of its audio files`() {
+    val file = """{"filename":"a.mp3","path":"/Books/Book/a.mp3","size":1}"""
+    val item =
+      audiobookshelfJson.decodeFromString<AbsLibraryItem>(
+        """
+        {"id":"7","libraryId":"1","mediaType":"book","media":{"metadata":{"title":"Book"},
+        "audioFiles":[{"index":1,"ino":"88","metadata":$file}],
+        "tracks":[{"index":1,"startOffset":0,"duration":60,"contentUrl":"/api/items/7/file/88",
+        "metadata":$file}]}}
+        """,
+      )
 
-    val chapters = item(tracks = listOf(track)).chapters()
+    assertEquals(
+      listOf(AudiobookshelfIds.chapterId("7", trackIndex = 1, ino = "88")),
+      item.chapters()?.map { it.id },
+    )
+  }
+
+  @Test
+  fun `a track takes the file id of the audio file at its path`() {
+    val track = track(1, 0.0, 10.0, "a.mp3")
+    val excluded = AbsAudioFile(ino = "1", metadata = AbsFileMetadata(path = "/books/Book/x.mp3"))
+    val item = item(tracks = listOf(track), audioFiles = listOf(excluded, audioFile(track, "4711")))
 
     assertEquals(
       listOf(AudiobookshelfIds.chapterId("item", trackIndex = 1, ino = "4711")),
-      chapters?.map { it.id },
+      item.chapters()?.map { it.id },
     )
   }
 
   @Test
-  fun `a track with an ino keeps it over its content url`() {
-    val track =
-      track(1, 0.0, 10.0, "a.mp3", ino = "11").copy(contentUrl = "/api/items/item/file/4711")
+  fun `a track without an audio file at its path leaves the book out`() {
+    val item = item(tracks = listOf(track(1, 0.0, 10.0, "a.mp3")), audioFiles = emptyList())
 
-    assertEquals(
-      listOf(AudiobookshelfIds.chapterId("item", trackIndex = 1, ino = "11")),
-      item(tracks = listOf(track)).chapters()!!.map { it.id },
-    )
-  }
-
-  @Test
-  fun `a track without an ino and without a file id in its content url leaves the book out`() {
-    val track =
-      track(1, 0.0, 10.0, "a.mp3").copy(ino = null, contentUrl = "/api/items/item/file/undefined")
-
-    assertNull(item(tracks = listOf(track)).chapters())
+    assertNull(item.chapters())
   }
 
   @Test
@@ -211,7 +215,8 @@ class BookMappingTest {
           currentChapter = previousChapters[1].id,
           positionInChapter = 10_000,
         )
-    val after = item(tracks = listOf(track(1, 0.0, 120.0, "book.m4b", ino = "merged")))
+    val merged = track(1, 0.0, 120.0, "book.m4b")
+    val after = item(tracks = listOf(merged), audioFiles = listOf(audioFile(merged, "merged")))
     val chapters = after.chapters()!!
 
     val updated = after.toBookContent(chapters, existing, previousChapters)
@@ -261,6 +266,7 @@ internal fun item(
   metadata: AbsBookMetadata = AbsBookMetadata(title = "Book"),
   id: String = "item",
   updatedAt: Long = 2_000,
+  audioFiles: List<AbsAudioFile> = tracks.map { audioFile(it, "ino${it.index}") },
 ) =
   AbsLibraryItem(
     id = id,
@@ -273,6 +279,7 @@ internal fun item(
         metadata = metadata,
         duration = tracks.sumOf { it.duration ?: 0.0 },
         numTracks = tracks.size,
+        audioFiles = audioFiles,
         tracks = tracks,
         chapters = chapters,
       ),
@@ -283,12 +290,15 @@ internal fun track(
   startOffset: Double,
   duration: Double,
   fileName: String,
-  ino: String = "ino$index",
 ) =
   AbsTrack(
     index = index,
-    ino = ino,
     startOffset = startOffset,
     duration = duration,
-    metadata = AbsFileMetadata(filename = fileName, size = 1_000),
+    metadata = AbsFileMetadata(filename = fileName, path = "/books/Book/$fileName", size = 1_000),
   )
+
+internal fun audioFile(
+  track: AbsTrack,
+  ino: String,
+) = AbsAudioFile(ino = ino, metadata = track.metadata)
