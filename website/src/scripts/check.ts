@@ -1,5 +1,6 @@
 import { ALL_FORMATS, type AudioCodec, BlobSource, Input, Mp3InputFormat, PCM_AUDIO_CODECS } from 'mediabunny'
 import { id3Chapters, id3Version } from './chapters'
+import { knownExtension } from './extension'
 import { plural } from './plural'
 import { checkSeeking } from './seek-check'
 
@@ -83,12 +84,8 @@ export async function checkFile(file: File, onProgress: (progress: number) => vo
   }
 }
 
-// guard: Only known extensions, so that no part of a file name ends up in a public bug report.
-const EXTENSIONS = ['aa', 'aac', 'aax', 'aaxc', 'ac3', 'aif', 'aiff', 'amr', 'ape', 'caf', 'flac', 'm4a', 'm4b', 'm4p', 'mka', 'mkv', 'mp2', 'mp3', 'mp4', 'oga', 'ogg', 'opus', 'wav', 'webm', 'wma']
-
 function unreadable(file: File): FileCheck {
-  const extension = file.name.match(/\.([^.]+)$/)?.[1].toLowerCase()
-  const type = extension && EXTENSIONS.includes(extension) ? extension.toUpperCase() : 'unknown'
+  const type = knownExtension(file)?.toUpperCase() ?? 'unknown'
   return { verdict: 'unreadable', canConvert: false, details: [`Type: ${type}`, size(file), "Result: can't read"].join('\n') }
 }
 

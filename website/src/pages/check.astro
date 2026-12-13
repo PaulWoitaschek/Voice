@@ -43,7 +43,10 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
         paste the details below.
       </p>
       <label class="details-label" for="details">Details for a bug report</label>
-      <textarea id="details" readonly></textarea>
+      <p class="muted" id="details-hint">
+        These details include the file's tags, like its title and author. Remove anything you don't want to share.
+      </p>
+      <textarea aria-describedby="details-hint" id="details" readonly></textarea>
       <div class="actions">
         <button class="button tonal small copy" type="button">Copy</button>
         <button class="button primary small convert" type="button">Convert to M4B</button>
@@ -147,6 +150,7 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
   let file: File | undefined
   let cancel: (() => Promise<void>) | undefined
   let conversionId = 0
+  let checkId = 0
 
   const show = (state: string, status = '') => {
     const changed = root.dataset.state !== state
@@ -183,6 +187,8 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
   input.addEventListener('change', async () => {
     file = input.files?.[0]
     if (!file) return
+    const id = ++checkId
+    const checked = file
     input.value = ''
     root.querySelectorAll('.file').forEach((element) => (element.textContent = file!.name))
     error.textContent = ''
@@ -200,12 +206,24 @@ const bugReport = 'https://github.com/PaulWoitaschek/Voice/issues/new?template=b
     }
     root.querySelector('.format')!.textContent = check.format ?? ''
     root.querySelector('.amount')!.textContent = check.amount ?? ''
-    details.value = check.details
-    details.rows = check.details.split('\n').length
+    setDetails(`${check.details}\n\nReading the tags…`)
     root.dataset.verdict = check.verdict
     root.dataset.convert = String(check.canConvert)
     showResult()
+    let metadata = ''
+    try {
+      const { probe } = await import('../scripts/probe')
+      metadata = `\n\n${await probe(checked)}`
+    } catch (e) {
+      console.error(e)
+    }
+    if (id === checkId) setDetails(check.details + metadata)
   })
+
+  const setDetails = (text: string) => {
+    details.value = text
+    details.rows = text.split('\n').length
+  }
 
   copy.addEventListener('click', async () => {
     await navigator.clipboard.writeText(details.value)
