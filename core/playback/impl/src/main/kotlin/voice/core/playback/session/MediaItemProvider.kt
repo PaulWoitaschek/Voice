@@ -196,8 +196,11 @@ class MediaItemProvider(
     chapterCount: Int,
   ): MediaItem {
     val number = playbackItem.index + 1
+    // product: Nothing outside the app shows the chapter number, and displayName can drop it.
     val chapterName =
-      playbackItem.mark.displayName(number, chapterCount)
+      playbackItem.mark.displayName(number, chapterCount)?.let {
+        application.getString(StringsR.string.widget_chapter, number, it)
+      }
         ?: if (chapterCount > 1) {
           application.getString(StringsR.string.playback_chapter_unnamed, number)
         } else {

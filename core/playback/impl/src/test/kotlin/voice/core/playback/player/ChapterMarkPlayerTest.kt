@@ -65,7 +65,8 @@ class ChapterMarkPlayerTest {
       )
       .build()
 
-  private val mediaItemProvider = MediaItemProvider(mockk(), mockk(), mockk(), mockk())
+  private val mediaItemProvider =
+    MediaItemProvider(mockk(), ApplicationProvider.getApplicationContext(), mockk(), mockk())
   private val player = ChapterMarkPlayer(exoPlayer)
 
   @Test
@@ -74,8 +75,8 @@ class ChapterMarkPlayerTest {
 
     assertEquals(expected = 1, actual = exoPlayer.mediaItemCount)
     assertEquals(expected = 3, actual = player.mediaItemCount)
-    assertEquals(expected = "Intro", actual = player.mediaMetadata.artist)
-    assertEquals(expected = "Two", actual = player.getMediaItemAt(2).mediaMetadata.artist)
+    assertEquals(expected = "Ch. 1 · Intro", actual = player.mediaMetadata.artist)
+    assertEquals(expected = "Ch. 3 · Two", actual = player.getMediaItemAt(2).mediaMetadata.artist)
   }
 
   @Test
@@ -134,7 +135,7 @@ class ChapterMarkPlayerTest {
     assertEquals(expected = 1, actual = autoTransitions.single().second.mediaItemIndex)
     assertEquals(
       expected =
-        listOf<Pair<CharSequence?, Int>>("One" to Player.MEDIA_ITEM_TRANSITION_REASON_AUTO),
+        listOf<Pair<CharSequence?, Int>>("Ch. 2 · One" to Player.MEDIA_ITEM_TRANSITION_REASON_AUTO),
       actual = transitions,
     )
   }
@@ -153,7 +154,7 @@ class ChapterMarkPlayerTest {
     TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(exoPlayer)
 
     assertEquals(expected = 2, actual = player.currentMediaItemIndex)
-    assertEquals(expected = "Three", actual = player.mediaMetadata.artist)
+    assertEquals(expected = "Ch. 3 · Three", actual = player.mediaMetadata.artist)
     assertEquals(expected = 1, actual = autoTransitions.size)
     assertEquals(expected = 1, actual = autoTransitions.single().first.mediaItemIndex)
     assertEquals(expected = 2, actual = autoTransitions.single().second.mediaItemIndex)
@@ -215,8 +216,8 @@ class ChapterMarkPlayerTest {
 
     assertEquals(expected = 1, actual = exoPlayer.mediaItemCount)
     assertEquals(expected = 3, actual = player.mediaItemCount)
-    assertEquals(expected = "Intro", actual = player.getMediaItemAt(0).mediaMetadata.artist)
-    assertEquals(expected = "One", actual = player.getMediaItemAt(1).mediaMetadata.artist)
+    assertEquals(expected = "Ch. 1 · Intro", actual = player.getMediaItemAt(0).mediaMetadata.artist)
+    assertEquals(expected = "Ch. 2 · One", actual = player.getMediaItemAt(1).mediaMetadata.artist)
   }
 
   @Test
@@ -235,9 +236,12 @@ class ChapterMarkPlayerTest {
     setBook(listOf(singleFileWithThreeMarks()))
 
     assertEquals(expected = book.name, actual = player.mediaMetadata.title)
-    assertEquals(expected = "Intro", actual = player.mediaMetadata.artist)
+    assertEquals(expected = "Ch. 1 · Intro", actual = player.mediaMetadata.artist)
     assertNull(player.mediaMetadata.displayTitle)
-    assertEquals(expected = "Intro", actual = player.getMediaItemAt(0).mediaMetadata.displayTitle)
+    assertEquals(
+      expected = "Ch. 1 · Intro",
+      actual = player.getMediaItemAt(0).mediaMetadata.displayTitle,
+    )
   }
 
   @Test

@@ -151,8 +151,36 @@ class MediaItemProviderTest {
     val metadata = provider.playbackItems(hobbit()).first().mediaMetadata
 
     assertEquals(expected = "The Hobbit", actual = metadata.title)
-    assertEquals(expected = "An Unexpected Party", actual = metadata.artist)
+    assertEquals(expected = "Ch. 1 · An Unexpected Party", actual = metadata.artist)
     assertEquals(expected = "J.R.R. Tolkien", actual = metadata.albumTitle)
+  }
+
+  @Test
+  fun `a chapter name that starts with its track number keeps the number in the car`() = runTest {
+    val chapters =
+      (1..3).map {
+        Chapter(
+          id = ChapterId("$it.mp3"),
+          name = "%03d_SB 125 - Fels der Einsamkeit".format(it),
+          duration = 60_000,
+          fileLastModified = Instant.fromEpochMilliseconds(0),
+          markData = emptyList(),
+          fileSize = 0,
+        )
+      }
+    val book = book(chapters)
+    books += book
+
+    for (items in listOf(provider.playbackItems(book), children(MediaId.Book(book.id)))) {
+      assertEquals(
+        expected = (1..3).map { "Ch. $it · SB 125 - Fels der Einsamkeit" },
+        actual = items.map { it.mediaMetadata.displayTitle.toString() },
+      )
+      assertEquals(
+        expected = "Ch. 2 · SB 125 - Fels der Einsamkeit",
+        actual = items[1].mediaMetadata.artist.toString(),
+      )
+    }
   }
 
   @Test
@@ -168,7 +196,7 @@ class MediaItemProviderTest {
     val metadata = provider.playbackItems(hobbit(author = null)).first().mediaMetadata
 
     assertEquals(expected = "The Hobbit", actual = metadata.title)
-    assertEquals(expected = "An Unexpected Party", actual = metadata.artist)
+    assertEquals(expected = "Ch. 1 · An Unexpected Party", actual = metadata.artist)
     assertEquals(
       expected = "",
       actual =
@@ -187,7 +215,7 @@ class MediaItemProviderTest {
 
     for (chapters in listOf(provider.playbackItems(book), children(MediaId.Book(book.id)))) {
       assertEquals(
-        expected = listOf("An Unexpected Party", "Roast Mutton", "Chapter 3"),
+        expected = listOf("Ch. 1 · An Unexpected Party", "Ch. 2 · Roast Mutton", "Chapter 3"),
         actual = chapters.map { it.mediaMetadata.displayTitle.toString() },
       )
       assertEquals(
