@@ -184,6 +184,32 @@ class MediaItemProviderTest {
   }
 
   @Test
+  fun `a chapter name with its own number gets no second number in the car`() {
+    val chapter =
+      Chapter(
+        id = ChapterId("file"),
+        name = "file",
+        duration = 30_000,
+        fileLastModified = Instant.fromEpochMilliseconds(0),
+        markData =
+          listOf(
+            MarkData(0, "Opening Credits"),
+            MarkData(10_000, "Chapter 1"),
+            MarkData(20_000, "Chapter 2"),
+          ),
+        fileSize = 0,
+      )
+
+    assertEquals(
+      expected = listOf("Ch. 1 · Opening Credits", "Chapter 1", "Chapter 2"),
+      actual =
+        provider.playbackItems(book(listOf(chapter))).map {
+          it.mediaMetadata.displayTitle.toString()
+        },
+    )
+  }
+
+  @Test
   fun `the notification of a chapter without a name shows the book, then its number`() {
     val metadata = provider.playbackItems(hobbit())[2].mediaMetadata
 
