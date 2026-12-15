@@ -2071,6 +2071,26 @@ class BookOverviewViewModelTest {
   }
 
   @Test
+  fun `test group, library with own books, without a free book, scroll down, the row`() = runTest {
+    every { audiobookFolders.all() } returns
+      flowOf(mapOf(FolderType.SingleFolder to listOf(mockk())))
+    val viewModel = viewModel(books = listOf(book(time = 0)), inFreeBooksTest = true)
+
+    assertEquals(expected = true, actual = loaded(viewModel).showFindMoreFreeBooks)
+  }
+
+  @Test
+  fun `test group, library without books, the start offers the free audiobooks, no row`() =
+    runTest {
+      val viewModel = viewModel(books = emptyList(), inFreeBooksTest = true)
+
+      val state = loaded(viewModel)
+
+      assertEquals(expected = true, actual = state.showFreeBooksStart)
+      assertEquals(expected = false, actual = state.showFindMoreFreeBooks)
+    }
+
+  @Test
   fun `test group, after the end of the test, open the library, the free books and the row stay`() =
     runTest {
       val freeBook = book(time = 0, id = BookId("librivox://item/emma"))

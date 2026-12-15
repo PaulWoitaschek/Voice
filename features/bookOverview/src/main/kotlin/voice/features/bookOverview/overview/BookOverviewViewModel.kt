@@ -260,6 +260,8 @@ class BookOverviewViewModel(
 
     // product: with every book hidden, the folders still have books, so there's nothing to add
     val showEmptyLibrary = !hasStoragePermissionBug && !scannerActive && library.books.isEmpty()
+    // product: with a folder, the listener has books of their own to look for first
+    val showFreeBooksStart = showEmptyLibrary && inFreeBooksTest && !hasFolders
     LaunchedEffect(showEmptyLibrary) {
       if (showEmptyLibrary) emptyLibraryTracker.track()
     }
@@ -396,10 +398,9 @@ class BookOverviewViewModel(
       selectionEdit = selectionEdit,
       listenedThisWeek = listenedThisWeek,
       supportCard = supportCardState,
-      // product: with a folder, the listener has books of their own to look for first
-      showFreeBooksStart = showEmptyLibrary && inFreeBooksTest && !hasFolders,
-      // product: no check of the group, so the row stays after the test ends
-      showFindMoreFreeBooks = hasFreeBooks,
+      showFreeBooksStart = showFreeBooksStart,
+      // product: a free book keeps the row after the test ends; the start already has the button
+      showFindMoreFreeBooks = hasFreeBooks || (inFreeBooksTest && !showFreeBooksStart),
     )
   }
 
