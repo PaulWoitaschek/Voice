@@ -91,8 +91,8 @@ class FreeBookCatalogTest {
 
   @Test
   fun `a shelf with more books than one page has more`() = runTest {
-    server.enqueue(MockResponse(body = SEARCH.replace("\"numFound\":3", "\"numFound\":51")))
-    server.enqueue(MockResponse(body = SEARCH.replace("\"numFound\":3", "\"numFound\":51")))
+    server.enqueue(MockResponse(body = SEARCH.replace("\"numFound\":3", "\"numFound\":501")))
+    server.enqueue(MockResponse(body = SEARCH.replace("\"numFound\":3", "\"numFound\":501")))
 
     assertTrue(catalog.books(FreeBookLanguage.English)!!.hasMore)
     assertFalse(catalog.books(FreeBookLanguage.English, page = 2)!!.hasMore)

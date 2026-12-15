@@ -21,7 +21,9 @@ import voice.core.data.fitIntoOneBook
 import voice.core.logging.api.Logger
 
 private const val ARCHIVE_URL = "https://archive.org/"
-private const val PAGE_SIZE = 50
+// product: the recordings of one book lie far apart in the order by downloads, so one page has to
+// hold most of them to show the best one. 500 entries are about 70 kB.
+private const val PAGE_SIZE = 500
 
 // product: the smallest files first, as most listeners stream over mobile data
 private val audioFormats = listOf("64Kbps MP3", "VBR MP3", "128Kbps MP3")
