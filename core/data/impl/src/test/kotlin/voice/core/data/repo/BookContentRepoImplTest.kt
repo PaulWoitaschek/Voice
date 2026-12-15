@@ -86,6 +86,30 @@ class BookContentRepoImplTest {
   }
 
   @Test
+  fun `a folder scan keeps the streamed books and takes the other books it didn't find`() =
+    runTest {
+      val found = content(name = "content://folder/found")
+      val gone = content(name = "content://folder/gone")
+      val serverBook = content(name = "abs://item/dune")
+      val freeBook = content(name = "librivox://item/emma")
+      val removedFreeBook = content(name = "librivox://item/removed").copy(isActive = false)
+      repo.put(listOf(found, gone, serverBook, freeBook, removedFreeBook))
+
+      repo.setAllInactiveExcept(listOf(found.id))
+
+      assertEquals(
+        mapOf(
+          found.id to true,
+          gone.id to false,
+          serverBook.id to true,
+          freeBook.id to true,
+          removedFreeBook.id to false,
+        ),
+        BookContentRepoImpl(db.bookContentDao()).all().associate { it.id to it.isActive },
+      )
+    }
+
+  @Test
   fun `books written together update the library once`() = runTest {
     val stored = content(name = "Stored")
     repo.put(stored)

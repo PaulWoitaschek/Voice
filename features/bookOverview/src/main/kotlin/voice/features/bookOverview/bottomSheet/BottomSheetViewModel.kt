@@ -21,7 +21,9 @@ import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.category
+import voice.core.data.isFreeBook
 import voice.core.data.isRemote
+import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
@@ -64,7 +66,7 @@ class BottomSheetViewModel(
       .collectAsState(initial = null)
       .value
     val download =
-      if (bookId.isRemote) {
+      if (bookId.isStreamed) {
         remember {
             serverDownloads.states
               .map { it[bookId] ?: BookDownloadState.NotDownloaded }
@@ -77,7 +79,7 @@ class BottomSheetViewModel(
       }
     val askForNotifications =
       produceState<Boolean?>(initialValue = null) {
-          value = bookId.isRemote && serverDownloads.shouldAskForNotifications()
+          value = bookId.isStreamed && serverDownloads.shouldAskForNotifications()
         }
         .value
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
@@ -119,14 +121,14 @@ class BottomSheetViewModel(
     serverName: String?,
     download: BookDownloadState?,
   ): BookSource? {
+    val downloaded =
+      if (download is BookDownloadState.Downloaded) BookSource.Download.Done
+      else BookSource.Download.None
+    // product: a free book always tells where it comes from, as it is no file of the listener
+    if (bookId.isFreeBook) return BookSource.LibriVox(downloaded)
     if (serverName == null) return null
     if (!bookId.isRemote) return BookSource.Device
-    return BookSource.Server(
-      name = serverName,
-      download =
-        if (download is BookDownloadState.Downloaded) BookSource.Download.Done
-        else BookSource.Download.None,
-    )
+    return BookSource.Server(name = serverName, download = downloaded)
   }
 
   private fun book(): Flow<Book> {

@@ -1,6 +1,7 @@
 package voice.core.audiobookshelf.download
 
 import androidx.media3.exoplayer.offline.Download
+import voice.core.data.AUDIOBOOKSHELF_SCHEME
 import voice.core.data.BookId
 import voice.core.data.Chapter
 
@@ -9,6 +10,11 @@ internal fun Int.isActive(): Boolean {
     this == Download.STATE_DOWNLOADING ||
     this == Download.STATE_RESTARTING
 }
+
+// mirror: the chapter ids of [voice.core.audiobookshelf.AudiobookshelfIds], which are the ids of
+// the downloads
+internal fun isServerFile(downloadId: String): Boolean =
+  downloadId.startsWith("$AUDIOBOOKSHELF_SCHEME:")
 
 internal data class FileDownload(
   val bookId: BookId?,

@@ -86,9 +86,11 @@
     <string name="book.edit.server.not_allowed">Votre compte sur le serveur ne peut pas modifier les livres.</string>
     <string name="book.edit.title.label">Titre</string>
     <string name="book.hide">Masquer de la bibliothèque</string>
+    <string name="book.remove_from_library">Retirer de la bibliothèque</string>
     <string name="book.select">Sélectionner</string>
     <string name="book.show">Afficher dans la bibliothèque</string>
     <string name="book.source.device">Sur cet appareil</string>
+    <string name="book.source.librivox">De LibriVox</string>
     <string name="book.source.server_downloaded">%s · téléchargé</string>
     <plurals name="book.split.action">
         <item quantity="one">Diviser en %d livre</item>
@@ -171,6 +173,7 @@
     <string name="folder.add.help.computer">Vos livres audio sont encore sur votre ordinateur ? Copiez-les d\'abord sur votre téléphone, par exemple dans le dossier Audiobooks.</string>
     <string name="folder.add.help.download">Android ne permet pas aux applications d\'ouvrir directement le dossier Download. Choisissez un dossier à l\'intérieur.</string>
     <string name="folder.add.help.no_files">Voice lit les fichiers de livres audio de votre téléphone. LibriVox en propose des milliers à télécharger gratuitement.</string>
+    <string name="folder.add.help.no_files_free">Voice lit les fichiers de livres audio de votre téléphone. Pas encore de fichiers ? Commencez par un classique gratuit.</string>
     <string name="folder.add.help.other_app">Les livres d\'applications comme Audible ou Spotify ne s\'écoutent que dans ces applications. Voice lit les fichiers de livres audio, comme les MP3 ou les M4B.</string>
     <string name="folder.add.help.survey">Nous en dire plus</string>
     <string name="folder.add.help.title">Vous n\'avez pas trouvé vos livres audio ?</string>
@@ -242,6 +245,18 @@
         <item quantity="many">%d fichiers audio</item>
         <item quantity="other">%d fichiers audio</item>
     </plurals>
+    <string name="free_books.add">Ajouter à la bibliothèque</string>
+    <string name="free_books.error.message">Impossible de charger les livres audio gratuits. Vérifiez votre connexion et réessayez.</string>
+    <string name="free_books.error.retry">Réessayer</string>
+    <string name="free_books.find">Trouver des livres audio gratuits</string>
+    <string name="free_books.find_more">Trouver d\'autres livres audio gratuits</string>
+    <string name="free_books.in_library">Dans votre bibliothèque</string>
+    <string name="free_books.language">Langue des livres</string>
+    <string name="free_books.public_domain">Gratuit et dans le domaine public.</string>
+    <string name="free_books.search.empty">Aucun livre audio gratuit trouvé pour « %s ».</string>
+    <string name="free_books.search.hint">Titre ou auteur</string>
+    <string name="free_books.subtitle">Des classiques lus par des bénévoles de LibriVox</string>
+    <string name="free_books.title">Livres audio gratuits</string>
     <string name="history.empty.message">Les lectures, pauses et sauts s\'affichent ici, pour que vous retrouviez toujours où vous en étiez.</string>
     <string name="history.empty.title">Rien pour l\'instant</string>
     <string name="history.event.bookmark_jump">Saut vers un marque-page</string>
@@ -284,6 +299,7 @@
     <string name="library.book.hidden">Masqué</string>
     <string name="library.book.hidden.message">Vous avez masqué %1$s</string>
     <string name="library.book.offline">Indisponible hors connexion</string>
+    <string name="library.book.removed.message">Vous avez retiré %1$s</string>
     <string name="library.category.completed.title">Terminé</string>
     <string name="library.category.current.title">En cours</string>
     <string name="library.category.not_started.title">Pas encore commencé</string>
@@ -292,6 +308,8 @@
     <string name="library.empty.title">Aucun livre audio trouvé</string>
     <string name="library.empty.message">Voice ne trouve aucun livre audio dans vos dossiers. Vérifiez que les fichiers sont toujours là ou ajoutez un dossier.</string>
     <string name="library.empty.action">Afficher les dossiers</string>
+    <string name="library.empty.start.message">Commencez par un classique gratuit ou choisissez le dossier de vos livres audio.</string>
+    <string name="library.empty.start.title">Rien pour l\'instant</string>
     <string name="library.filter">Filtrer</string>
     <string name="library.filter.group_by">Regrouper par</string>
     <string name="library.filter.group_by.author">Auteur</string>

@@ -80,9 +80,11 @@
     <string name="book.edit.server.not_allowed">このアカウントには、サーバー上の本を変更する権限がありません。</string>
     <string name="book.edit.title.label">タイトル</string>
     <string name="book.hide">ライブラリで非表示</string>
+    <string name="book.remove_from_library">ライブラリから削除</string>
     <string name="book.select">選択</string>
     <string name="book.show">ライブラリに表示</string>
     <string name="book.source.device">この端末</string>
+    <string name="book.source.librivox">LibriVox 提供</string>
     <string name="book.source.server_downloaded">%s · ダウンロード済み</string>
     <plurals name="book.split.action">
         <item quantity="other">%d 冊に分割</item>
@@ -159,6 +161,7 @@
     <string name="folder.add.help.computer">オーディオブックがまだパソコンに入っていますか？ 先にスマートフォンの Audiobooks フォルダーなどにコピーしてください。</string>
     <string name="folder.add.help.download">Android では、アプリが Download フォルダー自体を開くことはできません。その中のフォルダーを選んでください。</string>
     <string name="folder.add.help.no_files">Voice はスマートフォン内のオーディオブックのファイルを再生します。LibriVox では、無料のオーディオブックを何千冊もダウンロードできます。</string>
+    <string name="folder.add.help.no_files_free">Voice はスマートフォン内のオーディオブックのファイルを再生します。まだファイルがありませんか？無料の名作から始めてみましょう。</string>
     <string name="folder.add.help.other_app">Audible や Spotify などのアプリの本は、そのアプリでしか再生できません。Voice で再生できるのは、MP3 や M4B などのオーディオブックのファイルです。</string>
     <string name="folder.add.help.survey">詳しく伝える</string>
     <string name="folder.add.help.title">オーディオブックが見つかりませんか？</string>
@@ -212,6 +215,18 @@
     <plurals name="folder.type.file_count">
         <item quantity="other">%d 個の音声ファイル</item>
     </plurals>
+    <string name="free_books.add">ライブラリに追加</string>
+    <string name="free_books.error.message">無料のオーディオブックを読み込めませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="free_books.error.retry">再試行</string>
+    <string name="free_books.find">無料のオーディオブックを探す</string>
+    <string name="free_books.find_more">無料のオーディオブックをもっと探す</string>
+    <string name="free_books.in_library">ライブラリに追加済み</string>
+    <string name="free_books.language">本の言語</string>
+    <string name="free_books.public_domain">無料のパブリックドメイン作品です。</string>
+    <string name="free_books.search.empty">「%s」に一致する無料のオーディオブックは見つかりませんでした。</string>
+    <string name="free_books.search.hint">タイトルや著者で検索</string>
+    <string name="free_books.subtitle">ボランティアが朗読した名作を LibriVox から</string>
+    <string name="free_books.title">無料のオーディオブック</string>
     <string name="history.empty.message">再生・一時停止・ジャンプの記録がここに表示されるので、いつでも元の位置に戻れます。</string>
     <string name="history.empty.title">まだ何もありません</string>
     <string name="history.event.bookmark_jump">ブックマークへ移動</string>
@@ -248,6 +263,7 @@
     <string name="library.book.hidden">非表示</string>
     <string name="library.book.hidden.message">「%1$s」を非表示にしました</string>
     <string name="library.book.offline">オフラインでは利用不可</string>
+    <string name="library.book.removed.message">「%1$s」を削除しました</string>
     <string name="library.category.completed.title">完了</string>
     <string name="library.category.current.title">聴きかけ</string>
     <string name="library.category.not_started.title">未再生</string>
@@ -256,6 +272,8 @@
     <string name="library.empty.title">オーディオブックが見つかりません</string>
     <string name="library.empty.message">追加したフォルダー内に、Voice で聴けるオーディオブックが見つかりません。ファイルが移動・削除されていないか確認するか、フォルダーを追加してください。</string>
     <string name="library.empty.action">フォルダーを表示</string>
+    <string name="library.empty.start.message">無料の名作から始めるか、オーディオブックの入ったフォルダーを選んでください。</string>
+    <string name="library.empty.start.title">まだ何もありません</string>
     <string name="library.filter">フィルター</string>
     <string name="library.filter.group_by">グループ化</string>
     <string name="library.filter.group_by.author">著者</string>

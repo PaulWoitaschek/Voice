@@ -83,9 +83,11 @@
     <string name="book.edit.server.not_allowed">Din konto på serveren kan ikke ændre bøger.</string>
     <string name="book.edit.title.label">Titel</string>
     <string name="book.hide">Skjul fra biblioteket</string>
+    <string name="book.remove_from_library">Fjern fra biblioteket</string>
     <string name="book.select">Vælg</string>
     <string name="book.show">Vis i biblioteket</string>
     <string name="book.source.device">På denne enhed</string>
+    <string name="book.source.librivox">Fra LibriVox</string>
     <string name="book.source.server_downloaded">%s · downloadet</string>
     <plurals name="book.split.action">
         <item quantity="one">Opdel i %d bog</item>
@@ -165,6 +167,7 @@
     <string name="folder.add.help.computer">Har du stadig lydbøger på computeren? Kopiér dem først over på telefonen, for eksempel til mappen Audiobooks.</string>
     <string name="folder.add.help.download">Android lader ikke apps åbne selve mappen Download. Vælg en mappe inde i den.</string>
     <string name="folder.add.help.no_files">Voice afspiller lydbogsfiler på din telefon. LibriVox har tusindvis af gratis lydbøger, du kan downloade.</string>
+    <string name="folder.add.help.no_files_free">Voice afspiller lydbogsfiler på din telefon. Har du ingen filer endnu? Start med en gratis klassiker.</string>
     <string name="folder.add.help.other_app">Bøger fra apps som Audible eller Spotify kan kun afspilles i de apps. Voice afspiller lydbogsfiler, for eksempel MP3 eller M4B.</string>
     <string name="folder.add.help.survey">Fortæl os mere</string>
     <string name="folder.add.help.title">Fandt du ikke dine lydbøger?</string>
@@ -227,6 +230,18 @@
         <item quantity="one">%d lydfil</item>
         <item quantity="other">%d lydfiler</item>
     </plurals>
+    <string name="free_books.add">Tilføj til biblioteket</string>
+    <string name="free_books.error.message">Kunne ikke hente de gratis lydbøger. Tjek din forbindelse, og prøv igen.</string>
+    <string name="free_books.error.retry">Prøv igen</string>
+    <string name="free_books.find">Find gratis lydbøger</string>
+    <string name="free_books.find_more">Find flere gratis lydbøger</string>
+    <string name="free_books.in_library">I dit bibliotek</string>
+    <string name="free_books.language">Bøgernes sprog</string>
+    <string name="free_books.public_domain">Gratis og fri af ophavsret.</string>
+    <string name="free_books.search.empty">Ingen gratis lydbøger fundet for »%s«.</string>
+    <string name="free_books.search.hint">Søg på titel eller forfatter</string>
+    <string name="free_books.subtitle">Klassikere læst op af frivillige, fra LibriVox</string>
+    <string name="free_books.title">Gratis lydbøger</string>
     <string name="history.empty.message">Afspilninger, pauser og spring vises her, så du altid kan finde tilbage.</string>
     <string name="history.empty.title">Intet her endnu</string>
     <string name="history.event.bookmark_jump">Gik til et bogmærke</string>
@@ -266,6 +281,7 @@
     <string name="library.book.hidden">Skjult</string>
     <string name="library.book.hidden.message">%1$s er skjult</string>
     <string name="library.book.offline">Ikke tilgængelig offline</string>
+    <string name="library.book.removed.message">%1$s er fjernet</string>
     <string name="library.category.completed.title">Afsluttet</string>
     <string name="library.category.current.title">Igangværende</string>
     <string name="library.category.not_started.title">Endnu ikke startet</string>
@@ -274,6 +290,8 @@
     <string name="library.empty.title">Ingen lydbøger fundet</string>
     <string name="library.empty.message">Voice kan ikke finde nogen lydbøger i dine mapper. Tjek, at filerne stadig er der, eller tilføj en mappe.</string>
     <string name="library.empty.action">Vis mapper</string>
+    <string name="library.empty.start.message">Start med en gratis klassiker, eller vælg mappen med dine lydbøger.</string>
+    <string name="library.empty.start.title">Intet her endnu</string>
     <string name="library.filter">Filter</string>
     <string name="library.filter.group_by">Gruppér efter</string>
     <string name="library.filter.group_by.author">Forfatter</string>

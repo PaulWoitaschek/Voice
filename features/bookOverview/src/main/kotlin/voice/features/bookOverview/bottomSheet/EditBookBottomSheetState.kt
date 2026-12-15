@@ -26,6 +26,8 @@ internal sealed interface BookSource {
     val download: Download,
   ) : BookSource
 
+  data class LibriVox(val download: Download) : BookSource
+
   enum class Download {
     None,
     Done,
@@ -47,6 +49,7 @@ enum class BottomSheetItem(
   StopDownload(StringsR.string.book_download_stop, UiR.drawable.ic_close),
   RetryDownload(StringsR.string.book_download_retry, UiR.drawable.ic_replay),
   RemoveDownload(StringsR.string.book_download_remove, UiR.drawable.ic_delete),
+  RemoveFromLibrary(StringsR.string.book_remove_from_library, UiR.drawable.ic_remove),
   DeleteBook(StringsR.string.book_delete_bottom_sheet_title, UiR.drawable.ic_delete),
   BookCategoryMarkAsNotStarted(
     StringsR.string.book_category_action_mark_not_started,

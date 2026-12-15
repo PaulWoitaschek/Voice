@@ -83,9 +83,11 @@
     <string name="book.edit.server.not_allowed">Je account op de server mag geen boeken wijzigen.</string>
     <string name="book.edit.title.label">Titel</string>
     <string name="book.hide">Verbergen uit bibliotheek</string>
+    <string name="book.remove_from_library">Verwijderen uit bibliotheek</string>
     <string name="book.select">Selecteren</string>
     <string name="book.show">Tonen in bibliotheek</string>
     <string name="book.source.device">Op dit apparaat</string>
+    <string name="book.source.librivox">Van LibriVox</string>
     <string name="book.source.server_downloaded">%s · gedownload</string>
     <plurals name="book.split.action">
         <item quantity="one">Splitsen in %d boek</item>
@@ -165,6 +167,7 @@
     <string name="folder.add.help.computer">Staan je luisterboeken nog op de computer? Kopieer ze eerst naar je telefoon, bijvoorbeeld naar de map Audiobooks.</string>
     <string name="folder.add.help.download">Android staat niet toe dat apps de map Download zelf openen. Kies een map binnenin.</string>
     <string name="folder.add.help.no_files">Voice speelt luisterboekbestanden op je telefoon af. Bij LibriVox kun je duizenden gratis luisterboeken downloaden.</string>
+    <string name="folder.add.help.no_files_free">Voice speelt luisterboekbestanden op je telefoon af. Nog geen bestanden? Begin met een gratis klassieker.</string>
     <string name="folder.add.help.other_app">Boeken uit apps als Audible of Spotify kun je alleen in die apps afspelen. Voice speelt luisterboekbestanden af, zoals MP3 of M4B.</string>
     <string name="folder.add.help.survey">Meer vertellen</string>
     <string name="folder.add.help.title">Je luisterboeken niet gevonden?</string>
@@ -227,6 +230,18 @@
         <item quantity="one">%d audiobestand</item>
         <item quantity="other">%d audiobestanden</item>
     </plurals>
+    <string name="free_books.add">Toevoegen aan bibliotheek</string>
+    <string name="free_books.error.message">De gratis luisterboeken konden niet worden geladen. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="free_books.error.retry">Opnieuw proberen</string>
+    <string name="free_books.find">Gratis luisterboeken zoeken</string>
+    <string name="free_books.find_more">Meer gratis luisterboeken zoeken</string>
+    <string name="free_books.in_library">In je bibliotheek</string>
+    <string name="free_books.language">Taal van de boeken</string>
+    <string name="free_books.public_domain">Gratis en in het publieke domein.</string>
+    <string name="free_books.search.empty">Geen gratis luisterboeken gevonden voor “%s”.</string>
+    <string name="free_books.search.hint">Zoek op titel of auteur</string>
+    <string name="free_books.subtitle">Klassiekers voorgelezen door vrijwilligers, van LibriVox</string>
+    <string name="free_books.title">Gratis luisterboeken</string>
     <string name="history.empty.message">Afspelen, pauzes en sprongen worden hier getoond, zodat je altijd je weg terugvindt.</string>
     <string name="history.empty.title">Nog niets te zien</string>
     <string name="history.event.bookmark_jump">Naar bladwijzer gegaan</string>
@@ -266,6 +281,7 @@
     <string name="library.book.hidden">Verborgen</string>
     <string name="library.book.hidden.message">%1$s is verborgen</string>
     <string name="library.book.offline">Niet offline beschikbaar</string>
+    <string name="library.book.removed.message">%1$s is verwijderd</string>
     <string name="library.category.completed.title">Voltooid</string>
     <string name="library.category.current.title">Huidig</string>
     <string name="library.category.not_started.title">Nog niet begonnen</string>
@@ -274,6 +290,8 @@
     <string name="library.empty.title">Geen luisterboeken gevonden</string>
     <string name="library.empty.message">Voice kan geen luisterboeken vinden in je mappen. Controleer of de bestanden er nog staan, of voeg een map toe.</string>
     <string name="library.empty.action">Mappen tonen</string>
+    <string name="library.empty.start.message">Begin met een gratis klassieker, of kies de map met je luisterboeken.</string>
+    <string name="library.empty.start.title">Nog niets te zien</string>
     <string name="library.filter">Filteren</string>
     <string name="library.filter.group_by">Groeperen op</string>
     <string name="library.filter.group_by.author">Auteur</string>

@@ -89,9 +89,11 @@
     <string name="book.edit.server.not_allowed">Váš účet na serveru nemůže měnit knihy.</string>
     <string name="book.edit.title.label">Název</string>
     <string name="book.hide">Skrýt z knihovny</string>
+    <string name="book.remove_from_library">Odebrat z knihovny</string>
     <string name="book.select">Vybrat</string>
     <string name="book.show">Zobrazit v knihovně</string>
     <string name="book.source.device">Na tomto zařízení</string>
+    <string name="book.source.librivox">Z projektu LibriVox</string>
     <string name="book.source.server_downloaded">%s · staženo</string>
     <plurals name="book.split.action">
         <item quantity="one">Rozdělit na %d knihu</item>
@@ -177,6 +179,7 @@
     <string name="folder.add.help.computer">Audioknihy jsou stále v počítači? Nejprve je zkopírujte do telefonu, například do složky Audiobooks.</string>
     <string name="folder.add.help.download">Android nedovolí aplikacím otevřít přímo složku Download. Vyberte složku uvnitř ní.</string>
     <string name="folder.add.help.no_files">Voice přehrává soubory audioknih ve vašem telefonu. LibriVox jich nabízí tisíce ke stažení zdarma.</string>
+    <string name="folder.add.help.no_files_free">Voice přehrává soubory audioknih ve vašem telefonu. Ještě žádné nemáte? Začněte klasikou zdarma.</string>
     <string name="folder.add.help.other_app">Knihy z aplikací jako Audible nebo Spotify se dají přehrát jen v těchto aplikacích. Voice přehrává soubory audioknih, například MP3 nebo M4B.</string>
     <string name="folder.add.help.survey">Napsat nám víc</string>
     <string name="folder.add.help.title">Nenašli jste své audioknihy?</string>
@@ -257,6 +260,18 @@
         <item quantity="many">%d zvukových souborů</item>
         <item quantity="other">%d zvukových souborů</item>
     </plurals>
+    <string name="free_books.add">Přidat do knihovny</string>
+    <string name="free_books.error.message">Audioknihy zdarma se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="free_books.error.retry">Zkusit znovu</string>
+    <string name="free_books.find">Najít audioknihy zdarma</string>
+    <string name="free_books.find_more">Najít další audioknihy zdarma</string>
+    <string name="free_books.in_library">Ve vaší knihovně</string>
+    <string name="free_books.language">Jazyk knih</string>
+    <string name="free_books.public_domain">Zdarma. Jde o volné dílo.</string>
+    <string name="free_books.search.empty">Pro „%s“ se nenašly žádné audioknihy zdarma.</string>
+    <string name="free_books.search.hint">Hledat název nebo autora</string>
+    <string name="free_books.subtitle">Klasika čtená dobrovolníky z projektu LibriVox</string>
+    <string name="free_books.title">Audioknihy zdarma</string>
     <string name="history.empty.message">Přehrávání, pozastavení a skoky se tu zobrazují, takže vždy najdete cestu zpět.</string>
     <string name="history.empty.title">Zatím tu nic není</string>
     <string name="history.event.bookmark_jump">Přechod na záložku</string>
@@ -302,6 +317,7 @@
     <string name="library.book.hidden">Skrytá</string>
     <string name="library.book.hidden.message">Kniha „%1$s“ je skrytá</string>
     <string name="library.book.offline">Není k dispozici offline</string>
+    <string name="library.book.removed.message">Kniha „%1$s“ byla odebrána</string>
     <string name="library.category.completed.title">Dokončené</string>
     <string name="library.category.current.title">Aktuální</string>
     <string name="library.category.not_started.title">Nezačaté</string>
@@ -310,6 +326,8 @@
     <string name="library.empty.title">Nenašly se žádné audioknihy</string>
     <string name="library.empty.message">Voice ve vašich složkách nemůže najít žádné audioknihy. Zkontrolujte, jestli jsou soubory stále na svém místě, nebo přidejte složku.</string>
     <string name="library.empty.action">Zobrazit složky</string>
+    <string name="library.empty.start.message">Začněte klasikou zdarma nebo vyberte složku se svými audioknihami.</string>
+    <string name="library.empty.start.title">Zatím tu nic není</string>
     <string name="library.filter">Filtr</string>
     <string name="library.filter.group_by">Seskupit podle</string>
     <string name="library.filter.group_by.author">Autor</string>

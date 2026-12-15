@@ -29,6 +29,8 @@ internal fun SelectFolder(
   onHelpAnswer: (FolderHelpAnswer) -> Unit,
   onOpenLibriVox: () -> Unit,
   onHelpSurvey: () -> Unit,
+  onFindFreeBooks: () -> Unit,
+  showFreeBooks: Boolean,
   origin: Origin,
   modifier: Modifier = Modifier,
 ) {
@@ -67,6 +69,7 @@ internal fun SelectFolder(
           },
           onLibriVox = onOpenLibriVox,
           onSurvey = onHelpSurvey,
+          onFindFreeBooks = onFindFreeBooks.takeIf { showFreeBooks },
         )
       }
     },
@@ -79,6 +82,7 @@ internal fun SelectFolder(
         },
         onNoPicker = { help = FolderHelp.NoPicker },
         onConnectAudiobookshelf = onConnectAudiobookshelf,
+        onFindFreeBooks = onFindFreeBooks.takeIf { showFreeBooks },
       )
     },
   )
@@ -96,6 +100,28 @@ private fun SelectFolderPreview() {
       onHelpAnswer = {},
       onOpenLibriVox = {},
       onHelpSurvey = {},
+      onFindFreeBooks = {},
+      showFreeBooks = false,
+      origin = Origin.Onboarding,
+    )
+  }
+}
+
+@Composable
+@Preview
+@Preview(fontScale = 2F, name = "large text")
+private fun SelectFolderFreeBooksPreview() {
+  VoiceTheme {
+    SelectFolder(
+      onBack = {},
+      onAdd = { _, _ -> },
+      onConnectAudiobookshelf = {},
+      onFolderPickerCancel = {},
+      onHelpAnswer = {},
+      onOpenLibriVox = {},
+      onHelpSurvey = {},
+      onFindFreeBooks = {},
+      showFreeBooks = true,
       origin = Origin.Onboarding,
     )
   }

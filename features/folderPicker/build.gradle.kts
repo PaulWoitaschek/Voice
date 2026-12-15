@@ -11,6 +11,7 @@ dependencies {
   implementation(projects.core.kioskmode)
   implementation(projects.core.analytics.api)
   implementation(projects.core.audiobookshelf.api)
+  implementation(projects.core.freebooks)
 
   implementation(libs.coil)
   implementation(libs.documentFile)

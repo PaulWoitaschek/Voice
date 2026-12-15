@@ -160,15 +160,23 @@ internal fun BookActionsContent(
         }
       }
     }
-    if (BottomSheetItem.DeleteBook in items) {
+    // product: the action that takes the book away stands apart. Only the one without an undo
+    // warns.
+    val leave =
+      listOf(BottomSheetItem.DeleteBook, BottomSheetItem.RemoveFromLibrary).firstOrNull {
+        it in items
+      }
+    if (leave != null) {
       Spacer(Modifier.height(12.dp))
       ActionRow(
-        item = BottomSheetItem.DeleteBook,
-        style = BottomSheetItem.DeleteBook.style(),
+        item = leave,
+        style = leave.style(),
         shape = MaterialTheme.shapes.largeIncreased,
-        onClick = { onItemClick(BottomSheetItem.DeleteBook) },
+        onClick = { onItemClick(leave) },
         modifier = Modifier.entrance(entrance, 2 + edits.size),
-        titleColor = MaterialTheme.colorScheme.error,
+        titleColor =
+          if (leave == BottomSheetItem.DeleteBook) MaterialTheme.colorScheme.error
+          else MaterialTheme.colorScheme.onSurface,
       )
     }
   }
@@ -265,6 +273,15 @@ private fun SourceLine(source: BookSource) {
             BookSource.Download.Done ->
               stringResource(StringsR.string.book_source_server_downloaded, source.name)
           }
+      is BookSource.LibriVox -> {
+        val from = stringResource(StringsR.string.book_source_librivox)
+        UiR.drawable.ic_cloud to
+          when (source.download) {
+            BookSource.Download.None -> from
+            BookSource.Download.Done ->
+              stringResource(StringsR.string.book_source_server_downloaded, from)
+          }
+      }
     }
   Row(verticalAlignment = Alignment.CenterVertically) {
     Icon(
@@ -494,6 +511,12 @@ internal fun BottomSheetItem.style(): ActionStyle {
       ActionStyle(MaterialShapes.Sunny, colors.primaryContainer, colors.onPrimaryContainer)
     BottomSheetItem.RemoveDownload ->
       ActionStyle(MaterialShapes.Sunny, colors.surfaceContainerHighest, colors.onSurfaceVariant)
+    BottomSheetItem.RemoveFromLibrary ->
+      ActionStyle(
+        MaterialShapes.Cookie9Sided,
+        colors.surfaceContainerHighest,
+        colors.onSurfaceVariant,
+      )
     BottomSheetItem.BookCategoryMarkAsNotStarted ->
       ActionStyle(
         MaterialShapes.Cookie6Sided,

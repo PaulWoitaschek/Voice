@@ -136,6 +136,19 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     }
   }
   LaunchedEffect(bookOverviewViewModel) {
+    bookOverviewViewModel.removedFreeBooks.collect { removed ->
+      val result =
+        snackbarHostState.showSnackbar(
+          message = resources.getString(StringsR.string.library_book_removed_message, removed.name),
+          actionLabel = undoLabel,
+          duration = SnackbarDuration.Long,
+        )
+      if (result == SnackbarResult.ActionPerformed) {
+        bookOverviewViewModel.onUndoRemove(removed.id)
+      }
+    }
+  }
+  LaunchedEffect(bookOverviewViewModel) {
     bookOverviewViewModel.booksEdited.collect { edited ->
       val failed = edited.failed.size
       val message =
@@ -190,6 +203,8 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     onSupportCardClick = bookOverviewViewModel::onSupportCardClick,
     onSupportCardDismiss = bookOverviewViewModel::onSupportCardDismiss,
     onShowFoldersClick = bookOverviewViewModel::onShowFoldersClick,
+    onChooseFolderClick = bookOverviewViewModel::onChooseFolderClick,
+    onFindFreeBooksClick = bookOverviewViewModel::onFindFreeBooksClick,
     onShowHiddenBooksChange = bookOverviewViewModel::onShowHiddenBooksChange,
     onGroupingChange = bookOverviewViewModel::onGroupingChange,
     onShowNotDownloadedBooksChange = bookOverviewViewModel::onShowNotDownloadedBooksChange,
@@ -231,6 +246,8 @@ internal fun BookOverview(
   onSupportCardClick: () -> Unit,
   onSupportCardDismiss: () -> Unit,
   onShowFoldersClick: () -> Unit,
+  onChooseFolderClick: () -> Unit,
+  onFindFreeBooksClick: () -> Unit,
   onShowHiddenBooksChange: (Boolean) -> Unit,
   onGroupingChange: (LibraryGrouping) -> Unit,
   onShowNotDownloadedBooksChange: (Boolean) -> Unit,
@@ -341,6 +358,8 @@ internal fun BookOverview(
         onSupportCardClick = onSupportCardClick,
         onSupportCardDismiss = onSupportCardDismiss,
         onShowFoldersClick = onShowFoldersClick,
+        onChooseFolderClick = onChooseFolderClick,
+        onFindFreeBooksClick = onFindFreeBooksClick,
         onHiddenBooksClick = { showFilterSheet = true },
         onSelectionToggle = onSelectionToggle,
       )
@@ -420,6 +439,8 @@ fun BookOverviewPreview(
       onSupportCardClick = {},
       onSupportCardDismiss = {},
       onShowFoldersClick = {},
+      onChooseFolderClick = {},
+      onFindFreeBooksClick = {},
       onShowHiddenBooksChange = {},
       onGroupingChange = {},
       onShowNotDownloadedBooksChange = {},
@@ -527,6 +548,16 @@ internal class BookOverviewPreviewParameterProvider :
         inProgressCount = 0,
         playButtonState = null,
         hiddenBookCount = 3,
+      ),
+      BookOverviewViewState.Loading.copy(
+        isLoading = false,
+        showEmptyLibrary = true,
+        showFreeBooksStart = true,
+      ),
+      library.copy(
+        sections = library.sections.filterKeys { it == BookCategory.FINISHED },
+        isLoading = false,
+        showFindMoreFreeBooks = true,
       ),
       authors,
       library.copy(

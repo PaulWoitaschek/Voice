@@ -83,9 +83,11 @@
     <string name="book.edit.server.not_allowed">சர்வரில் உள்ள உங்கள் கணக்கால் புத்தகங்களை மாற்ற முடியாது.</string>
     <string name="book.edit.title.label">தலைப்பு</string>
     <string name="book.hide">நூலகத்திலிருந்து மறை</string>
+    <string name="book.remove_from_library">நூலகத்திலிருந்து அகற்று</string>
     <string name="book.select">தேர்ந்தெடு</string>
     <string name="book.show">நூலகத்தில் காட்டு</string>
     <string name="book.source.device">இந்தச் சாதனத்தில்</string>
+    <string name="book.source.librivox">LibriVox-இலிருந்து</string>
     <string name="book.source.server_downloaded">%s · பதிவிறக்கப்பட்டது</string>
     <plurals name="book.split.action">
         <item quantity="one">%d புத்தகமாகப் பிரிக்கவும்</item>
@@ -165,6 +167,7 @@
     <string name="folder.add.help.computer">ஆடியோபுக்குகள் இன்னும் உங்கள் கணினியில் உள்ளனவா? முதலில் அவற்றை உங்கள் போனுக்கு நகலெடுக்கவும், எடுத்துக்காட்டாக Audiobooks கோப்புறையில்.</string>
     <string name="folder.add.help.download">Download கோப்புறையை நேரடியாகத் திறக்க Android பயன்பாடுகளை அனுமதிக்காது. அதற்குள் உள்ள ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="folder.add.help.no_files">Voice உங்கள் போனில் உள்ள ஆடியோபுக் கோப்புகளை இயக்கும். LibriVox-இல் ஆயிரக்கணக்கான இலவச ஆடியோபுக்குகளைப் பதிவிறக்கலாம்.</string>
+    <string name="folder.add.help.no_files_free">Voice உங்கள் போனில் உள்ள ஆடியோபுக் கோப்புகளை இயக்கும். இன்னும் கோப்புகள் இல்லையா? இலவச கிளாசிக் புத்தகம் ஒன்றுடன் தொடங்கலாம்.</string>
     <string name="folder.add.help.other_app">Audible அல்லது Spotify போன்ற பயன்பாடுகளில் உள்ள புத்தகங்கள் அந்தப் பயன்பாடுகளில் மட்டுமே இயங்கும். Voice, MP3 அல்லது M4B போன்ற ஆடியோபுக் கோப்புகளை இயக்கும்.</string>
     <string name="folder.add.help.survey">மேலும் சொல்லுங்கள்</string>
     <string name="folder.add.help.title">உங்கள் ஆடியோபுக்குகள் கிடைக்கவில்லையா?</string>
@@ -227,6 +230,18 @@
         <item quantity="one">%d ஆடியோ கோப்பு</item>
         <item quantity="other">%d ஆடியோ கோப்புகள்</item>
     </plurals>
+    <string name="free_books.add">நூலகத்தில் சேர்</string>
+    <string name="free_books.error.message">இலவச ஆடியோபுக்குகளை ஏற்ற முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="free_books.error.retry">மீண்டும் முயற்சிக்கவும்</string>
+    <string name="free_books.find">இலவச ஆடியோபுக்குகளைக் கண்டறி</string>
+    <string name="free_books.find_more">மேலும் இலவச ஆடியோபுக்குகளைக் கண்டறி</string>
+    <string name="free_books.in_library">உங்கள் நூலகத்தில் உள்ளது</string>
+    <string name="free_books.language">புத்தகங்களின் மொழி</string>
+    <string name="free_books.public_domain">இலவசம், பொதுக் களத்தில் உள்ளது.</string>
+    <string name="free_books.search.empty">“%s” என்பதற்கு இலவச ஆடியோபுக்குகள் எதுவும் கிடைக்கவில்லை.</string>
+    <string name="free_books.search.hint">தலைப்பு அல்லது ஆசிரியரைத் தேடுங்கள்</string>
+    <string name="free_books.subtitle">தன்னார்வலர்கள் வாசித்த கிளாசிக் புத்தகங்கள், LibriVox-இலிருந்து</string>
+    <string name="free_books.title">இலவச ஆடியோபுக்குகள்</string>
     <string name="history.empty.message">இயக்கங்கள், இடைநிறுத்தங்கள், தாவல்கள் இங்கே காட்டப்படும், எனவே விட்ட இடத்திற்கு நீங்கள் எப்போதும் திரும்பலாம்.</string>
     <string name="history.empty.title">இங்கே இன்னும் எதுவும் இல்லை</string>
     <string name="history.event.bookmark_jump">புக்மார்க்கிற்குச் சென்றது</string>
@@ -266,6 +281,7 @@
     <string name="library.book.hidden">மறைக்கப்பட்டது</string>
     <string name="library.book.hidden.message">%1$s மறைக்கப்பட்டது</string>
     <string name="library.book.offline">ஆஃப்லைனில் கிடைக்காது</string>
+    <string name="library.book.removed.message">%1$s அகற்றப்பட்டது</string>
     <string name="library.category.completed.title">முடித்தவை</string>
     <string name="library.category.current.title">தற்போது கேட்பவை</string>
     <string name="library.category.not_started.title">இன்னும் தொடங்கப்படவில்லை</string>
@@ -274,6 +290,8 @@
     <string name="library.empty.title">ஆடியோபுக்குகள் எதுவும் கிடைக்கவில்லை</string>
     <string name="library.empty.message">உங்கள் கோப்புறைகளில் Voice-ஆல் எந்த ஆடியோபுக்கையும் கண்டறிய முடியவில்லை. கோப்புகள் இன்னும் அங்கே உள்ளனவா எனச் சரிபார்க்கவும், அல்லது ஒரு கோப்புறையைச் சேர்க்கவும்.</string>
     <string name="library.empty.action">கோப்புறைகளைக் காட்டு</string>
+    <string name="library.empty.start.message">இலவச கிளாசிக் புத்தகம் ஒன்றுடன் தொடங்கலாம், அல்லது உங்கள் ஆடியோபுக்குகள் உள்ள கோப்புறையைத் தேர்ந்தெடுக்கலாம்.</string>
+    <string name="library.empty.start.title">இங்கே இன்னும் எதுவும் இல்லை</string>
     <string name="library.filter">வடிகட்டு</string>
     <string name="library.filter.group_by">இதன்படி குழுவாக்கு</string>
     <string name="library.filter.group_by.author">ஆசிரியர்</string>

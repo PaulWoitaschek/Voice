@@ -83,9 +83,11 @@
     <string name="book.edit.server.not_allowed">सर्वर पर आपके खाते को पुस्तकें बदलने की अनुमति नहीं है।</string>
     <string name="book.edit.title.label">शीर्षक</string>
     <string name="book.hide">लाइब्रेरी से छिपाएँ</string>
+    <string name="book.remove_from_library">लाइब्रेरी से हटाएँ</string>
     <string name="book.select">चुनें</string>
     <string name="book.show">लाइब्रेरी में दिखाएँ</string>
     <string name="book.source.device">इस डिवाइस पर</string>
+    <string name="book.source.librivox">LibriVox से</string>
     <string name="book.source.server_downloaded">%s · डाउनलोड की गई</string>
     <plurals name="book.split.action">
         <item quantity="one">%d पुस्तक में विभाजित करें</item>
@@ -165,6 +167,7 @@
     <string name="folder.add.help.computer">ऑडियोबुक अब भी आपके कंप्यूटर पर हैं? पहले उन्हें अपने फ़ोन में कॉपी करें, जैसे Audiobooks फ़ोल्डर में।</string>
     <string name="folder.add.help.download">Android ऐप्स को सीधे Download फ़ोल्डर खोलने नहीं देता। इसके अंदर का कोई फ़ोल्डर चुनें।</string>
     <string name="folder.add.help.no_files">Voice आपके फ़ोन पर मौजूद ऑडियोबुक फ़ाइलें चलाती है। LibriVox पर हज़ारों मुफ़्त ऑडियोबुक डाउनलोड के लिए उपलब्ध हैं।</string>
+    <string name="folder.add.help.no_files_free">Voice आपके फ़ोन पर मौजूद ऑडियोबुक फ़ाइलें चलाती है। अभी कोई फ़ाइल नहीं है? किसी मुफ़्त क्लासिक से शुरुआत करें।</string>
     <string name="folder.add.help.other_app">Audible या Spotify जैसे ऐप्स की पुस्तकें सिर्फ़ उन्हीं ऐप्स में चलती हैं। Voice MP3 या M4B जैसी ऑडियोबुक फ़ाइलें चलाती है।</string>
     <string name="folder.add.help.survey">हमें और बताएँ</string>
     <string name="folder.add.help.title">आपकी ऑडियोबुक नहीं मिलीं?</string>
@@ -227,6 +230,18 @@
         <item quantity="one">%d ऑडियो फ़ाइल</item>
         <item quantity="other">%d ऑडियो फ़ाइलें</item>
     </plurals>
+    <string name="free_books.add">लाइब्रेरी में जोड़ें</string>
+    <string name="free_books.error.message">मुफ़्त ऑडियोबुक लोड नहीं हो सकीं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+    <string name="free_books.error.retry">फिर से कोशिश करें</string>
+    <string name="free_books.find">मुफ़्त ऑडियोबुक खोजें</string>
+    <string name="free_books.find_more">और मुफ़्त ऑडियोबुक खोजें</string>
+    <string name="free_books.in_library">आपकी लाइब्रेरी में</string>
+    <string name="free_books.language">पुस्तकों की भाषा</string>
+    <string name="free_books.public_domain">मुफ़्त और सार्वजनिक डोमेन में।</string>
+    <string name="free_books.search.empty">“%s” के लिए कोई मुफ़्त ऑडियोबुक नहीं मिली।</string>
+    <string name="free_books.search.hint">शीर्षक या लेखक खोजें</string>
+    <string name="free_books.subtitle">LibriVox के स्वयंसेवकों की आवाज़ में क्लासिक पुस्तकें</string>
+    <string name="free_books.title">मुफ़्त ऑडियोबुक</string>
     <string name="history.empty.message">चलाने, रोकने और जंप का रिकॉर्ड यहाँ दिखता है, ताकि आप हमेशा अपनी जगह पर वापस पहुँच सकें।</string>
     <string name="history.empty.title">अभी यहाँ कुछ नहीं है</string>
     <string name="history.event.bookmark_jump">बुकमार्क पर जंप</string>
@@ -266,6 +281,7 @@
     <string name="library.book.hidden">छिपी हुई</string>
     <string name="library.book.hidden.message">%1$s को छिपा दिया गया</string>
     <string name="library.book.offline">ऑफ़लाइन उपलब्ध नहीं</string>
+    <string name="library.book.removed.message">%1$s को हटा दिया गया</string>
     <string name="library.category.completed.title">पूर्ण</string>
     <string name="library.category.current.title">जारी</string>
     <string name="library.category.not_started.title">अभी शुरू नहीं</string>
@@ -274,6 +290,8 @@
     <string name="library.empty.title">कोई ऑडियोबुक नहीं मिली</string>
     <string name="library.empty.message">Voice को आपके फ़ोल्डरों में कोई ऑडियोबुक नहीं मिल रही है। देख लें कि फ़ाइलें अभी भी वहीं हैं, या कोई फ़ोल्डर जोड़ें।</string>
     <string name="library.empty.action">फ़ोल्डर दिखाएँ</string>
+    <string name="library.empty.start.message">किसी मुफ़्त क्लासिक से शुरुआत करें, या अपनी ऑडियोबुक वाला फ़ोल्डर चुनें।</string>
+    <string name="library.empty.start.title">अभी यहाँ कुछ नहीं है</string>
     <string name="library.filter">फ़िल्टर</string>
     <string name="library.filter.group_by">इसके अनुसार समूह बनाएँ</string>
     <string name="library.filter.group_by.author">लेखक</string>

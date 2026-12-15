@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.BookId
-import voice.core.data.isRemote
+import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
@@ -42,8 +42,9 @@ class DeleteBookViewModel(
     get() = _state
 
   override suspend fun items(bookId: BookId): List<BottomSheetItem> {
-    // product: Voice never deletes files on a server
-    if (bookId.isRemote) return emptyList()
+    // product: a streamed book has no files on the device, and Voice never deletes files on a
+    // server
+    if (bookId.isStreamed) return emptyList()
     return listOf(BottomSheetItem.DeleteBook)
   }
 

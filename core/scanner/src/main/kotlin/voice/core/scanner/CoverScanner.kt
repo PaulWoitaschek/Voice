@@ -6,7 +6,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import voice.core.data.Book
-import voice.core.data.isRemote
+import voice.core.data.isStreamed
 import voice.core.data.toUri
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
@@ -34,8 +34,8 @@ internal class CoverScanner(
       if (customCover != null && !customCover.exists())
         coverSaver.forgetCustomCover(book.id, customCover)
     }
-    // product: server books bring their covers along
-    books.filterNot { it.id.isRemote }.forEach { findCoverForBook(it) }
+    // product: streamed books bring their covers along
+    books.filterNot { it.id.isStreamed }.forEach { findCoverForBook(it) }
   }
 
   private suspend fun findCoverForBook(book: Book) {

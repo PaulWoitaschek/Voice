@@ -86,9 +86,11 @@
     <string name="book.edit.server.not_allowed">Contul tău de pe server nu poate modifica cărți.</string>
     <string name="book.edit.title.label">Titlu</string>
     <string name="book.hide">Ascunde din bibliotecă</string>
+    <string name="book.remove_from_library">Elimină din bibliotecă</string>
     <string name="book.select">Selectează</string>
     <string name="book.show">Afișează în bibliotecă</string>
     <string name="book.source.device">Pe acest dispozitiv</string>
+    <string name="book.source.librivox">De la LibriVox</string>
     <string name="book.source.server_downloaded">%s · descărcată</string>
     <plurals name="book.split.action">
         <item quantity="one">Separă în %d carte</item>
@@ -171,6 +173,7 @@
     <string name="folder.add.help.computer">Mai ai cărți audio pe calculator? Copiază-le mai întâi pe telefon, de exemplu în directorul Audiobooks.</string>
     <string name="folder.add.help.download">Android nu permite aplicațiilor să deschidă direct directorul Download. Alege un director din interiorul lui.</string>
     <string name="folder.add.help.no_files">Voice redă fișiere cu cărți audio de pe telefonul tău. LibriVox are mii de cărți audio gratuite pe care le poți descărca.</string>
+    <string name="folder.add.help.no_files_free">Voice redă fișiere cu cărți audio de pe telefonul tău. Nu ai încă niciunul? Începe cu un clasic gratuit.</string>
     <string name="folder.add.help.other_app">Cărțile din aplicații precum Audible sau Spotify pot fi ascultate doar în aplicațiile respective. Voice redă fișiere cu cărți audio, cum ar fi MP3 sau M4B.</string>
     <string name="folder.add.help.survey">Spune-ne mai multe</string>
     <string name="folder.add.help.title">Nu ai găsit cărțile tale audio?</string>
@@ -242,6 +245,18 @@
         <item quantity="few">%d fișiere audio</item>
         <item quantity="other">%d fișiere audio</item>
     </plurals>
+    <string name="free_books.add">Adaugă în bibliotecă</string>
+    <string name="free_books.error.message">Cărțile audio gratuite nu au putut fi încărcate. Verifică conexiunea și încearcă din nou.</string>
+    <string name="free_books.error.retry">Reîncearcă</string>
+    <string name="free_books.find">Găsește cărți audio gratuite</string>
+    <string name="free_books.find_more">Găsește mai multe cărți audio gratuite</string>
+    <string name="free_books.in_library">În biblioteca ta</string>
+    <string name="free_books.language">Limba cărților</string>
+    <string name="free_books.public_domain">Gratuită și în domeniul public.</string>
+    <string name="free_books.search.empty">Nu s-au găsit cărți audio gratuite pentru „%s”.</string>
+    <string name="free_books.search.hint">Caută titlu sau autor</string>
+    <string name="free_books.subtitle">Cărți clasice citite de voluntari, de la LibriVox</string>
+    <string name="free_books.title">Cărți audio gratuite</string>
     <string name="history.empty.message">Redările, pauzele și salturile apar aici, ca să găsești mereu drumul înapoi.</string>
     <string name="history.empty.title">Încă nimic aici</string>
     <string name="history.event.bookmark_jump">Salt la un semn de carte</string>
@@ -284,6 +299,7 @@
     <string name="library.book.hidden">Ascunsă</string>
     <string name="library.book.hidden.message">Ai ascuns %1$s</string>
     <string name="library.book.offline">Indisponibilă offline</string>
+    <string name="library.book.removed.message">Ai eliminat %1$s</string>
     <string name="library.category.completed.title">Cărți terminate</string>
     <string name="library.category.current.title">Cărți în curs</string>
     <string name="library.category.not_started.title">Cărți neîncepute încă</string>
@@ -292,6 +308,8 @@
     <string name="library.empty.title">Nu s-au găsit cărți audio</string>
     <string name="library.empty.message">Voice nu găsește nicio carte audio în directoarele tale. Verifică dacă fișierele mai sunt acolo sau adaugă un director.</string>
     <string name="library.empty.action">Afișează directoarele</string>
+    <string name="library.empty.start.message">Începe cu un clasic gratuit sau alege directorul cu cărțile tale audio.</string>
+    <string name="library.empty.start.title">Încă nimic aici</string>
     <string name="library.filter">Filtrează</string>
     <string name="library.filter.group_by">Grupează după</string>
     <string name="library.filter.group_by.author">Autor</string>

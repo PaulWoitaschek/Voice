@@ -95,9 +95,11 @@
     <string name="book.edit.server.not_allowed">لا يملك حسابك على الخادم صلاحية تعديل الكتب.</string>
     <string name="book.edit.title.label">العنوان</string>
     <string name="book.hide">إخفاء من المكتبة</string>
+    <string name="book.remove_from_library">إزالة من المكتبة</string>
     <string name="book.select">تحديد</string>
     <string name="book.show">إظهار في المكتبة</string>
     <string name="book.source.device">على هذا الجهاز</string>
+    <string name="book.source.librivox">موقع LibriVox</string>
     <string name="book.source.server_downloaded">تم التنزيل من %s</string>
     <plurals name="book.split.action">
         <item quantity="zero">التقسيم إلى %d كتاب</item>
@@ -189,6 +191,7 @@
     <string name="folder.add.help.computer">هل ما زالت كتبك الصوتية على الكمبيوتر؟ يمكنك نسخها إلى هاتفك أولًا، مثلاً إلى مجلد Audiobooks.</string>
     <string name="folder.add.help.download">لا يسمح Android للتطبيقات بفتح مجلد Download نفسه. يمكنك اختيار مجلد بداخله.</string>
     <string name="folder.add.help.no_files">يشغّل Voice ملفات الكتب الصوتية الموجودة على هاتفك. ويوفّر موقع LibriVox آلاف الكتب الصوتية المجانية للتنزيل.</string>
+    <string name="folder.add.help.no_files_free">يشغّل Voice ملفات الكتب الصوتية الموجودة على هاتفك. لا توجد ملفات بعد؟ يمكنك البدء بكتاب كلاسيكي مجاني.</string>
     <string name="folder.add.help.other_app">لا يمكن تشغيل الكتب من تطبيقات مثل Audible أو Spotify إلا داخل تلك التطبيقات. أمّا Voice فيشغّل ملفات الكتب الصوتية، مثل MP3 أو M4B.</string>
     <string name="folder.add.help.survey">مشاركة المزيد معنا</string>
     <string name="folder.add.help.title">لم يُعثر على كتبك الصوتية؟</string>
@@ -287,6 +290,18 @@
         <item quantity="many">%d ملفًا صوتيًا</item>
         <item quantity="other">%d ملف صوتي</item>
     </plurals>
+    <string name="free_books.add">إضافة إلى المكتبة</string>
+    <string name="free_books.error.message">تعذّر تحميل الكتب الصوتية المجانية. يمكنك التحقّق من الاتصال ثم إعادة المحاولة.</string>
+    <string name="free_books.error.retry">إعادة المحاولة</string>
+    <string name="free_books.find">البحث عن كتب صوتية مجانية</string>
+    <string name="free_books.find_more">المزيد من الكتب الصوتية المجانية</string>
+    <string name="free_books.in_library">في مكتبتك</string>
+    <string name="free_books.language">لغة الكتب</string>
+    <string name="free_books.public_domain">مجاني وضمن الملكية العامة.</string>
+    <string name="free_books.search.empty">لا توجد كتب صوتية مجانية تطابق «%s».</string>
+    <string name="free_books.search.hint">البحث بالعنوان أو المؤلف</string>
+    <string name="free_books.subtitle">روائع كلاسيكية بأصوات متطوعين، من LibriVox</string>
+    <string name="free_books.title">كتب صوتية مجانية</string>
     <string name="history.empty.message">يظهر هنا التشغيل والإيقاف المؤقت والقفزات، ليبقى طريق العودة واضحًا دائمًا.</string>
     <string name="history.empty.title">لا شيء هنا بعد</string>
     <string name="history.event.bookmark_jump">انتقال إلى علامة مرجعية</string>
@@ -338,6 +353,7 @@
     <string name="library.book.hidden">مخفي</string>
     <string name="library.book.hidden.message">تم إخفاء %1$s</string>
     <string name="library.book.offline">غير متاح بلا اتصال</string>
+    <string name="library.book.removed.message">تمت إزالة %1$s</string>
     <string name="library.category.completed.title">مكتمل</string>
     <string name="library.category.current.title">الحالي</string>
     <string name="library.category.not_started.title">لم يبدأ بعد</string>
@@ -346,6 +362,8 @@
     <string name="library.empty.title">لم يُعثر على كتب صوتية</string>
     <string name="library.empty.message">يتعذّر على Voice العثور على أي كتب صوتية في مجلداتك. يمكنك التحقّق من أنّ الملفات ما زالت في مكانها، أو إضافة مجلد.</string>
     <string name="library.empty.action">عرض المجلدات</string>
+    <string name="library.empty.start.message">يمكنك البدء بكتاب كلاسيكي مجاني، أو اختيار المجلد الذي يضم كتبك الصوتية.</string>
+    <string name="library.empty.start.title">لا شيء هنا بعد</string>
     <string name="library.filter">تصفية</string>
     <string name="library.filter.group_by">تجميع حسب</string>
     <string name="library.filter.group_by.author">المؤلف</string>

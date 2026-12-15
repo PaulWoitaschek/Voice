@@ -69,7 +69,7 @@ internal constructor(
       playerController.pause()
       currentBookStore.updateData { null }
     }
-    downloads.removeAll()
+    downloads.removeServerDownloads()
     val remoteBooks = contentRepo.all().filter { it.id.isRemote }
     remoteBooks.forEach { contentRepo.put(it.copy(isActive = false)) }
     progressSync.forget(remoteBooks.map { it.id }.toSet())

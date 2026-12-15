@@ -84,6 +84,8 @@ internal fun Library(
   onSupportCardClick: () -> Unit,
   onSupportCardDismiss: () -> Unit,
   onShowFoldersClick: () -> Unit,
+  onChooseFolderClick: () -> Unit,
+  onFindFreeBooksClick: () -> Unit,
   onHiddenBooksClick: () -> Unit,
   onSelectionToggle: (List<BookId>) -> Unit,
   modifier: Modifier = Modifier,
@@ -147,7 +149,15 @@ internal fun Library(
       if (viewState.showEmptyLibrary) {
         val index = entranceIndex()
         item(span = { GridItemSpan(maxLineSpan) }) {
-          EmptyLibrary(onShowFoldersClick, Modifier.entrance(entrance, index))
+          if (viewState.showFreeBooksStart) {
+            EmptyLibraryStart(
+              onFindFreeBooksClick = onFindFreeBooksClick,
+              onChooseFolderClick = onChooseFolderClick,
+              modifier = Modifier.entrance(entrance, index),
+            )
+          } else {
+            EmptyLibrary(onShowFoldersClick, Modifier.entrance(entrance, index))
+          }
         }
       }
       if (hero != null) {
@@ -328,6 +338,22 @@ internal fun Library(
           )
         }
       }
+      if (viewState.showFindMoreFreeBooks) {
+        val index = entranceIndex()
+        item(
+          key = "findMoreFreeBooks",
+          span = { GridItemSpan(maxLineSpan) },
+          contentType = "findMoreFreeBooks",
+        ) {
+          FindMoreFreeBooksButton(
+            onClick = onFindFreeBooksClick,
+            modifier =
+              Modifier.entrance(entrance, index)
+                .padding(top = 24.dp)
+                .wrapContentWidth(Alignment.CenterHorizontally),
+          )
+        }
+      }
       item(span = { GridItemSpan(maxLineSpan) }, contentType = "navigationBarSpacer") {
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
       }
@@ -407,6 +433,22 @@ internal fun LibraryGreeting(
         modifier = Modifier.size(20.dp),
       )
     }
+  }
+}
+
+@Composable
+private fun FindMoreFreeBooksButton(
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  TextButton(onClick = onClick, modifier = modifier) {
+    Icon(
+      painter = painterResource(UiR.drawable.ic_search),
+      contentDescription = null,
+      modifier = Modifier.size(ButtonDefaults.IconSize),
+    )
+    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    Text(stringResource(R.string.free_books_find_more))
   }
 }
 

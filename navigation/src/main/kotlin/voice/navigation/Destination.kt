@@ -173,6 +173,11 @@ sealed interface Destination {
   }
 
   @Serializable
+  data class FreeBooks(val origin: Origin) : Compose {
+    override val trackingName: String = "FreeBooks"
+  }
+
+  @Serializable
   data class AudiobookshelfLogin(
     val origin: Origin,
     val renew: Boolean = false,

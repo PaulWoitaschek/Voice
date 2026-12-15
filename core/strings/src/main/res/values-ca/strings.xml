@@ -86,9 +86,11 @@
     <string name="book.edit.server.not_allowed">El vostre compte del servidor no pot canviar llibres.</string>
     <string name="book.edit.title.label">Títol</string>
     <string name="book.hide">Amaga de la biblioteca</string>
+    <string name="book.remove_from_library">Treu de la biblioteca</string>
     <string name="book.select">Selecciona</string>
     <string name="book.show">Mostra a la biblioteca</string>
     <string name="book.source.device">En aquest dispositiu</string>
+    <string name="book.source.librivox">De LibriVox</string>
     <string name="book.source.server_downloaded">%s · baixat</string>
     <plurals name="book.split.action">
         <item quantity="one">Divideix en %d llibre</item>
@@ -171,6 +173,7 @@
     <string name="folder.add.help.computer">Encara teniu audiollibres a l\'ordinador? Copieu-los primer al vostre telèfon, per exemple a la carpeta Audiobooks.</string>
     <string name="folder.add.help.download">Android no deixa que les aplicacions obrin directament la carpeta Download. Trieu una carpeta del seu interior.</string>
     <string name="folder.add.help.no_files">Voice reprodueix fitxers d\'audiollibres del vostre telèfon. LibriVox en té milers que podeu baixar de franc.</string>
+    <string name="folder.add.help.no_files_free">Voice reprodueix fitxers d\'audiollibres del vostre telèfon. Encara no en teniu cap? Comenceu amb un clàssic de franc.</string>
     <string name="folder.add.help.other_app">Els llibres d\'aplicacions com Audible o Spotify només es poden escoltar en aquestes aplicacions. Voice reprodueix fitxers d\'audiollibres, com ara MP3 o M4B.</string>
     <string name="folder.add.help.survey">Explica\'ns més</string>
     <string name="folder.add.help.title">No heu trobat els vostres audiollibres?</string>
@@ -242,6 +245,18 @@
         <item quantity="many">%d fitxers d\'àudio</item>
         <item quantity="other">%d fitxers d\'àudio</item>
     </plurals>
+    <string name="free_books.add">Afegeix a la biblioteca</string>
+    <string name="free_books.error.message">No s\'han pogut carregar els audiollibres de franc. Comproveu la connexió i torneu-ho a provar.</string>
+    <string name="free_books.error.retry">Torna-ho a provar</string>
+    <string name="free_books.find">Troba audiollibres de franc</string>
+    <string name="free_books.find_more">Troba més audiollibres de franc</string>
+    <string name="free_books.in_library">A la vostra biblioteca</string>
+    <string name="free_books.language">Idioma dels llibres</string>
+    <string name="free_books.public_domain">De franc i de domini públic.</string>
+    <string name="free_books.search.empty">No s\'ha trobat cap audiollibre de franc per a «%s».</string>
+    <string name="free_books.search.hint">Cerqueu títol o autor</string>
+    <string name="free_books.subtitle">Clàssics llegits per voluntaris, de LibriVox</string>
+    <string name="free_books.title">Audiollibres de franc</string>
     <string name="history.empty.message">Les reproduccions, pauses i salts apareixen aquí, perquè sempre pugueu tornar on éreu.</string>
     <string name="history.empty.title">Encara no hi ha res</string>
     <string name="history.event.bookmark_jump">Salt a un punt de llibre</string>
@@ -284,6 +299,7 @@
     <string name="library.book.hidden">Amagat</string>
     <string name="library.book.hidden.message">S\'ha amagat %1$s</string>
     <string name="library.book.offline">No disponible sense connexió</string>
+    <string name="library.book.removed.message">S\'ha tret %1$s</string>
     <string name="library.category.completed.title">Completat</string>
     <string name="library.category.current.title">En curs</string>
     <string name="library.category.not_started.title">No començat</string>
@@ -292,6 +308,8 @@
     <string name="library.empty.title">No s\'ha trobat cap audiollibre</string>
     <string name="library.empty.message">Voice no troba cap audiollibre a les vostres carpetes. Comproveu que els fitxers encara hi siguin o afegiu una carpeta.</string>
     <string name="library.empty.action">Mostra les carpetes</string>
+    <string name="library.empty.start.message">Comenceu amb un clàssic de franc o trieu la carpeta amb els vostres audiollibres.</string>
+    <string name="library.empty.start.title">Encara no hi ha res</string>
     <string name="library.filter">Filtra</string>
     <string name="library.filter.group_by">Agrupa per</string>
     <string name="library.filter.group_by.author">Autor</string>
