@@ -26,10 +26,12 @@ import voice.core.freebooks.FreeBook
 import voice.core.freebooks.FreeBookCatalog
 import voice.core.freebooks.FreeBookChapter
 import voice.core.freebooks.FreeBookDetail
+import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.FreeBookPage
+import voice.core.freebooks.FreeBookRating
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -190,6 +192,114 @@ class FreeBooksViewModelTest {
         assertEquals(expected = FreeBooksContent.Empty("qwertz"), actual = state.content)
       }
     }
+
+  @Test
+  fun `the free audiobooks, tap the genre mystery, only mystery books, the most popular first`() =
+    runTest {
+      coEvery { catalog.books(FreeBookLanguage.English, "", 1, FreeBookGenre.Mystery) } returns
+        page(sherlock)
+      val viewModel = viewModel()
+
+      states(viewModel) {
+        val _ = awaitBooks()
+        viewModel.onGenreSelect(FreeBookGenre.Mystery)
+
+        val state = awaitState {
+          it.genre == FreeBookGenre.Mystery && it.content is FreeBooksContent.Books
+        }
+        assertEquals(
+          expected = FreeBooksContent.Books(listOf(sherlock.shown()), none),
+          actual = state.content,
+        )
+      }
+      verify(exactly = 1) { analytics.event("free_books_genre", mapOf("genre" to "mystery")) }
+    }
+
+  @Test
+  fun `the genre mystery is chosen, tap it again, all books of the language`() = runTest {
+    coEvery { catalog.books(FreeBookLanguage.English, "", 1, FreeBookGenre.Mystery) } returns
+      page(sherlock)
+    val viewModel = viewModel()
+
+    states(viewModel) {
+      val _ = awaitBooks()
+      viewModel.onGenreSelect(FreeBookGenre.Mystery)
+      val _ = awaitBooks { it.books.size == 1 }
+      viewModel.onGenreSelect(null)
+
+      assertEquals(
+        expected = FreeBooksContent.Books(listOf(sherlock.shown(), emma.shown()), none),
+        actual = awaitBooks { it.books.size == 2 },
+      )
+    }
+  }
+
+  @Test
+  fun `a genre without a book in the language says so and is no error`() = runTest {
+    coEvery { catalog.books(FreeBookLanguage.English, "", 1, FreeBookGenre.Horror) } returns page()
+    val viewModel = viewModel()
+
+    states(viewModel) {
+      val _ = awaitBooks()
+      viewModel.onGenreSelect(FreeBookGenre.Horror)
+
+      val state = awaitState { it.content is FreeBooksContent.Empty }
+      assertEquals(
+        expected = FreeBooksContent.Empty(search = "", genre = FreeBookGenre.Horror),
+        actual = state.content,
+      )
+    }
+  }
+
+  @Test
+  fun `the next books bring no second recording of a book on the shelf`() = runTest {
+    val secondRecording = FreeBook("emma_version_2", "Emma", "Jane Austen")
+    coEvery { catalog.books(FreeBookLanguage.English, "", 1) } returns
+      FreeBookPage(listOf(sherlock, emma), hasMore = true)
+    coEvery { catalog.books(FreeBookLanguage.English, "", 2, null) } returns
+      page(secondRecording, faust)
+    val viewModel = viewModel()
+
+    states(viewModel) {
+      val _ = awaitBooks()
+      viewModel.onLoadMore()
+
+      assertEquals(
+        expected = listOf(sherlock.shown(), emma.shown(), faust.shown()),
+        actual = awaitBooks { it.more == none }.books,
+      )
+    }
+  }
+
+  @Test
+  fun `the sheet shows what the book is about and its stars from three reviews on`() = runTest {
+    val rated = sherlock.copy(rating = FreeBookRating(average = 4.8, reviews = 13))
+    val fewReviews = emma.copy(rating = FreeBookRating(average = 5.0, reviews = 2))
+    coEvery { catalog.books(FreeBookLanguage.English, "", 1) } returns page(rated, fewReviews)
+    coEvery { catalog.detail("adventures_holmes") } returns
+      sherlockDetail.copy(description = "Twelve stories.")
+    coEvery { catalog.detail("emma_librivox") } returns
+      FreeBookDetail(book = emma, chapters = sherlockDetail.chapters)
+    val viewModel = viewModel()
+
+    states(viewModel) {
+      val _ = awaitBooks()
+      viewModel.onBookClick("adventures_holmes")
+      val sheet = awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Loaded }.sheet!!
+      assertEquals(expected = 4.8, actual = sheet.rating)
+      assertEquals(
+        expected = "Twelve stories.",
+        actual = (sheet.detail as FreeBookSheetViewState.Detail.Loaded).description,
+      )
+
+      viewModel.onBookClick("emma_librivox")
+      val second = awaitState {
+        it.sheet?.book?.identifier == "emma_librivox" &&
+          it.sheet.detail is FreeBookSheetViewState.Detail.Loaded
+      }
+      assertNull(second.sheet?.rating)
+    }
+  }
 
   @Test
   fun `a search asks one time for a word, not for each letter`() = runTest {

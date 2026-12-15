@@ -111,7 +111,11 @@ internal fun FreeBooksContent(
           shape = MaterialShapes.Flower,
           containerColor = MaterialTheme.colorScheme.tertiaryContainer,
           contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-          text = stringResource(StringsR.string.free_books_search_empty, state.search),
+          text =
+            stringResource(
+              StringsR.string.free_books_search_empty,
+              state.search.ifEmpty { state.genre?.displayName().orEmpty() },
+            ),
           modifier = Modifier.padding(bottom = bottomInset),
         )
       is FreeBooksContent.Books ->

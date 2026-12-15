@@ -1,5 +1,6 @@
 package voice.core.freebooks
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -17,7 +18,8 @@ internal interface ArchiveApi {
     @Query("q") query: String,
     @Query("rows") rows: Int,
     @Query("page") page: Int,
-    @Query("fl[]") fields: List<String> = listOf("identifier", "title", "creator"),
+    @Query("fl[]")
+    fields: List<String> = listOf("identifier", "title", "creator", "avg_rating", "num_reviews"),
     @Query("sort[]") sort: String = "downloads desc",
   ): SearchResponse
 
@@ -38,6 +40,8 @@ internal data class SearchDoc(
   val identifier: String,
   @Serializable(with = TextListSerializer::class) val title: List<String> = emptyList(),
   @Serializable(with = TextListSerializer::class) val creator: List<String> = emptyList(),
+  @SerialName("avg_rating") val averageRating: Double? = null,
+  @SerialName("num_reviews") val reviews: Int = 0,
 )
 
 @Serializable
@@ -51,6 +55,7 @@ internal data class ItemMetadata(
   val identifier: String,
   @Serializable(with = TextListSerializer::class) val title: List<String> = emptyList(),
   @Serializable(with = TextListSerializer::class) val creator: List<String> = emptyList(),
+  @Serializable(with = TextListSerializer::class) val description: List<String> = emptyList(),
 )
 
 @Serializable

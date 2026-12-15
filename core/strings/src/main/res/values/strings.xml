@@ -391,24 +391,38 @@
     </plurals>
     <!-- Button in the sheet of a free audiobook. Puts the book into the listener's library, where it plays right away as a stream. -->
     <string name="free_books.add">Add to library</string>
-    <!-- Read out for the play button on the cover in the sheet of a free audiobook. Plays the start of the book before the listener adds it to the library. -->
-    <string name="free_books.sample.play">Play a sample</string>
-    <!-- Read out for the button on the cover in the sheet of a free audiobook while the sample plays. Stops the sample. -->
-    <string name="free_books.sample.stop">Stop the sample</string>
     <!-- Message on the free audiobooks screen when the list can't load, mostly because the phone is offline. A "Try again" button follows. -->
     <string name="free_books.error.message">Couldn\'t load the free audiobooks. Check your connection and try again.</string>
     <!-- Button under the message that the free audiobooks couldn't load. Loads them again. -->
     <string name="free_books.error.retry">Try again</string>
     <!-- Button that opens a list of free public domain audiobooks to add to the library. On the add content screen, in its tips, and in a library with no books. -->
     <string name="free_books.find">Find free audiobooks</string>
-    <!-- Text button under the books in the library, shown once the library has a free audiobook. Opens the list of free audiobooks again. -->
+    <!-- Text button under the books in the library. Opens the list of free audiobooks. -->
     <string name="free_books.find_more">Find more free audiobooks</string>
+    <!-- Filter chip on the free audiobooks screen. Shows only adventure stories. -->
+    <string name="free_books.genre.adventure">Adventure</string>
+    <!-- Filter chip on the free audiobooks screen. Shows only books for children, like fairy tales. -->
+    <string name="free_books.genre.children">Children</string>
+    <!-- Filter chip on the free audiobooks screen. Shows only horror and ghost stories. -->
+    <string name="free_books.genre.horror">Horror</string>
+    <!-- Filter chip on the free audiobooks screen. Shows only funny books: comedy and satire. -->
+    <string name="free_books.genre.humor">Humor</string>
+    <!-- Filter chip on the free audiobooks screen. Shows only mystery, detective and crime stories. -->
+    <string name="free_books.genre.mystery">Mystery</string>
+    <!-- Filter chip on the free audiobooks screen. Shows only love stories. -->
+    <string name="free_books.genre.romance">Romance</string>
+    <!-- Filter chip on the free audiobooks screen. Shows only science fiction. -->
+    <string name="free_books.genre.science_fiction">Science fiction</string>
     <!-- Label on a free audiobook that is already in the listener's library: read out for the check mark on its cover, and shown in its sheet instead of the Add to library button. -->
     <string name="free_books.in_library">In your library</string>
     <!-- Title of the sheet that lists the languages of the free audiobooks, and what a screen reader says for the chip that opens it. The chip shows the chosen language, like English. -->
     <string name="free_books.language">Language of the books</string>
     <!-- Line under the Add to library button in the sheet of a free audiobook. The book costs nothing and its copyright has run out, so everyone may listen to it. -->
     <string name="free_books.public_domain">Free and in the public domain.</string>
+    <!-- Read out for the play button on the cover in the sheet of a free audiobook. Plays the start of the book before the listener adds it to the library. -->
+    <string name="free_books.sample.play">Play a sample</string>
+    <!-- Read out for the button on the cover in the sheet of a free audiobook while the sample plays. Stops the sample. -->
+    <string name="free_books.sample.stop">Stop the sample</string>
     <!-- Message on the free audiobooks screen when a search finds nothing. %s is what the listener typed. Use the quotation marks of the language. -->
     <string name="free_books.search.empty">No free audiobooks found for “%s”.</string>
     <!-- Placeholder in the search field on the free audiobooks screen. Keep it short. -->

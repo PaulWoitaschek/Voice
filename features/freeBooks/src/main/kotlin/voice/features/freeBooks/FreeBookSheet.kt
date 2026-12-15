@@ -5,6 +5,8 @@ package voice.features.freeBooks
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -31,9 +33,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -144,11 +151,15 @@ internal fun FreeBookSheetContent(
       }
       is FreeBookSheetViewState.Detail.Loaded -> {
         Text(
-          text = facts(detail),
+          text = facts(detail, viewState.rating),
           style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           textAlign = TextAlign.Center,
         )
+        if (detail.description != null) {
+          Spacer(Modifier.height(16.dp))
+          Description(detail.description)
+        }
         Spacer(Modifier.height(24.dp))
         AddButton(inLibrary = book.inLibrary, onAdd = onAdd)
         Spacer(Modifier.height(12.dp))
@@ -232,7 +243,29 @@ private fun AddButton(
 }
 
 @Composable
-private fun facts(detail: FreeBookSheetViewState.Detail.Loaded): String {
+private fun Description(description: String) {
+  var expanded by rememberSaveable(description) { mutableStateOf(false) }
+  Text(
+    text = description,
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    maxLines = if (expanded) Int.MAX_VALUE else DESCRIPTION_LINES,
+    overflow = TextOverflow.Ellipsis,
+    modifier =
+      Modifier.fillMaxWidth()
+        .clip(MaterialTheme.shapes.small)
+        .clickable { expanded = !expanded }
+        .animateContentSize(),
+  )
+}
+
+private const val DESCRIPTION_LINES = 4
+
+@Composable
+private fun facts(
+  detail: FreeBookSheetViewState.Detail.Loaded,
+  rating: Double?,
+): String {
   val chapters =
     pluralStringResource(
       StringsR.plurals.folder_review_chapter_count,
@@ -241,7 +274,8 @@ private fun facts(detail: FreeBookSheetViewState.Detail.Loaded): String {
     )
   val locale = LocalConfiguration.current.locales[0]
   val length = remember(detail.duration, locale) { lengthText(detail.duration, locale) }
-  return if (length == null) chapters else "$chapters · $length"
+  val stars = rating?.let { "★ " + String.format(locale, "%.1f", it) }
+  return listOfNotNull(chapters, length, stars).joinToString(" · ")
 }
 
 // format: some files of the archive have no length, so a book can have none
@@ -278,7 +312,8 @@ private fun SheetPreview(
   VoiceTheme {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
       FreeBookSheetContent(
-        viewState = FreeBookSheetViewState(previewBook.copy(inLibrary = inLibrary), detail),
+        viewState =
+          FreeBookSheetViewState(previewBook.copy(inLibrary = inLibrary), detail, rating = 4.8),
         onAdd = {},
         onSampleClick = {},
         onRetry = {},
@@ -292,7 +327,16 @@ private fun SheetPreview(
 @PreviewLightDark
 @Preview(fontScale = 2F, name = "large text")
 private fun FreeBookSheetPreview() {
-  SheetPreview(FreeBookSheetViewState.Detail.Loaded(chapterCount = 12, duration = 11.hours))
+  SheetPreview(
+    FreeBookSheetViewState.Detail.Loaded(
+      chapterCount = 12,
+      duration = 11.hours,
+      description =
+        "Twelve stories by Arthur Conan Doyle, featuring his famous detective. They were " +
+          "originally published in the Strand Magazine from July 1891 to June 1892. The title " +
+          "character was named after the poet Oliver Wendell Holmes.",
+    ),
+  )
 }
 
 @Composable

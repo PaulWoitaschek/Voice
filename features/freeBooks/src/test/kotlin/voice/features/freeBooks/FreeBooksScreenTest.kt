@@ -19,6 +19,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import org.junit.Rule
 import org.junit.runner.RunWith
+import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.ui.VoiceTheme
 
@@ -83,6 +84,33 @@ class FreeBooksScreenTest {
       expected = "Hebrew",
       actual = FreeBookLanguage.Hebrew.displayName(Locale.ENGLISH),
     )
+  }
+
+  @Test
+  fun `the free audiobooks have a chip for each genre, a tap chooses it`() {
+    var chosen: FreeBookGenre? = null
+    setContent(books, onGenreSelect = { chosen = it })
+
+    listOf("Mystery", "Adventure", "Romance", "Children", "Science fiction", "Horror", "Humor")
+      .forEach { compose.onNodeWithText(it).assertExists() }
+    compose.onNodeWithText("Mystery").performClick()
+
+    assertEquals(expected = FreeBookGenre.Mystery, actual = chosen)
+  }
+
+  @Test
+  fun `a genre without a book, no free audiobooks found for the genre`() {
+    setContent(FreeBooksContent.Empty(search = "", genre = FreeBookGenre.Horror))
+
+    compose.onNodeWithText("No free audiobooks found for “Horror”.").assertExists()
+  }
+
+  @Test
+  fun `the sheet shows the stars and what the book is about`() {
+    setSheet(sherlock, rating = 4.8, description = "Twelve stories.")
+
+    compose.onNodeWithText("12 chapters · 11 hr · ★ 4.8").assertExists()
+    compose.onNodeWithText("Twelve stories.").assertExists()
   }
 
   @Test
@@ -174,6 +202,7 @@ class FreeBooksScreenTest {
     content: FreeBooksContent,
     language: FreeBookLanguage = FreeBookLanguage.English,
     onRetry: () -> Unit = {},
+    onGenreSelect: (FreeBookGenre?) -> Unit = {},
   ) {
     compose.setContent {
       VoiceTheme {
@@ -182,6 +211,7 @@ class FreeBooksScreenTest {
           query = TextFieldState(),
           onBack = {},
           onLanguageSelect = {},
+          onGenreSelect = onGenreSelect,
           onBookClick = {},
           onRetry = onRetry,
           onLoadMore = {},
@@ -198,6 +228,8 @@ class FreeBooksScreenTest {
     book: FreeBookViewState,
     duration: Duration = 11.hours,
     sample: SampleState = SampleState.Stopped,
+    rating: Double? = null,
+    description: String? = null,
     onAdd: () -> Unit = {},
     onSampleClick: () -> Unit = {},
   ) {
@@ -211,8 +243,10 @@ class FreeBooksScreenTest {
                 FreeBookSheetViewState.Detail.Loaded(
                   chapterCount = 12,
                   duration = duration,
+                  description = description,
                   sample = sample,
                 ),
+              rating = rating,
             ),
           onAdd = onAdd,
           onSampleClick = onSampleClick,

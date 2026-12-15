@@ -2,6 +2,7 @@ package voice.features.freeBooks
 
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
+import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
 
 @Immutable
@@ -9,6 +10,7 @@ internal data class FreeBooksViewState(
   val language: FreeBookLanguage?,
   val content: FreeBooksContent,
   val sheet: FreeBookSheetViewState?,
+  val genre: FreeBookGenre? = null,
 )
 
 @Immutable
@@ -18,7 +20,10 @@ internal sealed interface FreeBooksContent {
 
   data object Error : FreeBooksContent
 
-  data class Empty(val search: String) : FreeBooksContent
+  data class Empty(
+    val search: String,
+    val genre: FreeBookGenre? = null,
+  ) : FreeBooksContent
 
   data class Books(
     val books: List<FreeBookViewState>,
@@ -46,6 +51,7 @@ internal data class FreeBookViewState(
 internal data class FreeBookSheetViewState(
   val book: FreeBookViewState,
   val detail: Detail,
+  val rating: Double? = null,
 ) {
 
   @Immutable
@@ -58,6 +64,7 @@ internal data class FreeBookSheetViewState(
     data class Loaded(
       val chapterCount: Int,
       val duration: Duration,
+      val description: String? = null,
       val sample: SampleState = SampleState.Stopped,
     ) : Detail
   }

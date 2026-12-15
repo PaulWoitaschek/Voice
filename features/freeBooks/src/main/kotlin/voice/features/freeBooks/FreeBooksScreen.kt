@@ -2,6 +2,8 @@
 
 package voice.features.freeBooks
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +56,7 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
+import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
@@ -87,6 +91,7 @@ fun FreeBooksScreen(origin: Origin) {
     query = viewModel.query,
     onBack = viewModel::onBack,
     onLanguageSelect = viewModel::onLanguageSelect,
+    onGenreSelect = viewModel::onGenreSelect,
     onBookClick = viewModel::onBookClick,
     onRetry = viewModel::onRetry,
     onLoadMore = viewModel::onLoadMore,
@@ -103,6 +108,7 @@ internal fun FreeBooks(
   query: TextFieldState,
   onBack: () -> Unit,
   onLanguageSelect: (FreeBookLanguage) -> Unit,
+  onGenreSelect: (FreeBookGenre?) -> Unit,
   onBookClick: (String) -> Unit,
   onRetry: () -> Unit,
   onLoadMore: () -> Unit,
@@ -142,7 +148,7 @@ internal fun FreeBooks(
         ),
     ) {
       Row(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         FreeBooksSearchField(
@@ -156,6 +162,7 @@ internal fun FreeBooks(
           LanguageChip(language = language, onClick = { showLanguages = true })
         }
       }
+      GenreChips(selected = viewState.genre, onSelect = onGenreSelect)
       FreeBooksContent(
         content = viewState.content,
         onBookClick = { identifier ->
@@ -233,6 +240,42 @@ private fun FreeBooksSearchField(
 }
 
 @Composable
+private fun GenreChips(
+  selected: FreeBookGenre?,
+  onSelect: (FreeBookGenre?) -> Unit,
+) {
+  Row(
+    modifier =
+      Modifier.horizontalScroll(rememberScrollState())
+        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    FreeBookGenre.entries.forEach { genre ->
+      FilterChip(
+        selected = genre == selected,
+        // ux: a second tap on the genre shows all books again
+        onClick = { onSelect(genre.takeUnless { it == selected }) },
+        label = { Text(genre.displayName()) },
+      )
+    }
+  }
+}
+
+@Composable
+internal fun FreeBookGenre.displayName(): String =
+  stringResource(
+    when (this) {
+      FreeBookGenre.Mystery -> StringsR.string.free_books_genre_mystery
+      FreeBookGenre.Adventure -> StringsR.string.free_books_genre_adventure
+      FreeBookGenre.Romance -> StringsR.string.free_books_genre_romance
+      FreeBookGenre.Children -> StringsR.string.free_books_genre_children
+      FreeBookGenre.ScienceFiction -> StringsR.string.free_books_genre_science_fiction
+      FreeBookGenre.Horror -> StringsR.string.free_books_genre_horror
+      FreeBookGenre.Humor -> StringsR.string.free_books_genre_humor
+    },
+  )
+
+@Composable
 private fun LanguageChip(
   language: FreeBookLanguage,
   onClick: () -> Unit,
@@ -282,6 +325,7 @@ private fun FreeBooksPreview(content: FreeBooksContent) {
       query = TextFieldState(),
       onBack = {},
       onLanguageSelect = {},
+      onGenreSelect = {},
       onBookClick = {},
       onRetry = {},
       onLoadMore = {},

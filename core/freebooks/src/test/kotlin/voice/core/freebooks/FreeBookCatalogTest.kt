@@ -41,10 +41,13 @@ class FreeBookCatalogTest {
     val url = server.takeRequest().url
     assertEquals("/advancedsearch.php", url.encodedPath)
     assertEquals(
-      "collection:librivoxaudio AND mediatype:audio AND language:(German OR ger OR deu)",
+      "collection:librivoxaudio AND mediatype:audio AND language:(German OR ger OR deu) AND NOT title:(collection OR sammlung)",
       url.queryParameter("q"),
     )
-    assertEquals(listOf("identifier", "title", "creator"), url.queryParameterValues("fl[]"))
+    assertEquals(
+      listOf("identifier", "title", "creator", "avg_rating", "num_reviews"),
+      url.queryParameterValues("fl[]"),
+    )
     assertEquals("downloads desc", url.queryParameter("sort[]"))
     assertEquals("json", url.queryParameter("output"))
     assertEquals("1", url.queryParameter("page"))
@@ -100,7 +103,7 @@ class FreeBookCatalogTest {
   @Test
   fun `a search looks for the start of each word in the title or the author`() {
     assertEquals(
-      "collection:librivoxaudio AND mediatype:audio AND language:(English OR eng)" +
+      "collection:librivoxaudio AND mediatype:audio AND language:(English OR eng) AND NOT title:(collection OR sammlung)" +
         " AND (title:(sherl*) OR creator:(sherl*))" +
         " AND (title:(doy*) OR creator:(doy*))",
       catalogQuery(FreeBookLanguage.English, "  Sherl   Doy "),
@@ -118,7 +121,7 @@ class FreeBookCatalogTest {
   @Test
   fun `a search in another script keeps its letters`() {
     assertEquals(
-      "collection:librivoxaudio AND mediatype:audio AND language:(German OR ger OR deu)" +
+      "collection:librivoxaudio AND mediatype:audio AND language:(German OR ger OR deu) AND NOT title:(collection OR sammlung)" +
         " AND (title:(märch*) OR creator:(märch*))",
       catalogQuery(FreeBookLanguage.German, "Märch"),
     )
@@ -138,6 +141,90 @@ class FreeBookCatalogTest {
       catalogQuery(FreeBookLanguage.English, "a or language x q"),
       catalogQuery(FreeBookLanguage.English, """a) OR language:(x) "q"*?\/"""),
     )
+  }
+
+  @Test
+  fun `the shelf leaves out the collections`() {
+    assertTrue(
+      catalogQuery(FreeBookLanguage.English, "")
+        .endsWith(" AND NOT title:(collection OR sammlung)"),
+    )
+  }
+
+  @Test
+  fun `a genre asks for books with one of its words as a subject`() {
+    assertEquals(
+      "collection:librivoxaudio AND mediatype:audio AND language:(English OR eng)" +
+        " AND NOT title:(collection OR sammlung)" +
+        " AND subject:(\"science fiction\" OR \"scifi\" OR \"ciencia ficción\")" +
+        " AND (title:(mars*) OR creator:(mars*))",
+      catalogQuery(FreeBookLanguage.English, "mars", FreeBookGenre.ScienceFiction),
+    )
+  }
+
+  @Test
+  fun `a book with several recordings shows the best rated one, at the place of the first`() {
+    val first = FreeBook("holmes_1", "The Adventures of Sherlock Holmes", "Doyle", rating(3.89, 36))
+    val emma = FreeBook("emma", "Emma", "Jane Austen")
+    val best =
+      FreeBook(
+        "holmes_2",
+        "Adventures of Sherlock Holmes",
+        "Sir Arthur Conan Doyle",
+        rating(4.82, 13),
+      )
+    val few =
+      FreeBook("holmes_3", "The Adventures of Sherlock Holmes", "A. C. Doyle", rating(5.0, 1))
+
+    assertEquals(listOf(best, emma), listOf(first, emma, best, few).oneRecordingPerBook())
+  }
+
+  @Test
+  fun `two books with the same title by two authors are two books`() {
+    val books =
+      listOf(FreeBook("a", "Poems", "Emily Dickinson"), FreeBook("b", "Poems", "John Keats"))
+
+    assertEquals(books, books.oneRecordingPerBook())
+  }
+
+  @Test
+  fun `a title loses the number of its recording`() = runTest {
+    server.enqueue(
+      MockResponse(
+        body =
+          SEARCH.replace(
+            "\"title\":\"Ghosts\"",
+            "\"title\":\"Ghosts (version 3)\",\"avg_rating\":4.5,\"num_reviews\":2",
+          ),
+      ),
+    )
+
+    assertEquals(
+      FreeBook("ghost_stories_001_librivox", "Ghosts", null, rating(4.5, 2)),
+      catalog.books(FreeBookLanguage.English)!!.books.last(),
+    )
+  }
+
+  @Test
+  fun `a description is plain text without the lines about LibriVox`() {
+    val description =
+      listOf(
+        "<a href=\"http://librivox.org/\">Librivox</a> recording of the Adventures of Sherlock Holmes.<br /><br />" +
+          "Twelve stories by Doyle &amp; his &quot;famous&quot; detective.&#39;<p>A second part.</p>" +
+          "For further information, including links, please go to the LibriVox catalog page.<br />" +
+          "For more free audiobooks, please visit librivox.org.",
+      )
+
+    assertEquals(
+      "Twelve stories by Doyle & his \"famous\" detective.'\n\nA second part.",
+      description.toDescription(),
+    )
+  }
+
+  @Test
+  fun `a book without a description has none`() {
+    assertNull(listOf("LibriVox recording of Emma.").toDescription())
+    assertNull(emptyList<String>().toDescription())
   }
 
   @Test
@@ -308,3 +395,8 @@ private const val METADATA_WRONG_TRACKS =
 {"name":"winnetou1_09_may_64kb.mp3","source":"derivative","title":"Kapitel 3, Teil 3","length":"37:12","format":"64Kbps MP3","original":"winnetou1_09_may.mp3","size":"17856388"},
 {"name":"winnetou1_10_may.mp3","source":"original","format":"VBR MP3","title":"Kapitel 3, Teil 4","track":"10/27","size":"39370880","length":"2460.63"},
 {"name":"winnetou1_10_may_64kb.mp3","source":"derivative","title":"Kapitel 3, Teil 4","length":"41:00","format":"64Kbps MP3","original":"winnetou1_10_may.mp3","size":"19685586"}]}"""
+
+private fun rating(
+  average: Double,
+  reviews: Int,
+) = FreeBookRating(average, reviews)
