@@ -58,6 +58,7 @@ internal data class FreeBookSheetViewState(
     data class Loaded(
       val chapterCount: Int,
       val duration: Duration,
+      val sample: SampleState = SampleState.Stopped,
     ) : Detail
   }
 }

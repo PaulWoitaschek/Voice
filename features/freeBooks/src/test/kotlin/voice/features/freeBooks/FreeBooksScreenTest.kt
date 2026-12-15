@@ -134,6 +134,23 @@ class FreeBooksScreenTest {
   }
 
   @Test
+  fun `the sheet, the cover has a play button that plays a sample`() {
+    var sampled = 0
+    setSheet(sherlock, onSampleClick = { sampled++ })
+
+    compose.onNodeWithContentDescription("Play a sample").performClick()
+
+    assertEquals(expected = 1, actual = sampled)
+  }
+
+  @Test
+  fun `the sheet, a sample plays, the button on the cover stops it`() {
+    setSheet(sherlock, sample = SampleState.Playing)
+
+    compose.onNodeWithContentDescription("Stop the sample").assertExists()
+  }
+
+  @Test
   fun `the sheet of a book that is in the library can't add it again`() {
     setSheet(emma)
 
@@ -170,6 +187,7 @@ class FreeBooksScreenTest {
           onLoadMore = {},
           onDetailRetry = {},
           onAdd = {},
+          onSampleClick = {},
           onSheetDismiss = {},
         )
       }
@@ -179,7 +197,9 @@ class FreeBooksScreenTest {
   private fun setSheet(
     book: FreeBookViewState,
     duration: Duration = 11.hours,
+    sample: SampleState = SampleState.Stopped,
     onAdd: () -> Unit = {},
+    onSampleClick: () -> Unit = {},
   ) {
     compose.setContent {
       VoiceTheme {
@@ -187,9 +207,15 @@ class FreeBooksScreenTest {
           viewState =
             FreeBookSheetViewState(
               book = book,
-              detail = FreeBookSheetViewState.Detail.Loaded(chapterCount = 12, duration = duration),
+              detail =
+                FreeBookSheetViewState.Detail.Loaded(
+                  chapterCount = 12,
+                  duration = duration,
+                  sample = sample,
+                ),
             ),
           onAdd = onAdd,
+          onSampleClick = onSampleClick,
           onRetry = {},
         )
       }

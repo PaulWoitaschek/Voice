@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation3.runtime.NavEntry
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
@@ -80,6 +81,7 @@ fun FreeBooksScreen(origin: Origin) {
     retain(origin.name) {
       rootGraphAs<FreeBooksViewModel.Factory.Provider>().freeBooksViewModelFactory.create(origin)
     }
+  LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onStop() } }
   FreeBooks(
     viewState = viewModel.viewState(),
     query = viewModel.query,
@@ -90,6 +92,7 @@ fun FreeBooksScreen(origin: Origin) {
     onLoadMore = viewModel::onLoadMore,
     onDetailRetry = viewModel::onDetailRetry,
     onAdd = viewModel::onAdd,
+    onSampleClick = viewModel::onSampleClick,
     onSheetDismiss = viewModel::onSheetDismiss,
   )
 }
@@ -105,6 +108,7 @@ internal fun FreeBooks(
   onLoadMore: () -> Unit,
   onDetailRetry: () -> Unit,
   onAdd: () -> Unit,
+  onSampleClick: () -> Unit,
   onSheetDismiss: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -176,6 +180,7 @@ internal fun FreeBooks(
     FreeBookSheet(
       viewState = sheet,
       onAdd = onAdd,
+      onSampleClick = onSampleClick,
       onRetry = onDetailRetry,
       onDismiss = onSheetDismiss,
     )
@@ -282,6 +287,7 @@ private fun FreeBooksPreview(content: FreeBooksContent) {
       onLoadMore = {},
       onDetailRetry = {},
       onAdd = {},
+      onSampleClick = {},
       onSheetDismiss = {},
     )
   }

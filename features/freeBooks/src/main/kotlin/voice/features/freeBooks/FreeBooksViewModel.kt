@@ -42,6 +42,7 @@ class FreeBooksViewModel(
   private val languageStore: FreeBookLanguageStore,
   private val navigator: Navigator,
   private val analytics: Analytics,
+  private val samplePlayer: SamplePlayer,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val origin: Origin,
 ) {
@@ -64,6 +65,7 @@ class FreeBooksViewModel(
   internal fun viewState(): FreeBooksViewState {
     val language = remember { languageStore.data }.collectAsState(initial = null).value
     val inLibrary = remember { library.identifiers }.collectAsState(initial = emptySet()).value
+    val sample = remember { samplePlayer.state }.collectAsState().value
     val search = search()
     LaunchedEffect(language, search, retries) {
       if (language != null) load(Request(language, search))
@@ -100,6 +102,7 @@ class FreeBooksViewModel(
                   FreeBookSheetViewState.Detail.Loaded(
                     chapterCount = detail.detail.chapters.size,
                     duration = detail.detail.duration,
+                    sample = sample,
                   )
               },
           )
@@ -181,6 +184,7 @@ class FreeBooksViewModel(
   }
 
   internal fun onBookClick(identifier: String) {
+    samplePlayer.stop()
     val book = (shelf as? Shelf.Loaded)?.books?.find { it.identifier == identifier } ?: return
     sheet = Sheet(book, Sheet.Detail.Loading)
     loadDetail(book)
@@ -202,7 +206,24 @@ class FreeBooksViewModel(
 
   internal fun onSheetDismiss() {
     loadingDetail?.cancel()
+    samplePlayer.stop()
     sheet = null
+  }
+
+  internal fun onSampleClick() {
+    val detail = (sheet?.detail as? Sheet.Detail.Loaded)?.detail ?: return
+    if (samplePlayer.state.value != SampleState.Stopped) {
+      samplePlayer.stop()
+      return
+    }
+    val chapter = detail.chapters.firstOrNull() ?: return
+    samplePlayer.play(chapter.url)
+    analytics.event("free_book_sample")
+  }
+
+  // platform: nothing keeps the app alive in the background while a sample plays
+  internal fun onStop() {
+    samplePlayer.stop()
   }
 
   internal fun onAdd() {
@@ -210,6 +231,7 @@ class FreeBooksViewModel(
     // guard: a second tap would count the book twice
     if (adding) return
     adding = true
+    samplePlayer.stop()
     scope.launch {
       if (detail.book.identifier !in library.identifiers.first()) {
         val _ = library.add(detail)
@@ -228,6 +250,7 @@ class FreeBooksViewModel(
   }
 
   internal fun onBack() {
+    samplePlayer.stop()
     navigator.goBack()
   }
 

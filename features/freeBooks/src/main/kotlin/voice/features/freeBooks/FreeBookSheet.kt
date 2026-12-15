@@ -20,7 +20,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -36,6 +38,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,6 +58,7 @@ import voice.core.ui.bookText
 internal fun FreeBookSheet(
   viewState: FreeBookSheetViewState,
   onAdd: () -> Unit,
+  onSampleClick: () -> Unit,
   onRetry: () -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -66,7 +71,12 @@ internal fun FreeBookSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
       ),
   ) {
-    FreeBookSheetContent(viewState = viewState, onAdd = onAdd, onRetry = onRetry)
+    FreeBookSheetContent(
+      viewState = viewState,
+      onAdd = onAdd,
+      onSampleClick = onSampleClick,
+      onRetry = onRetry,
+    )
   }
 }
 
@@ -74,6 +84,7 @@ internal fun FreeBookSheet(
 internal fun FreeBookSheetContent(
   viewState: FreeBookSheetViewState,
   onAdd: () -> Unit,
+  onSampleClick: () -> Unit,
   onRetry: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -87,7 +98,13 @@ internal fun FreeBookSheetContent(
         .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    FreeBookCover(cover = book.cover, modifier = Modifier.size(160.dp))
+    Box(contentAlignment = Alignment.Center) {
+      FreeBookCover(cover = book.cover, modifier = Modifier.size(160.dp))
+      val detail = viewState.detail
+      if (detail is FreeBookSheetViewState.Detail.Loaded) {
+        SampleButton(sample = detail.sample, onClick = onSampleClick)
+      }
+    }
     Spacer(Modifier.height(20.dp))
     Text(
       text = book.title,
@@ -142,6 +159,42 @@ internal fun FreeBookSheetContent(
           textAlign = TextAlign.Center,
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun SampleButton(
+  sample: SampleState,
+  onClick: () -> Unit,
+) {
+  val playing = sample != SampleState.Stopped
+  val description =
+    stringResource(
+      if (playing) StringsR.string.free_books_sample_stop
+      else StringsR.string.free_books_sample_play,
+    )
+  FilledIconButton(
+    onClick = onClick,
+    modifier = Modifier.size(64.dp).semantics { contentDescription = description },
+    colors =
+      IconButtonDefaults.filledIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+      ),
+  ) {
+    if (sample == SampleState.Loading) {
+      LoadingIndicator(Modifier.size(40.dp))
+    } else {
+      Icon(
+        painter =
+          painterResource(
+            if (playing) UiR.drawable.ic_pause_rounded_filled
+            else UiR.drawable.ic_play_arrow_rounded_filled,
+          ),
+        contentDescription = null,
+        modifier = Modifier.size(36.dp),
+      )
     }
   }
 }
@@ -227,6 +280,7 @@ private fun SheetPreview(
       FreeBookSheetContent(
         viewState = FreeBookSheetViewState(previewBook.copy(inLibrary = inLibrary), detail),
         onAdd = {},
+        onSampleClick = {},
         onRetry = {},
         modifier = Modifier.padding(top = 24.dp),
       )

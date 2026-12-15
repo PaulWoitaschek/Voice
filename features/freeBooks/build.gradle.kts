@@ -7,5 +7,7 @@ dependencies {
   implementation(projects.core.freebooks)
 
   implementation(libs.coil)
+  implementation(libs.lifecycle.compose)
+  implementation(libs.media3.exoplayer)
   implementation(libs.navigation3.ui)
 }

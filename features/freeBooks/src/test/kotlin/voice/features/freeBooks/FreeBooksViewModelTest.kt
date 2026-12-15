@@ -73,6 +73,7 @@ class FreeBooksViewModelTest {
   private val languageStore = FreeBookLanguageStore(MemoryDataStore(FreeBookLanguage.English))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
+  private val samplePlayer = FakeSamplePlayer()
 
   @Test
   fun `add books, test group, find free audiobooks, the most popular books in the language of the phone`() =
@@ -301,6 +302,80 @@ class FreeBooksViewModelTest {
     }
 
   @Test
+  fun `the sheet, tap play on the cover, the first chapter plays and the book stays out of the library`() =
+    runTest {
+      val viewModel = viewModel()
+
+      states(viewModel) {
+        openSherlock(viewModel)
+        viewModel.onSampleClick()
+
+        val state = awaitState { it.sample() == SampleState.Playing }
+        assertEquals(expected = false, actual = state.sheet?.book?.inLibrary)
+      }
+      assertEquals(
+        expected = listOf("https://archive.org/download/adventures_holmes/0.mp3"),
+        actual = samplePlayer.played,
+      )
+      verify(exactly = 1) { analytics.event("free_book_sample") }
+      assertEquals(expected = emptySet(), actual = inLibrary.value)
+    }
+
+  @Test
+  fun `the sheet, a sample plays, tap the cover again, the sample stops`() = runTest {
+    val viewModel = viewModel()
+
+    states(viewModel) {
+      openSherlock(viewModel)
+      viewModel.onSampleClick()
+      val _ = awaitState { it.sample() == SampleState.Playing }
+      viewModel.onSampleClick()
+
+      val _ = awaitState { it.sample() == SampleState.Stopped }
+    }
+    assertEquals(expected = 1, actual = samplePlayer.played.size)
+  }
+
+  @Test
+  fun `the sheet, a sample plays, close the sheet, the sample stops`() = runTest {
+    val viewModel = viewModel()
+
+    states(viewModel) {
+      openSherlock(viewModel)
+      viewModel.onSampleClick()
+      viewModel.onSheetDismiss()
+    }
+
+    assertEquals(expected = SampleState.Stopped, actual = samplePlayer.state.value)
+  }
+
+  @Test
+  fun `the sheet, a sample plays, add to library, the sample stops`() = runTest {
+    val viewModel = viewModel()
+
+    states(viewModel) {
+      openSherlock(viewModel)
+      viewModel.onSampleClick()
+      viewModel.onAdd()
+    }
+
+    assertEquals(expected = SampleState.Stopped, actual = samplePlayer.state.value)
+  }
+
+  @Test
+  fun `the sheet, a sample plays, leave the app, the sample stops`() = runTest {
+    val viewModel = viewModel()
+
+    states(viewModel) {
+      openSherlock(viewModel)
+      viewModel.onSampleClick()
+      viewModel.onStop()
+    }
+
+    assertEquals(expected = SampleState.Stopped, actual = samplePlayer.state.value)
+  }
+
+  @Test
   fun `a book that can't load says so in its sheet and loads with try again`() = runTest {
     coEvery { catalog.detail("adventures_holmes") } returns null
     val viewModel = viewModel()
@@ -422,6 +497,7 @@ class FreeBooksViewModelTest {
       languageStore = languageStore,
       navigator = navigator,
       analytics = analytics,
+      samplePlayer = samplePlayer,
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
       origin = origin,
     )
@@ -447,9 +523,35 @@ class FreeBooksViewModelTest {
     }
   }
 
+  private suspend fun ReceiveTurbine<FreeBooksViewState>.openSherlock(
+    viewModel: FreeBooksViewModel,
+  ) {
+    val _ = awaitBooks()
+    viewModel.onBookClick("adventures_holmes")
+    val _ = awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Loaded }
+  }
+
+  private fun FreeBooksViewState.sample(): SampleState? =
+    (sheet?.detail as? FreeBookSheetViewState.Detail.Loaded)?.sample
+
   private suspend fun ReceiveTurbine<FreeBooksViewState>.awaitBooks(
     matches: (FreeBooksContent.Books) -> Boolean = { true },
   ): FreeBooksContent.Books =
     awaitState { state -> (state.content as? FreeBooksContent.Books)?.let(matches) == true }.content
       as FreeBooksContent.Books
+}
+
+private class FakeSamplePlayer : SamplePlayer {
+
+  override val state = MutableStateFlow(SampleState.Stopped)
+  val played = mutableListOf<String>()
+
+  override fun play(url: String) {
+    played += url
+    state.value = SampleState.Playing
+  }
+
+  override fun stop() {
+    state.value = SampleState.Stopped
+  }
 }

@@ -391,6 +391,10 @@
     </plurals>
     <!-- Button in the sheet of a free audiobook. Puts the book into the listener's library, where it plays right away as a stream. -->
     <string name="free_books.add">Add to library</string>
+    <!-- Read out for the play button on the cover in the sheet of a free audiobook. Plays the start of the book before the listener adds it to the library. -->
+    <string name="free_books.sample.play">Play a sample</string>
+    <!-- Read out for the button on the cover in the sheet of a free audiobook while the sample plays. Stops the sample. -->
+    <string name="free_books.sample.stop">Stop the sample</string>
     <!-- Message on the free audiobooks screen when the list can't load, mostly because the phone is offline. A "Try again" button follows. -->
     <string name="free_books.error.message">Couldn\'t load the free audiobooks. Check your connection and try again.</string>
     <!-- Button under the message that the free audiobooks couldn't load. Loads them again. -->
