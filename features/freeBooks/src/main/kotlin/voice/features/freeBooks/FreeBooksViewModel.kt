@@ -32,7 +32,6 @@ import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
-import voice.core.freebooks.work
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -185,7 +184,7 @@ class FreeBooksViewModel(
             // product: a book that is already on the shelf doesn't come again with another
             // recording. This also drops a book that comes twice, as the order by downloads moves
             // between two requests.
-            books = (loaded.books + page.books).distinctBy { it.work },
+            books = loaded.books + page.books,
             page = loaded.page + 1,
             more =
               if (page.hasMore) FreeBooksContent.More.Available else FreeBooksContent.More.None,

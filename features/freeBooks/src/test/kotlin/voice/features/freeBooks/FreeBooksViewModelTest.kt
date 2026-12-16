@@ -252,26 +252,6 @@ class FreeBooksViewModelTest {
   }
 
   @Test
-  fun `the next books bring no second recording of a book on the shelf`() = runTest {
-    val secondRecording = FreeBook("emma_version_2", "Emma", "Jane Austen")
-    coEvery { catalog.books(FreeBookLanguage.English, "", 1) } returns
-      FreeBookPage(listOf(sherlock, emma), hasMore = true)
-    coEvery { catalog.books(FreeBookLanguage.English, "", 2, null) } returns
-      page(secondRecording, faust)
-    val viewModel = viewModel()
-
-    states(viewModel) {
-      val _ = awaitBooks()
-      viewModel.onLoadMore()
-
-      assertEquals(
-        expected = listOf(sherlock.shown(), emma.shown(), faust.shown()),
-        actual = awaitBooks { it.more == none }.books,
-      )
-    }
-  }
-
-  @Test
   fun `the sheet shows what the book is about and its stars from three reviews on`() = runTest {
     val rated = sherlock.copy(rating = FreeBookRating(average = 4.8, reviews = 13))
     val fewReviews = emma.copy(rating = FreeBookRating(average = 5.0, reviews = 2))
@@ -359,7 +339,7 @@ class FreeBooksViewModelTest {
     coEvery { catalog.books(FreeBookLanguage.English, "", 1) } returns
       FreeBookPage(listOf(sherlock), hasMore = true)
     coEvery { catalog.books(FreeBookLanguage.English, "", 2) } returns
-      FreeBookPage(listOf(sherlock, emma), hasMore = false)
+      FreeBookPage(listOf(emma), hasMore = false)
     val viewModel = viewModel()
 
     states(viewModel) {

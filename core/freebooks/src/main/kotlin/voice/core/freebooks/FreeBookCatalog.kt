@@ -1,12 +1,19 @@
 package voice.core.freebooks
 
+import android.content.Context
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.IOException
+import java.io.InputStream
+import java.text.Normalizer
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -21,9 +28,8 @@ import voice.core.data.fitIntoOneBook
 import voice.core.logging.api.Logger
 
 private const val ARCHIVE_URL = "https://archive.org/"
-// product: the recordings of one book lie far apart in the order by downloads, so one page has to
-// hold most of them to show the best one. 500 entries are about 70 kB.
-private const val PAGE_SIZE = 500
+private const val SHELF_FILE = "free_books.tsv"
+private const val PAGE_SIZE = 100
 
 // product: the smallest files first, as most listeners stream over mobile data
 private val audioFormats = listOf("64Kbps MP3", "VBR MP3", "128Kbps MP3")
@@ -35,14 +41,23 @@ private val archiveJson = Json {
   isLenient = true
 }
 
+/**
+ * product: The shelf comes with the app, as the catalog can't give one recording per book, the best
+ * first. scripts/build_free_books_catalog.ts builds the file.
+ */
 @SingleIn(AppScope::class)
 class FreeBookCatalog
 internal constructor(
   okHttpClient: OkHttpClient,
   baseUrl: String,
+  private val shelfFile: () -> InputStream,
 ) {
 
-  @Inject constructor(okHttpClient: OkHttpClient) : this(okHttpClient, ARCHIVE_URL)
+  @Inject
+  constructor(
+    okHttpClient: OkHttpClient,
+    context: Context,
+  ) : this(okHttpClient, ARCHIVE_URL, { context.assets.open(SHELF_FILE) })
 
   // perf: built on the first use, so Voice doesn't set it up for listeners who never open the
   // catalog
@@ -61,18 +76,38 @@ internal constructor(
       .create()
   }
 
+  private val mutex = Mutex()
+
+  // perf: the books of one language stay in memory, as most listeners keep to one language
+  private var shelf: Pair<FreeBookLanguage, List<ShelfBook>>? = null
+
   suspend fun books(
     language: FreeBookLanguage,
     search: String = "",
     page: Int = 1,
     genre: FreeBookGenre? = null,
   ): FreeBookPage? = load {
-    val result =
-      api.search(catalogQuery(language, search, genre), rows = PAGE_SIZE, page = page).response
+    val words = search.searchWords()
+    val found =
+      shelf(language).filter { book ->
+        (genre == null || genre.code in book.genres) &&
+          // product: a word finds a book while the listener still types it
+          words.all { word -> book.words.any { it.startsWith(word) } }
+      }
     FreeBookPage(
-      books = result.docs.mapNotNull { it.toFreeBook() }.oneRecordingPerBook(),
-      hasMore = page * PAGE_SIZE < result.numFound,
+      books = found.drop((page - 1) * PAGE_SIZE).take(PAGE_SIZE).map { it.book },
+      hasMore = page * PAGE_SIZE < found.size,
     )
+  }
+
+  private suspend fun shelf(language: FreeBookLanguage): List<ShelfBook> = mutex.withLock {
+    shelf?.takeIf { it.first == language }?.second
+      ?: withContext(Dispatchers.IO) {
+          shelfFile().bufferedReader().useLines { lines ->
+            lines.mapNotNull { it.toShelfBook(language) }.toList()
+          }
+        }
+        .also { shelf = language to it }
   }
 
   suspend fun detail(identifier: String): FreeBookDetail? = load {
@@ -94,80 +129,50 @@ internal constructor(
     }
 }
 
-internal fun catalogQuery(
-  language: FreeBookLanguage,
-  search: String,
-  genre: FreeBookGenre? = null,
-): String {
-  val languages = language.aliases.joinToString(" OR ")
-  // guard: only letters and digits reach the query. In lower case, as AND, OR and NOT in upper
-  // case are operators. A hyphen or a comma in a word makes the archive fail or find nothing.
-  val words = search.lowercase().split(Regex("""[^\p{L}\p{N}]+""")).filter { it.isNotEmpty() }
-  // product: the star finds a word while the listener still types it
-  val terms = words.joinToString("") { " AND (title:($it*) OR creator:($it*))" }
-  val subjects =
-    genre?.subjects?.joinToString(prefix = " AND subject:(", separator = " OR ", postfix = ")") {
-      "\"$it\""
-    } ?: ""
-  // product: a collection is many short works by many readers, not a book
-  return "collection:librivoxaudio AND mediatype:audio AND language:($languages)" +
-    " AND NOT title:(collection OR sammlung)$subjects$terms"
-}
+private class ShelfBook(
+  val book: FreeBook,
+  val genres: String,
+  val words: List<String>,
+)
 
-private fun SearchDoc.toFreeBook(): FreeBook? {
-  val title = title.firstOrNull() ?: return null
-  return FreeBook(
-    identifier = identifier,
-    title = title.withoutVersion(),
-    author = creator.author(),
-    rating = // format: a review without stars counts as zero stars
-    averageRating?.takeIf { it > 0 && reviews > 0 }?.let { FreeBookRating(it, reviews) },
+// format: a line holds the language, the identifier, the title, the author, the codes of the
+// genres, the stars and the number of reviews, with a tab between them
+private fun String.toShelfBook(language: FreeBookLanguage): ShelfBook? {
+  // perf: most lines are in another language, so the first field decides before the line is split
+  if (!startsWith(language.code + "\t")) return null
+  val fields = split('\t')
+  if (fields.size < 7) return null
+  val title = fields[2]
+  val author = fields[3].takeIf { it.isNotEmpty() }
+  val stars = fields[5].toDoubleOrNull()
+  val reviews = fields[6].toIntOrNull()
+  return ShelfBook(
+    book =
+      FreeBook(
+        identifier = fields[1],
+        title = title,
+        author = author,
+        rating = if (stars != null && reviews != null) FreeBookRating(stars, reviews) else null,
+      ),
+    genres = fields[4],
+    words = "$title ${author.orEmpty()}".searchWords(),
   )
 }
 
+private val noLetterOrDigit = Regex("""[^\p{L}\p{N}]+""")
+private val accent = Regex("""\p{M}+""")
+
+// product: a search without accents finds a title with accents
+private fun String.searchWords(): List<String> =
+  Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
+    .replace(accent, "")
+    .split(noLetterOrDigit)
+    .filter { it.isNotEmpty() }
+
 private val version = Regex("""\s*\((?:version|ver\.?)\s*\d+\)""", RegexOption.IGNORE_CASE)
 
-// product: the shelf shows one recording of a book, so the number of the recording says nothing
+// product: a book shows one recording, so the number of the recording says nothing
 internal fun String.withoutVersion(): String = replace(version, "").trim()
-
-private val byAuthor = Regex(""",? by .*$""")
-private val noLetterOrDigit = Regex("""[^\p{L}\p{N}]+""")
-
-// format: the catalog doesn't link the recordings of one book. The title and the last name of the
-// author are the same for most of them.
-val FreeBook.work: String
-  get() {
-    val title =
-      title
-        .lowercase()
-        .replace(Regex("""\(.*?\)"""), "")
-        .replace(byAuthor, "")
-        .replace(noLetterOrDigit, " ")
-        .trim()
-        .removePrefix("the ")
-    val lastName =
-      author?.substringBefore(',')?.lowercase()?.split(noLetterOrDigit)?.lastOrNull {
-        it.isNotEmpty()
-      }
-    return "$title|${lastName.orEmpty()}"
-  }
-
-// product: few reviews say little, so each recording starts with five reviews of four stars
-private val FreeBook.score: Double
-  get() {
-    val reviews = rating?.reviews ?: 0
-    val stars = (rating?.average ?: 0.0) * reviews
-    return (stars + 4.0 * 5) / (reviews + 5)
-  }
-
-/**
- * product: A book with several recordings shows the best rated one, at the place of the most
- * downloaded one.
- */
-internal fun List<FreeBook>.oneRecordingPerBook(): List<FreeBook> {
-  val best = groupBy { it.work }.mapValues { (_, recordings) -> recordings.maxBy { it.score } }
-  return map { it.work }.distinct().map(best::getValue)
-}
 
 private val lineBreak = Regex("""<br\s*/?>|</?p[^>]*>|</?div[^>]*>""", RegexOption.IGNORE_CASE)
 private val tag = Regex("""<[^>]*>""")

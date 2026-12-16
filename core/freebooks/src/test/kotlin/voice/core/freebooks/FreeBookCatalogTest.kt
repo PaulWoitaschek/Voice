@@ -11,7 +11,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import mockwebserver3.SocketEffect.CloseSocket
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
@@ -20,12 +19,29 @@ class FreeBookCatalogTest {
 
   private val server = MockWebServer()
   private lateinit var catalog: FreeBookCatalog
+  private var shelf =
+    """
+    en\tadventures_holmes\tAdventures of Sherlock Holmes\tSir Arthur Conan Doyle\tam\t4.8\t13
+    de\tfaust_1\tFaust\tJohann Wolfgang von Goethe\t\t\t
+    en\temma_librivox\tEmma\tJane Austen\tru\t5.0\t6
+    en\ttime_machine\tTime Machine\tH. G. Wells\tas\t\t
+    de\tmisere\tDie Misère\tÉmile Zola\t\t\t
+    en\tbeowulf\tBeowulf\t\t\t\t
+    """
+      .trimIndent()
+      .replace("\\t", "\t")
 
   @Before
   fun setUp() {
     server.start()
-    catalog = FreeBookCatalog(OkHttpClient(), server.url("/").toString())
+    catalog =
+      FreeBookCatalog(OkHttpClient(), server.url("/").toString()) { shelf.byteInputStream() }
   }
+
+  private suspend fun found(
+    search: String,
+    language: FreeBookLanguage = FreeBookLanguage.English,
+  ): List<String> = catalog.books(language, search)!!.books.map { it.identifier }
 
   @After
   fun tearDown() {
@@ -33,51 +49,33 @@ class FreeBookCatalogTest {
   }
 
   @Test
-  fun `the shelf asks for the most downloaded books of the language`() = runTest {
-    server.enqueue(MockResponse(body = SEARCH))
-
-    val _ = catalog.books(FreeBookLanguage.German)
-
-    val url = server.takeRequest().url
-    assertEquals("/advancedsearch.php", url.encodedPath)
+  fun `the shelf shows the books of the language, in the order of the file`() = runTest {
     assertEquals(
-      "collection:librivoxaudio AND mediatype:audio AND language:(German OR ger OR deu) AND NOT title:(collection OR sammlung)",
-      url.queryParameter("q"),
+      expected =
+        listOf(
+          FreeBook(
+            identifier = "adventures_holmes",
+            title = "Adventures of Sherlock Holmes",
+            author = "Sir Arthur Conan Doyle",
+            rating = FreeBookRating(average = 4.8, reviews = 13),
+          ),
+          FreeBook("emma_librivox", "Emma", "Jane Austen", FreeBookRating(5.0, 6)),
+          FreeBook("time_machine", "Time Machine", "H. G. Wells"),
+          FreeBook("beowulf", "Beowulf", author = null),
+        ),
+      actual = catalog.books(FreeBookLanguage.English)!!.books,
     )
     assertEquals(
-      listOf("identifier", "title", "creator", "avg_rating", "num_reviews"),
-      url.queryParameterValues("fl[]"),
+      expected = listOf("faust_1", "misere"),
+      actual = catalog.books(FreeBookLanguage.German)!!.books.map { it.identifier },
     )
-    assertEquals("downloads desc", url.queryParameter("sort[]"))
-    assertEquals("json", url.queryParameter("output"))
-    assertEquals("1", url.queryParameter("page"))
   }
 
   @Test
-  fun `a book has one author, several authors or none`() = runTest {
-    server.enqueue(MockResponse(body = SEARCH))
-
-    val page = catalog.books(FreeBookLanguage.English)
-
+  fun `a language without a book has an empty shelf`() = runTest {
     assertEquals(
-      FreeBookPage(
-        books =
-          listOf(
-            FreeBook(
-              identifier = "adventures_holmes",
-              title = "The Adventures of Sherlock Holmes",
-              author = "Sir Arthur Conan Doyle",
-            ),
-            FreeBook(
-              identifier = "grimms_english_librivox",
-              title = "Grimms' Fairy Tales",
-              author = "Jacob Grimm, Wilhelm Grimm",
-            ),
-            FreeBook(identifier = "ghost_stories_001_librivox", title = "Ghosts", author = null),
-          ),
-        hasMore = false,
-      ),
-      page,
+      expected = FreeBookPage(emptyList(), hasMore = false),
+      actual = catalog.books(FreeBookLanguage.Polish),
     )
   }
 
@@ -91,118 +89,82 @@ class FreeBookCatalogTest {
 
   @Test
   fun `a shelf with more books than one page has more`() = runTest {
-    server.enqueue(MockResponse(body = SEARCH.replace("\"numFound\":3", "\"numFound\":501")))
-    server.enqueue(MockResponse(body = SEARCH.replace("\"numFound\":3", "\"numFound\":501")))
+    shelf = (1..101).joinToString("\n") { "en\tbook_$it\tBook $it\t\t\t\t" }
 
-    assertTrue(catalog.books(FreeBookLanguage.English)!!.hasMore)
-    assertFalse(catalog.books(FreeBookLanguage.English, page = 2)!!.hasMore)
-    val _ = server.takeRequest()
-    assertEquals("2", server.takeRequest().url.queryParameter("page"))
+    val first = catalog.books(FreeBookLanguage.English)!!
+    val second = catalog.books(FreeBookLanguage.English, page = 2)!!
+
+    assertEquals(100, first.books.size)
+    assertTrue(first.hasMore)
+    assertEquals(listOf("book_101"), second.books.map { it.identifier })
+    assertFalse(second.hasMore)
   }
 
   @Test
-  fun `a search looks for the start of each word in the title or the author`() {
+  fun `a search looks for the start of each word in the title or the author`() = runTest {
+    assertEquals(listOf("adventures_holmes"), found("sher doy"))
+    assertEquals(listOf("adventures_holmes"), found("Conan"))
+    assertEquals(emptyList(), found("lock"))
+    assertEquals(emptyList(), found("sherlock austen"))
+  }
+
+  @Test
+  fun `a search with a hyphen or a comma looks for its words`() = runTest {
+    assertEquals(listOf("emma_librivox"), found("austen, jane"))
+    assertEquals(listOf("time_machine"), found("time-machine"))
+  }
+
+  @Test
+  fun `a search without accents finds a title with accents`() = runTest {
+    assertEquals(listOf("misere"), found("misere", FreeBookLanguage.German))
+    assertEquals(listOf("misere"), found("MISÈRE", FreeBookLanguage.German))
+  }
+
+  @Test
+  fun `a search for nothing is the shelf`() = runTest {
+    assertEquals(4, found("  ").size)
+  }
+
+  @Test
+  fun `a genre shows its books`() = runTest {
     assertEquals(
-      "collection:librivoxaudio AND mediatype:audio AND language:(English OR eng) AND NOT title:(collection OR sammlung)" +
-        " AND (title:(sherl*) OR creator:(sherl*))" +
-        " AND (title:(doy*) OR creator:(doy*))",
-      catalogQuery(FreeBookLanguage.English, "  Sherl   Doy "),
+      expected = listOf("adventures_holmes", "time_machine"),
+      actual =
+        catalog.books(FreeBookLanguage.English, genre = FreeBookGenre.Adventure)!!.books.map {
+          it.identifier
+        },
     )
-  }
-
-  @Test
-  fun `a search with a hyphen or a comma looks for its words`() {
     assertEquals(
-      catalogQuery(FreeBookLanguage.English, "red headed doyle"),
-      catalogQuery(FreeBookLanguage.English, "Red-Headed, Doyle"),
+      expected = listOf("time_machine"),
+      actual =
+        catalog
+          .books(FreeBookLanguage.English, search = "wells", genre = FreeBookGenre.ScienceFiction)!!
+          .books
+          .map { it.identifier },
     )
-  }
-
-  @Test
-  fun `a search in another script keeps its letters`() {
     assertEquals(
-      "collection:librivoxaudio AND mediatype:audio AND language:(German OR ger OR deu) AND NOT title:(collection OR sammlung)" +
-        " AND (title:(märch*) OR creator:(märch*))",
-      catalogQuery(FreeBookLanguage.German, "Märch"),
+      expected = emptyList(),
+      actual = catalog.books(FreeBookLanguage.English, genre = FreeBookGenre.Horror)!!.books,
     )
   }
 
   @Test
-  fun `a search for nothing is the shelf`() {
-    assertEquals(
-      catalogQuery(FreeBookLanguage.English, ""),
-      catalogQuery(FreeBookLanguage.English, "   "),
-    )
+  fun `the file of the app has a book for each language and each genre`() = runTest {
+    val file = java.io.File("src/main/assets/free_books.tsv")
+    val catalog = FreeBookCatalog(OkHttpClient(), server.url("/").toString()) { file.inputStream() }
+
+    FreeBookLanguage.entries.forEach { language ->
+      assertTrue(catalog.books(language)!!.books.isNotEmpty(), "$language")
+    }
+    FreeBookGenre.entries.forEach { genre ->
+      assertTrue(catalog.books(FreeBookLanguage.English, genre = genre)!!.hasMore, "$genre")
+    }
   }
 
   @Test
-  fun `what the listener types can't change the search`() {
-    assertEquals(
-      catalogQuery(FreeBookLanguage.English, "a or language x q"),
-      catalogQuery(FreeBookLanguage.English, """a) OR language:(x) "q"*?\/"""),
-    )
-  }
-
-  @Test
-  fun `the shelf leaves out the collections`() {
-    assertTrue(
-      catalogQuery(FreeBookLanguage.English, "")
-        .endsWith(" AND NOT title:(collection OR sammlung)"),
-    )
-  }
-
-  @Test
-  fun `a genre asks for books with one of its words as a subject`() {
-    assertEquals(
-      "collection:librivoxaudio AND mediatype:audio AND language:(English OR eng)" +
-        " AND NOT title:(collection OR sammlung)" +
-        " AND subject:(\"science fiction\" OR \"scifi\" OR \"ciencia ficción\")" +
-        " AND (title:(mars*) OR creator:(mars*))",
-      catalogQuery(FreeBookLanguage.English, "mars", FreeBookGenre.ScienceFiction),
-    )
-  }
-
-  @Test
-  fun `a book with several recordings shows the best rated one, at the place of the first`() {
-    val first = FreeBook("holmes_1", "The Adventures of Sherlock Holmes", "Doyle", rating(3.89, 36))
-    val emma = FreeBook("emma", "Emma", "Jane Austen")
-    val best =
-      FreeBook(
-        "holmes_2",
-        "Adventures of Sherlock Holmes",
-        "Sir Arthur Conan Doyle",
-        rating(4.82, 13),
-      )
-    val few =
-      FreeBook("holmes_3", "The Adventures of Sherlock Holmes", "A. C. Doyle", rating(5.0, 1))
-
-    assertEquals(listOf(best, emma), listOf(first, emma, best, few).oneRecordingPerBook())
-  }
-
-  @Test
-  fun `two books with the same title by two authors are two books`() {
-    val books =
-      listOf(FreeBook("a", "Poems", "Emily Dickinson"), FreeBook("b", "Poems", "John Keats"))
-
-    assertEquals(books, books.oneRecordingPerBook())
-  }
-
-  @Test
-  fun `a title loses the number of its recording`() = runTest {
-    server.enqueue(
-      MockResponse(
-        body =
-          SEARCH.replace(
-            "\"title\":\"Ghosts\"",
-            "\"title\":\"Ghosts (version 3)\",\"avg_rating\":4.5,\"num_reviews\":2",
-          ),
-      ),
-    )
-
-    assertEquals(
-      FreeBook("ghost_stories_001_librivox", "Ghosts", null, rating(4.5, 2)),
-      catalog.books(FreeBookLanguage.English)!!.books.last(),
-    )
+  fun `the title of a book loses the number of its recording`() {
+    assertEquals("Emma", "Emma (version 2)".withoutVersion())
+    assertEquals("Emma (Dramatic Reading)", "Emma (Dramatic Reading)".withoutVersion())
   }
 
   @Test
@@ -228,13 +190,12 @@ class FreeBookCatalogTest {
   }
 
   @Test
-  fun `a shelf the archive doesn't send can't load`() = runTest {
-    server.enqueue(MockResponse(code = 503))
-    server.enqueue(MockResponse.Builder().onResponseStart(CloseSocket()).build())
-    server.enqueue(MockResponse(body = "<html>Busy</html>"))
+  fun `a shelf the app can't read can't load`() = runTest {
+    val catalog =
+      FreeBookCatalog(OkHttpClient(), server.url("/").toString()) {
+        throw java.io.IOException("no file")
+      }
 
-    assertNull(catalog.books(FreeBookLanguage.English))
-    assertNull(catalog.books(FreeBookLanguage.English))
     assertNull(catalog.books(FreeBookLanguage.English))
   }
 
