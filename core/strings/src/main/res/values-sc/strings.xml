@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Galu perunu libru iscarrigadu</string>
     <string name="audiobookshelf.settings.downloads.remove">Boga totu</string>
     <string name="audiobookshelf.settings.downloads.used">%s in custu dispositivu</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s in s\'ischeda SD</string>
     <string name="audiobookshelf.settings.libraries">Bibliotecas</string>
     <string name="audiobookshelf.settings.mobile_data">Iscàrriga cun sos datos mòbiles</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Si nono, sos iscarrigamentos isetant su Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Intra</string>
     <string name="audiobookshelf.settings.sign_out">Essi</string>
     <string name="audiobookshelf.settings.signed_in_as">Atzessu fatu comente %s</string>
+    <string name="audiobookshelf.settings.storage">Sarva sos iscarrigamentos in</string>
+    <string name="audiobookshelf.settings.storage.missing">Ischeda SD no agatada</string>
+    <string name="audiobookshelf.settings.storage.phone">Telèfonu</string>
+    <string name="audiobookshelf.settings.storage.sd_card">Ischeda SD</string>
     <string name="audiobookshelf.settings.try_again">Torra a proare</string>
     <string name="audiobookshelf.sign_out.message">Sos libros de su serbidore e sos iscarrigamentos issoro ant a èssere bogados dae custu dispositivu. Su progressu tuo abarrat sarvadu in su serbidore.</string>
     <string name="audiobookshelf.sign_out.title">Boles essire dae %s?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">Su serbidore ti pedit de torrare a atzèdere</string>
     <string name="audiobookshelf.status.offline">Su serbidore como non rispondet. Podes ascurtare su matessi sos libros iscarrigados.</string>
     <string name="audiobookshelf.status.syncing">Sincronizende…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Càmbia</string>
+    <string name="audiobookshelf.storage.switch.message">Sos libros iscarrigados ant a èssere bogados. Abarrant in su serbidore e los podes torrare a iscarrigare.</string>
+    <string name="audiobookshelf.storage.switch.title">Boles cambiare inue si sarvant sos iscarrigamentos?</string>
     <string name="author.wikipedia">Leghe de prus in Wikipedia</string>
     <string name="book.category.action.mark_completed">Marca comente acabbadu</string>
     <string name="book.category.action.mark_current">Marca comente in cursu</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Iscantzella su libru</string>
     <string name="book.download.action">Iscàrriga</string>
     <string name="book.download.failed">S\'iscarrigamentu no est acabbadu</string>
+    <string name="book.download.needs_sd_card">Pone s\'ischeda SD pro iscarrigare</string>
     <string name="book.download.progress">%1$s de %2$s</string>
     <string name="book.download.remove">Boga s\'iscarrigamentu</string>
     <string name="book.download.retry">Torra a iscarrigare</string>

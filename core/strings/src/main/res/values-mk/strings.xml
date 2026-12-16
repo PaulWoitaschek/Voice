@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Сè уште нема преземени книги</string>
     <string name="audiobookshelf.settings.downloads.remove">Отстрани ги сите</string>
     <string name="audiobookshelf.settings.downloads.used">%s на овој уред</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s на SD-картичката</string>
     <string name="audiobookshelf.settings.libraries">Библиотеки</string>
     <string name="audiobookshelf.settings.mobile_data">Преземање преку мобилни податоци</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Инаку преземањата чекаат Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Најави се</string>
     <string name="audiobookshelf.settings.sign_out">Одјави се</string>
     <string name="audiobookshelf.settings.signed_in_as">Најавени сте како %s</string>
+    <string name="audiobookshelf.settings.storage">Место за преземања</string>
+    <string name="audiobookshelf.settings.storage.missing">SD-картичката не е пронајдена</string>
+    <string name="audiobookshelf.settings.storage.phone">Телефон</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD-картичка</string>
     <string name="audiobookshelf.settings.try_again">Пробај повторно</string>
     <string name="audiobookshelf.sign_out.message">Книгите од серверот и нивните преземања ќе се отстранат од овој уред. Вашиот напредок останува безбеден на серверот.</string>
     <string name="audiobookshelf.sign_out.title">Да се одјавите од %s?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">Серверот бара повторно да се најавите</string>
     <string name="audiobookshelf.status.offline">Серверот моментално не е достапен. Преземените книги сè уште може да се слушаат.</string>
     <string name="audiobookshelf.status.syncing">Се синхронизира…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Промени</string>
+    <string name="audiobookshelf.storage.switch.message">Вашите преземени книги ќе се отстранат. Остануваат на серверот и можете повторно да ги преземете.</string>
+    <string name="audiobookshelf.storage.switch.title">Да се промени местото за преземања?</string>
     <string name="author.wikipedia">Прочитај повеќе на Википедија</string>
     <string name="book.category.action.mark_completed">Обележи како завршена</string>
     <string name="book.category.action.mark_current">Обележи како тековна</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Избриши книга</string>
     <string name="book.download.action">Преземи</string>
     <string name="book.download.failed">Преземањето не заврши</string>
+    <string name="book.download.needs_sd_card">Ставете ја SD-картичката за да преземате</string>
     <string name="book.download.progress">%1$s од %2$s</string>
     <string name="book.download.remove">Отстрани го преземањето</string>
     <string name="book.download.retry">Преземи повторно</string>

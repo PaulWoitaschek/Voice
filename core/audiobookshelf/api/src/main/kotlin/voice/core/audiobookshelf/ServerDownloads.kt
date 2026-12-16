@@ -3,6 +3,8 @@ package voice.core.audiobookshelf
 import kotlinx.coroutines.flow.Flow
 import voice.core.audiobookshelf.download.BookDownload
 import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiobookshelf.download.DownloadStorage
+import voice.core.audiobookshelf.download.DownloadStorageState
 import voice.core.data.BookId
 
 interface ServerDownloads {
@@ -16,6 +18,10 @@ interface ServerDownloads {
   val downloadOverMobileData: Flow<Boolean>
 
   suspend fun setDownloadOverMobileData(enabled: Boolean)
+
+  val storage: Flow<DownloadStorageState>
+
+  suspend fun setStorage(storage: DownloadStorage)
 
   suspend fun download(bookId: BookId)
 

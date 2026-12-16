@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">अभी तक कोई पुस्तक डाउनलोड नहीं हुई</string>
     <string name="audiobookshelf.settings.downloads.remove">सभी हटाएँ</string>
     <string name="audiobookshelf.settings.downloads.used">इस डिवाइस पर %s</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">SD कार्ड पर %s</string>
     <string name="audiobookshelf.settings.libraries">लाइब्रेरी</string>
     <string name="audiobookshelf.settings.mobile_data">मोबाइल डेटा से डाउनलोड करें</string>
     <string name="audiobookshelf.settings.mobile_data.summary">वरना डाउनलोड वाई-फ़ाई का इंतज़ार करते हैं</string>
     <string name="audiobookshelf.settings.sign_in_again">साइन इन करें</string>
     <string name="audiobookshelf.settings.sign_out">साइन आउट करें</string>
     <string name="audiobookshelf.settings.signed_in_as">%s के तौर पर साइन इन किया गया</string>
+    <string name="audiobookshelf.settings.storage">डाउनलोड सेव करने की जगह</string>
+    <string name="audiobookshelf.settings.storage.missing">SD कार्ड नहीं मिला</string>
+    <string name="audiobookshelf.settings.storage.phone">फ़ोन</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD कार्ड</string>
     <string name="audiobookshelf.settings.try_again">फिर से कोशिश करें</string>
     <string name="audiobookshelf.sign_out.message">इसकी पुस्तकें और उनके डाउनलोड इस डिवाइस से हट जाएँगे। आपकी प्रगति सर्वर पर सुरक्षित रहती है।</string>
     <string name="audiobookshelf.sign_out.title">%s से साइन आउट करें?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">सर्वर चाहता है कि आप फिर से साइन इन करें</string>
     <string name="audiobookshelf.status.offline">अभी सर्वर से संपर्क नहीं हो पा रहा है। डाउनलोड की गई पुस्तकें फिर भी चलती हैं।</string>
     <string name="audiobookshelf.status.syncing">सिंक हो रहा है…</string>
+    <string name="audiobookshelf.storage.switch.confirm">बदलें</string>
+    <string name="audiobookshelf.storage.switch.message">डाउनलोड की गई आपकी पुस्तकें हटा दी जाएँगी। वे सर्वर पर रहती हैं और उन्हें फिर से डाउनलोड किया जा सकता है।</string>
+    <string name="audiobookshelf.storage.switch.title">डाउनलोड की जगह बदलें?</string>
     <string name="author.wikipedia">विकिपीडिया पर और पढ़ें</string>
     <string name="book.category.action.mark_completed">पूर्ण चिह्नित करें</string>
     <string name="book.category.action.mark_current">जारी चिह्नित करें</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">पुस्तक हटाएँ</string>
     <string name="book.download.action">डाउनलोड करें</string>
     <string name="book.download.failed">डाउनलोड पूरा नहीं हुआ</string>
+    <string name="book.download.needs_sd_card">डाउनलोड करने के लिए SD कार्ड लगाएँ</string>
     <string name="book.download.progress">%2$s में से %1$s</string>
     <string name="book.download.remove">डाउनलोड हटाएँ</string>
     <string name="book.download.retry">फिर से डाउनलोड करें</string>

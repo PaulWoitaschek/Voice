@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Δεν έχετε κατεβάσει βιβλία ακόμη</string>
     <string name="audiobookshelf.settings.downloads.remove">Αφαίρεση όλων</string>
     <string name="audiobookshelf.settings.downloads.used">%s σε αυτή τη συσκευή</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s στην κάρτα SD</string>
     <string name="audiobookshelf.settings.libraries">Βιβλιοθήκες</string>
     <string name="audiobookshelf.settings.mobile_data">Λήψη μέσω δεδομένων κινητής</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Αλλιώς, οι λήψεις περιμένουν το Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Σύνδεση</string>
     <string name="audiobookshelf.settings.sign_out">Αποσύνδεση</string>
     <string name="audiobookshelf.settings.signed_in_as">Συνδεθήκατε ως %s</string>
+    <string name="audiobookshelf.settings.storage">Χώρος αποθήκευσης λήψεων</string>
+    <string name="audiobookshelf.settings.storage.missing">Δεν βρέθηκε κάρτα SD</string>
+    <string name="audiobookshelf.settings.storage.phone">Τηλέφωνο</string>
+    <string name="audiobookshelf.settings.storage.sd_card">Κάρτα SD</string>
     <string name="audiobookshelf.settings.try_again">Επανάληψη</string>
     <string name="audiobookshelf.sign_out.message">Τα βιβλία του και οι λήψεις τους αφαιρούνται από αυτή τη συσκευή. Η πρόοδός σας μένει ασφαλής στον διακομιστή.</string>
     <string name="audiobookshelf.sign_out.title">Αποσύνδεση από %s;</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">Ο διακομιστής ζητά να συνδεθείτε ξανά</string>
     <string name="audiobookshelf.status.offline">Ο διακομιστής δεν είναι διαθέσιμος αυτήν τη στιγμή. Τα βιβλία που κατεβάσατε παίζουν κανονικά.</string>
     <string name="audiobookshelf.status.syncing">Συγχρονισμός…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Αλλαγή</string>
+    <string name="audiobookshelf.storage.switch.message">Τα βιβλία που έχετε κατεβάσει θα αφαιρεθούν. Παραμένουν στον διακομιστή και μπορείτε να τα κατεβάσετε ξανά.</string>
+    <string name="audiobookshelf.storage.switch.title">Αλλαγή χώρου αποθήκευσης λήψεων;</string>
     <string name="author.wikipedia">Περισσότερα στη Βικιπαίδεια</string>
     <string name="book.category.action.mark_completed">Επισήμανση ως ολοκληρωμένο</string>
     <string name="book.category.action.mark_current">Επισήμανση ως τρέχον</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Διαγραφή βιβλίου</string>
     <string name="book.download.action">Λήψη</string>
     <string name="book.download.failed">Η λήψη δεν ολοκληρώθηκε</string>
+    <string name="book.download.needs_sd_card">Τοποθετήστε την κάρτα SD για λήψη</string>
     <string name="book.download.progress">%1$s από %2$s</string>
     <string name="book.download.remove">Αφαίρεση λήψης</string>
     <string name="book.download.retry">Επανάληψη λήψης</string>

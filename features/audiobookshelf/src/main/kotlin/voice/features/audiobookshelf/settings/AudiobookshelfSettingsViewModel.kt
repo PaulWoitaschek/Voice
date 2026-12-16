@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import voice.core.audiobookshelf.AudiobookshelfConnection
 import voice.core.audiobookshelf.ServerAccount
@@ -15,6 +16,8 @@ import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.ServerLibrary
 import voice.core.audiobookshelf.ServerReachability
 import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.audiobookshelf.download.DownloadStorage
+import voice.core.audiobookshelf.download.DownloadStorageState
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.BookId
@@ -35,6 +38,7 @@ class AudiobookshelfSettingsViewModel(
   private var libraries by mutableStateOf<List<LibraryViewState>?>(null)
   private var librariesUnavailable by mutableStateOf(false)
   private var confirmSignOut by mutableStateOf(false)
+  private var confirmStorage by mutableStateOf<DownloadStorage?>(null)
   private var signedOut = false
 
   @Composable
@@ -51,6 +55,7 @@ class AudiobookshelfSettingsViewModel(
       downloads.downloadOverMobileData
     }
       .collectAsState(initial = false)
+    val storage by remember { downloads.storage }.collectAsState(initial = null)
     LaunchedEffect(reachability) {
       if (libraries == null) loadLibraries()
     }
@@ -78,6 +83,8 @@ class AudiobookshelfSettingsViewModel(
           )
         },
       downloadOverMobileData = downloadOverMobileData,
+      storage = storage?.takeIf { it.sdCardPresent || it.chosen == DownloadStorage.SdCard },
+      confirmStorage = confirmStorage,
       confirmSignOut = confirmSignOut,
     )
   }
@@ -113,6 +120,31 @@ class AudiobookshelfSettingsViewModel(
     scope.launch {
       downloads.setDownloadOverMobileData(enabled)
     }
+  }
+
+  internal fun onStorageSelect(storage: DownloadStorage) {
+    scope.launch {
+      val current = downloads.storage.first()
+      if (current.chosen == storage) return@launch
+      // guard: while the SD card is missing its downloads don't show, but a switch removes them
+      if (!current.sdCardMissing && downloads.books.first().isEmpty()) {
+        downloads.setStorage(storage)
+      } else {
+        confirmStorage = storage
+      }
+    }
+  }
+
+  internal fun onConfirmStorage() {
+    val storage = confirmStorage ?: return
+    confirmStorage = null
+    scope.launch {
+      downloads.setStorage(storage)
+    }
+  }
+
+  internal fun onDismissStorage() {
+    confirmStorage = null
   }
 
   internal fun onRemoveDownload(bookId: BookId) {
@@ -174,6 +206,8 @@ internal data class AudiobookshelfSettingsViewState(
   val usedBytes: Long,
   val downloads: List<DownloadViewState> = emptyList(),
   val downloadOverMobileData: Boolean,
+  val storage: DownloadStorageState? = null,
+  val confirmStorage: DownloadStorage? = null,
   val confirmSignOut: Boolean,
 ) {
   val selectedLibraryIds: List<String>

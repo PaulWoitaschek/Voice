@@ -57,12 +57,17 @@
     <string name="audiobookshelf.settings.downloads.none">لم تُنزَّل أي كتب بعد</string>
     <string name="audiobookshelf.settings.downloads.remove">إزالة الكل</string>
     <string name="audiobookshelf.settings.downloads.used">%s على هذا الجهاز</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s على بطاقة SD</string>
     <string name="audiobookshelf.settings.libraries">المكتبات</string>
     <string name="audiobookshelf.settings.mobile_data">التنزيل عبر بيانات الجوّال</string>
     <string name="audiobookshelf.settings.mobile_data.summary">تنتظر التنزيلات اتصال Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">تسجيل الدخول</string>
     <string name="audiobookshelf.settings.sign_out">تسجيل الخروج</string>
     <string name="audiobookshelf.settings.signed_in_as">تم تسجيل الدخول باسم %s</string>
+    <string name="audiobookshelf.settings.storage">مكان حفظ التنزيلات</string>
+    <string name="audiobookshelf.settings.storage.missing">لم يتم العثور على بطاقة SD</string>
+    <string name="audiobookshelf.settings.storage.phone">الهاتف</string>
+    <string name="audiobookshelf.settings.storage.sd_card">بطاقة SD</string>
     <string name="audiobookshelf.settings.try_again">إعادة المحاولة</string>
     <string name="audiobookshelf.sign_out.message">ستُزال كتبه وتنزيلاتها من هذا الجهاز، ويبقى تقدّمك محفوظًا على الخادم.</string>
     <string name="audiobookshelf.sign_out.title">تسجيل الخروج من %s؟</string>
@@ -70,6 +75,9 @@
     <string name="audiobookshelf.status.needs_login">يطلب الخادم تسجيل الدخول مجددًا</string>
     <string name="audiobookshelf.status.offline">يتعذّر الوصول إلى الخادم حاليًا. لا يزال بالإمكان تشغيل الكتب المنزّلة.</string>
     <string name="audiobookshelf.status.syncing">جارٍ المزامنة…</string>
+    <string name="audiobookshelf.storage.switch.confirm">تبديل</string>
+    <string name="audiobookshelf.storage.switch.message">ستُزال الكتب المُنزَّلة. تبقى على الخادم، ويمكنك تنزيلها مجددًا.</string>
+    <string name="audiobookshelf.storage.switch.title">تغيير مكان حفظ التنزيلات؟</string>
     <string name="author.wikipedia">قراءة المزيد في ويكيبيديا</string>
     <string name="book.category.action.mark_completed">وضع علامة «مكتمل»</string>
     <string name="book.category.action.mark_current">وضع علامة «حالي»</string>
@@ -80,6 +88,7 @@
     <string name="book.delete.dialog.title">حذف الكتاب</string>
     <string name="book.download.action">تنزيل</string>
     <string name="book.download.failed">لم يكتمل التنزيل</string>
+    <string name="book.download.needs_sd_card">يلزم إدخال بطاقة SD للتنزيل</string>
     <string name="book.download.progress">%1$s من %2$s</string>
     <string name="book.download.remove">إزالة التنزيل</string>
     <string name="book.download.retry">إعادة التنزيل</string>

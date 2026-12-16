@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">Henüz indirilen kitap yok</string>
     <string name="audiobookshelf.settings.downloads.remove">Tümünü kaldır</string>
     <string name="audiobookshelf.settings.downloads.used">Bu cihazda %s</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">SD kartta %s</string>
     <string name="audiobookshelf.settings.libraries">Kitaplıklar</string>
     <string name="audiobookshelf.settings.mobile_data">Mobil veriyle indir</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Aksi hâlde indirmeler Wi-Fi bağlantısını bekler</string>
     <string name="audiobookshelf.settings.sign_in_again">Oturum aç</string>
     <string name="audiobookshelf.settings.sign_out">Oturumu kapat</string>
     <string name="audiobookshelf.settings.signed_in_as">%s olarak oturum açıldı</string>
+    <string name="audiobookshelf.settings.storage">İndirilenlerin kaydedileceği yer</string>
+    <string name="audiobookshelf.settings.storage.missing">SD kart bulunamadı</string>
+    <string name="audiobookshelf.settings.storage.phone">Telefon</string>
+    <string name="audiobookshelf.settings.storage.sd_card">SD kart</string>
     <string name="audiobookshelf.settings.try_again">Tekrar dene</string>
     <string name="audiobookshelf.sign_out.message">Bu sunucunun kitapları ve indirilenleri bu cihazdan kaldırılır. İlerlemeniz sunucuda güvende kalır.</string>
     <string name="audiobookshelf.sign_out.title">%s oturumu kapatılsın mı?</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">Sunucu yeniden oturum açmanızı istiyor</string>
     <string name="audiobookshelf.status.offline">Sunucuya şu anda ulaşılamıyor. İndirilen kitaplar yine de oynatılabilir.</string>
     <string name="audiobookshelf.status.syncing">Eşitleniyor…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Değiştir</string>
+    <string name="audiobookshelf.storage.switch.message">İndirdiğiniz kitaplar kaldırılacak. Kitaplar sunucuda kalır ve onları tekrar indirebilirsiniz.</string>
+    <string name="audiobookshelf.storage.switch.title">İndirilenlerin konumu değiştirilsin mi?</string>
     <string name="author.wikipedia">Vikipedi\'de devamını oku</string>
     <string name="book.category.action.mark_completed">Tamamlandı olarak işaretle</string>
     <string name="book.category.action.mark_current">Dinleniyor olarak işaretle</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">Kitabı sil</string>
     <string name="book.download.action">İndir</string>
     <string name="book.download.failed">İndirme tamamlanamadı</string>
+    <string name="book.download.needs_sd_card">İndirmek için SD kartı takın</string>
     <string name="book.download.progress">%1$s / %2$s</string>
     <string name="book.download.remove">İndirmeyi kaldır</string>
     <string name="book.download.retry">Tekrar indir</string>
