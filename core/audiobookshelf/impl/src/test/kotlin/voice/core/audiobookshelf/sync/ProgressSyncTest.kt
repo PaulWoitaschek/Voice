@@ -375,6 +375,32 @@ class ProgressSyncTest {
       assertEquals(10_000, repo.get(bookId)!!.position)
     }
 
+  @Test
+  fun `a book that plays keeps its place`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 0))
+    val playStateManager = PlayStateManager()
+    playStateManager.playState = PlayStateManager.PlayState.Playing(bookId)
+
+    progressSync(repo, playStateManager = playStateManager)
+      .syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
+
+    assertEquals(0, repo.get(bookId)!!.position)
+  }
+
+  @Test
+  fun `a place past the end of the book waits for the library`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 30_000))
+    syncedProgress.updateData {
+      mapOf(bookId.value to SyncedProgress(30_000, finished = false, serverLastUpdate = 5))
+    }
+    val progress = listOf(serverProgress(currentTime = 150.0, lastUpdate = 10))
+
+    progressSync(repo).syncAll(account, progress, beforeLibrary = true)
+
+    assertEquals(30_000, repo.get(bookId)!!.position)
+    assertEquals(5, syncedProgress.data.first()[bookId.value]!!.serverLastUpdate)
+  }
+
   private fun player(
     positionMs: Long,
     isPlaying: Boolean,
@@ -394,6 +420,7 @@ class ProgressSyncTest {
     playerController: PlayerController = mockk {
       coEvery { livePlaybackState(any()) } returns null
     },
+    playStateManager: PlayStateManager = PlayStateManager(),
   ): ProgressSync {
     val accountStore = MemoryDataStore<Account?>(account)
     return ProgressSync(
@@ -404,7 +431,7 @@ class ProgressSyncTest {
         ),
       bookRepository = repo,
       syncedProgressStore = SyncedProgressStore(syncedProgress),
-      playStateManager = PlayStateManager(),
+      playStateManager = playStateManager,
       playerController = playerController,
     )
   }

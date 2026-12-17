@@ -48,6 +48,7 @@ internal class ProgressSync(
   suspend fun syncAll(
     account: Account,
     serverProgress: List<AbsMediaProgress>,
+    beforeLibrary: Boolean = false,
   ) = mutex.withLock {
     val progressByItem =
       serverProgress
@@ -62,7 +63,16 @@ internal class ProgressSync(
         val itemId = stale.id.itemId ?: return@forEach
         // guard: read right before deciding, as sending the books before can take a while
         val book = bookRepository.get(stale.id) ?: return@forEach
-        sync(account, book, syncedProgress[book.id.value], progressByItem[itemId], changes)
+        val server = progressByItem[itemId]
+        // guard: a place past the end means the server replaced the files, and only the library
+        // sync brings the new length
+        if (
+          beforeLibrary &&
+            server != null &&
+            server.currentTime * 1000 > book.duration + POSITION_TOLERANCE_MS
+        )
+          return@forEach
+        sync(account, book, syncedProgress[book.id.value], server, changes)
       }
     write(changes)
   }
