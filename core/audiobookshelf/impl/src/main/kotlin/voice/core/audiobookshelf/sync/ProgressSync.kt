@@ -9,6 +9,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.SyncedProgress
 import voice.core.audiobookshelf.account.SyncedProgressStore
@@ -63,6 +64,30 @@ internal class ProgressSync(
         val book = bookRepository.get(stale.id) ?: return@forEach
         sync(account, book, syncedProgress[book.id.value], progressByItem[itemId], changes)
       }
+    write(changes)
+  }
+
+  suspend fun pull(
+    account: Account,
+    bookId: BookId,
+  ) = mutex.withLock {
+    val itemId = bookId.itemId ?: return@withLock
+    val server =
+      try {
+        http.authenticatedApi(account.serverUrl).progress(itemId).body()
+      } catch (_: IOException) {
+        null
+      } catch (e: SerializationException) {
+        Logger.w(e, "The server answered in an unexpected way")
+        null
+      } ?: return@withLock
+    val book = bookRepository.get(bookId) ?: return@withLock
+    val changes = Changes()
+    sync(account, book, syncedProgressStore.data.first()[bookId.value], server, changes)
+    write(changes)
+  }
+
+  private suspend fun write(changes: Changes) {
     // perf: one write each, as each write of a book updates the whole library
     bookRepository.updateBooks(changes.positions.keys) { changes.positions.getValue(it.id)(it) }
     if (changes.synced.isNotEmpty()) syncedProgressStore.updateData { it + changes.synced }

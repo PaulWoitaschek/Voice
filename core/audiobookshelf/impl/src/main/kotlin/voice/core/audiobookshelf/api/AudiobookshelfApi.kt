@@ -47,6 +47,9 @@ internal interface AudiobookshelfApi {
     @Body update: MediaUpdate,
   ): Response<Unit>
 
+  @GET("api/me/progress/{itemId}")
+  suspend fun progress(@Path("itemId") itemId: String): Response<AbsMediaProgress>
+
   @PATCH("api/me/progress/{itemId}")
   suspend fun updateProgress(
     @Path("itemId") itemId: String,
