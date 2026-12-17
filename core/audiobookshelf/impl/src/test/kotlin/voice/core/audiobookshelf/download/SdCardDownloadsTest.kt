@@ -253,7 +253,8 @@ class SdCardDownloadsTest {
     val _ = await { downloads.states.first { it.isNotEmpty() } }
 
     await { downloads.removeAll() }
-    val _ = await { downloads.states.first { it.isEmpty() } }
+    // order: the downloads leave the states before their files are gone
+    eventually { downloads.downloadManager.downloadIndex.getDownloads().use { it.count == 0 } }
 
     assertTrue(media.cache()!!.keys.isEmpty())
     assertFalse(cardFolder.walk().any { it.name.endsWith(".exo") })
