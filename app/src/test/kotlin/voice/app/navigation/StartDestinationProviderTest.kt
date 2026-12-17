@@ -1,0 +1,84 @@
+package voice.app.navigation
+
+import android.content.Intent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import org.junit.runner.RunWith
+import voice.core.audiobookshelf.ServerLibrary
+import voice.core.data.BookId
+import voice.core.data.store.CurrentBookStore
+import voice.core.playback.PlayerController
+import voice.features.onboarding.OnboardingCompletedStore
+import voice.navigation.Destination
+
+@RunWith(AndroidJUnit4::class)
+class StartDestinationProviderTest {
+
+  private val scope = TestScope()
+  private val playerController = mockk<PlayerController>(relaxUnitFun = true)
+  private val serverLibrary = mockk<ServerLibrary>(relaxUnitFun = true)
+  private val serverBook = BookId("abs://item/item")
+  private val playCurrent = Intent("playCurrent")
+
+  @Test
+  fun `play current gets the place of a server book from the server, then plays`() = scope.runTest {
+    val destinations = provider(serverBook)(playCurrent)
+    runCurrent()
+
+    coVerifyOrder {
+      serverLibrary.refreshProgress(serverBook)
+      playerController.play()
+    }
+    assertEquals(listOf(Destination.BookOverview, Destination.Playback(serverBook)), destinations)
+  }
+
+  @Test
+  fun `play current plays a server book when the server doesn't answer`() = scope.runTest {
+    coEvery { serverLibrary.refreshProgress(serverBook) } coAnswers { awaitCancellation() }
+
+    val _ = provider(serverBook)(playCurrent)
+    runCurrent()
+    verify(exactly = 0) { playerController.play() }
+
+    advanceTimeBy(4.seconds)
+    verify { playerController.play() }
+  }
+
+  @Test
+  fun `play current plays a book on the device right away`() = scope.runTest {
+    val bookId = BookId("content://book")
+
+    val _ = provider(bookId)(playCurrent)
+
+    verify { playerController.play() }
+    coVerify(exactly = 0) { serverLibrary.refreshProgress(any()) }
+  }
+
+  private fun provider(currentBook: BookId) =
+    StartDestinationProvider(
+      onboardingCompletedStore =
+        mockk<OnboardingCompletedStore> { every { data } returns flowOf(true) },
+      audiobookFolders = mockk(),
+      currentBookStore = mockk<CurrentBookStore> { every { data } returns flowOf(currentBook) },
+      playerController = playerController,
+      serverAccount = mockk(),
+      serverLibrary = serverLibrary,
+      scope = scope.backgroundScope,
+      json = Json,
+    )
+}

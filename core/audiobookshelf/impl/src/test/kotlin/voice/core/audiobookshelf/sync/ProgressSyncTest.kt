@@ -323,6 +323,48 @@ class ProgressSyncTest {
     assertEquals(0, repo.get(bookId)!!.position)
   }
 
+  @Test
+  fun `a book that is about to play gets the position of another device`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 10_000))
+    syncedProgress.updateData {
+      mapOf(bookId.value to SyncedProgress(10_000, finished = false, serverLastUpdate = 10))
+    }
+    server.enqueue(
+      MockResponse(
+        code = 200,
+        body = """{"libraryItemId":"item","duration":120,"currentTime":80,"lastUpdate":20}""",
+      ),
+    )
+
+    progressSync(repo).pull(account, bookId)
+
+    assertEquals("/api/me/progress/item", server.takeRequest(1, TimeUnit.SECONDS)!!.url.encodedPath)
+    assertEquals(80_000, repo.get(bookId)!!.position)
+    assertEquals(80_000, syncedProgress.data.first()[bookId.value]!!.positionMs)
+  }
+
+  @Test
+  fun `a book that is about to play keeps its place when the server has none`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 0))
+    server.enqueue(MockResponse(code = 404))
+
+    progressSync(repo).pull(account, bookId)
+
+    assertEquals(0, repo.get(bookId)!!.position)
+    assertEquals(1, server.requestCount)
+  }
+
+  @Test
+  fun `a book that is about to play keeps its place when the server fails`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 10_000))
+    server.enqueue(MockResponse(code = 500))
+
+    progressSync(repo).pull(account, bookId)
+
+    assertEquals(10_000, repo.get(bookId)!!.position)
+    assertEquals(1, server.requestCount)
+  }
+
   private fun player(
     positionMs: Long,
     isPlaying: Boolean,

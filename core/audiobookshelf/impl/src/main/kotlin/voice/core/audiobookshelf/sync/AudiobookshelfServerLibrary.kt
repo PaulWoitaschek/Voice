@@ -63,6 +63,10 @@ internal constructor(
     audiobookshelfSync.sync(force)
   }
 
+  override suspend fun refreshProgress(bookId: BookId) {
+    audiobookshelfSync.refreshProgress(bookId)
+  }
+
   override suspend fun updateBook(
     bookId: BookId,
     edit: ServerBookEdit,

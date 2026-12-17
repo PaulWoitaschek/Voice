@@ -63,6 +63,24 @@ internal class ProgressSync(
         val book = bookRepository.get(stale.id) ?: return@forEach
         sync(account, book, syncedProgress[book.id.value], progressByItem[itemId], changes)
       }
+    write(changes)
+  }
+
+  suspend fun pull(
+    account: Account,
+    bookId: BookId,
+  ) = mutex.withLock {
+    val itemId = bookId.itemId ?: return@withLock
+    val response = http.authenticatedApi(account.serverUrl).progress(itemId)
+    // format: the server answers 404 for a book that nobody started
+    if (!response.isSuccessful && response.code() != 404) return@withLock
+    val book = bookRepository.get(bookId) ?: return@withLock
+    val changes = Changes()
+    sync(account, book, syncedProgressStore.data.first()[bookId.value], response.body(), changes)
+    write(changes)
+  }
+
+  private suspend fun write(changes: Changes) {
     // perf: one write each, as each write of a book updates the whole library
     bookRepository.updateBooks(changes.positions.keys) { changes.positions.getValue(it.id)(it) }
     if (changes.synced.isNotEmpty()) syncedProgressStore.updateData { it + changes.synced }
