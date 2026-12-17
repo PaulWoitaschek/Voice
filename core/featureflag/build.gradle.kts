@@ -3,7 +3,9 @@ plugins {
 }
 
 dependencies {
-  implementation(projects.core.datastore)
+  api(projects.core.datastore)
+  implementation(projects.core.analytics.api)
+  implementation(projects.core.initializer)
   implementation(projects.core.remoteconfig.api)
   implementation(libs.datastore)
 }

@@ -14,17 +14,6 @@ class FirebaseRemoteConfigImpl : RemoteConfig {
 
   private val firebaseRemoteConfig: FirebaseRemoteConfig = FirebaseRemoteConfig.getInstance()
 
-  override fun boolean(
-    key: String,
-    defaultValue: Boolean,
-  ): Boolean {
-    return valueIfRemote(
-      key = key,
-      default = defaultValue,
-      get = FirebaseRemoteConfigValue::asBoolean,
-    )
-  }
-
   override fun string(
     key: String,
     defaultValue: String,
@@ -33,17 +22,6 @@ class FirebaseRemoteConfigImpl : RemoteConfig {
       key = key,
       default = defaultValue,
       get = FirebaseRemoteConfigValue::asString,
-    )
-  }
-
-  override fun long(
-    key: String,
-    defaultValue: Long,
-  ): Long {
-    return valueIfRemote(
-      key = key,
-      default = defaultValue,
-      get = FirebaseRemoteConfigValue::asLong,
     )
   }
 

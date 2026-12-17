@@ -85,7 +85,7 @@ class SelectFolderTypeViewModel(
     }
     if (adding?.isActive == true) return
     adding = scope.launch {
-      findBooksExperiment.settle(findsOtherBooks, preview = false)
+      findBooksExperiment.settle(findsOtherBooks)
       audiobookFolders.add(uri, mode.toFolderType())
       when (origin) {
         Origin.Default -> {

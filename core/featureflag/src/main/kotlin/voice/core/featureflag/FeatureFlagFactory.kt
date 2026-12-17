@@ -37,9 +37,8 @@ class FeatureFlagFactory(
       key = key,
       description = description,
       type = Boolean::class,
-      readRemoteConfig = {
-        remoteConfig.boolean(key = key, defaultValue = defaultValue)
-      },
+      defaultValue = defaultValue,
+      readRemoteConfig = { remoteBoolean(key) },
       createOverride = FeatureFlagOverride::BooleanValue,
       getOverrideValue = { override ->
         (override as? FeatureFlagOverride.BooleanValue)?.value
@@ -56,9 +55,8 @@ class FeatureFlagFactory(
       key = key,
       description = description,
       type = String::class,
-      readRemoteConfig = {
-        remoteConfig.string(key = key, defaultValue = defaultValue)
-      },
+      defaultValue = defaultValue,
+      readRemoteConfig = { remoteString(key) },
       createOverride = FeatureFlagOverride::StringValue,
       getOverrideValue = { override ->
         (override as? FeatureFlagOverride.StringValue)?.value
@@ -75,9 +73,8 @@ class FeatureFlagFactory(
       key = key,
       description = description,
       type = Long::class,
-      readRemoteConfig = {
-        remoteConfig.long(key = key, defaultValue = defaultValue)
-      },
+      defaultValue = defaultValue,
+      readRemoteConfig = { remoteString(key)?.toLongOrNull() },
       createOverride = FeatureFlagOverride::LongValue,
       getOverrideValue = { override ->
         (override as? FeatureFlagOverride.LongValue)?.value
@@ -97,9 +94,8 @@ class FeatureFlagFactory(
         key = key,
         description = description,
         type = defaultValue.declaringJavaClass.kotlin,
-        readRemoteConfig = {
-          entry(remoteConfig.string(key = key, defaultValue = defaultValue.name)) ?: defaultValue
-        },
+        defaultValue = defaultValue,
+        readRemoteConfig = { remoteString(key)?.let(::entry) },
         createOverride = { FeatureFlagOverride.StringValue(it.name) },
         getOverrideValue = { override ->
           (override as? FeatureFlagOverride.StringValue)?.value?.let(::entry)
@@ -110,11 +106,22 @@ class FeatureFlagFactory(
     }
   }
 
+  // guard: an empty value in the console is no answer
+  private fun remoteString(key: String): String? {
+    return remoteConfig.string(key = key, defaultValue = "").trim().ifEmpty { null }
+  }
+
+  // guard: Firebase throws for a value that is no boolean, like the group name of an older build
+  private fun remoteBoolean(key: String): Boolean? {
+    return remoteString(key)?.lowercase()?.toBooleanStrictOrNull()
+  }
+
   private fun <T : Any> create(
     key: String,
     description: String,
     type: KClass<T>,
-    readRemoteConfig: () -> T,
+    defaultValue: T,
+    readRemoteConfig: () -> T?,
     createOverride: (T) -> FeatureFlagOverride,
     getOverrideValue: (FeatureFlagOverride) -> T?,
   ): FeatureFlag<T> {
@@ -127,7 +134,7 @@ class FeatureFlagFactory(
         get() = description
 
       override fun get(): T {
-        return overrides[key]?.let(getOverrideValue) ?: readRemoteConfig()
+        return overrides[key]?.let(getOverrideValue) ?: readRemoteConfig() ?: defaultValue
       }
 
       override val type: KClass<T>
@@ -157,10 +164,12 @@ class FeatureFlagFactory(
             .map { overrides ->
               val override = overrides[key]
               val overrideValue = override?.let(getOverrideValue)
-              FeatureFlagValue(
-                value = overrideValue ?: readRemoteConfig(),
-                isOverridden = overrideValue != null,
-              )
+              val remoteValue = readRemoteConfig()
+              when {
+                overrideValue != null -> FeatureFlagValue(overrideValue, FlagSource.Override)
+                remoteValue != null -> FeatureFlagValue(remoteValue, FlagSource.Remote)
+                else -> FeatureFlagValue(defaultValue, FlagSource.Default)
+              }
             }
             .distinctUntilChanged()
     }
