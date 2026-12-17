@@ -34,19 +34,19 @@ class AudiobookshelfSyncTest {
       libraryIds = listOf("library"),
       serverVersion = "2.37.1",
     )
-  private val beforeLibrary = listOf(AbsMediaProgress(libraryItemId = "item", currentTime = 80.0))
-  private val afterLibrary = listOf(AbsMediaProgress(libraryItemId = "item", currentTime = 90.0))
+  private val firstProgress = listOf(AbsMediaProgress(libraryItemId = "item", currentTime = 80.0))
+  private val secondProgress = listOf(AbsMediaProgress(libraryItemId = "item", currentTime = 90.0))
   private val bookmarks = listOf(AbsBookmark(libraryItemId = "item", time = 5.0))
 
   private val api =
     mockk<AudiobookshelfApi> {
       coEvery { me() } returnsMany
         listOf(
-          AbsUser(id = "user", username = "paul", mediaProgress = beforeLibrary),
+          AbsUser(id = "user", username = "paul", mediaProgress = firstProgress),
           AbsUser(
             id = "user",
             username = "paul",
-            mediaProgress = afterLibrary,
+            mediaProgress = secondProgress,
             bookmarks = bookmarks,
           ),
         )
@@ -75,7 +75,7 @@ class AudiobookshelfSyncTest {
     sync.syncNow(account)
 
     coVerifyOrder {
-      progressSync.syncAll(account, beforeLibrary, beforeLibrary = true)
+      progressSync.syncAll(account, firstProgress, beforeLibrary = true)
       librarySync.sync(account)
     }
   }
@@ -86,7 +86,7 @@ class AudiobookshelfSyncTest {
 
     coVerifyOrder {
       librarySync.sync(account)
-      progressSync.syncAll(account, afterLibrary, beforeLibrary = false)
+      progressSync.syncAll(account, secondProgress, beforeLibrary = false)
       bookmarkSync.sync(account, bookmarks, emptyList())
     }
   }
@@ -98,8 +98,8 @@ class AudiobookshelfSyncTest {
 
     sync.syncNow(account)
 
-    coVerify { progressSync.syncAll(account, beforeLibrary, beforeLibrary = true) }
-    coVerify { progressSync.syncAll(account, afterLibrary, beforeLibrary = false) }
+    coVerify { progressSync.syncAll(account, firstProgress, beforeLibrary = true) }
+    coVerify { progressSync.syncAll(account, secondProgress, beforeLibrary = false) }
   }
 
   @Test

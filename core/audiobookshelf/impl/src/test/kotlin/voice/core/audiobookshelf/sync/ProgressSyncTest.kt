@@ -376,29 +376,50 @@ class ProgressSyncTest {
     }
 
   @Test
+  fun `the place of another device is taken over before the library`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 0))
+    val progress = listOf(serverProgress(currentTime = 80.0, lastUpdate = 10))
+
+    progressSync(repo).syncAll(account, progress, beforeLibrary = true)
+
+    assertEquals(80_000, repo.get(bookId)!!.position)
+  }
+
+  @Test
   fun `a book that plays keeps its place`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 0))
     val playStateManager = PlayStateManager()
     playStateManager.playState = PlayStateManager.PlayState.Playing(bookId)
+    val progress = listOf(serverProgress(currentTime = 80.0, lastUpdate = 10))
 
     progressSync(repo, playStateManager = playStateManager)
-      .syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
+      .syncAll(account, progress, beforeLibrary = true)
 
     assertEquals(0, repo.get(bookId)!!.position)
   }
 
   @Test
-  fun `a place past the end of the book waits for the library`() = runTest {
+  fun `a book with another length on the server waits for the library`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 30_000))
     syncedProgress.updateData {
       mapOf(bookId.value to SyncedProgress(30_000, finished = false, serverLastUpdate = 5))
     }
-    val progress = listOf(serverProgress(currentTime = 150.0, lastUpdate = 10))
+    val progress = listOf(serverProgress(currentTime = 80.0, lastUpdate = 10, duration = 180.0))
 
     progressSync(repo).syncAll(account, progress, beforeLibrary = true)
 
     assertEquals(30_000, repo.get(bookId)!!.position)
     assertEquals(5, syncedProgress.data.first()[bookId.value]!!.serverLastUpdate)
+  }
+
+  @Test
+  fun `a book with another length on the server gets its place after the library`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 0))
+    val progress = listOf(serverProgress(currentTime = 80.0, lastUpdate = 10, duration = 180.0))
+
+    progressSync(repo).syncAll(account, progress)
+
+    assertEquals(80_000, repo.get(bookId)!!.position)
   }
 
   private fun player(
@@ -460,10 +481,11 @@ class ProgressSyncTest {
     lastUpdate: Long,
     isFinished: Boolean = false,
     itemId: String = "item",
+    duration: Double = 120.0,
   ) =
     AbsMediaProgress(
       libraryItemId = itemId,
-      duration = 120.0,
+      duration = duration,
       currentTime = currentTime,
       isFinished = isFinished,
       lastUpdate = lastUpdate,

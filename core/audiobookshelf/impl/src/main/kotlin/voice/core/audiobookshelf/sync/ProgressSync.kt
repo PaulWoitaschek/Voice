@@ -64,12 +64,12 @@ internal class ProgressSync(
         // guard: read right before deciding, as sending the books before can take a while
         val book = bookRepository.get(stale.id) ?: return@forEach
         val server = progressByItem[itemId]
-        // guard: a place past the end means the server replaced the files, and only the library
-        // sync brings the new length
+        // guard: another length means the server replaced the files. A place set now moves when
+        // the library sync brings the new files, and then looks like a place of this device.
         if (
           beforeLibrary &&
             server != null &&
-            server.currentTime * 1000 > book.duration + POSITION_TOLERANCE_MS
+            abs(server.duration * 1000 - book.duration) > POSITION_TOLERANCE_MS
         )
           return@forEach
         sync(account, book, syncedProgress[book.id.value], server, changes)
