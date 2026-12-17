@@ -13,6 +13,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import voice.core.analytics.api.Analytics
 import voice.core.data.folders.AudiobookFolders
+import voice.core.featureflag.Assignment
+import voice.core.featureflag.ExperimentStore
 import voice.core.featureflag.FeatureFlagFactory
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.features.folderPicker.MemoryDataStore
@@ -22,8 +24,8 @@ import voice.navigation.Origin
 @RunWith(AndroidJUnit4::class)
 class FindBooksExperimentTest {
 
-  private val flag = MemoryFeatureFlag(FindBooksGroup.None)
-  private val store = FindBooksGroupStore(MemoryDataStore<FindBooksGroup?>(null))
+  private val flag = MemoryFeatureFlag(false, key = "find_books")
+  private val store = ExperimentStore(MemoryDataStore<Map<String, Assignment>>(emptyMap()))
   private var hasFolders = false
   private val audiobookFolders =
     mockk<AudiobookFolders> {
@@ -38,10 +40,14 @@ class FindBooksExperimentTest {
       analytics = analytics,
     )
   private val uri = "content://folder".toUri()
+  private val preview = Destination.FindBooks(uri, Origin.Default)
+  private val layouts = Destination.SelectFolderType(uri, Origin.Default)
+
+  private suspend fun group(): Assignment? = store.data.first()["find_books"]
 
   @Test
   fun `listeners in the test group add a folder through the preview`() = runTest {
-    flag.value = FindBooksGroup.FindBooks
+    flag.value = true
 
     assertEquals(
       expected = Destination.FindBooks(uri, Origin.Onboarding),
@@ -51,27 +57,22 @@ class FindBooksExperimentTest {
 
   @Test
   fun `listeners in the other group add a folder through the layout sheet`() = runTest {
-    flag.value = FindBooksGroup.Layouts
+    flag.value = false
 
-    assertEquals(
-      expected = Destination.SelectFolderType(uri, Origin.Default),
-      actual = experiment.destination(uri, Origin.Default),
-    )
+    assertEquals(expected = layouts, actual = experiment.destination(uri, Origin.Default))
+    assertEquals(expected = Assignment.Control, actual = group())
   }
 
   @Test
   fun `listeners with folders keep the layout sheet after an update and count in no group`() =
     runTest {
       hasFolders = true
-      flag.value = FindBooksGroup.FindBooks
+      flag.value = true
 
-      assertEquals(
-        expected = Destination.SelectFolderType(uri, Origin.Default),
-        actual = experiment.destination(uri, Origin.Default),
-      )
-      experiment.settle(findsOtherBooks = true, preview = false)
+      assertEquals(expected = layouts, actual = experiment.destination(uri, Origin.Default))
+      experiment.settle(findsOtherBooks = true)
 
-      assertEquals(expected = FindBooksGroup.None, actual = store.data.first())
+      assertEquals(expected = Assignment.Excluded, actual = group())
       verify(exactly = 0) { analytics.event(any(), any()) }
     }
 
@@ -80,93 +81,86 @@ class FindBooksExperimentTest {
     runTest {
       val factory =
         mockk<FeatureFlagFactory> {
-          every { enum<FindBooksGroup>("find_books", any(), any(), any()) } answers
+          every { boolean("find_books", any(), any()) } answers
             {
-              MemoryFeatureFlag(thirdArg<FindBooksGroup>())
+              MemoryFeatureFlag(thirdArg<Boolean>())
             }
         }
       val experiment =
         FindBooksExperiment(FindBooksFeatureFlag(factory), store, audiobookFolders, analytics)
 
-      assertEquals(
-        expected = Destination.SelectFolderType(uri, Origin.Default),
-        actual = experiment.destination(uri, Origin.Default),
-      )
+      assertEquals(expected = layouts, actual = experiment.destination(uri, Origin.Default))
     }
 
   @Test
   fun `the group stays from the first folder on`() = runTest {
-    flag.value = FindBooksGroup.FindBooks
-    experiment.settle(findsOtherBooks = true, preview = true)
+    flag.value = true
+    assertEquals(expected = preview, actual = experiment.destination(uri, Origin.Default))
+    experiment.settle(findsOtherBooks = true)
     hasFolders = true
-    flag.value = FindBooksGroup.Layouts
+    flag.value = false
 
-    assertEquals(expected = FindBooksGroup.FindBooks, actual = experiment.group())
+    assertEquals(expected = preview, actual = experiment.destination(uri, Origin.Default))
     verify {
       analytics.event(
         "find_books_first_folder",
-        mapOf("group" to "find_books", "differs" to "true"),
+        mapOf("group" to "test", "differs" to "true"),
       )
     }
   }
 
   @Test
-  fun `the group stays when the first thing added is a single file`() = runTest {
-    flag.value = FindBooksGroup.FindBooks
-    experiment.settle(findsOtherBooks = null, preview = null)
+  fun `only the first folder sends the event`() = runTest {
+    flag.value = true
+    val _ = experiment.destination(uri, Origin.Default)
+    experiment.settle(findsOtherBooks = true)
     hasFolders = true
 
-    assertEquals(expected = FindBooksGroup.FindBooks, actual = experiment.group())
+    experiment.settle(findsOtherBooks = false)
+
+    verify(exactly = 1) { analytics.event("find_books_first_folder", any()) }
+  }
+
+  @Test
+  fun `the group stays when the first thing added is a single file`() = runTest {
+    flag.value = true
+    experiment.settle(findsOtherBooks = null)
+    hasFolders = true
+
+    assertEquals(expected = preview, actual = experiment.destination(uri, Origin.Default))
     verify(exactly = 0) { analytics.event(any(), any()) }
   }
 
   @Test
   fun `without an answer before the first folder, listeners get the layouts and count in no group`() =
     runTest {
-      assertEquals(
-        expected = Destination.SelectFolderType(uri, Origin.Default),
-        actual = experiment.destination(uri, Origin.Default),
-      )
-      experiment.settle(findsOtherBooks = true, preview = false)
-      flag.value = FindBooksGroup.FindBooks
+      assertEquals(expected = layouts, actual = experiment.destination(uri, Origin.Default))
+      experiment.settle(findsOtherBooks = true)
+      flag.value = true
 
-      assertEquals(expected = FindBooksGroup.None, actual = experiment.group())
+      assertEquals(expected = layouts, actual = experiment.destination(uri, Origin.Default))
+      assertEquals(expected = Assignment.Excluded, actual = group())
       verify(exactly = 0) { analytics.event(any(), any()) }
     }
 
   @Test
   fun `an answer that comes while the listener looks at the layouts keeps them in no group`() =
     runTest {
-      assertEquals(
-        expected = Destination.SelectFolderType(uri, Origin.Default),
-        actual = experiment.destination(uri, Origin.Default),
-      )
-      flag.value = FindBooksGroup.FindBooks
-      experiment.settle(findsOtherBooks = true, preview = false)
+      assertEquals(expected = layouts, actual = experiment.destination(uri, Origin.Default))
+      flag.value = true
+      experiment.settle(findsOtherBooks = true)
 
-      assertEquals(expected = FindBooksGroup.None, actual = experiment.group())
+      assertEquals(expected = Assignment.Excluded, actual = group())
       verify(exactly = 0) { analytics.event(any(), any()) }
     }
 
   @Test
   fun `the developer settings put a listener with folders into the test group`() = runTest {
     hasFolders = true
-    experiment.settle(findsOtherBooks = false, preview = false)
+    experiment.settle(findsOtherBooks = false)
 
-    flag.overwrite(FindBooksGroup.FindBooks)
+    flag.overwrite(true)
 
-    assertEquals(expected = FindBooksGroup.FindBooks, actual = experiment.group())
+    assertEquals(expected = preview, actual = experiment.destination(uri, Origin.Default))
   }
-
-  @Test
-  fun `the group is a user property once it is set, so analytics can compare the groups`() =
-    runTest {
-      flag.value = FindBooksGroup.Layouts
-      experiment.settle(findsOtherBooks = false, preview = false)
-
-      FindBooksUserProperty(analytics, backgroundScope, store).onAppStart(mockk())
-      testScheduler.runCurrent()
-
-      verify { analytics.setUserProperty("find_books_group", "layouts") }
-    }
 }

@@ -3,10 +3,19 @@ package voice.core.featureflag
 import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.Flow
 
+enum class FlagSource {
+  Override,
+  Remote,
+  Default,
+}
+
 data class FeatureFlagValue<T : Any>(
   val value: T,
-  val isOverridden: Boolean,
-)
+  val source: FlagSource,
+) {
+  val isOverridden: Boolean
+    get() = source == FlagSource.Override
+}
 
 interface FeatureFlag<T : Any> {
   val key: String

@@ -100,7 +100,7 @@ class AddContentViewModelTest {
     runCurrent()
 
     coVerifyOrder {
-      findBooksExperiment.settle(findsOtherBooks = null, preview = null)
+      findBooksExperiment.settle(findsOtherBooks = null)
       audiobookFolders.add(uri, FolderType.SingleFile)
     }
   }
