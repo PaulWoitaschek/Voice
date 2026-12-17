@@ -4,26 +4,26 @@ import app.cash.turbine.test
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.folders.AudiobookFolders
+import voice.core.featureflag.Assignment
+import voice.core.featureflag.ExperimentStore
 import voice.core.featureflag.FeatureFlagFactory
 import voice.core.featureflag.MemoryFeatureFlag
 
 class FreeBooksExperimentTest {
 
-  private val flag = MemoryFeatureFlag(FreeBooksGroup.None)
-  private val store = FreeBooksGroupStore(MemoryDataStore<FreeBooksGroup?>(null))
+  private val flag = MemoryFeatureFlag(false, key = "free_audiobooks")
+  private val store = ExperimentStore(MemoryDataStore<Map<String, Assignment>>(emptyMap()))
   private var hasFolders = false
   private var hasServer = false
   private val audiobookFolders =
@@ -35,8 +35,9 @@ class FreeBooksExperimentTest {
       coEvery { isConnected() } answers { hasServer }
     }
   private val contentRepo = MemoryBookContentRepo()
-  private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val experiment = experiment(FreeBooksFeatureFlag(flag))
+
+  private suspend fun group(): Assignment? = store.data.first()["free_audiobooks"]
 
   private fun experiment(flag: FreeBooksFeatureFlag) =
     FreeBooksExperiment(
@@ -49,7 +50,7 @@ class FreeBooksExperimentTest {
 
   @Test
   fun `a new listener gets the group of the flag`() = runTest {
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
 
     experiment.settle()
 
@@ -58,20 +59,20 @@ class FreeBooksExperimentTest {
 
   @Test
   fun `a new listener in the control group sees no free audiobooks`() = runTest {
-    flag.value = FreeBooksGroup.Control
+    flag.value = false
 
     experiment.settle()
 
     assertEquals(expected = false, actual = experiment.inTestGroup.first())
-    assertEquals(expected = FreeBooksGroup.Control, actual = store.data.first())
+    assertEquals(expected = Assignment.Control, actual = group())
   }
 
   @Test
   fun `the group stays when the flag changes, like after the end of the test`() = runTest {
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
     experiment.settle()
 
-    flag.value = FreeBooksGroup.None
+    flag.value = false
     experiment.settle()
 
     assertEquals(expected = true, actual = experiment.inTestGroup.first())
@@ -79,11 +80,11 @@ class FreeBooksExperimentTest {
 
   @Test
   fun `the group stays once the listener has a folder`() = runTest {
-    flag.value = FreeBooksGroup.Control
+    flag.value = false
     experiment.settle()
 
     hasFolders = true
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
     experiment.settle()
 
     assertEquals(expected = false, actual = experiment.inTestGroup.first())
@@ -92,59 +93,59 @@ class FreeBooksExperimentTest {
   @Test
   fun `a listener with a folder gets no group`() = runTest {
     hasFolders = true
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
 
     experiment.settle()
 
     assertEquals(expected = false, actual = experiment.inTestGroup.first())
-    assertEquals(expected = FreeBooksGroup.None, actual = store.data.first())
+    assertEquals(expected = Assignment.Excluded, actual = group())
   }
 
   @Test
   fun `a listener with a server gets no group`() = runTest {
     hasServer = true
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
 
     experiment.settle()
 
-    assertEquals(expected = FreeBooksGroup.None, actual = store.data.first())
+    assertEquals(expected = Assignment.Excluded, actual = group())
   }
 
   @Test
   fun `a listener with a book gets no group`() = runTest {
     contentRepo.put(content(isActive = true))
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
 
     experiment.settle()
 
-    assertEquals(expected = FreeBooksGroup.None, actual = store.data.first())
+    assertEquals(expected = Assignment.Excluded, actual = group())
   }
 
   @Test
   fun `a listener whose only book is gone is new`() = runTest {
     contentRepo.put(content(isActive = false))
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
 
     experiment.settle()
 
-    assertEquals(expected = FreeBooksGroup.Test, actual = store.data.first())
+    assertEquals(expected = Assignment.Test, actual = group())
   }
 
   @Test
   fun `nobody has a group before the screen that adds books asks`() = runTest {
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
 
     assertEquals(expected = false, actual = experiment.inTestGroup.first())
-    assertNull(store.data.first())
+    assertNull(group())
   }
 
   @Test
   fun `the F-Droid build has no remote answer and shows no free audiobooks`() = runTest {
     val factory =
       mockk<FeatureFlagFactory> {
-        every { enum<FreeBooksGroup>("free_audiobooks", any(), any(), any()) } answers
+        every { boolean("free_audiobooks", any(), any()) } answers
           {
-            MemoryFeatureFlag(thirdArg<FreeBooksGroup>())
+            MemoryFeatureFlag(thirdArg<Boolean>())
           }
       }
     val experiment = experiment(FreeBooksFeatureFlag(factory))
@@ -152,17 +153,17 @@ class FreeBooksExperimentTest {
     experiment.settle()
 
     assertEquals(expected = false, actual = experiment.inTestGroup.first())
-    assertNull(store.data.first())
+    assertNull(group())
   }
 
   @Test
   fun `a new listener gets the group when the flag answers after the first try`() = runTest {
     experiment.settle()
-    assertNull(store.data.first())
+    assertNull(group())
 
     experiment.inTestGroup.test {
       assertEquals(expected = false, actual = awaitItem())
-      flag.value = FreeBooksGroup.Test
+      flag.value = true
       experiment.settle()
       assertEquals(expected = true, actual = awaitItem())
     }
@@ -173,11 +174,11 @@ class FreeBooksExperimentTest {
     experiment.settle()
 
     hasFolders = true
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
     experiment.settle()
 
     assertEquals(expected = false, actual = experiment.inTestGroup.first())
-    assertEquals(expected = FreeBooksGroup.None, actual = store.data.first())
+    assertEquals(expected = Assignment.Excluded, actual = group())
   }
 
   @Test
@@ -187,42 +188,19 @@ class FreeBooksExperimentTest {
 
     experiment.inTestGroup.test {
       assertEquals(expected = false, actual = awaitItem())
-      flag.overwrite(FreeBooksGroup.Test)
+      flag.overwrite(true)
       assertEquals(expected = true, actual = awaitItem())
     }
   }
 
   @Test
   fun `the developer settings take a listener out of the test group`() = runTest {
-    flag.value = FreeBooksGroup.Test
+    flag.value = true
     experiment.settle()
 
-    flag.overwrite(FreeBooksGroup.Control)
+    flag.overwrite(false)
 
     assertEquals(expected = false, actual = experiment.inTestGroup.first())
-  }
-
-  @Test
-  fun `the group is a user property once it is set, so analytics can compare the groups`() =
-    runTest {
-      flag.value = FreeBooksGroup.Control
-      experiment.settle()
-
-      FreeBooksUserProperty(analytics, backgroundScope, store).onAppStart(mockk())
-      testScheduler.runCurrent()
-
-      verify { analytics.setUserProperty("free_audiobooks_group", "control") }
-    }
-
-  @Test
-  fun `a listener with no group has no user property`() = runTest {
-    hasFolders = true
-    experiment.settle()
-
-    FreeBooksUserProperty(analytics, backgroundScope, store).onAppStart(mockk())
-    testScheduler.runCurrent()
-
-    verify(exactly = 0) { analytics.setUserProperty(any(), any()) }
   }
 
   private fun content(isActive: Boolean): BookContent {
