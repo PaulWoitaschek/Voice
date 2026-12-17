@@ -124,6 +124,11 @@ internal constructor(
     }
   }
 
+  internal suspend fun refreshProgress(bookId: BookId) {
+    val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return
+    progressSync.pull(account, bookId)
+  }
+
   internal suspend fun cancel() {
     resyncRequested = false
     syncJob?.cancelAndJoin()

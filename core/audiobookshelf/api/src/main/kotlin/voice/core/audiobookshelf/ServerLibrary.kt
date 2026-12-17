@@ -16,6 +16,8 @@ interface ServerLibrary {
 
   fun sync(force: Boolean = false)
 
+  suspend fun refreshProgress(bookId: BookId)
+
   suspend fun updateBook(
     bookId: BookId,
     edit: ServerBookEdit,

@@ -2,13 +2,20 @@ package voice.app.navigation
 
 import android.content.Intent
 import dev.zacsweers.metro.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import voice.app.BuildConfig
 import voice.app.MainActivity
 import voice.core.audiobookshelf.ServerAccount
+import voice.core.audiobookshelf.ServerLibrary
+import voice.core.data.BookId
 import voice.core.data.folders.AudiobookFolders
+import voice.core.data.isRemote
 import voice.core.data.store.CurrentBookStore
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.playback.PlayerController
@@ -23,6 +30,8 @@ class StartDestinationProvider(
   private val playerController: PlayerController,
   private val serverAccount: ServerAccount,
   private val freeBookLibrary: FreeBookLibrary,
+  private val serverLibrary: ServerLibrary,
+  private val scope: CoroutineScope,
   private val json: Json,
 ) {
 
@@ -47,11 +56,23 @@ class StartDestinationProvider(
     if (intent.action == "playCurrent") {
       val bookId = runBlocking { currentBookStore.data.first() }
       if (bookId != null) {
-        playerController.play()
+        play(bookId)
         return listOf(Destination.BookOverview, Destination.Playback(bookId))
       }
     }
     return listOf(Destination.BookOverview)
+  }
+
+  private fun play(bookId: BookId) {
+    if (!bookId.isRemote) {
+      playerController.play()
+      return
+    }
+    scope.launch {
+      // product: a server that is slow or away must not hold up playback
+      val _ = withTimeoutOrNull(SERVER_PROGRESS_TIMEOUT) { serverLibrary.refreshProgress(bookId) }
+      playerController.play()
+    }
   }
 
   // guard: Lets debug builds start on any screen, see the emulator skill. Release builds ignore it,
@@ -72,3 +93,5 @@ class StartDestinationProvider(
     }
   }
 }
+
+private val SERVER_PROGRESS_TIMEOUT = 3.seconds
