@@ -196,7 +196,7 @@ class FindBooksViewModel(
         return@launch
       }
       val findsOtherBooks = withContext(dispatcherProvider.io) { folder.findsOtherBooks() }
-      findBooksExperiment.settle(findsOtherBooks, preview = true)
+      findBooksExperiment.settle(findsOtherBooks)
       // product: also what is below a joined folder, so a later split brings it back as it was
       val _ = folderContents.updateData { it + found.contents + answers }
       audiobookFolders.add(uri, FolderType.Auto)

@@ -60,6 +60,12 @@ class FirebaseRemoteConfigImpl : RemoteConfig {
     }
   }
 
+  override fun hasValue(key: String): Boolean {
+    val value = firebaseRemoteConfig[key]
+    // guard: an empty value in the console is no answer, or it would read as false
+    return value.source == FirebaseRemoteConfig.VALUE_SOURCE_REMOTE && value.asString().isNotEmpty()
+  }
+
   override suspend fun refresh() {
     try {
       firebaseRemoteConfig.fetchAndActivate().await()

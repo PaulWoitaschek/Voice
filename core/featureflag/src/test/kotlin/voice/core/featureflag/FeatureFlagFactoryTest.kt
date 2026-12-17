@@ -27,7 +27,7 @@ class FeatureFlagFactoryTest {
     Calm,
   }
 
-  private val remoteConfig = mockk<RemoteConfig>()
+  private val remoteConfig = mockk<RemoteConfig> { every { hasValue(any()) } returns true }
   private val overridesStore = MemoryDataStore<Map<String, FeatureFlagOverride>>(emptyMap())
 
   private fun TestScope.styleFlag(remoteValue: String): FeatureFlag<Style> {
@@ -51,6 +51,24 @@ class FeatureFlagFactoryTest {
   }
 
   @Test
+  fun `a flag without a remote value has the default as its source`() = runTest {
+    every { remoteConfig.hasValue("style") } returns false
+
+    assertEquals(
+      FeatureFlagValue(Style.Classic, FlagSource.Default),
+      styleFlag(remoteValue = "Classic").flow.first(),
+    )
+  }
+
+  @Test
+  fun `an enum flag with an unknown remote value has the default as its source`() = runTest {
+    assertEquals(
+      FeatureFlagValue(Style.Classic, FlagSource.Default),
+      styleFlag(remoteValue = "Unknown").flow.first(),
+    )
+  }
+
+  @Test
   fun `enum flag override wins over the remote config`() = runTest {
     val flag = styleFlag(remoteValue = "Classic")
 
@@ -58,7 +76,7 @@ class FeatureFlagFactoryTest {
     runCurrent()
 
     assertEquals(Style.Calm, flag.get())
-    assertEquals(FeatureFlagValue(Style.Calm, isOverridden = true), flag.flow.first())
+    assertEquals(FeatureFlagValue(Style.Calm, FlagSource.Override), flag.flow.first())
   }
 
   @Test
@@ -67,7 +85,7 @@ class FeatureFlagFactoryTest {
 
     val flag = styleFlag(remoteValue = "Calm")
 
-    assertEquals(FeatureFlagValue(Style.Calm, isOverridden = false), flag.flow.first())
+    assertEquals(FeatureFlagValue(Style.Calm, FlagSource.Remote), flag.flow.first())
   }
 
   @Test
@@ -81,7 +99,7 @@ class FeatureFlagFactoryTest {
     flag.overwrite(90)
     runCurrent()
 
-    assertEquals(FeatureFlagValue(90L, isOverridden = true), flag.flow.first())
+    assertEquals(FeatureFlagValue(90L, FlagSource.Override), flag.flow.first())
   }
 
   @Test(timeout = 10_000)

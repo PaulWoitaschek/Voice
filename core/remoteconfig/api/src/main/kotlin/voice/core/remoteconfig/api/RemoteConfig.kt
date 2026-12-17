@@ -16,5 +16,7 @@ interface RemoteConfig {
     defaultValue: Long,
   ): Long
 
+  fun hasValue(key: String): Boolean
+
   suspend fun refresh()
 }

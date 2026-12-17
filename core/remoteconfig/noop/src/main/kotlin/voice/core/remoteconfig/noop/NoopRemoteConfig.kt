@@ -22,5 +22,7 @@ class NoopRemoteConfig : RemoteConfig {
     defaultValue: Long,
   ): Long = defaultValue
 
+  override fun hasValue(key: String): Boolean = false
+
   override suspend fun refresh() {}
 }

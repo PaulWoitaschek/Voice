@@ -100,6 +100,10 @@ class FeatureFlagFactory(
         readRemoteConfig = {
           entry(remoteConfig.string(key = key, defaultValue = defaultValue.name)) ?: defaultValue
         },
+        hasRemoteValue = {
+          remoteConfig.hasValue(key) &&
+            entry(remoteConfig.string(key = key, defaultValue = defaultValue.name)) != null
+        },
         createOverride = { FeatureFlagOverride.StringValue(it.name) },
         getOverrideValue = { override ->
           (override as? FeatureFlagOverride.StringValue)?.value?.let(::entry)
@@ -117,6 +121,7 @@ class FeatureFlagFactory(
     readRemoteConfig: () -> T,
     createOverride: (T) -> FeatureFlagOverride,
     getOverrideValue: (FeatureFlagOverride) -> T?,
+    hasRemoteValue: () -> Boolean = { remoteConfig.hasValue(key) },
   ): FeatureFlag<T> {
     return object : FeatureFlag<T> {
 
@@ -159,7 +164,12 @@ class FeatureFlagFactory(
               val overrideValue = override?.let(getOverrideValue)
               FeatureFlagValue(
                 value = overrideValue ?: readRemoteConfig(),
-                isOverridden = overrideValue != null,
+                source =
+                  when {
+                    overrideValue != null -> FlagSource.Override
+                    hasRemoteValue() -> FlagSource.Remote
+                    else -> FlagSource.Default
+                  },
               )
             }
             .distinctUntilChanged()
