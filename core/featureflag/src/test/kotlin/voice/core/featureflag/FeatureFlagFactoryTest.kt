@@ -31,13 +31,23 @@ class FeatureFlagFactoryTest {
   private val overridesStore = MemoryDataStore<Map<String, FeatureFlagOverride>>(emptyMap())
 
   private fun TestScope.styleFlag(remoteValue: String): FeatureFlag<Style> {
-    every { remoteConfig.string("style", "Classic") } returns remoteValue
+    every { remoteConfig.string("style", "") } returns remoteValue
     return FeatureFlagFactory(
         remoteConfig,
         FeatureFlagOverridesStore(overridesStore),
         backgroundScope,
       )
       .enum(key = "style", description = "", defaultValue = Style.Classic, entries = Style.entries)
+  }
+
+  private fun TestScope.booleanFlag(remoteValue: String): FeatureFlag<Boolean> {
+    every { remoteConfig.string("flag", "") } returns remoteValue
+    return FeatureFlagFactory(
+        remoteConfig,
+        FeatureFlagOverridesStore(overridesStore),
+        backgroundScope,
+      )
+      .boolean(key = "flag", description = "")
   }
 
   @Test
@@ -51,6 +61,37 @@ class FeatureFlagFactoryTest {
   }
 
   @Test
+  fun `a flag with an empty remote value has the default as its source`() = runTest {
+    assertEquals(
+      FeatureFlagValue(Style.Classic, FlagSource.Default),
+      styleFlag(remoteValue = "").flow.first(),
+    )
+  }
+
+  @Test
+  fun `a boolean flag reads true and false from the remote config`() = runTest {
+    assertEquals(FeatureFlagValue(true, FlagSource.Remote), booleanFlag("true").flow.first())
+    assertEquals(FeatureFlagValue(false, FlagSource.Remote), booleanFlag("false").flow.first())
+  }
+
+  @Test
+  fun `a boolean flag with a remote value that is no boolean has the default as its source`() =
+    runTest {
+      assertEquals(
+        FeatureFlagValue(false, FlagSource.Default),
+        booleanFlag("FindBooks").flow.first(),
+      )
+    }
+
+  @Test
+  fun `an enum flag with an unknown remote value has the default as its source`() = runTest {
+    assertEquals(
+      FeatureFlagValue(Style.Classic, FlagSource.Default),
+      styleFlag(remoteValue = "Unknown").flow.first(),
+    )
+  }
+
+  @Test
   fun `enum flag override wins over the remote config`() = runTest {
     val flag = styleFlag(remoteValue = "Classic")
 
@@ -58,7 +99,7 @@ class FeatureFlagFactoryTest {
     runCurrent()
 
     assertEquals(Style.Calm, flag.get())
-    assertEquals(FeatureFlagValue(Style.Calm, isOverridden = true), flag.flow.first())
+    assertEquals(FeatureFlagValue(Style.Calm, FlagSource.Override), flag.flow.first())
   }
 
   @Test
@@ -67,12 +108,12 @@ class FeatureFlagFactoryTest {
 
     val flag = styleFlag(remoteValue = "Calm")
 
-    assertEquals(FeatureFlagValue(Style.Calm, isOverridden = false), flag.flow.first())
+    assertEquals(FeatureFlagValue(Style.Calm, FlagSource.Remote), flag.flow.first())
   }
 
   @Test
   fun `long flag reads the remote config and an override wins`() = runTest {
-    every { remoteConfig.long("seconds", 30) } returns 60
+    every { remoteConfig.string("seconds", "") } returns "60"
     val flag =
       FeatureFlagFactory(remoteConfig, FeatureFlagOverridesStore(overridesStore), backgroundScope)
         .long(key = "seconds", description = "", defaultValue = 30)
@@ -81,12 +122,12 @@ class FeatureFlagFactoryTest {
     flag.overwrite(90)
     runCurrent()
 
-    assertEquals(FeatureFlagValue(90L, isOverridden = true), flag.flow.first())
+    assertEquals(FeatureFlagValue(90L, FlagSource.Override), flag.flow.first())
   }
 
   @Test(timeout = 10_000)
   fun `get does not wait for a read that resumes on the calling thread`() {
-    every { remoteConfig.boolean("flag", false) } returns true
+    every { remoteConfig.string("flag", "") } returns "true"
     val readStarted = CompletableDeferred<Unit>()
     val file = createTempDirectory().resolve("overrides.json").toFile().apply { writeText("{}") }
     val store = DataStoreFactory.create(ReadSignallingSerializer(readStarted)) { file }

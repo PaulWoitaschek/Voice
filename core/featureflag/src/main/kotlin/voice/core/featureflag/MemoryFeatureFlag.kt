@@ -19,25 +19,21 @@ class MemoryFeatureFlag<T : Any>(
   override val description: String = "",
 ) : FeatureFlag<T> {
 
-  private var defaultValue: T = initialValue
+  private var withoutOverride = FeatureFlagValue(value = initialValue, source = FlagSource.Default)
   private val state =
     MutableStateFlow(
       FeatureFlagValue(
         value = initialValue,
-        isOverridden = false,
+        source = FlagSource.Default,
       ),
     )
 
   var value: T
     get() = state.value.value
     set(value) {
-      defaultValue = value
+      withoutOverride = FeatureFlagValue(value = value, source = FlagSource.Remote)
       if (!state.value.isOverridden) {
-        state.value =
-          FeatureFlagValue(
-            value = value,
-            isOverridden = false,
-          )
+        state.value = withoutOverride
       }
     }
 
@@ -47,16 +43,12 @@ class MemoryFeatureFlag<T : Any>(
     state.value =
       FeatureFlagValue(
         value = value,
-        isOverridden = true,
+        source = FlagSource.Override,
       )
   }
 
   override fun clearOverwrite() {
-    state.value =
-      FeatureFlagValue(
-        value = defaultValue,
-        isOverridden = false,
-      )
+    state.value = withoutOverride
   }
 
   override val flow: Flow<FeatureFlagValue<T>> = state

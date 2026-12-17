@@ -51,6 +51,8 @@ Convention plugins live in `plugins/src/main/kotlin`. Don't declare in a module 
   `@ContributesIntoSet` to `Set<FeatureFlag<*>>` for the developer settings (e.g. `SurveyUrlFeatureFlag`). Readers
   inject the class; tests wrap a `MemoryFeatureFlag`. A flag read by several features goes in the core module they
   share. `:core:featureflag` holds no flags.
+- An A/B test that Voice assigns itself wraps a boolean flag in an `Experiment` (e.g. `FindBooksExperiment`). It stores
+  the group once, only from a remote answer, and `ExperimentUserProperties` reports it as `<key>_group`.
 - A store is a `@SingleIn(AppScope::class)` class in the module that reads it, delegating to a `DataStore` from
   `VoiceDataStoreFactory` (e.g. `SeekTimeStore`). Readers inject the class; tests wrap a `MemoryDataStore`. A store read
   by several modules goes in the core module they share, which adds `api(projects.core.datastore)`. Never change a
