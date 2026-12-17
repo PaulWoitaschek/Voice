@@ -52,10 +52,10 @@ class StartDestinationProviderTest {
     coEvery { serverLibrary.refreshProgress(serverBook) } coAnswers { awaitCancellation() }
 
     val _ = provider(serverBook)(playCurrent)
-    runCurrent()
+    advanceTimeBy(2.seconds)
     verify(exactly = 0) { playerController.play() }
 
-    advanceTimeBy(4.seconds)
+    advanceTimeBy(2.seconds)
     verify { playerController.play() }
   }
 

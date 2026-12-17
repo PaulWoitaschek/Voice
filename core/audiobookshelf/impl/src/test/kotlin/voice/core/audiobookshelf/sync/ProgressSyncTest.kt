@@ -345,25 +345,35 @@ class ProgressSyncTest {
 
   @Test
   fun `a book that is about to play keeps its place when the server has none`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 0))
-    server.enqueue(MockResponse(code = 404))
-
-    progressSync(repo).pull(account, bookId)
-
-    assertEquals(0, repo.get(bookId)!!.position)
-    assertEquals(1, server.requestCount)
-  }
-
-  @Test
-  fun `a book that is about to play keeps its place when the server fails`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 10_000))
-    server.enqueue(MockResponse(code = 500))
+    server.enqueue(MockResponse(code = 404))
 
     progressSync(repo).pull(account, bookId)
 
     assertEquals(10_000, repo.get(bookId)!!.position)
     assertEquals(1, server.requestCount)
   }
+
+  @Test
+  fun `a book that is about to play keeps its place when the server is away`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 10_000))
+    server.close()
+
+    progressSync(repo).pull(account, bookId)
+
+    assertEquals(10_000, repo.get(bookId)!!.position)
+  }
+
+  @Test
+  fun `a book that is about to play keeps its place when the server answers with a page`() =
+    runTest {
+      val repo = MemoryBookRepository(book(positionMs = 10_000))
+      server.enqueue(MockResponse(code = 200, body = "<html></html>"))
+
+      progressSync(repo).pull(account, bookId)
+
+      assertEquals(10_000, repo.get(bookId)!!.position)
+    }
 
   private fun player(
     positionMs: Long,

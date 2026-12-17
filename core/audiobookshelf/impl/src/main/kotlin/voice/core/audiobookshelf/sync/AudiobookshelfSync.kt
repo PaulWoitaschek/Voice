@@ -126,13 +126,7 @@ internal constructor(
 
   internal suspend fun refreshProgress(bookId: BookId) {
     val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return
-    try {
-      progressSync.pull(account, bookId)
-    } catch (e: IOException) {
-      Logger.d("Could not reach the server: ${e::class.simpleName}")
-    } catch (e: SerializationException) {
-      Logger.w(e, "The server answered in an unexpected way")
-    }
+    progressSync.pull(account, bookId)
   }
 
   internal suspend fun cancel() {

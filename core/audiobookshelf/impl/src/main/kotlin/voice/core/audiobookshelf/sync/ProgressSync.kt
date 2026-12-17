@@ -9,6 +9,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.SyncedProgress
 import voice.core.audiobookshelf.account.SyncedProgressStore
@@ -71,12 +72,18 @@ internal class ProgressSync(
     bookId: BookId,
   ) = mutex.withLock {
     val itemId = bookId.itemId ?: return@withLock
-    val response = http.authenticatedApi(account.serverUrl).progress(itemId)
-    // format: the server answers 404 for a book that nobody started
-    if (!response.isSuccessful && response.code() != 404) return@withLock
+    val server =
+      try {
+        http.authenticatedApi(account.serverUrl).progress(itemId).body()
+      } catch (_: IOException) {
+        null
+      } catch (e: SerializationException) {
+        Logger.w(e, "The server answered in an unexpected way")
+        null
+      } ?: return@withLock
     val book = bookRepository.get(bookId) ?: return@withLock
     val changes = Changes()
-    sync(account, book, syncedProgressStore.data.first()[bookId.value], response.body(), changes)
+    sync(account, book, syncedProgressStore.data.first()[bookId.value], server, changes)
     write(changes)
   }
 

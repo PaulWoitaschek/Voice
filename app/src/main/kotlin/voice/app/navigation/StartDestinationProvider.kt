@@ -67,7 +67,7 @@ class StartDestinationProvider(
       return
     }
     scope.launch {
-      // guard: the book plays from the place on this device when the server is slow or away
+      // product: a server that is slow or away must not hold up playback
       val _ = withTimeoutOrNull(SERVER_PROGRESS_TIMEOUT) { serverLibrary.refreshProgress(bookId) }
       playerController.play()
     }
