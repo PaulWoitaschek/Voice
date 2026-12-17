@@ -81,6 +81,7 @@ const ICONS: [string, ...Option[]][] = [
   ["remove"],
   ["replay"],
   ["schedule"],
+  ["sd_card"],
   ["search"],
   ["search_off"],
   ["settings"],

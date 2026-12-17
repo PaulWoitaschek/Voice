@@ -18,6 +18,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import voice.core.audiobookshelf.audiobookshelfJson
+import voice.core.audiobookshelf.download.DownloadStorage
 
 @Serializable
 internal data class Account(
@@ -37,6 +38,7 @@ internal data class Preferences(
   val downloadOverMobileData: Boolean = false,
   val deviceId: String? = null,
   val askedForNotifications: Boolean = false,
+  val downloadStorage: DownloadStorage = DownloadStorage.Phone,
 )
 
 /**

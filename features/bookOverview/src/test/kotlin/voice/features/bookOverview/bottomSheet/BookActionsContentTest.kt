@@ -50,10 +50,35 @@ class BookActionsContentTest {
     compose.onNodeWithText("From LibriVox · downloaded").assertExists()
   }
 
+  @Test
+  fun `with the SD card chosen and pulled a failed download says to insert the SD card`() {
+    setFailedContent(needsSdCard = true)
+
+    compose.onNodeWithText("Insert the SD card to download").assertExists()
+    compose.onNodeWithText("The download didn't finish").assertDoesNotExist()
+  }
+
+  @Test
+  fun `a failed download with the SD card in place says it didn't finish`() {
+    setFailedContent(needsSdCard = false)
+
+    compose.onNodeWithText("The download didn't finish").assertExists()
+  }
+
+  private fun setFailedContent(needsSdCard: Boolean) {
+    setContent(
+      source = null,
+      download = BookDownloadState.Failed,
+      items = listOf(BottomSheetItem.RetryDownload, BottomSheetItem.RemoveDownload),
+      needsSdCard = needsSdCard,
+    )
+  }
+
   private fun setContent(
-    source: BookSource,
+    source: BookSource?,
     download: BookDownloadState,
     items: List<BottomSheetItem>,
+    needsSdCard: Boolean = false,
     onItemClick: (BottomSheetItem) -> Unit = {},
   ) {
     compose.setContent {
@@ -71,6 +96,7 @@ class BookActionsContentTest {
           source = source,
           download = download,
           bookSize = 0,
+          needsSdCard = needsSdCard,
           category = BookCategory.NOT_STARTED,
           items = items,
           onItemClick = onItemClick,

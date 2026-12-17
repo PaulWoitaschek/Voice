@@ -45,12 +45,17 @@
     <string name="audiobookshelf.settings.downloads.none">هنوز هیچ کتابی دانلود نشده</string>
     <string name="audiobookshelf.settings.downloads.remove">حذف همه</string>
     <string name="audiobookshelf.settings.downloads.used">%s در این دستگاه</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s در کارت SD</string>
     <string name="audiobookshelf.settings.libraries">کتابخانه‌ها</string>
     <string name="audiobookshelf.settings.mobile_data">دانلود با دادهٔ تلفن همراه</string>
     <string name="audiobookshelf.settings.mobile_data.summary">در غیر این صورت، دانلودها منتظر Wi-Fi می‌مانند</string>
     <string name="audiobookshelf.settings.sign_in_again">ورود</string>
     <string name="audiobookshelf.settings.sign_out">خروج از حساب</string>
     <string name="audiobookshelf.settings.signed_in_as">واردشده به‌عنوان %s</string>
+    <string name="audiobookshelf.settings.storage">محل ذخیرهٔ دانلودها</string>
+    <string name="audiobookshelf.settings.storage.missing">کارت SD پیدا نشد</string>
+    <string name="audiobookshelf.settings.storage.phone">گوشی</string>
+    <string name="audiobookshelf.settings.storage.sd_card">کارت SD</string>
     <string name="audiobookshelf.settings.try_again">تلاش مجدد</string>
     <string name="audiobookshelf.sign_out.message">کتاب‌های این سرور و دانلودهایشان از این دستگاه حذف می‌شوند. پیشرفت شما روی سرور محفوظ می‌ماند.</string>
     <string name="audiobookshelf.sign_out.title">از %s خارج می‌شوید؟</string>
@@ -58,6 +63,9 @@
     <string name="audiobookshelf.status.needs_login">سرور می‌خواهد دوباره وارد شوید</string>
     <string name="audiobookshelf.status.offline">فعلاً دسترسی به سرور ممکن نیست. کتاب‌های دانلودشده همچنان پخش می‌شوند.</string>
     <string name="audiobookshelf.status.syncing">در حال همگام‌سازی…</string>
+    <string name="audiobookshelf.storage.switch.confirm">تغییر</string>
+    <string name="audiobookshelf.storage.switch.message">کتاب‌های دانلودشدهٔ شما حذف می‌شوند. آن‌ها روی سرور می‌مانند و می‌توانید دوباره دانلودشان کنید.</string>
+    <string name="audiobookshelf.storage.switch.title">محل ذخیرهٔ دانلودها تغییر کند؟</string>
     <string name="author.wikipedia">خواندن بیشتر در ویکی‌پدیا</string>
     <string name="book.category.action.mark_completed">علامت زدن به عنوان تمام‌شده</string>
     <string name="book.category.action.mark_current">علامت زدن به عنوان جاری</string>
@@ -68,6 +76,7 @@
     <string name="book.delete.dialog.title">پاک کردن کتاب</string>
     <string name="book.download.action">دانلود</string>
     <string name="book.download.failed">دانلود کامل نشد</string>
+    <string name="book.download.needs_sd_card">برای دانلود، کارت SD را وارد کنید</string>
     <string name="book.download.progress">%1$s از %2$s</string>
     <string name="book.download.remove">حذف دانلود</string>
     <string name="book.download.retry">دانلود دوباره</string>

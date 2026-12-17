@@ -48,12 +48,17 @@
     <string name="audiobookshelf.settings.downloads.none">Aún no hay libros descargados</string>
     <string name="audiobookshelf.settings.downloads.remove">Eliminar todas</string>
     <string name="audiobookshelf.settings.downloads.used">%s en este dispositivo</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s en la tarjeta SD</string>
     <string name="audiobookshelf.settings.libraries">Bibliotecas</string>
     <string name="audiobookshelf.settings.mobile_data">Descargar con datos móviles</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Si no, las descargas esperan al Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Iniciar sesión</string>
     <string name="audiobookshelf.settings.sign_out">Cerrar sesión</string>
     <string name="audiobookshelf.settings.signed_in_as">Sesión iniciada como %s</string>
+    <string name="audiobookshelf.settings.storage">Guardar descargas en</string>
+    <string name="audiobookshelf.settings.storage.missing">No se encontró la tarjeta SD</string>
+    <string name="audiobookshelf.settings.storage.phone">Teléfono</string>
+    <string name="audiobookshelf.settings.storage.sd_card">Tarjeta SD</string>
     <string name="audiobookshelf.settings.try_again">Reintentar</string>
     <string name="audiobookshelf.sign_out.message">Los libros del servidor y sus descargas se quitarán de este dispositivo. Tu progreso queda a salvo en el servidor.</string>
     <string name="audiobookshelf.sign_out.title">¿Cerrar sesión en %s?</string>
@@ -61,6 +66,9 @@
     <string name="audiobookshelf.status.needs_login">El servidor te pide que vuelvas a iniciar sesión</string>
     <string name="audiobookshelf.status.offline">No se puede conectar con el servidor ahora mismo. Puedes seguir escuchando los libros descargados.</string>
     <string name="audiobookshelf.status.syncing">Sincronizando…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Cambiar</string>
+    <string name="audiobookshelf.storage.switch.message">Se quitarán tus libros descargados. Siguen en el servidor y puedes volver a descargarlos.</string>
+    <string name="audiobookshelf.storage.switch.title">¿Cambiar dónde se guardan las descargas?</string>
     <string name="author.wikipedia">Leer más en Wikipedia</string>
     <string name="book.category.action.mark_completed">Marcar como completado</string>
     <string name="book.category.action.mark_current">Marcar como en curso</string>
@@ -71,6 +79,7 @@
     <string name="book.delete.dialog.title">Eliminar libro</string>
     <string name="book.download.action">Descargar</string>
     <string name="book.download.failed">La descarga no se completó</string>
+    <string name="book.download.needs_sd_card">Inserta la tarjeta SD para descargar</string>
     <string name="book.download.progress">%1$s de %2$s</string>
     <string name="book.download.remove">Eliminar descarga</string>
     <string name="book.download.retry">Volver a descargar</string>

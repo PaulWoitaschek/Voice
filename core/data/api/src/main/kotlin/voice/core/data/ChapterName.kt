@@ -40,3 +40,6 @@ public fun ChapterMark.displayName(
 
 private fun MatchResult.number(): Int? =
   groupValues.drop(1).firstOrNull { it.isNotEmpty() }?.toIntOrNull()
+
+public fun String.hasOwnNumber(): Boolean =
+  firstOrNull()?.isDigit() == true || genericName.matchEntire(this)?.number() != null

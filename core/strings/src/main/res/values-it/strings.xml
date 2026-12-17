@@ -48,12 +48,17 @@
     <string name="audiobookshelf.settings.downloads.none">Ancora nessun libro scaricato</string>
     <string name="audiobookshelf.settings.downloads.remove">Rimuovi tutto</string>
     <string name="audiobookshelf.settings.downloads.used">%s su questo dispositivo</string>
+    <string name="audiobookshelf.settings.downloads.used_sd_card">%s sulla scheda SD</string>
     <string name="audiobookshelf.settings.libraries">Librerie</string>
     <string name="audiobookshelf.settings.mobile_data">Scarica con i dati mobili</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Altrimenti i download aspettano il Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Accedi</string>
     <string name="audiobookshelf.settings.sign_out">Esci</string>
     <string name="audiobookshelf.settings.signed_in_as">Accesso eseguito come %s</string>
+    <string name="audiobookshelf.settings.storage">Salva i download su</string>
+    <string name="audiobookshelf.settings.storage.missing">Scheda SD non trovata</string>
+    <string name="audiobookshelf.settings.storage.phone">Telefono</string>
+    <string name="audiobookshelf.settings.storage.sd_card">Scheda SD</string>
     <string name="audiobookshelf.settings.try_again">Riprova</string>
     <string name="audiobookshelf.sign_out.message">I libri del server e i loro download verranno rimossi da questo dispositivo. I tuoi progressi restano al sicuro sul server.</string>
     <string name="audiobookshelf.sign_out.title">Vuoi uscire da %s?</string>
@@ -61,6 +66,9 @@
     <string name="audiobookshelf.status.needs_login">Il server ti chiede di accedere di nuovo</string>
     <string name="audiobookshelf.status.offline">Il server non è raggiungibile al momento. Puoi comunque ascoltare i libri scaricati.</string>
     <string name="audiobookshelf.status.syncing">Sincronizzazione…</string>
+    <string name="audiobookshelf.storage.switch.confirm">Cambia</string>
+    <string name="audiobookshelf.storage.switch.message">I libri scaricati verranno rimossi. Restano sul server e puoi scaricarli di nuovo.</string>
+    <string name="audiobookshelf.storage.switch.title">Cambiare dove salvare i download?</string>
     <string name="author.wikipedia">Leggi di più su Wikipedia</string>
     <string name="book.category.action.mark_completed">Segna come completato</string>
     <string name="book.category.action.mark_current">Segna come in corso</string>
@@ -71,6 +79,7 @@
     <string name="book.delete.dialog.title">Elimina libro</string>
     <string name="book.download.action">Scarica</string>
     <string name="book.download.failed">Il download non è stato completato</string>
+    <string name="book.download.needs_sd_card">Inserisci la scheda SD per scaricare</string>
     <string name="book.download.progress">%1$s di %2$s</string>
     <string name="book.download.remove">Rimuovi download</string>
     <string name="book.download.retry">Scarica di nuovo</string>

@@ -15,6 +15,7 @@ internal data class EditBookBottomSheetState(
   val source: BookSource? = null,
   val download: BookDownloadState? = null,
   val bookSize: Long = 0,
+  val needsSdCard: Boolean = false,
   val askForNotifications: Boolean = false,
 )
 

@@ -42,6 +42,16 @@ class ChapterNameTest {
   }
 
   @Test
+  fun `a name that starts with a number or is a generic name with a number has its own number`() {
+    listOf("Chapter 1", "Kapitel 03", "3. Kapitel", "01 - Intro", "1-01 The Signal").forEach {
+      assertEquals(expected = true, actual = it.hasOwnNumber(), message = it)
+    }
+    listOf("Opening Credits", "Chapter One", "SB 125 - Fels der Einsamkeit", "Kapitel").forEach {
+      assertEquals(expected = false, actual = it.hasOwnNumber(), message = it)
+    }
+  }
+
+  @Test
   fun `a generic name with another number stays`() {
     assertEquals(expected = "Kapitel 1", actual = name("Kapitel 1", number = 2))
     assertEquals(expected = "Track 03", actual = name("Track 03", number = 5))

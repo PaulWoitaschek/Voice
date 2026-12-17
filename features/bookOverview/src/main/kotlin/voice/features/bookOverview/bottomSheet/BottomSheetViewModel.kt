@@ -77,6 +77,11 @@ class BottomSheetViewModel(
       } else {
         null
       }
+    val needsSdCard =
+      bookId.isRemote &&
+        remember { serverDownloads.storage.map { it.sdCardMissing } }
+          .collectAsState(initial = false)
+          .value
     val askForNotifications =
       produceState<Boolean?>(initialValue = null) {
           value = bookId.isStreamed && serverDownloads.shouldAskForNotifications()
@@ -112,6 +117,7 @@ class BottomSheetViewModel(
       bookSize =
         book.chapters.takeIf { chapters -> chapters.all { it.fileSize > 0 } }?.sumOf { it.fileSize }
           ?: 0L,
+      needsSdCard = needsSdCard,
       askForNotifications = askForNotifications,
     )
   }

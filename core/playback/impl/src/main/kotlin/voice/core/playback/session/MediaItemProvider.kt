@@ -21,6 +21,7 @@ import voice.core.data.BookId
 import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.data.durationMs
+import voice.core.data.hasOwnNumber
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.toUri
@@ -196,8 +197,13 @@ class MediaItemProvider(
     chapterCount: Int,
   ): MediaItem {
     val number = playbackItem.index + 1
+    // product: Nothing outside the app shows the chapter number, and displayName can drop it. A
+    // name with its own number, like "Chapter 1" after a prologue, gets no second one.
     val chapterName =
-      playbackItem.mark.displayName(number, chapterCount)
+      playbackItem.mark.displayName(number, chapterCount)?.let {
+        if (it.hasOwnNumber()) it
+        else application.getString(StringsR.string.widget_chapter, number, it)
+      }
         ?: if (chapterCount > 1) {
           application.getString(StringsR.string.playback_chapter_unnamed, number)
         } else {

@@ -115,7 +115,12 @@ class VoicePlayerTest {
 
   private val scope = TestScope()
   private val mediaItemProvider =
-    MediaItemProvider(mockk(), mockk(), mockk(relaxed = true), mockk())
+    MediaItemProvider(
+      mockk(),
+      ApplicationProvider.getApplicationContext(),
+      mockk(relaxed = true),
+      mockk(),
+    )
   private val bookId = BookId(Uuid.random().toString())
   private val currentBookStore = MemoryDataStore<BookId?>(bookId)
   private lateinit var currentBook: Book
