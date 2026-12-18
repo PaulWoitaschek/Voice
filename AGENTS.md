@@ -17,7 +17,9 @@ Voice is a modular Android audiobook player.
 
 Write replies to the user, comments, commit messages, pull requests, issues and docs in ASD-STE100 Simplified Technical English: active voice, simple tenses, one word per meaning, noun clusters of three words or fewer, and sentences of 20 words or fewer. UI strings and the store listing follow the translate-strings skill instead.
 
-Keep pull requests, commit messages and issues short: say in a few sentences what changes for listeners.
+Keep pull requests, commit messages and issues short. Describe what changes for listeners.
+For a bug fix, the pull request also explains the trigger, the cause, and how the fix works.
+For internal work, the pull request describes the technical effect.
 
 ## Pull requests from contributors
 

@@ -1,6 +1,6 @@
 ---
 name: cut-comments
-description: Cutting the code comments and commit messages of a branch down to what Voice keeps, before its pull request opens. Use before opening a pull request, when the pull-request skill names it, or when asked to cut or clean up comments or commit messages.
+description: Cutting the code comments and commit messages of a branch down to what Voice keeps, before its pull request opens. Use before opening a pull request or when asked to cut comments or commit messages.
 ---
 
 # Cutting comments and commits
