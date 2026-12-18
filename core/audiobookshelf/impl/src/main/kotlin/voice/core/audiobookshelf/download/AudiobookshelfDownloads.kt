@@ -38,7 +38,7 @@ import kotlinx.coroutines.withContext
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.data.BookId
-import voice.core.data.isRemote
+import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 
@@ -142,7 +142,7 @@ internal constructor(
             else -> null
           }
         books
-          .filter { it.id.isRemote }
+          .filter { it.id.isStreamed }
           .mapNotNull { book ->
             val state =
               bookDownloadState(book.chapters, files, waitingFor) ?: return@mapNotNull null
@@ -268,10 +268,21 @@ internal constructor(
     notifications.cancelResults()
   }
 
+  // product: the downloads of free books stay, they don't belong to the account
+  internal suspend fun removeServerDownloads() {
+    withContext(Dispatchers.Main) {
+      val manager = downloadManager
+      // order: before that, the downloads from the last run of Voice are unknown
+      initialized.first { it }
+      files.value.keys.filter(::isServerFile).forEach(manager::removeDownload)
+    }
+    notifications.cancelResults()
+  }
+
   internal suspend fun reconcile() {
     // guard: the files on a missing SD card can't be removed or added to
     if (storage.first().sdCardMissing) return
-    val books = bookRepository.all().filter { it.id.isRemote }
+    val books = bookRepository.all().filter { it.id.isStreamed }
     val current = books.flatMap { book -> book.chapters.map { it.id.value } }.toSet()
     val present = files.value
     // guard: by its book, as the server can replace all files of a book at once
@@ -330,7 +341,7 @@ internal constructor(
   }
 
   private suspend fun addMissingFiles(bookId: BookId): Boolean {
-    if (!bookId.isRemote) return false
+    if (!bookId.isStreamed) return false
     val book = bookRepository.get(bookId) ?: return false
     return withContext(Dispatchers.Main) {
       val present = files.value

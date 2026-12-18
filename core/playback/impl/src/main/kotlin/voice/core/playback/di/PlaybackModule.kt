@@ -111,13 +111,14 @@ object PlaybackModule {
         }
         player.addListener(
           object : Player.Listener {
-            // platform: a server book streams, and over Wi-Fi that needs the Wi-Fi to stay awake
-            // while the screen is off
+            // platform: a server book or a free book streams, and over Wi-Fi that needs the Wi-Fi
+            // to stay awake while the screen is off
             override fun onMediaItemTransition(
               mediaItem: MediaItem?,
               reason: Int,
             ) {
-              val streams = mediaItem?.localConfiguration?.uri?.scheme == AUDIOBOOKSHELF_SCHEME
+              val scheme = mediaItem?.localConfiguration?.uri?.scheme
+              val streams = scheme == AUDIOBOOKSHELF_SCHEME || scheme == "https"
               player.setWakeMode(if (streams) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
             }
 

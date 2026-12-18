@@ -247,41 +247,58 @@ class MediaScannerTest {
 
   @Test
   fun `books on a server stay active when the scan doesn't find them`() = test {
+    val serverBook = streamedBook("abs://item/remote", chapter = "abs://item/remote/track/1/ino")
     val audiobookFolder = folder("audiobooks")
     audioFile(File(audiobookFolder, "book"), "1.mp3")
-    val serverChapter = ChapterId("abs://item/remote/track/1/ino")
-    val serverBook =
-      BookContent(
-        id = BookId("abs://item/remote"),
-        playbackSpeed = 1F,
-        skipSilence = false,
-        isActive = true,
-        lastPlayedAt = Instant.fromEpochMilliseconds(0),
-        addedAt = Instant.fromEpochMilliseconds(0),
-        chapters = listOf(serverChapter),
-        currentChapter = serverChapter,
-        positionInChapter = 0,
-        gain = 0F,
-        metadata =
-          BookMetadata(
-            name = "On the server",
-            author = null,
-            album = null,
-            title = null,
-            genre = null,
-            narrator = null,
-            series = null,
-            part = null,
-            cover = null,
-            fileLastModified = null,
-          ),
-      )
     bookContentRepo.put(serverBook)
 
     scan(FolderType.Root, audiobookFolder)
 
     assertEquals(expected = true, actual = bookContentRepo.get(serverBook.id)!!.isActive)
   }
+
+  @Test
+  fun `free books stay active when the scan doesn't find them`() = test {
+    val freeBook =
+      streamedBook("librivox://item/emma", chapter = "https://archive.org/download/emma/1.mp3")
+    val audiobookFolder = folder("audiobooks")
+    audioFile(File(audiobookFolder, "book"), "1.mp3")
+    bookContentRepo.put(freeBook)
+
+    scan(FolderType.Root, audiobookFolder)
+
+    assertEquals(expected = true, actual = bookContentRepo.get(freeBook.id)!!.isActive)
+  }
+
+  private fun streamedBook(
+    id: String,
+    chapter: String,
+  ) =
+    BookContent(
+      id = BookId(id),
+      playbackSpeed = 1F,
+      skipSilence = false,
+      isActive = true,
+      lastPlayedAt = Instant.fromEpochMilliseconds(0),
+      addedAt = Instant.fromEpochMilliseconds(0),
+      chapters = listOf(ChapterId(chapter)),
+      currentChapter = ChapterId(chapter),
+      positionInChapter = 0,
+      gain = 0F,
+      metadata =
+        BookMetadata(
+          name = "Streamed",
+          author = null,
+          album = null,
+          title = null,
+          genre = null,
+          narrator = null,
+          series = null,
+          part = null,
+          cover = null,
+          fileLastModified = null,
+        ),
+    )
 
   @Test
   fun scanSingleFile() = test {

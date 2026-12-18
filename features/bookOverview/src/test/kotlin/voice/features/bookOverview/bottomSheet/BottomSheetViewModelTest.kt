@@ -58,6 +58,7 @@ class BottomSheetViewModelTest {
     book(chapters = listOf(chapter(duration = 10_000), chapter(duration = 10_000)), time = 0)
   private val storedBook = MutableStateFlow<Book?>(book)
   private val serverBook = book(time = 0, id = BookId("abs://item/1"))
+  private val freeBook = book(time = 0, id = BookId("librivox://item/emma"))
   private val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
   private val storage =
     MutableStateFlow(DownloadStorageState(DownloadStorage.Phone, sdCardPresent = false))
@@ -77,6 +78,7 @@ class BottomSheetViewModelTest {
     mockk<BookRepository> {
       every { flow(book.id) } returns storedBook
       every { flow(serverBook.id) } returns MutableStateFlow(serverBook)
+      every { flow(freeBook.id) } returns MutableStateFlow(freeBook)
     }
   private val playerController =
     mockk<PlayerController> {
@@ -210,6 +212,46 @@ class BottomSheetViewModelTest {
           ),
           awaitItem()!!.items,
         )
+      }
+    }
+
+  @Test
+  fun `a free book offers the download that fits its state`() =
+    runTest(dispatcher) {
+      viewModel(bookId = freeBook.id).test {
+        val state = awaitLoaded()
+        assertEquals(listOf(BottomSheetItem.Edit, BottomSheetItem.Download), state.items)
+        assertEquals(BookDownloadState.NotDownloaded, state.download)
+        assertTrue(state.askForNotifications)
+
+        downloadStates.value = mapOf(freeBook.id to BookDownloadState.Downloaded(bytes = 10))
+
+        assertEquals(
+          listOf(BottomSheetItem.Edit, BottomSheetItem.RemoveDownload),
+          awaitItem()!!.items,
+        )
+      }
+    }
+
+  @Test
+  fun `library, a free book, open the book menu, from LibriVox`() =
+    runTest(dispatcher) {
+      viewModel(bookId = freeBook.id).test {
+        assertEquals(BookSource.LibriVox(BookSource.Download.None), awaitLoaded().source)
+
+        downloadStates.value = mapOf(freeBook.id to BookDownloadState.Downloaded(bytes = 10))
+
+        assertEquals(BookSource.LibriVox(BookSource.Download.Done), awaitItem()!!.source)
+      }
+    }
+
+  @Test
+  fun `a free book says where it comes from without a server`() =
+    runTest(dispatcher) {
+      every { serverAccount.serverName } returns flowOf(null)
+
+      viewModel(bookId = freeBook.id).test {
+        assertEquals(BookSource.LibriVox(BookSource.Download.None), awaitLoaded().source)
       }
     }
 

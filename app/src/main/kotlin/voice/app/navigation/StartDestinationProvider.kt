@@ -17,6 +17,7 @@ import voice.core.data.BookId
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.isRemote
 import voice.core.data.store.CurrentBookStore
+import voice.core.freebooks.FreeBookLibrary
 import voice.core.playback.PlayerController
 import voice.features.onboarding.OnboardingCompletedStore
 import voice.navigation.Destination
@@ -28,6 +29,7 @@ class StartDestinationProvider(
   private val currentBookStore: CurrentBookStore,
   private val playerController: PlayerController,
   private val serverAccount: ServerAccount,
+  private val freeBookLibrary: FreeBookLibrary,
   private val serverLibrary: ServerLibrary,
   private val scope: CoroutineScope,
   private val json: Json,
@@ -86,6 +88,7 @@ class StartDestinationProvider(
       onboardingCompletedStore.data.first() -> false
       audiobookFolders.hasAnyFolders() -> false
       serverAccount.isConnected() -> false
+      freeBookLibrary.hasBooks.first() -> false
       else -> true
     }
   }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.data.BookContent
 import voice.core.data.ListeningEvent
+import voice.core.data.isFreeBook
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
@@ -324,7 +325,12 @@ class VoicePlayer(
         "skip_silence" to skipSilence.onOff(),
         "speed" to speedRange(playbackParameters.speed),
         "source" to source.analyticsName(),
-        "book_from" to if (bookId.isRemote) "audiobookshelf" else "folder",
+        "book_from" to
+          when {
+            bookId.isRemote -> "audiobookshelf"
+            bookId.isFreeBook -> "librivox"
+            else -> "folder"
+          },
       ),
     )
   }

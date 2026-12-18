@@ -2,6 +2,9 @@ package voice.core.data
 
 import java.io.File
 
+public fun freeBookCoverUrl(archiveIdentifier: String): String =
+  "https://archive.org/services/img/$archiveIdentifier"
+
 public data class Book(
   val content: BookContent,
   val chapters: List<Chapter>,
@@ -46,7 +49,7 @@ public data class Book(
       if (id.isRemote) {
         "${id.value}/cover?ts=${chapters.first().fileLastModified.toEpochMilliseconds()}"
       } else {
-        null
+        id.freeBookIdentifier?.let(::freeBookCoverUrl)
       }
 
   val currentChapter: Chapter = chapters[content.currentChapterIndex]

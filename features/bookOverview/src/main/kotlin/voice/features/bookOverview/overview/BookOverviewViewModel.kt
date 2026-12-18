@@ -37,11 +37,13 @@ import voice.core.data.BookId
 import voice.core.data.category
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
-import voice.core.data.isRemote
+import voice.core.data.isStreamed
 import voice.core.data.nextInSeries
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.documentfile.nameWithoutExtension
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.FreeBooksExperiment
 import voice.core.kioskmode.DemoAudiobook
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
@@ -57,6 +59,8 @@ import voice.core.ui.GridMode
 import voice.core.ui.GridModeStore
 import voice.features.bookOverview.di.BookOverviewScope
 import voice.features.bookOverview.editBook.nameSuggestions
+import voice.features.bookOverview.freeBooks.LibraryFreeBooks
+import voice.features.bookOverview.freeBooks.RemovedFreeBook
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
 import voice.features.bookOverview.select.BookField
@@ -73,6 +77,7 @@ import voice.features.bookOverview.support.SupportCardOffer
 import voice.features.bookOverview.survey.Survey
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @SingleIn(BookOverviewScope::class)
 @Inject
@@ -102,6 +107,9 @@ class BookOverviewViewModel(
   private val selectedBooksEditor: SelectedBooksEditor,
   private val weekListening: WeekListening,
   private val supportCard: SupportCard,
+  private val freeBooks: LibraryFreeBooks,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val freeBooksExperiment: FreeBooksExperiment,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
@@ -112,6 +120,9 @@ class BookOverviewViewModel(
 
   internal val hiddenBooks: Flow<HiddenBooks>
     get() = bookHider.hidden
+
+  internal val removedFreeBooks: Flow<RemovedFreeBook>
+    get() = freeBooks.removed
 
   internal val selectionRequests: Flow<List<BookId>>
     get() = bookSelectionRequests.requests
@@ -158,6 +169,17 @@ class BookOverviewViewModel(
     }
       .collectAsState(initial = null)
       .value
+    val hasFolders = remember {
+      audiobookFolders.all().map { folders -> folders.values.any { it.isNotEmpty() } }
+    }
+      .collectAsState(initial = null)
+      .value
+    val hasFreeBooks = remember { freeBookLibrary.hasBooks }.collectAsState(initial = null).value
+    val inFreeBooksTest = remember {
+      freeBooksExperiment.inTestGroup
+    }
+      .collectAsState(initial = null)
+      .value
     val hasSurvey = remember {
       survey.url().map { it != null }
     }
@@ -190,19 +212,22 @@ class BookOverviewViewModel(
         currentBook == null ||
         gridMode == null ||
         hasFoldersWithoutAccess == null ||
+        hasFolders == null ||
+        hasFreeBooks == null ||
+        inFreeBooksTest == null ||
         hasSurvey == null ||
         supportCardOffer == null ||
         showHiddenBooks == null ||
         showNotDownloadedBooks == null ||
         grouping == null ||
-        // ux: server books would pop in and out of the library while their downloads load
-        (downloadStates == null && library.books.any { it.id.isRemote })
+        // ux: streamed books would pop in and out of the library while their downloads load
+        (downloadStates == null && library.books.any { it.id.isStreamed })
     ) {
       return BookOverviewViewState.Loading
     }
     // product: the current book stays, so the library keeps its controls while it plays
     fun Book.notDownloaded() =
-      id.isRemote &&
+      id.isStreamed &&
         id != currentBook.id &&
         downloadStates?.get(id) !is BookDownloadState.Downloaded
     fun Book.passesHiddenFilter() = showHiddenBooks || !custom.hidden
@@ -235,6 +260,8 @@ class BookOverviewViewModel(
 
     // product: with every book hidden, the folders still have books, so there's nothing to add
     val showEmptyLibrary = !hasStoragePermissionBug && !scannerActive && library.books.isEmpty()
+    // product: with a folder, the listener has books of their own to look for first
+    val showFreeBooksStart = showEmptyLibrary && inFreeBooksTest && !hasFolders
     LaunchedEffect(showEmptyLibrary) {
       if (showEmptyLibrary) emptyLibraryTracker.track()
     }
@@ -371,6 +398,9 @@ class BookOverviewViewModel(
       selectionEdit = selectionEdit,
       listenedThisWeek = listenedThisWeek,
       supportCard = supportCardState,
+      showFreeBooksStart = showFreeBooksStart,
+      // product: a free book keeps the row after the test ends; the start already has the button
+      showFindMoreFreeBooks = hasFreeBooks || (inFreeBooksTest && !showFreeBooksStart),
     )
   }
 
@@ -606,6 +636,20 @@ class BookOverviewViewModel(
 
   fun onShowFoldersClick() {
     navigator.goTo(Destination.FolderPicker)
+  }
+
+  fun onChooseFolderClick() {
+    navigator.goTo(Destination.AddContent(Origin.Default))
+  }
+
+  fun onFindFreeBooksClick() {
+    freeBooks.open()
+  }
+
+  internal fun onUndoRemove(id: BookId) {
+    scope.launch {
+      freeBooks.restore(id)
+    }
   }
 
   fun onSurveyClick() {

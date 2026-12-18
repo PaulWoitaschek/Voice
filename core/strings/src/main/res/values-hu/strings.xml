@@ -92,9 +92,11 @@
     <string name="book.edit.server.not_allowed">A szerveren lévő fiókja nem módosíthat könyveket.</string>
     <string name="book.edit.title.label">Cím</string>
     <string name="book.hide">Elrejtés a könyvtárból</string>
+    <string name="book.remove_from_library">Eltávolítás a könyvtárból</string>
     <string name="book.select">Kijelölés</string>
     <string name="book.show">Megjelenítés a könyvtárban</string>
     <string name="book.source.device">Ezen az eszközön</string>
+    <string name="book.source.librivox">Forrás: LibriVox</string>
     <string name="book.source.server_downloaded">%s · letöltve</string>
     <plurals name="book.split.action">
         <item quantity="one">Felosztás %d könyvre</item>
@@ -174,6 +176,7 @@
     <string name="folder.add.help.computer">A hangoskönyvei még a számítógépén vannak? Másolja át őket előbb a telefonjára, például az Audiobooks mappába.</string>
     <string name="folder.add.help.download">Az Android nem engedi, hogy az alkalmazások megnyissák magát a Download mappát. Válasszon egy mappát azon belül.</string>
     <string name="folder.add.help.no_files">A Voice a telefonján lévő hangoskönyvfájlokat játssza le. A LibriVoxról ezreket tölthet le ingyen.</string>
+    <string name="folder.add.help.no_files_free">A Voice a telefonján lévő hangoskönyvfájlokat játssza le. Még nincsenek fájljai? Kezdje egy ingyenes klasszikussal.</string>
     <string name="folder.add.help.other_app">Az olyan alkalmazások könyvei, mint az Audible vagy a Spotify, csak ezekben az alkalmazásokban játszhatók le. A Voice hangoskönyvfájlokat játszik le, például MP3-at vagy M4B-t.</string>
     <string name="folder.add.help.survey">Részletek megosztása</string>
     <string name="folder.add.help.title">Nem találja a hangoskönyveit?</string>
@@ -236,6 +239,27 @@
         <item quantity="one">%d hangfájl</item>
         <item quantity="other">%d hangfájl</item>
     </plurals>
+    <string name="free_books.add">Hozzáadás a könyvtárhoz</string>
+    <string name="free_books.error.message">Nem sikerült betölteni az ingyenes hangoskönyveket. Ellenőrizze az internetkapcsolatot, és próbálja újra.</string>
+    <string name="free_books.error.retry">Újra</string>
+    <string name="free_books.find">Ingyenes hangoskönyvek keresése</string>
+    <string name="free_books.find_more">További ingyenes hangoskönyvek</string>
+    <string name="free_books.genre.adventure">Kaland</string>
+    <string name="free_books.genre.children">Gyerekeknek</string>
+    <string name="free_books.genre.horror">Horror</string>
+    <string name="free_books.genre.humor">Humor</string>
+    <string name="free_books.genre.mystery">Krimi</string>
+    <string name="free_books.genre.romance">Romantikus</string>
+    <string name="free_books.genre.science_fiction">Sci-fi</string>
+    <string name="free_books.in_library">A könyvtárában</string>
+    <string name="free_books.language">A könyvek nyelve</string>
+    <string name="free_books.public_domain">Ingyenes és közkincs.</string>
+    <string name="free_books.sample.play">Minta lejátszása</string>
+    <string name="free_books.sample.stop">Minta leállítása</string>
+    <string name="free_books.search.empty">Nincs ingyenes hangoskönyv erre: „%s”.</string>
+    <string name="free_books.search.hint">Cím vagy szerző keresése</string>
+    <string name="free_books.subtitle">Klasszikusok önkéntesek felolvasásában, a LibriVoxról</string>
+    <string name="free_books.title">Ingyenes hangoskönyvek</string>
     <string name="history.empty.message">A lejátszások, szünetek és ugrások itt láthatók, így mindig visszatalál.</string>
     <string name="history.empty.title">Még nincs itt semmi</string>
     <string name="history.event.bookmark_jump">Ugrás könyvjelzőhöz</string>
@@ -275,6 +299,7 @@
     <string name="library.book.hidden">Rejtett</string>
     <string name="library.book.hidden.message">„%1$s” elrejtve</string>
     <string name="library.book.offline">Offline nem érhető el</string>
+    <string name="library.book.removed.message">„%1$s” eltávolítva</string>
     <string name="library.category.completed.title">Befejezett</string>
     <string name="library.category.current.title">Aktuális</string>
     <string name="library.category.not_started.title">Még nem elkezdett</string>
@@ -283,6 +308,8 @@
     <string name="library.empty.title">Nem található hangoskönyv</string>
     <string name="library.empty.message">A Voice nem talál hangoskönyvet a mappáiban. Ellenőrizze, hogy a fájlok még a helyükön vannak-e, vagy adjon hozzá egy mappát.</string>
     <string name="library.empty.action">Mappák megjelenítése</string>
+    <string name="library.empty.start.message">Kezdje egy ingyenes klasszikussal, vagy válassza ki a hangoskönyveit tartalmazó mappát.</string>
+    <string name="library.empty.start.title">Még nincs itt semmi</string>
     <string name="library.filter">Szűrés</string>
     <string name="library.filter.group_by">Csoportosítás</string>
     <string name="library.filter.group_by.author">Szerző</string>

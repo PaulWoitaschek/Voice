@@ -205,6 +205,8 @@ dependencies {
   implementation(projects.core.audiobookshelf.api)
   implementation(projects.core.audiobookshelf.impl)
   implementation(projects.core.foldersync)
+  implementation(projects.core.freebooks)
+  implementation(projects.features.freeBooks)
   implementation(projects.features.audiobookshelf)
 
   implementation(libs.appCompat)

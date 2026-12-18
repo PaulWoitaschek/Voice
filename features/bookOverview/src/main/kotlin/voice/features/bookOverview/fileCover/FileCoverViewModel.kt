@@ -4,7 +4,7 @@ import android.net.Uri
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.SingleIn
 import voice.core.data.BookId
-import voice.core.data.isRemote
+import voice.core.data.isStreamed
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.bottomSheet.BottomSheetItemViewModel
 import voice.features.bookOverview.di.BookActionsScope
@@ -16,8 +16,8 @@ import voice.navigation.Navigator
 class FileCoverViewModel(private val navigator: Navigator) : BottomSheetItemViewModel {
 
   override suspend fun items(bookId: BookId): List<BottomSheetItem> {
-    // product: server books show the cover from the server
-    if (bookId.isRemote) return emptyList()
+    // product: streamed books show the cover they come with
+    if (bookId.isStreamed) return emptyList()
     return listOf(BottomSheetItem.FileCover)
   }
 

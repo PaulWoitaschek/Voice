@@ -30,6 +30,7 @@ import voice.core.audiobookshelf.api.BatchGetResponse
 import voice.core.audiobookshelf.api.LibrariesResponse
 import voice.core.audiobookshelf.api.LibraryItemsResponse
 import voice.core.audiobookshelf.audiobookshelfJson
+import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -84,6 +85,28 @@ class LibrarySyncTest {
 
     coVerify { contentRepo.put(listOf(stored.copy(serverLibraryId = "library"))) }
     assertEquals(mapOf("library" to "Kids"), accountStore.data.first()?.libraryNames)
+  }
+
+  @Test
+  fun `a free book stays in the library when the server doesn't have it`() = runTest {
+    val item = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
+    val chapters = item.chapters()!!
+    val stored = item.toBookContent(chapters, existing = null).copy(serverLibraryId = null)
+    val gone = stored.copy(id = BookId("abs://item/gone"))
+    val freeBook = freeBook().content
+    val contentRepo =
+      mockk<BookContentRepo>(relaxUnitFun = true) {
+        coEvery { all() } returns listOf(stored, gone, freeBook)
+        coEvery { get(any<BookId>()) } answers { listOf(stored, gone).find { it.id == firstArg() } }
+      }
+
+    sync(item, contentRepo, chapterRepo(chapters))
+
+    coVerify {
+      contentRepo.put(
+        listOf(stored.copy(serverLibraryId = "library"), gone.copy(isActive = false)),
+      )
+    }
   }
 
   @Test

@@ -92,9 +92,11 @@
     <string name="book.edit.server.not_allowed">Dein Konto auf dem Server darf keine Bücher ändern.</string>
     <string name="book.edit.title.label">Titel</string>
     <string name="book.hide">Aus der Bibliothek ausblenden</string>
+    <string name="book.remove_from_library">Aus der Bibliothek entfernen</string>
     <string name="book.select">Auswählen</string>
     <string name="book.show">In der Bibliothek anzeigen</string>
     <string name="book.source.device">Auf diesem Gerät</string>
+    <string name="book.source.librivox">Von LibriVox</string>
     <string name="book.source.server_downloaded">%s · heruntergeladen</string>
     <plurals name="book.split.action">
         <item quantity="one">In %d Buch aufteilen</item>
@@ -174,6 +176,7 @@
     <string name="folder.add.help.computer">Hörbücher noch auf Deinem Computer? Kopiere sie zuerst auf Dein Handy, zum Beispiel in den Ordner Audiobooks.</string>
     <string name="folder.add.help.download">Android erlaubt Apps nicht, den Ordner Download selbst zu öffnen. Wähle einen Ordner darin.</string>
     <string name="folder.add.help.no_files">Voice spielt Hörbuchdateien auf Deinem Handy ab. Bei LibriVox kannst Du Tausende kostenlose Hörbücher herunterladen.</string>
+    <string name="folder.add.help.no_files_free">Voice spielt Hörbuchdateien auf Deinem Handy ab. Noch keine Dateien? Starte mit einem kostenlosen Klassiker.</string>
     <string name="folder.add.help.other_app">Bücher aus Apps wie Audible oder Spotify lassen sich nur dort abspielen. Voice spielt Hörbuchdateien wie MP3 oder M4B ab.</string>
     <string name="folder.add.help.survey">Mehr erzählen</string>
     <string name="folder.add.help.title">Deine Hörbücher nicht gefunden?</string>
@@ -236,6 +239,27 @@
         <item quantity="one">%d Audiodatei</item>
         <item quantity="other">%d Audiodateien</item>
     </plurals>
+    <string name="free_books.add">Zur Bibliothek hinzufügen</string>
+    <string name="free_books.error.message">Die kostenlosen Hörbücher konnten nicht geladen werden. Prüfe Deine Verbindung und versuche es noch einmal.</string>
+    <string name="free_books.error.retry">Erneut versuchen</string>
+    <string name="free_books.find">Kostenlose Hörbücher finden</string>
+    <string name="free_books.find_more">Weitere kostenlose Hörbücher finden</string>
+    <string name="free_books.genre.adventure">Abenteuer</string>
+    <string name="free_books.genre.children">Kinder</string>
+    <string name="free_books.genre.horror">Horror</string>
+    <string name="free_books.genre.humor">Humor</string>
+    <string name="free_books.genre.mystery">Krimi</string>
+    <string name="free_books.genre.romance">Liebe</string>
+    <string name="free_books.genre.science_fiction">Science-Fiction</string>
+    <string name="free_books.in_library">In Deiner Bibliothek</string>
+    <string name="free_books.language">Sprache der Bücher</string>
+    <string name="free_books.public_domain">Kostenlos und gemeinfrei.</string>
+    <string name="free_books.sample.play">Hörprobe abspielen</string>
+    <string name="free_books.sample.stop">Hörprobe stoppen</string>
+    <string name="free_books.search.empty">Keine kostenlosen Hörbücher für „%s“ gefunden.</string>
+    <string name="free_books.search.hint">Titel oder Autor suchen</string>
+    <string name="free_books.subtitle">Klassiker von LibriVox, gelesen von Freiwilligen</string>
+    <string name="free_books.title">Kostenlose Hörbücher</string>
     <string name="history.empty.message">Wiedergaben, Pausen und Sprünge erscheinen hier, damit Du immer zurückfindest.</string>
     <string name="history.empty.title">Noch nichts da</string>
     <string name="history.event.bookmark_jump">Zu Lesezeichen gesprungen</string>
@@ -275,6 +299,7 @@
     <string name="library.book.hidden">Ausgeblendet</string>
     <string name="library.book.hidden.message">%1$s ist ausgeblendet</string>
     <string name="library.book.offline">Offline nicht verfügbar</string>
+    <string name="library.book.removed.message">%1$s wurde entfernt</string>
     <string name="library.category.completed.title">Abgeschlossen</string>
     <string name="library.category.current.title">Aktuell</string>
     <string name="library.category.not_started.title">Neu</string>
@@ -283,6 +308,8 @@
     <string name="library.empty.title">Keine Hörbücher gefunden</string>
     <string name="library.empty.message">Voice findet in Deinen Ordnern keine Hörbücher. Prüfe, ob die Dateien noch da sind, oder füge einen Ordner hinzu.</string>
     <string name="library.empty.action">Ordner anzeigen</string>
+    <string name="library.empty.start.message">Starte mit einem kostenlosen Klassiker oder wähle den Ordner mit Deinen Hörbüchern.</string>
+    <string name="library.empty.start.title">Noch nichts da</string>
     <string name="library.filter">Filter</string>
     <string name="library.filter.group_by">Gruppieren nach</string>
     <string name="library.filter.group_by.author">Autor</string>

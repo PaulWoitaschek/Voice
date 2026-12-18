@@ -248,6 +248,18 @@ class BookTest {
     assertEquals(expected = cover.toURI().toString(), actual = withCover.coverUrl)
   }
 
+  @Test
+  fun `a free book loads its cover from the archive`() {
+    val id = freeBookId("emma_librivox")
+    val book = book()
+    val freeBook = book.copy(content = book.content.copy(id = id), custom = CustomMetadata(id))
+
+    assertEquals(
+      expected = "https://archive.org/services/img/emma_librivox",
+      actual = freeBook.coverUrl,
+    )
+  }
+
   private fun serverBook(updatedAt: Long): Book {
     val id = BookId("abs://item/item")
     val chapter =

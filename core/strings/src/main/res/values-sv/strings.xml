@@ -92,9 +92,11 @@
     <string name="book.edit.server.not_allowed">Ditt konto på servern får inte ändra böcker.</string>
     <string name="book.edit.title.label">Titel</string>
     <string name="book.hide">Dölj från biblioteket</string>
+    <string name="book.remove_from_library">Ta bort från biblioteket</string>
     <string name="book.select">Välj</string>
     <string name="book.show">Visa i biblioteket</string>
     <string name="book.source.device">På den här enheten</string>
+    <string name="book.source.librivox">Från LibriVox</string>
     <string name="book.source.server_downloaded">%s · nedladdad</string>
     <plurals name="book.split.action">
         <item quantity="one">Dela upp i %d bok</item>
@@ -174,6 +176,7 @@
     <string name="folder.add.help.computer">Har du fortfarande ljudböcker på datorn? Kopiera dem till telefonen först, till exempel till mappen Audiobooks.</string>
     <string name="folder.add.help.download">Android tillåter inte att appar öppnar själva mappen Download. Välj en mapp inuti den.</string>
     <string name="folder.add.help.no_files">Voice spelar upp ljudboksfiler på din telefon. På LibriVox finns tusentals gratis ljudböcker att ladda ned.</string>
+    <string name="folder.add.help.no_files_free">Voice spelar upp ljudboksfiler på din telefon. Har du inga filer än? Börja med en gratis klassiker.</string>
     <string name="folder.add.help.other_app">Böcker från appar som Audible eller Spotify kan bara spelas upp i de apparna. Voice spelar upp ljudboksfiler, till exempel MP3 eller M4B.</string>
     <string name="folder.add.help.survey">Berätta mer</string>
     <string name="folder.add.help.title">Hittade du inte dina ljudböcker?</string>
@@ -236,6 +239,27 @@
         <item quantity="one">%d ljudfil</item>
         <item quantity="other">%d ljudfiler</item>
     </plurals>
+    <string name="free_books.add">Lägg till i biblioteket</string>
+    <string name="free_books.error.message">Det gick inte att hämta de gratis ljudböckerna. Kontrollera din anslutning och försök igen.</string>
+    <string name="free_books.error.retry">Försök igen</string>
+    <string name="free_books.find">Hitta gratis ljudböcker</string>
+    <string name="free_books.find_more">Hitta fler gratis ljudböcker</string>
+    <string name="free_books.genre.adventure">Äventyr</string>
+    <string name="free_books.genre.children">Barn</string>
+    <string name="free_books.genre.horror">Skräck</string>
+    <string name="free_books.genre.humor">Humor</string>
+    <string name="free_books.genre.mystery">Deckare</string>
+    <string name="free_books.genre.romance">Romantik</string>
+    <string name="free_books.genre.science_fiction">Science fiction</string>
+    <string name="free_books.in_library">I ditt bibliotek</string>
+    <string name="free_books.language">Böckernas språk</string>
+    <string name="free_books.public_domain">Gratis och fri från upphovsrätt.</string>
+    <string name="free_books.sample.play">Spela upp ett smakprov</string>
+    <string name="free_books.sample.stop">Stoppa smakprovet</string>
+    <string name="free_books.search.empty">Hittade inga gratis ljudböcker för ”%s”.</string>
+    <string name="free_books.search.hint">Sök på titel eller författare</string>
+    <string name="free_books.subtitle">Klassiker inlästa av frivilliga, från LibriVox</string>
+    <string name="free_books.title">Gratis ljudböcker</string>
     <string name="history.empty.message">Uppspelningar, pauser och hopp visas här, så att du alltid hittar tillbaka.</string>
     <string name="history.empty.title">Inget här än</string>
     <string name="history.event.bookmark_jump">Gick till ett bokmärke</string>
@@ -275,6 +299,7 @@
     <string name="library.book.hidden">Dold</string>
     <string name="library.book.hidden.message">%1$s är dold</string>
     <string name="library.book.offline">Inte tillgänglig offline</string>
+    <string name="library.book.removed.message">%1$s har tagits bort</string>
     <string name="library.category.completed.title">Färdiglyssnade</string>
     <string name="library.category.current.title">Pågående</string>
     <string name="library.category.not_started.title">Inte påbörjade</string>
@@ -283,6 +308,8 @@
     <string name="library.empty.title">Inga ljudböcker hittades</string>
     <string name="library.empty.message">Voice hittar inga ljudböcker i dina mappar. Kontrollera att filerna finns kvar, eller lägg till en mapp.</string>
     <string name="library.empty.action">Visa mappar</string>
+    <string name="library.empty.start.message">Börja med en gratis klassiker, eller välj mappen med dina ljudböcker.</string>
+    <string name="library.empty.start.title">Inget här än</string>
     <string name="library.filter">Filter</string>
     <string name="library.filter.group_by">Gruppera efter</string>
     <string name="library.filter.group_by.author">Författare</string>

@@ -34,6 +34,8 @@ data class BookOverviewViewState(
   val upNext: Boolean = false,
   val listenedThisWeek: Duration? = null,
   val supportCard: SupportCardViewState? = null,
+  val showFreeBooksStart: Boolean = false,
+  val showFindMoreFreeBooks: Boolean = false,
 ) {
 
   // product: a switch only shows once it has something to filter, so a library without it stays as

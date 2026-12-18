@@ -95,9 +95,11 @@
     <string name="book.edit.server.not_allowed">לחשבון שלכם בשרת אין הרשאה לשנות ספרים.</string>
     <string name="book.edit.title.label">כותר</string>
     <string name="book.hide">הסתרה מהספרייה</string>
+    <string name="book.remove_from_library">הסרה מהספרייה</string>
     <string name="book.select">בחירה</string>
     <string name="book.show">הצגה בספרייה</string>
     <string name="book.source.device">במכשיר הזה</string>
+    <string name="book.source.librivox">מ-LibriVox</string>
     <string name="book.source.server_downloaded">%s · ההורדה הושלמה</string>
     <plurals name="book.split.action">
         <item quantity="one">פיצול ל-%d ספר</item>
@@ -180,6 +182,7 @@
     <string name="folder.add.help.computer">הקולספרים עדיין במחשב? העתיקו אותם לטלפון קודם, למשל לתיקיית Audiobooks.</string>
     <string name="folder.add.help.download">ב-Android, אפליקציות לא יכולות לפתוח את תיקיית Download עצמה. בחרו תיקייה שבתוכה.</string>
     <string name="folder.add.help.no_files">עם Voice אפשר להאזין לקבצי קולספר שבטלפון שלכם. ב-LibriVox יש אלפי קולספרים להורדה בחינם.</string>
+    <string name="folder.add.help.no_files_free">עם Voice אפשר להאזין לקבצי קולספר שבטלפון שלכם. עדיין אין קבצים? אפשר להתחיל בקלאסיקה בחינם.</string>
     <string name="folder.add.help.other_app">ספרים מאפליקציות כמו Audible או Spotify מתנגנים רק באפליקציות האלה. Voice משמיעה קבצי קולספר, כמו MP3 או M4B.</string>
     <string name="folder.add.help.survey">ספרו לנו עוד</string>
     <string name="folder.add.help.title">לא נמצאו הקולספרים שלכם?</string>
@@ -251,6 +254,27 @@
         <item quantity="two">%d קבצי שמע</item>
         <item quantity="other">%d קבצי שמע</item>
     </plurals>
+    <string name="free_books.add">הוספה לספרייה</string>
+    <string name="free_books.error.message">לא ניתן היה לטעון את הקולספרים בחינם. בדקו את החיבור ונסו שוב.</string>
+    <string name="free_books.error.retry">ניסיון חוזר</string>
+    <string name="free_books.find">חיפוש קולספרים בחינם</string>
+    <string name="free_books.find_more">עוד קולספרים בחינם</string>
+    <string name="free_books.genre.adventure">הרפתקאות</string>
+    <string name="free_books.genre.children">ילדים</string>
+    <string name="free_books.genre.horror">אימה</string>
+    <string name="free_books.genre.humor">הומור</string>
+    <string name="free_books.genre.mystery">מתח</string>
+    <string name="free_books.genre.romance">רומנטיקה</string>
+    <string name="free_books.genre.science_fiction">מדע בדיוני</string>
+    <string name="free_books.in_library">בספרייה שלכם</string>
+    <string name="free_books.language">שפת הספרים</string>
+    <string name="free_books.public_domain">בחינם ובנחלת הכלל.</string>
+    <string name="free_books.sample.play">ניגון דוגמה</string>
+    <string name="free_books.sample.stop">עצירת הדוגמה</string>
+    <string name="free_books.search.empty">לא נמצאו קולספרים בחינם עבור \"%s\".</string>
+    <string name="free_books.search.hint">חיפוש לפי כותר או מחבר</string>
+    <string name="free_books.subtitle">קלאסיקות בקריאת מתנדבים, מ-LibriVox</string>
+    <string name="free_books.title">קולספרים בחינם</string>
     <string name="history.empty.message">הפעלות, השהיות וקפיצות מופיעות כאן, כך שתמיד אפשר למצוא את הדרך חזרה.</string>
     <string name="history.empty.title">אין כאן עדיין כלום</string>
     <string name="history.event.bookmark_jump">מעבר לסימנייה</string>
@@ -293,6 +317,7 @@
     <string name="library.book.hidden">מוסתר</string>
     <string name="library.book.hidden.message">הספר %1$s הוסתר</string>
     <string name="library.book.offline">לא זמין אופליין</string>
+    <string name="library.book.removed.message">הספר %1$s הוסר</string>
     <string name="library.category.completed.title">הושלמו</string>
     <string name="library.category.current.title">בהאזנה</string>
     <string name="library.category.not_started.title">טרם הותחלו</string>
@@ -301,6 +326,8 @@
     <string name="library.empty.title">לא נמצאו קולספרים</string>
     <string name="library.empty.message">בתיקיות שלכם לא נמצאו קולספרים. בדקו שהקבצים עדיין במקומם, או הוסיפו תיקייה.</string>
     <string name="library.empty.action">הצגת התיקיות</string>
+    <string name="library.empty.start.message">אפשר להתחיל בקלאסיקה בחינם, או לבחור את התיקייה עם הקולספרים שלכם.</string>
+    <string name="library.empty.start.title">אין כאן עדיין כלום</string>
     <string name="library.filter">סינון</string>
     <string name="library.filter.group_by">קיבוץ לפי</string>
     <string name="library.filter.group_by.author">מחבר</string>

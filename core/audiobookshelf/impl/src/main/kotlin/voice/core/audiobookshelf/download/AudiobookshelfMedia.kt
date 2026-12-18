@@ -31,9 +31,10 @@ import voice.core.audiobookshelf.trackRef
 import voice.core.playback.di.RemoteMediaDataSource
 
 /**
- * compat: The audio of server books. Their chapters point to `abs://` ids, which only turn into
- * urls on the server when the audio is fetched. Downloads live in a cache keyed by those ids, so a
- * downloaded book plays from the device no matter where the server is.
+ * compat: The audio of streamed books. The chapters of server books point to `abs://` ids, which
+ * only turn into urls on the server when the audio is fetched. Downloads live in a cache keyed by
+ * those ids, so a downloaded book plays from the device no matter where the server is. The chapters
+ * of free books are urls, which pass through as they are.
  */
 @SingleIn(AppScope::class)
 @Inject

@@ -68,6 +68,14 @@ class DeleteBookViewModelTest {
     )
 
   @Test
+  fun `only a book with files on the device can be deleted`() =
+    runTest(dispatcher) {
+      assertEquals(listOf(BottomSheetItem.DeleteBook), viewModel.items(book.id))
+      assertEquals(emptyList(), viewModel.items(BookId("abs://item/dune")))
+      assertEquals(emptyList(), viewModel.items(BookId("librivox://item/emma")))
+    }
+
+  @Test
   fun `the sheet shows how many files get deleted`() =
     runTest(dispatcher) {
       viewModel.onItemClick(book.id, BottomSheetItem.DeleteBook)

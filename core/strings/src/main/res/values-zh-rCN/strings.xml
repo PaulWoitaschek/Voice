@@ -89,9 +89,11 @@
     <string name="book.edit.server.not_allowed">您在服务器上的账号无权修改书籍。</string>
     <string name="book.edit.title.label">书名</string>
     <string name="book.hide">从书库中隐藏</string>
+    <string name="book.remove_from_library">从书库中移除</string>
     <string name="book.select">选择</string>
     <string name="book.show">在书库中显示</string>
     <string name="book.source.device">在本设备上</string>
+    <string name="book.source.librivox">来自 LibriVox</string>
     <string name="book.source.server_downloaded">%s · 已下载</string>
     <plurals name="book.split.action">
         <item quantity="other">拆分为 %d 本书</item>
@@ -168,6 +170,7 @@
     <string name="folder.add.help.computer">有声书还在电脑上？请先将它们复制到手机，例如复制到 Audiobooks 文件夹中。</string>
     <string name="folder.add.help.download">Android 不允许应用直接打开 Download 文件夹，请选择其中的一个文件夹。</string>
     <string name="folder.add.help.no_files">Voice 播放的是您手机上的有声书文件。LibriVox 上有数千本免费有声书可供下载。</string>
+    <string name="folder.add.help.no_files_free">Voice 播放的是您手机上的有声书文件。还没有文件？不妨从一本免费的经典名著开始。</string>
     <string name="folder.add.help.other_app">Audible 或 Spotify 等应用中的书只能在这些应用里播放。Voice 播放的是有声书文件，例如 MP3 或 M4B。</string>
     <string name="folder.add.help.survey">详细告诉我们</string>
     <string name="folder.add.help.title">未找到您的有声书？</string>
@@ -221,6 +224,27 @@
     <plurals name="folder.type.file_count">
         <item quantity="other">%d 个声音文件</item>
     </plurals>
+    <string name="free_books.add">添加到书库</string>
+    <string name="free_books.error.message">无法加载免费有声书。请检查网络连接后重试。</string>
+    <string name="free_books.error.retry">重试</string>
+    <string name="free_books.find">查找免费有声书</string>
+    <string name="free_books.find_more">查找更多免费有声书</string>
+    <string name="free_books.genre.adventure">冒险</string>
+    <string name="free_books.genre.children">儿童</string>
+    <string name="free_books.genre.horror">恐怖</string>
+    <string name="free_books.genre.humor">幽默</string>
+    <string name="free_books.genre.mystery">悬疑</string>
+    <string name="free_books.genre.romance">爱情</string>
+    <string name="free_books.genre.science_fiction">科幻</string>
+    <string name="free_books.in_library">已在您的书库中</string>
+    <string name="free_books.language">书籍语言</string>
+    <string name="free_books.public_domain">免费，属于公有领域。</string>
+    <string name="free_books.sample.play">试听</string>
+    <string name="free_books.sample.stop">停止试听</string>
+    <string name="free_books.search.empty">未找到与“%s”相关的免费有声书。</string>
+    <string name="free_books.search.hint">搜索书名或作者</string>
+    <string name="free_books.subtitle">志愿者朗读的经典名著，来自 LibriVox</string>
+    <string name="free_books.title">免费有声书</string>
     <string name="history.empty.message">播放、暂停和跳转记录会在这里保留，方便您随时找回原来的位置。</string>
     <string name="history.empty.title">这里还没有内容</string>
     <string name="history.event.bookmark_jump">跳转到书签</string>
@@ -257,6 +281,7 @@
     <string name="library.book.hidden">已隐藏</string>
     <string name="library.book.hidden.message">《%1$s》已隐藏</string>
     <string name="library.book.offline">离线不可用</string>
+    <string name="library.book.removed.message">《%1$s》已移除</string>
     <string name="library.category.completed.title">已听完</string>
     <string name="library.category.current.title">在听</string>
     <string name="library.category.not_started.title">未开始</string>
@@ -265,6 +290,8 @@
     <string name="library.empty.title">未找到有声书</string>
     <string name="library.empty.message">Voice 在您的文件夹中找不到任何有声书。请检查文件是否还在原处，或添加文件夹。</string>
     <string name="library.empty.action">查看文件夹</string>
+    <string name="library.empty.start.message">从一本免费的经典名著开始，或选择存放有声书的文件夹。</string>
+    <string name="library.empty.start.title">这里还没有内容</string>
     <string name="library.filter">筛选</string>
     <string name="library.filter.group_by">分组方式</string>
     <string name="library.filter.group_by.author">作者</string>

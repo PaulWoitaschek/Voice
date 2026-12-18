@@ -3,10 +3,14 @@ package voice.features.folderPicker.addcontent
 import android.net.Uri
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -14,6 +18,7 @@ import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
+import voice.core.freebooks.FreeBooksExperiment
 import voice.features.folderPicker.findBooks.FindBooksExperiment
 import voice.features.folderPicker.folderPicker.FileTypeSelection
 import voice.navigation.Destination
@@ -26,7 +31,41 @@ class AddContentViewModelTest {
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val audiobookFolders = mockk<AudiobookFolders>(relaxUnitFun = true)
   private val findBooksExperiment = mockk<FindBooksExperiment>(relaxUnitFun = true)
+  private val inTestGroup = MutableStateFlow(false)
+  private val freeBooksExperiment =
+    mockk<FreeBooksExperiment>(relaxUnitFun = true) {
+      every { inTestGroup } returns this@AddContentViewModelTest.inTestGroup
+    }
   private val uri = mockk<Uri>()
+
+  @Test
+  fun `onboarding, add books, test group, the screen shows find free audiobooks`() = runTest {
+    inTestGroup.value = true
+
+    assertEquals(expected = true, actual = viewModel().showFreeBooks.first())
+  }
+
+  @Test
+  fun `onboarding, add books, control group, the screen is like today`() = runTest {
+    assertEquals(expected = false, actual = viewModel().showFreeBooks.first())
+  }
+
+  @Test
+  fun `the screen sets the group of the listener before it reads the group`() = runTest {
+    val _ = viewModel().showFreeBooks.first()
+
+    coVerifyOrder {
+      freeBooksExperiment.settle()
+      val _ = freeBooksExperiment.inTestGroup
+    }
+  }
+
+  @Test
+  fun `add books, test group, find free audiobooks opens the free audiobooks`() = runTest {
+    viewModel().findFreeBooks()
+
+    verify { navigator.goTo(Destination.FreeBooks(Origin.Onboarding)) }
+  }
 
   @Test
   fun `each answer to why no audiobooks were found is logged`() = runTest {
@@ -84,6 +123,7 @@ class AddContentViewModelTest {
       serverAccount = mockk(),
       analytics = analytics,
       findBooksExperiment = findBooksExperiment,
+      freeBooksExperiment = freeBooksExperiment,
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
       origin = Origin.Onboarding,
     )

@@ -3,8 +3,10 @@ package voice.core.audiobookshelf.download
 import androidx.media3.exoplayer.offline.Download
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import voice.core.data.BookId
 import voice.core.data.Chapter
@@ -15,6 +17,12 @@ class BookDownloadStateTest {
   private val bookId = BookId("abs://item/1")
   private val first = chapter("abs://item/1/track/1/a", size = 100)
   private val second = chapter("abs://item/1/track/2/b", size = 300)
+
+  @Test
+  fun `the downloads of the server are told apart from the downloads of free books`() {
+    assertTrue(isServerFile(first.id.value))
+    assertFalse(isServerFile("https://archive.org/download/emma/emma_01_64kb.mp3"))
+  }
 
   @Test
   fun `a book without downloaded files has no download`() {

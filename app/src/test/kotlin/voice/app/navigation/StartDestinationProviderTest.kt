@@ -36,6 +36,35 @@ class StartDestinationProviderTest {
   private val playCurrent = Intent("playCurrent")
 
   @Test
+  fun `a new listener starts with the onboarding`() {
+    assertEquals(
+      expected = listOf<Destination.Compose>(Destination.OnboardingWelcome),
+      actual = newListenerProvider(hasFreeBooks = false)(Intent()),
+    )
+  }
+
+  @Test
+  fun `a listener whose only book is a free book starts in the library`() {
+    assertEquals(
+      expected = listOf<Destination.Compose>(Destination.BookOverview),
+      actual = newListenerProvider(hasFreeBooks = true)(Intent()),
+    )
+  }
+
+  private fun newListenerProvider(hasFreeBooks: Boolean) =
+    StartDestinationProvider(
+      onboardingCompletedStore = mockk { every { data } returns flowOf(false) },
+      audiobookFolders = mockk { coEvery { hasAnyFolders() } returns false },
+      currentBookStore = mockk(),
+      playerController = mockk(),
+      serverAccount = mockk { coEvery { isConnected() } returns false },
+      freeBookLibrary = mockk { every { hasBooks } returns flowOf(hasFreeBooks) },
+      serverLibrary = serverLibrary,
+      scope = scope.backgroundScope,
+      json = Json,
+    )
+
+  @Test
   fun `play current gets the place of a server book from the server, then plays`() = scope.runTest {
     val destinations = provider(serverBook)(playCurrent)
     runCurrent()
@@ -77,6 +106,7 @@ class StartDestinationProviderTest {
       currentBookStore = mockk<CurrentBookStore> { every { data } returns flowOf(currentBook) },
       playerController = playerController,
       serverAccount = mockk(),
+      freeBookLibrary = mockk(),
       serverLibrary = serverLibrary,
       scope = scope.backgroundScope,
       json = Json,

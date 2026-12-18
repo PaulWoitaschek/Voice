@@ -18,6 +18,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,6 +91,71 @@ internal fun EmptyLibrary(
 }
 
 @Composable
+internal fun EmptyLibraryStart(
+  onFindFreeBooksClick: () -> Unit,
+  onChooseFolderClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    Column(
+      modifier = Modifier.widthIn(max = 480.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Text(
+        text = stringResource(StringsR.string.library_empty_start_title),
+        style = MaterialTheme.typography.headlineMediumEmphasized,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { heading() },
+      )
+      Spacer(Modifier.height(8.dp))
+      Text(
+        text = stringResource(StringsR.string.library_empty_start_message),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+      )
+      Spacer(Modifier.height(24.dp))
+      val height = ButtonDefaults.MediumContainerHeight
+      Button(
+        onClick = onFindFreeBooksClick,
+        shapes = ButtonDefaults.shapes(),
+        contentPadding = ButtonDefaults.MediumContentPadding,
+        modifier = Modifier.heightIn(min = height),
+      ) {
+        Icon(
+          painter = painterResource(UiR.drawable.ic_search),
+          contentDescription = null,
+          modifier = Modifier.size(ButtonDefaults.MediumIconSize),
+        )
+        Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(height)))
+        Text(
+          text = stringResource(StringsR.string.free_books_find),
+          style = MaterialTheme.typography.titleMedium,
+        )
+      }
+      Spacer(Modifier.height(8.dp))
+      OutlinedButton(
+        onClick = onChooseFolderClick,
+        shapes = ButtonDefaults.shapes(),
+        contentPadding = ButtonDefaults.MediumContentPadding,
+        modifier = Modifier.heightIn(min = height),
+      ) {
+        Icon(
+          painter = painterResource(UiR.drawable.ic_folder),
+          contentDescription = null,
+          modifier = Modifier.size(ButtonDefaults.MediumIconSize),
+        )
+        Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(height)))
+        Text(
+          text = stringResource(StringsR.string.folder_add_action_folder),
+          style = MaterialTheme.typography.titleMedium,
+        )
+      }
+    }
+  }
+}
+
+@Composable
 private fun EmptyLibraryHero() {
   Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
     ShapedIcon(
@@ -108,6 +174,17 @@ private fun EmptyLibraryHero() {
       shapeRotation = 12F,
       modifier = Modifier.offset(x = 64.dp, y = 56.dp),
     )
+  }
+}
+
+@Composable
+@Preview
+@Preview(fontScale = 2F, name = "large text")
+private fun EmptyLibraryStartPreview() {
+  VoiceTheme {
+    Surface {
+      EmptyLibraryStart(onFindFreeBooksClick = {}, onChooseFolderClick = {})
+    }
   }
 }
 

@@ -144,3 +144,7 @@ include(":features:audiobookshelf")
 include(":core:foldersync")
 
 include(":core:datastore")
+
+include(":core:freebooks")
+
+include(":features:freeBooks")

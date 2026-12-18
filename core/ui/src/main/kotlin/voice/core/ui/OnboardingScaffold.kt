@@ -2,6 +2,7 @@
 
 package voice.core.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -141,9 +142,18 @@ fun OnboardingButton(
   primary: Boolean = true,
   trailingArrow: Boolean = false,
   enabled: Boolean = true,
+  @DrawableRes leadingIcon: Int? = null,
 ) {
   val height = ButtonDefaults.MediumContainerHeight
   val content: @Composable RowScope.() -> Unit = {
+    if (leadingIcon != null) {
+      Icon(
+        painter = painterResource(leadingIcon),
+        contentDescription = null,
+        modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
+      )
+      Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(height)))
+    }
     Text(text = text, style = ButtonDefaults.textStyleFor(height), textAlign = TextAlign.Center)
     if (trailingArrow) {
       Spacer(Modifier.size(ButtonDefaults.iconSpacingFor(height)))
@@ -151,7 +161,12 @@ fun OnboardingButton(
     }
   }
   val buttonModifier = modifier.fillMaxWidth().heightIn(min = height)
-  val contentPadding = ButtonDefaults.contentPaddingFor(height, hasEndIcon = trailingArrow)
+  val contentPadding =
+    ButtonDefaults.contentPaddingFor(
+      height,
+      hasStartIcon = leadingIcon != null,
+      hasEndIcon = trailingArrow,
+    )
   if (primary) {
     Button(
       onClick = onClick,

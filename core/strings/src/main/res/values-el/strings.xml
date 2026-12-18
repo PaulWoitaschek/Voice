@@ -92,9 +92,11 @@
     <string name="book.edit.server.not_allowed">Ο λογαριασμός σας στον διακομιστή δεν μπορεί να αλλάζει βιβλία.</string>
     <string name="book.edit.title.label">Τίτλος</string>
     <string name="book.hide">Απόκρυψη από τη βιβλιοθήκη</string>
+    <string name="book.remove_from_library">Αφαίρεση από τη βιβλιοθήκη</string>
     <string name="book.select">Επιλογή</string>
     <string name="book.show">Εμφάνιση στη βιβλιοθήκη</string>
     <string name="book.source.device">Σε αυτή τη συσκευή</string>
+    <string name="book.source.librivox">Από το LibriVox</string>
     <string name="book.source.server_downloaded">%s · έγινε λήψη</string>
     <plurals name="book.split.action">
         <item quantity="one">Διαχωρισμός σε %d βιβλίο</item>
@@ -174,6 +176,7 @@
     <string name="folder.add.help.computer">Τα ηχητικά βιβλία είναι ακόμα στον υπολογιστή σας; Αντιγράψτε τα πρώτα στο τηλέφωνό σας, για παράδειγμα στον φάκελο Audiobooks.</string>
     <string name="folder.add.help.download">Το Android δεν επιτρέπει στις εφαρμογές να ανοίγουν απευθείας τον φάκελο Download. Επιλέξτε έναν φάκελο μέσα σε αυτόν.</string>
     <string name="folder.add.help.no_files">Το Voice παίζει αρχεία ηχητικών βιβλίων από το τηλέφωνό σας. Στο LibriVox μπορείτε να κατεβάσετε χιλιάδες δωρεάν.</string>
+    <string name="folder.add.help.no_files_free">Το Voice παίζει αρχεία ηχητικών βιβλίων από το τηλέφωνό σας. Δεν έχετε ακόμα αρχεία; Ξεκινήστε με ένα δωρεάν κλασικό έργο.</string>
     <string name="folder.add.help.other_app">Τα βιβλία από εφαρμογές όπως το Audible ή το Spotify παίζουν μόνο μέσα σε αυτές. Το Voice παίζει αρχεία ηχητικών βιβλίων, όπως MP3 ή M4B.</string>
     <string name="folder.add.help.survey">Πείτε μας περισσότερα</string>
     <string name="folder.add.help.title">Δεν βρήκατε τα ηχητικά σας βιβλία;</string>
@@ -236,6 +239,27 @@
         <item quantity="one">%d αρχείο ήχου</item>
         <item quantity="other">%d αρχεία ήχου</item>
     </plurals>
+    <string name="free_books.add">Προσθήκη στη βιβλιοθήκη</string>
+    <string name="free_books.error.message">Δεν ήταν δυνατή η φόρτωση των δωρεάν ηχητικών βιβλίων. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
+    <string name="free_books.error.retry">Επανάληψη</string>
+    <string name="free_books.find">Εύρεση δωρεάν ηχητικών βιβλίων</string>
+    <string name="free_books.find_more">Περισσότερα δωρεάν ηχητικά βιβλία</string>
+    <string name="free_books.genre.adventure">Περιπέτεια</string>
+    <string name="free_books.genre.children">Παιδικά</string>
+    <string name="free_books.genre.horror">Τρόμου</string>
+    <string name="free_books.genre.humor">Χιούμορ</string>
+    <string name="free_books.genre.mystery">Μυστήριο</string>
+    <string name="free_books.genre.romance">Ρομαντικά</string>
+    <string name="free_books.genre.science_fiction">Επιστημονική φαντασία</string>
+    <string name="free_books.in_library">Στη βιβλιοθήκη σας</string>
+    <string name="free_books.language">Γλώσσα των βιβλίων</string>
+    <string name="free_books.public_domain">Δωρεάν και κοινό κτήμα.</string>
+    <string name="free_books.sample.play">Αναπαραγωγή δείγματος</string>
+    <string name="free_books.sample.stop">Διακοπή δείγματος</string>
+    <string name="free_books.search.empty">Δεν βρέθηκαν δωρεάν ηχητικά βιβλία για «%s».</string>
+    <string name="free_books.search.hint">Αναζήτηση τίτλου ή συγγραφέα</string>
+    <string name="free_books.subtitle">Κλασικά έργα που διαβάζουν εθελοντές, από το LibriVox</string>
+    <string name="free_books.title">Δωρεάν ηχητικά βιβλία</string>
     <string name="history.empty.message">Οι αναπαραγωγές, οι παύσεις και τα άλματα εμφανίζονται εδώ, ώστε να βρίσκετε πάντα τον δρόμο της επιστροφής.</string>
     <string name="history.empty.title">Τίποτα εδώ ακόμη</string>
     <string name="history.event.bookmark_jump">Μετάβαση σε σελιδοδείκτη</string>
@@ -275,6 +299,7 @@
     <string name="library.book.hidden">Κρυφό</string>
     <string name="library.book.hidden.message">Το βιβλίο «%1$s» αποκρύφθηκε</string>
     <string name="library.book.offline">Μη διαθέσιμο εκτός σύνδεσης</string>
+    <string name="library.book.removed.message">Το βιβλίο «%1$s» αφαιρέθηκε</string>
     <string name="library.category.completed.title">Ολοκληρωμένα</string>
     <string name="library.category.current.title">Τρέχοντα</string>
     <string name="library.category.not_started.title">Μη διαβασμένα</string>
@@ -283,6 +308,8 @@
     <string name="library.empty.title">Δεν βρέθηκαν ηχητικά βιβλία</string>
     <string name="library.empty.message">Το Voice δεν βρίσκει ηχητικά βιβλία στους φακέλους σας. Ελέγξτε αν τα αρχεία βρίσκονται ακόμα εκεί ή προσθέστε έναν φάκελο.</string>
     <string name="library.empty.action">Εμφάνιση φακέλων</string>
+    <string name="library.empty.start.message">Ξεκινήστε με ένα δωρεάν κλασικό έργο ή επιλέξτε τον φάκελο με τα ηχητικά βιβλία σας.</string>
+    <string name="library.empty.start.title">Τίποτα εδώ ακόμη</string>
     <string name="library.filter">Φίλτρο</string>
     <string name="library.filter.group_by">Ομαδοποίηση κατά</string>
     <string name="library.filter.group_by.author">Συγγραφέας</string>

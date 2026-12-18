@@ -9,7 +9,7 @@ import voice.core.data.BookId
 import voice.core.data.fitIntoOneBook
 import voice.core.data.folders.FolderType
 import voice.core.data.isAudioFile
-import voice.core.data.isRemote
+import voice.core.data.isStreamed
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.ChapterRepo
 import voice.core.documentfile.CachedDocumentFile
@@ -37,7 +37,7 @@ internal class MediaScanner(
     // still in the library
     val previousBooks =
       PreviousBooks(
-        library = contentRepo.all().filterNot { it.id.isRemote },
+        library = contentRepo.all().filterNot { it.id.isStreamed },
         scanned = bookIds.toSet(),
         chapterRepo = chapterRepo,
       )

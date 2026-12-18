@@ -92,9 +92,11 @@
     <string name="book.edit.server.not_allowed">Su contu tuo in su serbidore non podet cambiare libros.</string>
     <string name="book.edit.title.label">Tìtulu</string>
     <string name="book.hide">Cua dae sa biblioteca</string>
+    <string name="book.remove_from_library">Boga dae sa biblioteca</string>
     <string name="book.select">Seletziona</string>
     <string name="book.show">Mustra in sa biblioteca</string>
     <string name="book.source.device">In custu dispositivu</string>
+    <string name="book.source.librivox">Dae LibriVox</string>
     <string name="book.source.server_downloaded">%s · iscarrigadu</string>
     <plurals name="book.split.action">
         <item quantity="one">Partzi in %d libru</item>
@@ -174,6 +176,7 @@
     <string name="folder.add.help.computer">Tenes galu audiolibros in s\'elaboradore? Còpia·los in antis in su telèfonu tuo, pro esèmpiu in sa cartella Audiobooks.</string>
     <string name="folder.add.help.download">Android non permitit a sas aplicatziones de abèrrere deretu sa cartella Download. Issèbera una cartella a intro de cussa.</string>
     <string name="folder.add.help.no_files">Voice ti faghet ascurtare sos documentos de audiolibros de su telèfonu tuo. LibriVox nde tenet mìgias chi podes iscarrigare de badas.</string>
+    <string name="folder.add.help.no_files_free">Voice ti faghet ascurtare sos documentos de audiolibros de su telèfonu tuo. Galu perunu documentu? Incumintza cun unu clàssicu de badas.</string>
     <string name="folder.add.help.other_app">Sos libros de aplicatziones comente Audible o Spotify si podent ascurtare petzi in cussas aplicatziones. Voice ti faghet ascurtare documentos de audiolibros, comente MP3 o M4B.</string>
     <string name="folder.add.help.survey">Nàranos de prus</string>
     <string name="folder.add.help.title">No as agatadu sos audiolibros tuos?</string>
@@ -236,6 +239,27 @@
         <item quantity="one">%d documentu àudio</item>
         <item quantity="other">%d documentos àudio</item>
     </plurals>
+    <string name="free_books.add">Agiunghe a sa biblioteca</string>
+    <string name="free_books.error.message">Non faghet a carrigare sos audiolibros de badas. Controlla sa connessione e torra a proare.</string>
+    <string name="free_books.error.retry">Torra a proare</string>
+    <string name="free_books.find">Agata audiolibros de badas</string>
+    <string name="free_books.find_more">Agata àteros audiolibros de badas</string>
+    <string name="free_books.genre.adventure">Aventura</string>
+    <string name="free_books.genre.children">Pitzinnos</string>
+    <string name="free_books.genre.horror">Horror</string>
+    <string name="free_books.genre.humor">Umorismu</string>
+    <string name="free_books.genre.mystery">Misteru</string>
+    <string name="free_books.genre.romance">Romànticos</string>
+    <string name="free_books.genre.science_fiction">Fantascièntzia</string>
+    <string name="free_books.in_library">In sa biblioteca tua</string>
+    <string name="free_books.language">Limba de sos libros</string>
+    <string name="free_books.public_domain">De badas e de domìniu pùblicu.</string>
+    <string name="free_books.sample.play">Riprodue un\'estratu</string>
+    <string name="free_books.sample.stop">Firma s\'estratu</string>
+    <string name="free_books.search.empty">Perunu audiolibru de badas agatadu pro “%s”.</string>
+    <string name="free_books.search.hint">Chirca tìtulu o autore</string>
+    <string name="free_books.subtitle">Clàssicos lèghidos dae sos voluntàrios de LibriVox</string>
+    <string name="free_books.title">Audiolibros de badas</string>
     <string name="history.empty.message">Riprodutziones, pàusas e brincos aparint inoghe, gasi podes semper torrare a agatare in ue fias.</string>
     <string name="history.empty.title">Galu nudda inoghe</string>
     <string name="history.event.bookmark_jump">Brincu a unu sinnalibru</string>
@@ -275,6 +299,7 @@
     <string name="library.book.hidden">Cuadu</string>
     <string name="library.book.hidden.message">As cuadu %1$s</string>
     <string name="library.book.offline">No a disponimentu chene connessione</string>
+    <string name="library.book.removed.message">As bogadu %1$s</string>
     <string name="library.category.completed.title">Acabbadu</string>
     <string name="library.category.current.title">In cursu</string>
     <string name="library.category.not_started.title">Galu no incumintzadu</string>
@@ -283,6 +308,8 @@
     <string name="library.empty.title">Perunu audiolibru agatadu</string>
     <string name="library.empty.message">Voice non agatat perunu audiolibru in sas cartellas tuas. Controlla si sos documentos bi sunt galu o agiunghe una cartella.</string>
     <string name="library.empty.action">Mustra sas cartellas</string>
+    <string name="library.empty.start.message">Incumintza cun unu clàssicu de badas, o issèbera sa cartella cun sos audiolibros tuos.</string>
+    <string name="library.empty.start.title">Galu nudda inoghe</string>
     <string name="library.filter">Filtra</string>
     <string name="library.filter.group_by">Agrupa pro</string>
     <string name="library.filter.group_by.author">Autore</string>

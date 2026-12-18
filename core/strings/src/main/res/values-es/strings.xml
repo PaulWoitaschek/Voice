@@ -95,9 +95,11 @@
     <string name="book.edit.server.not_allowed">Tu cuenta del servidor no puede cambiar libros.</string>
     <string name="book.edit.title.label">Título</string>
     <string name="book.hide">Ocultar de la biblioteca</string>
+    <string name="book.remove_from_library">Quitar de la biblioteca</string>
     <string name="book.select">Seleccionar</string>
     <string name="book.show">Mostrar en la biblioteca</string>
     <string name="book.source.device">En este dispositivo</string>
+    <string name="book.source.librivox">De LibriVox</string>
     <string name="book.source.server_downloaded">%s · descargado</string>
     <plurals name="book.split.action">
         <item quantity="one">Dividir en %d libro</item>
@@ -180,6 +182,7 @@
     <string name="folder.add.help.computer">¿Todavía tienes audiolibros en tu computadora? Cópialos primero en tu teléfono, por ejemplo en la carpeta Audiobooks.</string>
     <string name="folder.add.help.download">Android no permite que las aplicaciones abran la carpeta Download directamente. Elige una carpeta dentro de ella.</string>
     <string name="folder.add.help.no_files">Voice reproduce archivos de audiolibros de tu teléfono. LibriVox tiene miles que puedes descargar gratis.</string>
+    <string name="folder.add.help.no_files_free">Voice reproduce archivos de audiolibros de tu teléfono. ¿Aún no tienes ninguno? Empieza con un clásico gratis.</string>
     <string name="folder.add.help.other_app">Los libros de aplicaciones como Audible o Spotify solo se pueden escuchar en esas aplicaciones. Voice reproduce archivos de audiolibros, como MP3 o M4B.</string>
     <string name="folder.add.help.survey">Dar más detalles</string>
     <string name="folder.add.help.title">¿No encontraste tus audiolibros?</string>
@@ -251,6 +254,27 @@
         <item quantity="many">%d archivos de audio</item>
         <item quantity="other">%d archivos de audio</item>
     </plurals>
+    <string name="free_books.add">Añadir a la biblioteca</string>
+    <string name="free_books.error.message">No se han podido cargar los audiolibros gratis. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="free_books.error.retry">Reintentar</string>
+    <string name="free_books.find">Buscar audiolibros gratis</string>
+    <string name="free_books.find_more">Buscar más audiolibros gratis</string>
+    <string name="free_books.genre.adventure">Aventuras</string>
+    <string name="free_books.genre.children">Infantil</string>
+    <string name="free_books.genre.horror">Terror</string>
+    <string name="free_books.genre.humor">Humor</string>
+    <string name="free_books.genre.mystery">Misterio</string>
+    <string name="free_books.genre.romance">Romance</string>
+    <string name="free_books.genre.science_fiction">Ciencia ficción</string>
+    <string name="free_books.in_library">En tu biblioteca</string>
+    <string name="free_books.language">Idioma de los libros</string>
+    <string name="free_books.public_domain">Gratis y de dominio público.</string>
+    <string name="free_books.sample.play">Reproducir una muestra</string>
+    <string name="free_books.sample.stop">Detener la muestra</string>
+    <string name="free_books.search.empty">No se han encontrado audiolibros gratis para «%s».</string>
+    <string name="free_books.search.hint">Busca por título o autor</string>
+    <string name="free_books.subtitle">Clásicos leídos por voluntarios, de LibriVox</string>
+    <string name="free_books.title">Audiolibros gratis</string>
     <string name="history.empty.message">Las reproducciones, pausas y saltos aparecen aquí para que siempre puedas volver.</string>
     <string name="history.empty.title">Aún no hay nada</string>
     <string name="history.event.bookmark_jump">Salto a un marcador</string>
@@ -293,6 +317,7 @@
     <string name="library.book.hidden">Oculto</string>
     <string name="library.book.hidden.message">Se ha ocultado %1$s</string>
     <string name="library.book.offline">No disponible sin conexión</string>
+    <string name="library.book.removed.message">Se ha quitado %1$s</string>
     <string name="library.category.completed.title">Completado</string>
     <string name="library.category.current.title">En curso</string>
     <string name="library.category.not_started.title">Aún no comenzado</string>
@@ -301,6 +326,8 @@
     <string name="library.empty.title">No se han encontrado audiolibros</string>
     <string name="library.empty.message">Voice no encuentra ningún audiolibro en tus carpetas. Comprueba que los archivos siguen ahí o añade una carpeta.</string>
     <string name="library.empty.action">Mostrar carpetas</string>
+    <string name="library.empty.start.message">Empieza con un clásico gratis o elige la carpeta con tus audiolibros.</string>
+    <string name="library.empty.start.title">Aún no hay nada</string>
     <string name="library.filter">Filtrar</string>
     <string name="library.filter.group_by">Agrupar por</string>
     <string name="library.filter.group_by.author">Autor</string>
