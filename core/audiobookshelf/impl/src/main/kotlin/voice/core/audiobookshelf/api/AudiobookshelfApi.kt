@@ -29,6 +29,12 @@ internal interface AudiobookshelfApi {
 
   @GET("api/me") suspend fun me(): AbsUser
 
+  @GET("api/me/listening-sessions")
+  suspend fun listeningSessions(
+    @Query("page") page: Int,
+    @Query("itemsPerPage") itemsPerPage: Int,
+  ): ListeningSessionsResponse
+
   @GET("api/libraries") suspend fun libraries(): LibrariesResponse
 
   @GET("api/libraries/{id}/items")

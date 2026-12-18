@@ -17,6 +17,7 @@ import kotlin.time.toJavaInstant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -36,7 +37,13 @@ class WeekListening(
     days()
       .flatMapLatest { today ->
         val week = PeriodKind.Week.period(today, back = 0, weekStart())
-        repo.listened(week.start, week.end)
+        val zone = zone()
+        val from = week.start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val to = week.end.atStartOfDay(zone).toInstant().toEpochMilli()
+        combine(repo.listened(week.start, week.end), repo.serverListened(from, to)) { local, remote
+          ->
+          if (remote == null) local else (local ?: Duration.ZERO) + remote
+        }
       }
       // perf: the playback saves often, the library shows whole minutes
       .map { it?.inWholeMinutes?.minutes }

@@ -24,8 +24,10 @@ class WeekListeningTest {
   private val monday = LocalDate.of(2026, 11, 16)
   private var now = Instant.parse("2026-11-22T23:59:30Z")
   private val thisWeek = MutableStateFlow<Duration?>(2.hours)
+  private val remote = MutableStateFlow<Duration?>(null)
   private val repo =
     mockk<ListeningStatsRepo> {
+      every { serverListened(any(), any()) } returns remote
       every { listened(monday, monday.plusWeeks(1)) } returns thisWeek
       every { listened(monday.plusWeeks(1), monday.plusWeeks(2)) } returns flowOf(Duration.ZERO)
     }
@@ -39,6 +41,17 @@ class WeekListeningTest {
       zone = { ZoneOffset.UTC },
       firstDayOfWeek = { DayOfWeek.MONDAY },
     )
+
+  @Test
+  fun `the weekly total includes an hour on the tablet even without local playback`() = runTest {
+    thisWeek.value = null
+    remote.value = 1.hours
+    weekListening.listened().test {
+      assertEquals(1.hours, awaitItem())
+      thisWeek.value = 2.hours
+      assertEquals(3.hours, awaitItem())
+    }
+  }
 
   @Test
   fun `2 h listened by Sunday night, midnight passes, 0 min this week`() = runTest {

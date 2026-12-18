@@ -2,10 +2,12 @@ package voice.core.data.repo.internals.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
+import voice.core.data.ServerListeningSession
 
 @Dao
 public interface ListeningSessionDao {
@@ -13,6 +15,38 @@ public interface ListeningSessionDao {
   @Upsert public suspend fun upsert(session: ListeningSession): Long
 
   @Query("SELECT * FROM listening_session") public fun all(): Flow<List<ListeningSession>>
+
+  @Transaction
+  public suspend fun saveServerSessions(
+    source: String,
+    sessions: List<ServerListeningSession>,
+  ) {
+    clearServerFinishes(source)
+    upsertServerSessions(sessions)
+  }
+
+  @Query(
+    "DELETE FROM server_listening_session WHERE source = :source AND finishedAtMillis IS NOT NULL",
+  )
+  public suspend fun clearServerFinishes(source: String)
+
+  @Upsert public suspend fun upsertServerSessions(sessions: List<ServerListeningSession>)
+
+  @Query("SELECT * FROM server_listening_session")
+  public fun serverSessions(): Flow<List<ServerListeningSession>>
+
+  @Query(
+    """
+    SELECT SUM(
+      CASE WHEN startedAtMillis >= :fromMillis AND startedAtMillis < :toMillis
+      THEN listenedMillis ELSE 0 END
+    ) FROM server_listening_session WHERE listenedMillis > 0
+    """,
+  )
+  public fun serverListenedMillis(
+    fromMillis: Long,
+    toMillis: Long,
+  ): Flow<Long?>
 
   // platform: SUM of no rows is null
   @Query(

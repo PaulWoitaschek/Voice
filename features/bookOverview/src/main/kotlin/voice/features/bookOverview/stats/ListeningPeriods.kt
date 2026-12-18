@@ -14,6 +14,7 @@ import kotlin.time.toJavaInstant
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
+import voice.core.data.ServerListeningSession
 
 enum class PeriodKind(internal val analyticsName: String) {
   Week("week"),
@@ -79,10 +80,24 @@ internal data class PeriodStats(
 
 internal fun ListeningSession.day(): LocalDate = localDate(startedAtMillis, utcOffsetSeconds)
 
+internal fun ServerListeningSession.toListeningSession(zone: ZoneId): ListeningSession? {
+  if (listenedMillis <= 0) return null
+  return ListeningSession(
+    bookId = bookId,
+    startedAtMillis = startedAtMillis,
+    endedAtMillis = startedAtMillis + listenedMillis,
+    listenedMillis = listenedMillis,
+    audioMillis = listenedMillis,
+    utcOffsetSeconds = zone.rules.getOffset(Instant.ofEpochMilli(startedAtMillis)).totalSeconds,
+    reachedEnd = false,
+  )
+}
+
 internal fun finishes(
   sessions: List<ListeningSession>,
   contents: List<BookContent>,
   zone: ZoneId,
+  remote: List<ServerListeningSession>,
 ): List<Finish> {
   val played =
     sessions
@@ -96,7 +111,16 @@ internal fun finishes(
         val at = content.markedCompletedAt?.takeIf { content.startedBeforeMark }
         at?.let { Finish(content.id, it.toJavaInstant().atZone(zone).toLocalDate()) }
       }
-  return played + marked
+  val listened = sessions.filter { it.listenedMillis > 0 }.mapTo(mutableSetOf()) { it.bookId }
+  val server =
+    remote
+      .mapNotNull { session ->
+        val at = session.finishedAtMillis ?: return@mapNotNull null
+        if (session.bookId !in listened) return@mapNotNull null
+        Finish(session.bookId, Instant.ofEpochMilli(at).atZone(zone).toLocalDate())
+      }
+      .distinct()
+  return played + marked + server
 }
 
 internal fun Period.stats(
@@ -167,8 +191,10 @@ private fun List<ListeningSession>.hours(): List<Duration> {
     val end = maxOf(start + 1, session.endedAtMillis + session.utcOffsetSeconds * 1000L)
     var at = start
     while (at < end) {
-      val next = minOf(end, (at / HOUR_MILLIS + 1) * HOUR_MILLIS)
-      hours[(at / HOUR_MILLIS % 24).toInt()] += session.listenedMillis * (next - at) / (end - start)
+      val hour = Math.floorDiv(at, HOUR_MILLIS)
+      val next = minOf(end, (hour + 1) * HOUR_MILLIS)
+      hours[Math.floorMod(hour, 24L).toInt()] +=
+        session.listenedMillis * (next - at) / (end - start)
       at = next
     }
   }

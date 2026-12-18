@@ -23,16 +23,24 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.runner.RunWith
 import retrofit2.HttpException
 import retrofit2.Response
+import voice.core.audiobookshelf.AudiobookshelfIds
+import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.ServerReachability
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
+import voice.core.audiobookshelf.account.Preferences
+import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.audiobookshelf.api.AbsBookmark
 import voice.core.audiobookshelf.api.AbsMediaProgress
 import voice.core.audiobookshelf.api.AbsUser
 import voice.core.audiobookshelf.api.AudiobookshelfApi
+import voice.core.audiobookshelf.api.ListeningSessionsResponse
+import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.data.ServerListeningSession
 import voice.core.data.repo.BookRepository
+import voice.core.data.repo.ListeningStatsRepo
 
 @RunWith(AndroidJUnit4::class)
 class AudiobookshelfSyncTest {
@@ -53,6 +61,7 @@ class AudiobookshelfSyncTest {
 
   private val api =
     mockk<AudiobookshelfApi> {
+      coEvery { listeningSessions(any(), any()) } returns ListeningSessionsResponse(emptyList(), 0)
       coEvery { me() } returnsMany
         listOf(
           AbsUser(id = "user", username = "paul", mediaProgress = firstProgress),
@@ -68,6 +77,8 @@ class AudiobookshelfSyncTest {
   private val progressSync = mockk<ProgressSync>(relaxUnitFun = true)
   private val bookmarkSync = mockk<BookmarkSync>(relaxUnitFun = true)
 
+  private val stats = mockk<ListeningStatsRepo>(relaxUnitFun = true)
+  private val preferences = PreferencesStore(MemoryDataStore(Preferences(deviceId = "phone")))
   private val context = mockk<Context>()
   private val accountStore = mockk<AccountStore> { every { data } returns flowOf(account) }
   private val sync =
@@ -79,6 +90,7 @@ class AudiobookshelfSyncTest {
       bookmarkSync = bookmarkSync,
       downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true),
       listeningSessionReporter = mockk(relaxUnitFun = true),
+      listeningSessionSync = ListeningSessionSync(preferences, stats),
       bookRepository =
         mockk<BookRepository> {
           coEvery { all() } returns emptyList()
@@ -171,5 +183,122 @@ class AudiobookshelfSyncTest {
     assertEquals(ServerReachability.Unreachable, sync.reachability.value)
     coVerify(exactly = 0) { progressSync.syncAll(any(), any(), any()) }
     coVerify(exactly = 0) { librarySync.sync(any()) }
+  }
+
+  @Test
+  fun `a full sync imports book listening from all pages except this device`() = runTest {
+    coEvery { api.listeningSessions(page = 0, itemsPerPage = any()) } returns
+      audiobookshelfJson.decodeFromString<ListeningSessionsResponse>(
+        """
+          {"numPages":2,"sessions":[
+            {"id":"a","libraryItemId":"item","mediaType":"book","displayTitle":"First","deviceInfo":{"id":"other","deviceId":"phone"},"startedAt":100,"timeListening":10},
+            {"id":"b","libraryItemId":"pod","mediaType":"podcast","episodeId":"episode","displayTitle":"Episode","startedAt":100,"timeListening":20}
+          ]}
+        """,
+      )
+    coEvery { api.listeningSessions(page = 1, itemsPerPage = any()) } returns
+      audiobookshelfJson.decodeFromString<ListeningSessionsResponse>(
+        """
+          {"numPages":2,"sessions":[
+            {"id":"c","libraryItemId":"outside","mediaType":"book","displayTitle":"Second","deviceInfo":{"id":"phone","deviceId":"tablet"},"startedAt":200,"timeListening":30.25},
+            {"id":"d","libraryItemId":null,"bookId":"older","mediaType":"book","displayTitle":"Third","deviceInfo":null,"startedAt":50,"timeListening":15}
+          ]}
+        """,
+      )
+
+    sync.syncNow(account)
+
+    val source = slot<String>()
+    val sessions = slot<List<ServerListeningSession>>()
+    coVerify { stats.saveServerSessions(capture(source), capture(sessions)) }
+    assertEquals(
+      listOf(
+        ServerListeningSession(
+          source.captured,
+          "c",
+          AudiobookshelfIds.bookId("outside"),
+          "Second",
+          200,
+          30250,
+          null,
+        ),
+        ServerListeningSession(
+          source.captured,
+          "d",
+          AudiobookshelfIds.bookId("book:older"),
+          "Third",
+          50,
+          15000,
+          null,
+        ),
+      ),
+      sessions.captured,
+    )
+  }
+
+  @Test
+  fun `server finishes arrive even when all listening was local`() = runTest {
+    coEvery { api.me() } returns
+      audiobookshelfJson.decodeFromString<AbsUser>(
+        """
+        {"id":"user","username":"paul","mediaProgress":[
+          {"libraryItemId":"item","isFinished":true,"finishedAt":700,"lastUpdate":800},
+          {"libraryItemId":"pod","episodeId":"one","isFinished":true,"finishedAt":200},
+          {"libraryItemId":"other","isFinished":false,"finishedAt":500}
+        ]}
+      """,
+      )
+
+    sync.syncNow(account)
+
+    val sessions = slot<List<ServerListeningSession>>()
+    coVerify { stats.saveServerSessions(any(), capture(sessions)) }
+    val finish = sessions.captured.single()
+    assertEquals("finish:item", finish.sessionId)
+    assertEquals(AudiobookshelfIds.bookId("item"), finish.bookId)
+    assertEquals(700L, finish.finishedAtMillis)
+    assertEquals(0L, finish.listenedMillis)
+  }
+
+  @Test
+  fun `listening history belongs to one server and user across logins`() = runTest {
+    sync.syncNow(account)
+    sync.syncNow(account.copy(accessToken = "new"))
+    sync.syncNow(account.copy(userId = "another"))
+    sync.syncNow(account.copy(serverUrl = "https://another.example.com/"))
+
+    val sources = mutableListOf<String>()
+    coVerify { stats.saveServerSessions(capture(sources), any()) }
+    assertEquals(3, sources.distinct().size)
+    assertEquals(sources[0], sources[1])
+  }
+
+  @Test
+  fun `a failed history page leaves the previous history and reachability intact`() = runTest {
+    coEvery { api.listeningSessions(0, any()) } returns ListeningSessionsResponse(emptyList(), 2)
+    coEvery { api.listeningSessions(1, any()) } throws IOException()
+
+    sync.syncNow(account)
+
+    assertEquals(ServerReachability.Reachable, sync.reachability.value)
+    coVerify(exactly = 0) { stats.saveServerSessions(any(), any()) }
+  }
+
+  @Test
+  fun `invalid listening times cannot extend the chart`() = runTest {
+    coEvery { api.listeningSessions(0, any()) } returns
+      audiobookshelfJson.decodeFromString<ListeningSessionsResponse>(
+        """
+          {"numPages":1,"sessions":[
+            {"id":"a","libraryItemId":"item","mediaType":"book","displayTitle":"First","startedAt":-1,"timeListening":10},
+            {"id":"b","libraryItemId":"item","mediaType":"book","displayTitle":"First","startedAt":9223372036854775807,"timeListening":10},
+            {"id":"c","libraryItemId":"item","mediaType":"book","displayTitle":"First","startedAt":100,"timeListening":1e30}
+          ]}
+        """,
+      )
+
+    sync.syncNow(account)
+
+    coVerify { stats.saveServerSessions(any(), emptyList()) }
   }
 }

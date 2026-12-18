@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
 import voice.core.data.ListeningTally
+import voice.core.data.ServerListeningSession
 
 public interface ListeningStatsRepo {
 
@@ -18,6 +19,18 @@ public interface ListeningStatsRepo {
   ): ListeningSummary
 
   public fun sessions(): Flow<List<ListeningSession>>
+
+  public suspend fun saveServerSessions(
+    source: String,
+    sessions: List<ServerListeningSession>,
+  )
+
+  public fun serverSessions(): Flow<List<ServerListeningSession>>
+
+  public fun serverListened(
+    fromMillis: Long,
+    toMillis: Long,
+  ): Flow<Duration?>
 
   public fun listened(
     from: LocalDate,
