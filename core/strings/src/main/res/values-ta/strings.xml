@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">நூலகத்திலிருந்து அகற்று</string>
     <string name="book.select">தேர்ந்தெடு</string>
     <string name="book.show">நூலகத்தில் காட்டு</string>
+    <string name="book.source.audio_series">இலவச ஒலித் தொடர்</string>
     <string name="book.source.device">இந்தச் சாதனத்தில்</string>
     <string name="book.source.librivox">LibriVox-இலிருந்து</string>
     <string name="book.source.server_downloaded">%s · பதிவிறக்கப்பட்டது</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">மாதிரியை நிறுத்து</string>
     <string name="free_books.search.empty">“%s” என்பதற்கு இலவச ஆடியோபுக்குகள் எதுவும் கிடைக்கவில்லை.</string>
     <string name="free_books.search.hint">தலைப்பு அல்லது ஆசிரியரைத் தேடுங்கள்</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d அத்தியாயம்</item>
+        <item quantity="other">%d அத்தியாயங்கள்</item>
+    </plurals>
+    <string name="free_books.series.explicit">பெரியவர்களுக்கு மட்டும்</string>
+    <string name="free_books.series.podcast">இலவச பாட்காஸ்ட். அத்தியாயங்களில் விளம்பரங்கள் இருக்கலாம்.</string>
+    <string name="free_books.series.search.empty">“%s” என்பதற்கு ஒலித் தொடர்கள் எதுவும் கிடைக்கவில்லை.</string>
+    <string name="free_books.series.subtitle">ஒலி நாடகங்களும் கதைகளும், தொடராக</string>
     <string name="free_books.subtitle">தன்னார்வலர்கள் வாசித்த கிளாசிக் புத்தகங்கள், LibriVox-இலிருந்து</string>
+    <string name="free_books.tab.audiobooks">ஆடியோபுக்குகள்</string>
+    <string name="free_books.tab.series">ஒலித் தொடர்கள்</string>
     <string name="free_books.title">இலவச ஆடியோபுக்குகள்</string>
     <string name="history.empty.message">இயக்கங்கள், இடைநிறுத்தங்கள், தாவல்கள் இங்கே காட்டப்படும், எனவே விட்ட இடத்திற்கு நீங்கள் எப்போதும் திரும்பலாம்.</string>
     <string name="history.empty.title">இங்கே இன்னும் எதுவும் இல்லை</string>

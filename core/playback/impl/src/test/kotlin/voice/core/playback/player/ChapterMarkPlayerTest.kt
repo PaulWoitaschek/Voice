@@ -1,5 +1,6 @@
 package voice.core.playback.player
 
+import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.test.utils.FakeMediaSource
@@ -20,6 +21,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import org.junit.runner.RunWith
 import voice.core.data.Book
+import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.MarkData
@@ -66,8 +68,47 @@ class ChapterMarkPlayerTest {
       .build()
 
   private val mediaItemProvider =
-    MediaItemProvider(mockk(), ApplicationProvider.getApplicationContext(), mockk(), mockk())
+    MediaItemProvider(
+      mockk(),
+      ApplicationProvider.getApplicationContext(),
+      mockk { every { uri(any<String>()) } returns Uri.EMPTY },
+      mockk(),
+    )
   private val player = ChapterMarkPlayer(exoPlayer)
+
+  @Test
+  fun `a new episode joins the queue without restarting the current episode`() {
+    val first = chapter(15_000)
+    val id = BookId("podcast://series/wolf-359")
+    book = book(listOf(first), id)
+    player.setMediaItems(mediaItemProvider.playbackItems(book), 0, 5_000)
+    player.prepare()
+    TestPlayerRunHelper.runUntilPlaybackState(exoPlayer, Player.STATE_READY)
+
+    book = book(listOf(first, chapter(20_000)), id)
+    player.refreshSeries(mediaItemProvider.mediaItemsWithStartPosition(book))
+
+    assertEquals(Player.STATE_READY, player.playbackState)
+    assertEquals(5_000L, player.currentPosition)
+    assertEquals(1, player.nextMediaItemIndex)
+    TestPlayerRunHelper.play(exoPlayer).untilPositionAtLeast(1, 1_000)
+    assertEquals(1, player.currentMediaItemIndex)
+  }
+
+  @Test
+  fun `the current episode disappears and playback moves to the start of the next episode`() {
+    val first = chapter(15_000)
+    val second = chapter(20_000)
+    setBook(listOf(first, second), positionInItemMs = 5_000)
+    book = book(listOf(second), book.id)
+
+    player.refreshSeries(mediaItemProvider.mediaItemsWithStartPosition(book))
+    TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(exoPlayer)
+
+    assertEquals(1, player.mediaItemCount)
+    assertEquals(0L, player.currentPosition)
+    assertEquals(second.id, player.currentMediaItem!!.mediaId.toMediaIdOrNull()!!.realChapterId)
+  }
 
   @Test
   fun `presents one media item per mark while the wrapped player holds one per file`() {

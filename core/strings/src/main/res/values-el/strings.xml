@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">Αφαίρεση από τη βιβλιοθήκη</string>
     <string name="book.select">Επιλογή</string>
     <string name="book.show">Εμφάνιση στη βιβλιοθήκη</string>
+    <string name="book.source.audio_series">Δωρεάν ηχητική σειρά</string>
     <string name="book.source.device">Σε αυτή τη συσκευή</string>
     <string name="book.source.librivox">Από το LibriVox</string>
     <string name="book.source.server_downloaded">%s · έγινε λήψη</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">Διακοπή δείγματος</string>
     <string name="free_books.search.empty">Δεν βρέθηκαν δωρεάν ηχητικά βιβλία για «%s».</string>
     <string name="free_books.search.hint">Αναζήτηση τίτλου ή συγγραφέα</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d επεισόδιο</item>
+        <item quantity="other">%d επεισόδια</item>
+    </plurals>
+    <string name="free_books.series.explicit">Ακατάλληλο</string>
+    <string name="free_books.series.podcast">Δωρεάν podcast. Τα επεισόδια μπορεί να περιέχουν διαφημίσεις.</string>
+    <string name="free_books.series.search.empty">Δεν βρέθηκαν ηχητικές σειρές για «%s».</string>
+    <string name="free_books.series.subtitle">Ραδιοφωνικά έργα και ιστορίες, επεισόδιο επεισόδιο</string>
     <string name="free_books.subtitle">Κλασικά έργα που διαβάζουν εθελοντές, από το LibriVox</string>
+    <string name="free_books.tab.audiobooks">Ηχητικά βιβλία</string>
+    <string name="free_books.tab.series">Ηχητικές σειρές</string>
     <string name="free_books.title">Δωρεάν ηχητικά βιβλία</string>
     <string name="history.empty.message">Οι αναπαραγωγές, οι παύσεις και τα άλματα εμφανίζονται εδώ, ώστε να βρίσκετε πάντα τον δρόμο της επιστροφής.</string>
     <string name="history.empty.title">Τίποτα εδώ ακόμη</string>

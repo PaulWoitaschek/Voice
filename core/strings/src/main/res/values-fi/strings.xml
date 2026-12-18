@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">Poista kirjastosta</string>
     <string name="book.select">Valitse</string>
     <string name="book.show">Näytä kirjastossa</string>
+    <string name="book.source.audio_series">Ilmainen kuunnelmasarja</string>
     <string name="book.source.device">Tällä laitteella</string>
     <string name="book.source.librivox">LibriVoxista</string>
     <string name="book.source.server_downloaded">%s · ladattu</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">Pysäytä näyte</string>
     <string name="free_books.search.empty">Haulla ”%s” ei löytynyt ilmaisia äänikirjoja.</string>
     <string name="free_books.search.hint">Hae nimellä tai tekijällä</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d jakso</item>
+        <item quantity="other">%d jaksoa</item>
+    </plurals>
+    <string name="free_books.series.explicit">Aikuisille</string>
+    <string name="free_books.series.podcast">Ilmainen podcast. Jaksoissa voi olla mainoksia.</string>
+    <string name="free_books.series.search.empty">Haulla ”%s” ei löytynyt kuunnelmasarjoja.</string>
+    <string name="free_books.series.subtitle">Kuunnelmia ja tarinoita, jakso kerrallaan</string>
     <string name="free_books.subtitle">Vapaaehtoisten lukemia klassikoita LibriVoxista</string>
+    <string name="free_books.tab.audiobooks">Äänikirjat</string>
+    <string name="free_books.tab.series">Kuunnelmasarjat</string>
     <string name="free_books.title">Ilmaiset äänikirjat</string>
     <string name="history.empty.message">Toistot, tauot ja siirtymät näkyvät täällä, joten löydät aina takaisin.</string>
     <string name="history.empty.title">Täällä ei ole vielä mitään</string>

@@ -101,6 +101,7 @@
     <string name="book.remove_from_library">Прибрати з бібліотеки</string>
     <string name="book.select">Вибрати</string>
     <string name="book.show">Показати в бібліотеці</string>
+    <string name="book.source.audio_series">Безкоштовний аудіосеріал</string>
     <string name="book.source.device">На цьому пристрої</string>
     <string name="book.source.librivox">З LibriVox</string>
     <string name="book.source.server_downloaded">%s · завантажено</string>
@@ -288,7 +289,19 @@
     <string name="free_books.sample.stop">Зупинити уривок</string>
     <string name="free_books.search.empty">Безкоштовних аудіокниг за запитом «%s» не знайдено.</string>
     <string name="free_books.search.hint">Пошук за назвою чи автором</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d епізод</item>
+        <item quantity="few">%d епізоди</item>
+        <item quantity="many">%d епізодів</item>
+        <item quantity="other">%d епізоду</item>
+    </plurals>
+    <string name="free_books.series.explicit">Для дорослих</string>
+    <string name="free_books.series.podcast">Безкоштовний подкаст. В епізодах може бути реклама.</string>
+    <string name="free_books.series.search.empty">Аудіосеріалів за запитом «%s» не знайдено.</string>
+    <string name="free_books.series.subtitle">Радіовистави й історії, епізод за епізодом</string>
     <string name="free_books.subtitle">Класика, яку читають волонтери LibriVox</string>
+    <string name="free_books.tab.audiobooks">Аудіокниги</string>
+    <string name="free_books.tab.series">Аудіосеріали</string>
     <string name="free_books.title">Безкоштовні аудіокниги</string>
     <string name="history.empty.message">Відтворення, паузи й переходи зберігаються тут, тож ви завжди знайдете, де зупинилися.</string>
     <string name="history.empty.title">Тут поки порожньо</string>

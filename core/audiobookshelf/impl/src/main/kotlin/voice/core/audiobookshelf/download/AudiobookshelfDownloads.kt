@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.data.BookId
+import voice.core.data.ChapterId
 import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
@@ -247,6 +248,11 @@ internal constructor(
 
   override suspend fun remove(bookId: BookId) {
     remove(setOf(bookId))
+  }
+
+  override suspend fun isDownloaded(chapterId: ChapterId): Boolean {
+    initialized.first { it }
+    return files.value[chapterId.value]?.state == Download.STATE_COMPLETED
   }
 
   private suspend fun remove(bookIds: Set<BookId>) {

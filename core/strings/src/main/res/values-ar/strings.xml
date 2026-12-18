@@ -107,6 +107,7 @@
     <string name="book.remove_from_library">إزالة من المكتبة</string>
     <string name="book.select">تحديد</string>
     <string name="book.show">إظهار في المكتبة</string>
+    <string name="book.source.audio_series">مسلسل صوتي مجاني</string>
     <string name="book.source.device">على هذا الجهاز</string>
     <string name="book.source.librivox">موقع LibriVox</string>
     <string name="book.source.server_downloaded">تم التنزيل من %s</string>
@@ -318,7 +319,21 @@
     <string name="free_books.sample.stop">إيقاف العيّنة</string>
     <string name="free_books.search.empty">لا توجد كتب صوتية مجانية تطابق «%s».</string>
     <string name="free_books.search.hint">البحث بالعنوان أو المؤلف</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="zero">%d حلقة</item>
+        <item quantity="one">%d حلقة</item>
+        <item quantity="two">%d حلقتان</item>
+        <item quantity="few">%d حلقات</item>
+        <item quantity="many">%d حلقة</item>
+        <item quantity="other">%d حلقة</item>
+    </plurals>
+    <string name="free_books.series.explicit">للبالغين</string>
+    <string name="free_books.series.podcast">بودكاست مجاني. قد تتضمن الحلقات إعلانات.</string>
+    <string name="free_books.series.search.empty">لا توجد مسلسلات صوتية تطابق «%s».</string>
+    <string name="free_books.series.subtitle">تمثيليات إذاعية وقصص، حلقة تلو الأخرى</string>
     <string name="free_books.subtitle">روائع كلاسيكية بأصوات متطوعين، من LibriVox</string>
+    <string name="free_books.tab.audiobooks">كتب صوتية</string>
+    <string name="free_books.tab.series">مسلسلات صوتية</string>
     <string name="free_books.title">كتب صوتية مجانية</string>
     <string name="history.empty.message">يظهر هنا التشغيل والإيقاف المؤقت والقفزات، ليبقى طريق العودة واضحًا دائمًا.</string>
     <string name="history.empty.title">لا شيء هنا بعد</string>

@@ -40,7 +40,9 @@ class FreeBookListeningTracker(
             val now = sessions.filter { it.bookId == id }.sumOf { it.listenedMillis }
             val passed = before?.let { it < MILESTONE && MILESTONE <= now } == true
             before = now
-            if (passed) analytics.event("free_book_listened_30_min")
+            if (passed) {
+              analytics.event("free_book_listened_30_min", mapOf("kind" to id.analyticsKind))
+            }
           }
         }
     }

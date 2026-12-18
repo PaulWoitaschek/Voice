@@ -40,8 +40,24 @@ public val BookId.freeBookIdentifier: String?
       ?.removePrefix(FREE_BOOK_PREFIX)
       ?.takeIf { it.isNotEmpty() }
 
+private const val AUDIO_SERIES_PREFIX = "podcast://series/"
+
+public fun audioSeriesId(seriesIdentifier: String): BookId =
+  BookId("$AUDIO_SERIES_PREFIX$seriesIdentifier")
+
+public val BookId.audioSeriesIdentifier: String?
+  get() =
+    value
+      .takeIf { it.startsWith(AUDIO_SERIES_PREFIX) }
+      ?.removePrefix(AUDIO_SERIES_PREFIX)
+      ?.takeIf { it.isNotEmpty() }
+
+public val BookId.isAudioSeries: Boolean
+  get() = audioSeriesIdentifier != null
+
+// product: an audio series is a free book whose chapters are the episodes of a podcast
 public val BookId.isFreeBook: Boolean
-  get() = freeBookIdentifier != null
+  get() = freeBookIdentifier != null || isAudioSeries
 
 public val BookId.isStreamed: Boolean
   get() = isRemote || isFreeBook

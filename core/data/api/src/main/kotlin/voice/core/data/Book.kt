@@ -49,7 +49,8 @@ public data class Book(
       if (id.isRemote) {
         "${id.value}/cover?ts=${chapters.first().fileLastModified.toEpochMilliseconds()}"
       } else {
-        id.freeBookIdentifier?.let(::freeBookCoverUrl)
+        // mirror: [voice.core.freebooks.AudioSeriesCovers] turns the id of a series into its cover
+        id.freeBookIdentifier?.let(::freeBookCoverUrl) ?: id.value.takeIf { id.isAudioSeries }
       }
 
   val currentChapter: Chapter = chapters[content.currentChapterIndex]

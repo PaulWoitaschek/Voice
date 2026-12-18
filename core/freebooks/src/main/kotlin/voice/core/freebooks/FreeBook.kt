@@ -1,18 +1,31 @@
 package voice.core.freebooks
 
 import kotlin.time.Duration
+import voice.core.data.BookId
+import voice.core.data.audioSeriesId
 import voice.core.data.freeBookCoverUrl
+import voice.core.data.freeBookId
+import voice.core.data.isAudioSeries
 
 data class FreeBook(
   val identifier: String,
   val title: String,
   val author: String?,
   val rating: FreeBookRating? = null,
+  val series: AudioSeriesSource? = null,
 ) {
 
+  val id: BookId
+    get() = if (series == null) freeBookId(identifier) else audioSeriesId(identifier)
+
   val coverUrl: String
-    get() = freeBookCoverUrl(identifier)
+    get() = series?.coverUrl ?: freeBookCoverUrl(identifier)
 }
+
+data class AudioSeriesSource(
+  val feedUrl: String,
+  val coverUrl: String,
+)
 
 data class FreeBookRating(
   val average: Double,
@@ -28,6 +41,7 @@ data class FreeBookDetail(
   val book: FreeBook,
   val chapters: List<FreeBookChapter>,
   val description: String? = null,
+  val explicit: Boolean = false,
 ) {
 
   val duration: Duration = chapters.fold(Duration.ZERO) { sum, chapter -> sum + chapter.duration }
@@ -39,3 +53,6 @@ data class FreeBookChapter(
   val duration: Duration,
   val size: Long,
 )
+
+val BookId.analyticsKind: String
+  get() = if (isAudioSeries) "series" else "audiobook"

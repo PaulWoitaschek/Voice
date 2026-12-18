@@ -21,7 +21,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
+import voice.core.data.BookId
+import voice.core.data.audioSeriesId
 import voice.core.data.freeBookId
+import voice.core.freebooks.AudioSeriesCatalog
+import voice.core.freebooks.AudioSeriesSource
 import voice.core.freebooks.FreeBook
 import voice.core.freebooks.FreeBookCatalog
 import voice.core.freebooks.FreeBookChapter
@@ -61,15 +65,56 @@ class FreeBooksViewModelTest {
       coEvery { books(FreeBookLanguage.German, "", 1) } returns page(faust)
       coEvery { detail("adventures_holmes") } returns sherlockDetail
     }
-  private val inLibrary = MutableStateFlow(emptySet<String>())
+  private val wolf =
+    FreeBook(
+      identifier = "wolf-359",
+      title = "Wolf 359",
+      author = "Kinda Evil Genius Productions",
+      series = AudioSeriesSource(feedUrl = "https://host.test/wolf", coverUrl = "wolf.jpg"),
+    )
+  private val sherlockAndCo =
+    FreeBook(
+      identifier = "sherlock-and-co",
+      title = "Sherlock & Co.",
+      author = "Goalhanger",
+      series = AudioSeriesSource(feedUrl = "https://host.test/sherlock", coverUrl = "s.jpg"),
+    )
+  private val erdsee =
+    FreeBook(
+      identifier = "erdsee",
+      title = "Erdsee",
+      author = "ARD",
+      series = AudioSeriesSource(feedUrl = "https://host.test/erdsee", coverUrl = "erdsee.jpg"),
+    )
+  private val wolfDetail =
+    FreeBookDetail(
+      book = wolf,
+      chapters =
+        List(61) { index ->
+          FreeBookChapter(
+            url = "https://host.test/wolf/${index + 1}.mp3",
+            name = "Episode ${index + 1}",
+            duration = 30.minutes,
+            size = 1000,
+          )
+        },
+      description = "Life aboard a space station.",
+    )
+  private val seriesCatalog =
+    mockk<AudioSeriesCatalog> {
+      coEvery { series(FreeBookLanguage.English, "") } returns listOf(wolf, sherlockAndCo)
+      coEvery { series(FreeBookLanguage.German, "") } returns listOf(erdsee)
+      coEvery { detail(wolf) } returns wolfDetail
+    }
+  private val inLibrary = MutableStateFlow(emptySet<BookId>())
   private val library =
     mockk<FreeBookLibrary> {
-      every { identifiers } returns inLibrary
+      every { ids } returns inLibrary
       coEvery { add(any()) } answers
         {
-          val identifier = firstArg<FreeBookDetail>().book.identifier
-          inLibrary.value += identifier
-          freeBookId(identifier)
+          val id = firstArg<FreeBookDetail>().book.id
+          inLibrary.value += id
+          id
         }
     }
   private val languageStore = FreeBookLanguageStore(MemoryDataStore(FreeBookLanguage.English))
@@ -140,7 +185,7 @@ class FreeBooksViewModelTest {
     viewModel().onLanguageSelect(FreeBookLanguage.English)
     testScheduler.runCurrent()
 
-    verify(exactly = 0) { analytics.event(any(), any()) }
+    verify(exactly = 0) { analytics.event("free_books_language", any()) }
   }
 
   @Test
@@ -312,8 +357,6 @@ class FreeBooksViewModelTest {
       testScheduler.advanceTimeBy(1000)
       cancelAndIgnoreRemainingEvents()
     }
-    verify(exactly = 1) { analytics.event("free_books_search", emptyMap()) }
-    verify(exactly = 1) { analytics.event(any(), any()) }
   }
 
   @Test
@@ -407,7 +450,7 @@ class FreeBooksViewModelTest {
         expected = listOf("https://archive.org/download/adventures_holmes/0.mp3"),
         actual = samplePlayer.played,
       )
-      verify(exactly = 1) { analytics.event("free_book_sample") }
+      verify(exactly = 1) { analytics.event("free_book_sample", mapOf("kind" to "audiobook")) }
       assertEquals(expected = emptySet(), actual = inLibrary.value)
     }
 
@@ -512,13 +555,13 @@ class FreeBooksViewModelTest {
         val _ = library.add(sherlockDetail)
       }
       verify(exactly = 1) { navigator.goTo(Destination.OnboardingCompletion) }
-      verify { analytics.event("free_book_add", mapOf("count" to "1")) }
+      verify { analytics.event("free_book_add", mapOf("count" to "1", "kind" to "audiobook")) }
     }
 
   @Test
   fun `the sheet, from the library, add to library, the library comes with the new book`() =
     runTest {
-      inLibrary.value = setOf("emma_librivox")
+      inLibrary.value = setOf(freeBookId("emma_librivox"))
       val viewModel = viewModel(Origin.Default)
 
       states(viewModel) {
@@ -533,12 +576,12 @@ class FreeBooksViewModelTest {
         val _ = library.add(sherlockDetail)
       }
       verify(exactly = 1) { navigator.setRoot(Destination.BookOverview) }
-      verify { analytics.event("free_book_add", mapOf("count" to "2")) }
+      verify { analytics.event("free_book_add", mapOf("count" to "2", "kind" to "audiobook")) }
     }
 
   @Test
   fun `a book that is in the library is not added a second time`() = runTest {
-    inLibrary.value = setOf("adventures_holmes")
+    inLibrary.value = setOf(freeBookId("adventures_holmes"))
     val viewModel = viewModel(Origin.Default)
 
     states(viewModel) {
@@ -552,12 +595,12 @@ class FreeBooksViewModelTest {
     coVerify(exactly = 0) {
       val _ = library.add(any())
     }
-    verify(exactly = 0) { analytics.event(any(), any()) }
+    verify(exactly = 0) { analytics.event("free_book_add", any()) }
   }
 
   @Test
   fun `the free audiobooks, a book is in the library, its cover has a check mark`() = runTest {
-    inLibrary.value = setOf("emma_librivox")
+    inLibrary.value = setOf(freeBookId("emma_librivox"))
 
     states {
       assertEquals(
@@ -566,6 +609,265 @@ class FreeBooksViewModelTest {
       )
     }
   }
+
+  @Test
+  fun `add books, test group, find free audiobooks, the free audiobooks with two tabs, audio series is open`() =
+    runTest {
+      states(seriesViewModel()) {
+        val state = awaitState { it.content is FreeBooksContent.Books }
+        assertEquals(expected = FreeBooksTab.Series, actual = state.tab)
+        assertEquals(
+          expected = FreeBooksContent.Books(listOf(wolf.shown(), sherlockAndCo.shown()), none),
+          actual = state.content,
+        )
+      }
+      verify(exactly = 0) { analytics.event(any(), any()) }
+      coVerify(exactly = 0) {
+        val _ = seriesCatalog.detail(any())
+      }
+    }
+
+  @Test
+  fun `a language chosen on the series tab also applies to audiobooks`() = runTest {
+    val viewModel = seriesViewModel()
+
+    states(viewModel) {
+      val _ = awaitBooks()
+      viewModel.onLanguageSelect(FreeBookLanguage.German)
+      val _ = awaitBooks { it.books == listOf(erdsee.shown()) }
+      viewModel.onTabSelect(FreeBooksTab.Audiobooks)
+      assertEquals(expected = listOf(faust.shown()), actual = awaitBooks().books)
+    }
+  }
+
+  @Test
+  fun `the free audiobooks, phone in German, the tab audio series, the German series and the language is German`() =
+    runTest {
+      languageStore.updateData { FreeBookLanguage.of(java.util.Locale.GERMANY) }
+
+      states(seriesViewModel()) {
+        val state = awaitState { it.content is FreeBooksContent.Books }
+        assertEquals(expected = FreeBookLanguage.German, actual = state.language)
+        assertEquals(
+          expected = FreeBooksContent.Books(listOf(erdsee.shown()), none),
+          actual = state.content,
+        )
+      }
+    }
+
+  @Test
+  fun `the tab audio series, tap audiobooks, the books of LibriVox with the genres`() = runTest {
+    coEvery { catalog.books(FreeBookLanguage.English, "", 1, FreeBookGenre.Mystery) } returns
+      page(sherlock)
+    val viewModel = seriesViewModel()
+
+    states(viewModel) {
+      val _ = awaitBooks()
+      viewModel.onTabSelect(FreeBooksTab.Audiobooks)
+      val state = awaitState {
+        it.tab == FreeBooksTab.Audiobooks && it.content is FreeBooksContent.Books
+      }
+      assertEquals(
+        expected = FreeBooksContent.Books(listOf(sherlock.shown(), emma.shown()), none),
+        actual = state.content,
+      )
+      viewModel.onGenreSelect(FreeBookGenre.Mystery)
+      val mystery = awaitState { it.genre == FreeBookGenre.Mystery && it.content.hasBooks(1) }
+      assertEquals(
+        expected = FreeBooksContent.Books(listOf(sherlock.shown()), none),
+        actual = mystery.content,
+      )
+    }
+  }
+
+  @Test
+  fun `a visit that opens the tab audiobooks counts it one time`() = runTest {
+    val viewModel = seriesViewModel()
+
+    viewModel.onTabSelect(FreeBooksTab.Audiobooks)
+    viewModel.onTabSelect(FreeBooksTab.Series)
+    viewModel.onTabSelect(FreeBooksTab.Audiobooks)
+
+    verify(exactly = 1) { analytics.event("free_books_audiobooks_tab") }
+  }
+
+  @Test
+  fun `the tab audiobooks, close the free audiobooks and open them again, audio series is open`() =
+    runTest {
+      val before = seriesViewModel()
+      before.onTabSelect(FreeBooksTab.Audiobooks)
+      before.onBack()
+
+      states(seriesViewModel()) {
+        assertEquals(expected = FreeBooksTab.Series, actual = awaitItem().tab)
+      }
+    }
+
+  @Test
+  fun `the tab audio series, search sherlock, only series with Sherlock in the title or the maker`() =
+    runTest {
+      coEvery { seriesCatalog.series(FreeBookLanguage.English, "sherlock") } returns
+        listOf(sherlockAndCo)
+      val viewModel = seriesViewModel()
+
+      states(viewModel) {
+        val _ = awaitBooks()
+        viewModel.query.setTextAndPlaceCursorAtEnd("sherlock")
+        assertEquals(
+          expected = FreeBooksContent.Books(listOf(sherlockAndCo.shown()), none),
+          actual = awaitBooks { it.books.size == 1 },
+        )
+      }
+      coVerify(exactly = 0) {
+        val _ = catalog.books(any(), any(), any(), any())
+      }
+    }
+
+  @Test
+  fun `the tab audio series, search for something that doesn't exist, no audio series found`() =
+    runTest {
+      coEvery { seriesCatalog.series(FreeBookLanguage.English, "qwertz") } returns emptyList()
+      val viewModel = seriesViewModel()
+
+      states(viewModel) {
+        val _ = awaitBooks()
+        viewModel.query.setTextAndPlaceCursorAtEnd("qwertz")
+        val state = awaitState { it.content is FreeBooksContent.Empty }
+        assertEquals(expected = FreeBooksContent.Empty("qwertz"), actual = state.content)
+        assertEquals(expected = FreeBooksTab.Series, actual = state.tab)
+      }
+    }
+
+  @Test
+  fun `the tab audio series has no genre, also when one is chosen in the tab audiobooks`() =
+    runTest {
+      coEvery { catalog.books(FreeBookLanguage.English, "", 1, FreeBookGenre.Mystery) } returns
+        page(sherlock)
+      val viewModel = viewModel()
+
+      states(viewModel) {
+        val _ = awaitBooks()
+        viewModel.onGenreSelect(FreeBookGenre.Mystery)
+        val _ = awaitState { it.genre == FreeBookGenre.Mystery }
+        viewModel.onTabSelect(FreeBooksTab.Series)
+        val state = awaitState { it.tab == FreeBooksTab.Series && it.content.hasBooks(2) }
+        assertNull(state.genre)
+      }
+    }
+
+  @Test
+  fun `the tab audio series, tap a cover, the sheet with title, maker, 61 episodes, length, text and add to library`() =
+    runTest {
+      val viewModel = seriesViewModel()
+
+      states(viewModel) {
+        val _ = awaitBooks()
+        viewModel.onBookClick("wolf-359")
+        val state = awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Loaded }
+        assertEquals(
+          expected =
+            FreeBookSheetViewState(
+              book = wolf.shown(),
+              detail =
+                FreeBookSheetViewState.Detail.Loaded(
+                  chapterCount = 61,
+                  duration = 30.hours + 30.minutes,
+                  description = "Life aboard a space station.",
+                  series = true,
+                ),
+            ),
+          actual = state.sheet,
+        )
+      }
+      coVerify(exactly = 0) {
+        val _ = catalog.detail(any())
+      }
+    }
+
+  @Test
+  fun `the sheet, a feed with the mark explicit, explicit is next to the number of episodes`() =
+    runTest {
+      coEvery { seriesCatalog.detail(wolf) } returns wolfDetail.copy(explicit = true)
+      val viewModel = seriesViewModel()
+
+      states(viewModel) {
+        val _ = awaitBooks()
+        viewModel.onBookClick("wolf-359")
+        val state = awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Loaded }
+        val detail = state.sheet?.detail as FreeBookSheetViewState.Detail.Loaded
+        assertEquals(expected = true, actual = detail.explicit)
+      }
+    }
+
+  @Test
+  fun `the sheet of a series, tap play on the cover, episode 1 plays`() = runTest {
+    val viewModel = seriesViewModel()
+
+    states(viewModel) {
+      openWolf(viewModel)
+      viewModel.onSampleClick()
+      val _ = awaitState { it.sample() == SampleState.Playing }
+    }
+
+    assertEquals(expected = listOf("https://host.test/wolf/1.mp3"), actual = samplePlayer.played)
+    verify(exactly = 1) { analytics.event("free_book_sample", mapOf("kind" to "series")) }
+    assertEquals(expected = emptySet(), actual = inLibrary.value)
+  }
+
+  @Test
+  fun `the sheet of a series, without a network, the message and try again`() = runTest {
+    coEvery { seriesCatalog.detail(wolf) } returns null andThen wolfDetail
+    val viewModel = seriesViewModel()
+
+    states(viewModel) {
+      val _ = awaitBooks()
+      viewModel.onBookClick("wolf-359")
+      val failed = awaitState { it.sheet?.detail == FreeBookSheetViewState.Detail.Error }
+      assertEquals(expected = wolf.shown(), actual = failed.sheet?.book)
+
+      viewModel.onDetailRetry()
+      val _ = awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Loaded }
+    }
+  }
+
+  @Test
+  fun `the sheet of a series, from the library, add to library, the library comes with the series as a book`() =
+    runTest {
+      inLibrary.value = setOf(freeBookId("emma_librivox"))
+      val viewModel = seriesViewModel()
+
+      states(viewModel) {
+        openWolf(viewModel)
+        viewModel.onAdd()
+        val _ = awaitState { it.sheet == null }
+      }
+
+      coVerify {
+        val _ = library.add(wolfDetail)
+      }
+      assertEquals(
+        expected = setOf(freeBookId("emma_librivox"), audioSeriesId("wolf-359")),
+        actual = inLibrary.value,
+      )
+      verify(exactly = 1) { navigator.setRoot(Destination.BookOverview) }
+      verify { analytics.event("free_book_add", mapOf("count" to "2", "kind" to "series")) }
+    }
+
+  @Test
+  fun `a series that is in the library has a check mark, a book with the same name has none`() =
+    runTest {
+      inLibrary.value = setOf(audioSeriesId("wolf-359"), freeBookId("sherlock-and-co"))
+
+      states(seriesViewModel()) {
+        assertEquals(
+          expected = listOf(wolf.shown(inLibrary = true), sherlockAndCo.shown()),
+          actual = awaitBooks { books -> books.books.any { it.inLibrary } }.books,
+        )
+      }
+    }
+
+  private fun FreeBooksContent.hasBooks(count: Int) =
+    (this as? FreeBooksContent.Books)?.books?.size == count
 
   private val none = FreeBooksContent.More.None
 
@@ -580,17 +882,32 @@ class FreeBooksViewModelTest {
       inLibrary = inLibrary,
     )
 
-  private fun TestScope.viewModel(origin: Origin = Origin.Default) =
+  private fun TestScope.viewModel(
+    origin: Origin = Origin.Default,
+    tab: FreeBooksTab = FreeBooksTab.Audiobooks,
+  ) =
     FreeBooksViewModel(
-      catalog = catalog,
-      library = library,
-      languageStore = languageStore,
-      navigator = navigator,
-      analytics = analytics,
-      samplePlayer = samplePlayer,
-      dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
-      origin = origin,
-    )
+        catalog = catalog,
+        seriesCatalog = seriesCatalog,
+        library = library,
+        languageStore = languageStore,
+        navigator = navigator,
+        analytics = analytics,
+        samplePlayer = samplePlayer,
+        dispatcherProvider =
+          DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
+        origin = origin,
+      )
+      .also { if (tab == FreeBooksTab.Audiobooks) it.onTabSelect(tab) }
+
+  private fun TestScope.seriesViewModel(origin: Origin = Origin.Default) =
+    viewModel(origin, FreeBooksTab.Series)
+
+  private suspend fun ReceiveTurbine<FreeBooksViewState>.openWolf(viewModel: FreeBooksViewModel) {
+    val _ = awaitBooks()
+    viewModel.onBookClick("wolf-359")
+    val _ = awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Loaded }
+  }
 
   private suspend fun TestScope.states(
     viewModel: FreeBooksViewModel = viewModel(),

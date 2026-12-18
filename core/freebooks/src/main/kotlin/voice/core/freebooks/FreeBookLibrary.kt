@@ -12,8 +12,7 @@ import voice.core.data.BookId
 import voice.core.data.BookMetadata
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
-import voice.core.data.freeBookId
-import voice.core.data.freeBookIdentifier
+import voice.core.data.isFreeBook
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
@@ -28,31 +27,31 @@ class FreeBookLibrary(
   private val downloads: ServerDownloads,
   private val currentBookStore: CurrentBookStore,
   private val playerController: PlayerController,
+  private val seriesStore: AudioSeriesStore,
+  private val clock: Clock,
 ) {
 
-  val identifiers: Flow<Set<String>> =
+  val ids: Flow<Set<BookId>> =
     contentRepo
       .flow()
-      .map { contents ->
-        contents.filter { it.isActive }.mapNotNull { it.id.freeBookIdentifier }.toSet()
-      }
+      .map { contents -> contents.filter { it.isActive && it.id.isFreeBook }.map { it.id }.toSet() }
       .distinctUntilChanged()
 
-  val hasBooks: Flow<Boolean> = identifiers.map { it.isNotEmpty() }.distinctUntilChanged()
+  val hasBooks: Flow<Boolean> = ids.map { it.isNotEmpty() }.distinctUntilChanged()
 
   suspend fun add(detail: FreeBookDetail): BookId {
-    val id = freeBookId(detail.book.identifier)
-    val chapters =
-      detail.chapters.map { chapter ->
-        Chapter(
-          id = ChapterId(chapter.url),
-          name = chapter.name,
-          duration = chapter.duration.inWholeMilliseconds,
-          fileLastModified = Instant.fromEpochMilliseconds(0),
-          fileSize = chapter.size,
-          markData = emptyList(),
+    val id = detail.book.id
+    val series = detail.book.series
+    if (series != null) {
+      val stored =
+        StoredAudioSeries(
+          feedUrl = series.feedUrl,
+          coverUrl = series.coverUrl,
+          feedReadAt = clock.now().toEpochMilliseconds(),
         )
-      }
+      seriesStore.updateData { it + (detail.book.identifier to stored) }
+    }
+    val chapters = detail.chapters.map { it.toChapter() }
     val chapterIds = chapters.map { it.id }
     val metadata =
       BookMetadata(
@@ -77,7 +76,7 @@ class FreeBookLibrary(
         skipSilence = removed?.skipSilence ?: false,
         isActive = true,
         lastPlayedAt = removed?.lastPlayedAt ?: Instant.fromEpochMilliseconds(0),
-        addedAt = removed?.addedAt ?: Clock.System.now(),
+        addedAt = removed?.addedAt ?: clock.now(),
         chapters = chapterIds,
         currentChapter = if (keepsPlace) removed.currentChapter else chapterIds.first(),
         positionInChapter = if (keepsPlace) removed.positionInChapter else 0L,
@@ -92,6 +91,9 @@ class FreeBookLibrary(
     return id
   }
 
+  suspend fun isFirstFreeBook(id: BookId): Boolean =
+    contentRepo.all().filter { it.id.isFreeBook }.minByOrNull { it.addedAt }?.id == id
+
   suspend fun remove(bookId: BookId) {
     // order: first, so that the player cannot load the book again before it unloads it
     currentBookStore.updateData { if (it == bookId) null else it }
@@ -104,3 +106,13 @@ class FreeBookLibrary(
     bookRepository.updateBook(bookId) { it.copy(isActive = true) }
   }
 }
+
+internal fun FreeBookChapter.toChapter(): Chapter =
+  Chapter(
+    id = ChapterId(url),
+    name = name,
+    duration = duration.inWholeMilliseconds,
+    fileLastModified = Instant.fromEpochMilliseconds(0),
+    fileSize = size,
+    markData = emptyList(),
+  )

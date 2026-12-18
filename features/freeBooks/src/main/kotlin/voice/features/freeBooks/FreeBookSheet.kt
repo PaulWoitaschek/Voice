@@ -164,7 +164,11 @@ internal fun FreeBookSheetContent(
         AddButton(inLibrary = book.inLibrary, onAdd = onAdd)
         Spacer(Modifier.height(12.dp))
         Text(
-          text = stringResource(StringsR.string.free_books_public_domain),
+          text =
+            stringResource(
+              if (detail.series) StringsR.string.free_books_series_podcast
+              else StringsR.string.free_books_public_domain,
+            ),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           textAlign = TextAlign.Center,
@@ -268,14 +272,17 @@ private fun facts(
 ): String {
   val chapters =
     pluralStringResource(
-      StringsR.plurals.folder_review_chapter_count,
+      if (detail.series) StringsR.plurals.free_books_series_episodes
+      else StringsR.plurals.folder_review_chapter_count,
       detail.chapterCount,
       detail.chapterCount,
     )
+  val explicit =
+    if (detail.explicit) stringResource(StringsR.string.free_books_series_explicit) else null
   val locale = LocalConfiguration.current.locales[0]
   val length = remember(detail.duration, locale) { lengthText(detail.duration, locale) }
   val stars = rating?.let { "★ " + String.format(locale, "%.1f", it) }
-  return listOfNotNull(chapters, length, stars).joinToString(" · ")
+  return listOfNotNull(chapters, explicit, length, stars).joinToString(" · ")
 }
 
 // format: some files of the archive have no length, so a book can have none

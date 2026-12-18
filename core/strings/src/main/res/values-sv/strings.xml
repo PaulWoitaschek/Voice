@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">Ta bort från biblioteket</string>
     <string name="book.select">Välj</string>
     <string name="book.show">Visa i biblioteket</string>
+    <string name="book.source.audio_series">Gratis ljudserie</string>
     <string name="book.source.device">På den här enheten</string>
     <string name="book.source.librivox">Från LibriVox</string>
     <string name="book.source.server_downloaded">%s · nedladdad</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">Stoppa smakprovet</string>
     <string name="free_books.search.empty">Hittade inga gratis ljudböcker för ”%s”.</string>
     <string name="free_books.search.hint">Sök på titel eller författare</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d avsnitt</item>
+        <item quantity="other">%d avsnitt</item>
+    </plurals>
+    <string name="free_books.series.explicit">Explicit</string>
+    <string name="free_books.series.podcast">En gratis podd. Avsnitten kan innehålla reklam.</string>
+    <string name="free_books.series.search.empty">Hittade inga ljudserier för ”%s”.</string>
+    <string name="free_books.series.subtitle">Hörspel och berättelser, avsnitt för avsnitt</string>
     <string name="free_books.subtitle">Klassiker inlästa av frivilliga, från LibriVox</string>
+    <string name="free_books.tab.audiobooks">Ljudböcker</string>
+    <string name="free_books.tab.series">Ljudserier</string>
     <string name="free_books.title">Gratis ljudböcker</string>
     <string name="history.empty.message">Uppspelningar, pauser och hopp visas här, så att du alltid hittar tillbaka.</string>
     <string name="history.empty.title">Inget här än</string>

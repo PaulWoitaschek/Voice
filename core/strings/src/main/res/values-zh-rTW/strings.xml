@@ -92,6 +92,7 @@
     <string name="book.remove_from_library">從書庫中移除</string>
     <string name="book.select">選取</string>
     <string name="book.show">在書庫中顯示</string>
+    <string name="book.source.audio_series">免費有聲系列</string>
     <string name="book.source.device">在這部裝置上</string>
     <string name="book.source.librivox">來自 LibriVox</string>
     <string name="book.source.server_downloaded">%s · 已下載</string>
@@ -243,7 +244,16 @@
     <string name="free_books.sample.stop">停止試聽</string>
     <string name="free_books.search.empty">找不到與「%s」相關的免費有聲書。</string>
     <string name="free_books.search.hint">搜尋書名或作者</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="other">%d 集</item>
+    </plurals>
+    <string name="free_books.series.explicit">成人內容</string>
+    <string name="free_books.series.podcast">免費 Podcast。各集可能含有廣告。</string>
+    <string name="free_books.series.search.empty">找不到與「%s」相關的有聲系列。</string>
+    <string name="free_books.series.subtitle">廣播劇和故事，一集接一集</string>
     <string name="free_books.subtitle">志工朗讀的經典名著，來自 LibriVox</string>
+    <string name="free_books.tab.audiobooks">有聲書</string>
+    <string name="free_books.tab.series">有聲系列</string>
     <string name="free_books.title">免費有聲書</string>
     <string name="history.empty.message">播放、暫停和跳轉都會記錄在這裡，讓你隨時都能找回原本的位置。</string>
     <string name="history.empty.title">這裡還沒有東西</string>

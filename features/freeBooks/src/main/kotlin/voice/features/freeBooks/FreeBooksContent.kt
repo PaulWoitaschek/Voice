@@ -73,6 +73,7 @@ internal val FreeBookCoverShape = RoundedCornerShape(percent = 12)
 @Composable
 internal fun FreeBooksContent(
   content: FreeBooksContent,
+  tab: FreeBooksTab,
   onBookClick: (String) -> Unit,
   onRetry: () -> Unit,
   onLoadMore: () -> Unit,
@@ -113,7 +114,10 @@ internal fun FreeBooksContent(
           contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
           text =
             stringResource(
-              StringsR.string.free_books_search_empty,
+              when (tab) {
+                FreeBooksTab.Series -> StringsR.string.free_books_series_search_empty
+                FreeBooksTab.Audiobooks -> StringsR.string.free_books_search_empty
+              },
               state.search.ifEmpty { state.genre?.displayName().orEmpty() },
             ),
           modifier = Modifier.padding(bottom = bottomInset),

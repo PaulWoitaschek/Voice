@@ -92,6 +92,7 @@
     <string name="book.remove_from_library">Hapus dari pustaka</string>
     <string name="book.select">Pilih</string>
     <string name="book.show">Tampilkan di pustaka</string>
+    <string name="book.source.audio_series">Serial audio gratis</string>
     <string name="book.source.device">Di perangkat ini</string>
     <string name="book.source.librivox">Dari LibriVox</string>
     <string name="book.source.server_downloaded">%s · sudah diunduh</string>
@@ -243,7 +244,16 @@
     <string name="free_books.sample.stop">Hentikan cuplikan</string>
     <string name="free_books.search.empty">Tidak ada buku audio gratis untuk “%s”.</string>
     <string name="free_books.search.hint">Cari judul atau penulis</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="other">%d episode</item>
+    </plurals>
+    <string name="free_books.series.explicit">Eksplisit</string>
+    <string name="free_books.series.podcast">Podcast gratis. Tiap episode mungkin berisi iklan.</string>
+    <string name="free_books.series.search.empty">Tidak ada serial audio untuk “%s”.</string>
+    <string name="free_books.series.subtitle">Drama audio dan cerita, episode demi episode</string>
     <string name="free_books.subtitle">Karya klasik yang dibacakan relawan, dari LibriVox</string>
+    <string name="free_books.tab.audiobooks">Buku audio</string>
+    <string name="free_books.tab.series">Serial audio</string>
     <string name="free_books.title">Buku audio gratis</string>
     <string name="history.empty.message">Pemutaran, jeda, dan lompatan muncul di sini, jadi Anda selalu bisa kembali ke posisi semula.</string>
     <string name="history.empty.title">Belum ada apa-apa</string>

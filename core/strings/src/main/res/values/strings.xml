@@ -185,6 +185,8 @@
     <string name="book.select">Select</string>
     <!-- Action in the book actions sheet of a hidden book. Brings it back into the library. Also in the sheet of a series whose books are all hidden, where it brings all of them back. -->
     <string name="book.show">Show in library</string>
+    <!-- Line in the menu of a book in the library. The book is a free podcast that tells one story, like an audio drama. Its episodes are the chapters. -->
+    <string name="book.source.audio_series">Free audio series</string>
     <!-- Shown under the title in the book actions sheet for a book whose files are on the phone, once a server is connected too. -->
     <string name="book.source.device">On this device</string>
     <!-- Shown under the title in the book actions sheet for a free audiobook. LibriVox is the name of the project that records them, keep it written as LibriVox. -->
@@ -445,8 +447,25 @@
     <string name="free_books.search.empty">No free audiobooks found for “%s”.</string>
     <!-- Placeholder in the search field on the free audiobooks screen. Keep it short. -->
     <string name="free_books.search.hint">Search title or author</string>
-    <!-- Line under the title of the free audiobooks screen. The books are old, well-known books, read aloud by volunteers of the LibriVox project. Keep LibriVox written as LibriVox. -->
+    <!-- Number of episodes in the sheet of an audio series, a podcast that tells one story. Stands where a book shows its number of chapters. -->
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <!-- Label next to the number of episodes in the sheet of an audio series. The makers marked the series as explicit: it has strong language or adult themes. Use the word podcast apps use in the language. -->
+    <string name="free_books.series.explicit">Explicit</string>
+    <!-- Line under the Add to library button in the sheet of an audio series. The series costs nothing, and its makers may put ads into the episodes. -->
+    <string name="free_books.series.podcast">A free podcast. Episodes may contain ads.</string>
+    <!-- Message on the Audio series tab of the free audiobooks screen when a search finds nothing. %s is what the listener typed. Use the quotation marks of the language. -->
+    <string name="free_books.series.search.empty">No audio series found for “%s”.</string>
+    <!-- Line under the Audio series tab of the free audiobooks screen. The tab lists audio dramas and narrated stories that come out as podcasts, one episode after the other. -->
+    <string name="free_books.series.subtitle">Audio dramas and stories, episode by episode</string>
+    <!-- Line under the Audiobooks tab of the free audiobooks screen. The books are old, well-known books, read aloud by volunteers of the LibriVox project. Keep LibriVox written as LibriVox. -->
     <string name="free_books.subtitle">Classics read by volunteers, from LibriVox</string>
+    <!-- Tab on the free audiobooks screen. Lists the free audiobooks from LibriVox. Keep it short. -->
+    <string name="free_books.tab.audiobooks">Audiobooks</string>
+    <!-- Tab on the free audiobooks screen. Lists audio series: audio dramas and narrated stories that come out as podcasts, episode by episode. Keep it short. -->
+    <string name="free_books.tab.series">Audio series</string>
     <!-- Title of the screen that lists free public domain audiobooks to add to the library. -->
     <string name="free_books.title">Free audiobooks</string>
     <string name="history.empty.message">Plays, pauses and jumps show up here, so you can always find your way back.</string>

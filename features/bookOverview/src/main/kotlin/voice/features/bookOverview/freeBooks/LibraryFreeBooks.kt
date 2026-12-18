@@ -10,6 +10,7 @@ import voice.core.analytics.api.Analytics
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.analyticsKind
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -38,13 +39,16 @@ class LibraryFreeBooks(
     // order: first, so the player doesn't show a book that is gone
     navigator.remove(Destination.Playback(id))
     library.remove(id)
-    analytics.event("free_book_remove")
+    analytics.event(
+      "free_book_remove",
+      mapOf("kind" to id.analyticsKind, "first" to library.isFirstFreeBook(id).toString()),
+    )
     val _ = removedBooks.trySend(RemovedFreeBook(id, book.name))
   }
 
   internal suspend fun restore(id: BookId) {
     library.restore(id)
-    analytics.event("free_book_restore")
+    analytics.event("free_book_restore", mapOf("kind" to id.analyticsKind))
   }
 }
 

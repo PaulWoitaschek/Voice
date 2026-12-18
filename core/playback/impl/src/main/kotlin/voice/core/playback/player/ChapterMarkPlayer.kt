@@ -7,6 +7,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.PlayerMessage
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.zacsweers.metro.Inject
@@ -49,6 +50,19 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
         }
       },
     )
+  }
+
+  fun refreshSeries(items: MediaItemsWithStartPosition) {
+    val previous = playlist ?: return
+    val updated = applyChapterMarks(items.mediaItems) ?: return
+    if (updated.files.take(previous.files.size) == previous.files) {
+      // guard: reopening the stream for a new episode would interrupt playback and can change ads
+      player.addMediaItems(updated.fileMediaItems().drop(previous.files.size))
+      registerBoundaryMessages(updated)
+      invalidateState()
+    } else {
+      setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+    }
   }
 
   override fun handleSetMediaItems(

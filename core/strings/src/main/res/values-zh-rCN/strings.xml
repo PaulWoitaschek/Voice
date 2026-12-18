@@ -92,6 +92,7 @@
     <string name="book.remove_from_library">从书库中移除</string>
     <string name="book.select">选择</string>
     <string name="book.show">在书库中显示</string>
+    <string name="book.source.audio_series">免费音频剧集</string>
     <string name="book.source.device">在本设备上</string>
     <string name="book.source.librivox">来自 LibriVox</string>
     <string name="book.source.server_downloaded">%s · 已下载</string>
@@ -243,7 +244,16 @@
     <string name="free_books.sample.stop">停止试听</string>
     <string name="free_books.search.empty">未找到与“%s”相关的免费有声书。</string>
     <string name="free_books.search.hint">搜索书名或作者</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="other">%d 集</item>
+    </plurals>
+    <string name="free_books.series.explicit">成人内容</string>
+    <string name="free_books.series.podcast">免费播客。节目中可能含有广告。</string>
+    <string name="free_books.series.search.empty">未找到与“%s”相关的音频剧集。</string>
+    <string name="free_books.series.subtitle">广播剧和故事，一集接一集</string>
     <string name="free_books.subtitle">志愿者朗读的经典名著，来自 LibriVox</string>
+    <string name="free_books.tab.audiobooks">有声书</string>
+    <string name="free_books.tab.series">音频剧集</string>
     <string name="free_books.title">免费有声书</string>
     <string name="history.empty.message">播放、暂停和跳转记录会在这里保留，方便您随时找回原来的位置。</string>
     <string name="history.empty.title">这里还没有内容</string>

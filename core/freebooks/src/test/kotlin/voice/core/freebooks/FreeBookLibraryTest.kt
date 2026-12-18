@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
@@ -44,6 +45,11 @@ class FreeBookLibraryTest {
           contentRepo.get(firstArg())?.let { contentRepo.put(update(it)) }
         }
     }
+  private val seriesStore = AudioSeriesStore(MemoryDataStore(emptyMap<String, StoredAudioSeries>()))
+  private val clock =
+    object : Clock {
+      override fun now() = Instant.fromEpochMilliseconds(1_000_000)
+    }
   private val library =
     FreeBookLibrary(
       contentRepo = contentRepo,
@@ -52,6 +58,8 @@ class FreeBookLibraryTest {
       downloads = downloads,
       currentBookStore = currentBookStore,
       playerController = playerController,
+      seriesStore = seriesStore,
+      clock = clock,
     )
 
   private val first = "https://archive.org/download/emma_librivox/emma_01_64kb.mp3"
@@ -107,12 +115,46 @@ class FreeBookLibraryTest {
   }
 
   @Test
+  fun `the sheet, from the library, add to library, the series is a book with its episodes as chapters`() =
+    runTest {
+      val wolf =
+        FreeBookDetail(
+          book =
+            FreeBook(
+              identifier = "wolf-359",
+              title = "Wolf 359",
+              author = "Kinda Evil Genius Productions",
+              series = AudioSeriesSource(feedUrl = "https://host.test/feed", coverUrl = "cover"),
+            ),
+          chapters =
+            listOf(
+              FreeBookChapter(url = first, name = "Episode 1", duration = 20.minutes, size = 0),
+              FreeBookChapter(url = second, name = "Episode 2", duration = 30.minutes, size = 0),
+            ),
+        )
+
+      val id = library.add(wolf)
+
+      assertEquals(BookId("podcast://series/wolf-359"), id)
+      val content = contentRepo.get(id)!!
+      assertTrue(content.isActive)
+      assertEquals(listOf(ChapterId(first), ChapterId(second)), content.chapters)
+      assertEquals(ChapterId(first), content.currentChapter)
+      assertEquals("Wolf 359", content.metadata.name)
+      assertEquals(setOf(id), library.ids.first())
+      assertEquals(
+        mapOf("wolf-359" to StoredAudioSeries("https://host.test/feed", "cover", 1_000_000)),
+        seriesStore.data.first(),
+      )
+    }
+
+  @Test
   fun `the library tells which books it has`() = runTest {
-    library.identifiers.test {
+    library.ids.test {
       assertEquals(emptySet(), awaitItem())
 
       val id = library.add(emma)
-      assertEquals(setOf("emma_librivox"), awaitItem())
+      assertEquals(setOf(emmaId), awaitItem())
 
       library.remove(id)
       assertEquals(emptySet(), awaitItem())
@@ -223,6 +265,8 @@ class FreeBookLibraryTest {
         downloads = downloads,
         currentBookStore = currentBookStore,
         playerController = playerController,
+        seriesStore = seriesStore,
+        clock = clock,
       )
 
     val _ = library.add(emma)

@@ -98,6 +98,7 @@
     <string name="book.remove_from_library">Elimină din bibliotecă</string>
     <string name="book.select">Selectează</string>
     <string name="book.show">Afișează în bibliotecă</string>
+    <string name="book.source.audio_series">Serial audio gratuit</string>
     <string name="book.source.device">Pe acest dispozitiv</string>
     <string name="book.source.librivox">De la LibriVox</string>
     <string name="book.source.server_downloaded">%s · descărcată</string>
@@ -273,7 +274,18 @@
     <string name="free_books.sample.stop">Oprește fragmentul</string>
     <string name="free_books.search.empty">Nu s-au găsit cărți audio gratuite pentru „%s”.</string>
     <string name="free_books.search.hint">Caută titlu sau autor</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d episod</item>
+        <item quantity="few">%d episoade</item>
+        <item quantity="other">%d de episoade</item>
+    </plurals>
+    <string name="free_books.series.explicit">Explicit</string>
+    <string name="free_books.series.podcast">Un podcast gratuit. Episoadele pot conține reclame.</string>
+    <string name="free_books.series.search.empty">Nu s-au găsit seriale audio pentru „%s”.</string>
+    <string name="free_books.series.subtitle">Teatru radiofonic și povești, episod cu episod</string>
     <string name="free_books.subtitle">Cărți clasice citite de voluntari, de la LibriVox</string>
+    <string name="free_books.tab.audiobooks">Cărți audio</string>
+    <string name="free_books.tab.series">Seriale audio</string>
     <string name="free_books.title">Cărți audio gratuite</string>
     <string name="history.empty.message">Redările, pauzele și salturile apar aici, ca să găsești mereu drumul înapoi.</string>
     <string name="history.empty.title">Încă nimic aici</string>

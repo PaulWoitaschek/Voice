@@ -29,12 +29,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import voice.core.data.Book
+import voice.core.data.isAudioSeries
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.history.CommandSourceResolver
+import voice.core.playback.livePlaybackStateSnapshot
+import voice.core.playback.overlay
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.session.search.BookSearchHandler
@@ -324,6 +327,16 @@ class LibrarySessionCallback(
     when (command) {
       is CustomCommand.SetSkipSilence -> {
         player.setSkipSilenceEnabled(command.skipSilence)
+      }
+      is CustomCommand.RefreshSeries -> {
+        if (command.id.isAudioSeries && controller.packageName == context.packageName) {
+          scope.launch {
+            val book =
+              bookRepository.get(command.id)?.takeIf { it.content.isActive } ?: return@launch
+            val live = player.livePlaybackStateSnapshot(command.id) ?: return@launch
+            player.refreshSeries(mediaItemProvider.mediaItemsWithStartPosition(book.overlay(live)))
+          }
+        }
       }
       is CustomCommand.SetGain -> {
         player.setGain(command.gain)
