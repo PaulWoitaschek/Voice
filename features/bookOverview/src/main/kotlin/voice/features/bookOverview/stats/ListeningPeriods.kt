@@ -63,6 +63,7 @@ internal data class Finish(
 internal data class PeriodStats(
   val listened: Duration,
   val audio: Duration,
+  val measured: Duration,
   val days: Int,
   val bars: List<Duration>,
   val finished: List<Finish>,
@@ -75,7 +76,7 @@ internal data class PeriodStats(
 ) {
   // ux: the player counts both times apart, so a steady 1.5× can come out as 1.499
   val speed: Float
-    get() = if (listened > Duration.ZERO) (audio / listened * 100).roundToInt() / 100F else 1F
+    get() = if (measured > Duration.ZERO) (audio / measured * 100).roundToInt() / 100F else 1F
 }
 
 internal fun ListeningSession.day(): LocalDate = localDate(startedAtMillis, utcOffsetSeconds)
@@ -87,7 +88,8 @@ internal fun ServerListeningSession.toListeningSession(zone: ZoneId): ListeningS
     startedAtMillis = startedAtMillis,
     endedAtMillis = startedAtMillis + listenedMillis,
     listenedMillis = listenedMillis,
-    audioMillis = listenedMillis,
+    // format: Audiobookshelf reports elapsed listening time without the amount of audio played.
+    audioMillis = 0,
     utcOffsetSeconds = zone.rules.getOffset(Instant.ofEpochMilli(startedAtMillis)).totalSeconds,
     reachedEnd = false,
   )
@@ -112,11 +114,14 @@ internal fun finishes(
         at?.let { Finish(content.id, it.toJavaInstant().atZone(zone).toLocalDate()) }
       }
   val listened = sessions.filter { it.listenedMillis > 0 }.mapTo(mutableSetOf()) { it.bookId }
+  val imported =
+    remote.filter { it.listenedMillis > 0 }.mapTo(mutableSetOf()) { it.source to it.bookId }
   val server =
     remote
       .mapNotNull { session ->
         val at = session.finishedAtMillis ?: return@mapNotNull null
-        if (session.bookId !in listened) return@mapNotNull null
+        if (session.bookId !in listened && (session.source to session.bookId) !in imported)
+          return@mapNotNull null
         Finish(session.bookId, Instant.ofEpochMilli(at).atZone(zone).toLocalDate())
       }
       .distinct()
@@ -144,6 +149,7 @@ internal fun Period.stats(
   return PeriodStats(
     listened = inPeriod.listened(),
     audio = inPeriod.sumOf { it.audioMillis }.milliseconds,
+    measured = inPeriod.filter { it.audioMillis > 0 }.listened(),
     days = listenedDays.size,
     bars = bars,
     finished =

@@ -68,7 +68,7 @@ class ListeningStatsViewModel(
     val sessions = remember(local, imported) { local + imported }
     val firstDay = remember(sessions) { sessions.minOfOrNull { it.day() } }
     val finishes =
-      remember(sessions, contents, zone, remote) { finishes(sessions, contents, zone, remote) }
+      remember(local, contents, zone, remote) { finishes(local, contents, zone, remote) }
     val weekStart = weekListening.weekStart()
     val period = kind.period(today, back, weekStart)
     val stats = remember(period, sessions, finishes) { period.stats(sessions, finishes) }

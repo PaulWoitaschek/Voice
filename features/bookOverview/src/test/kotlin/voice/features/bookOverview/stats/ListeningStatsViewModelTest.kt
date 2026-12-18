@@ -1408,9 +1408,31 @@ class ListeningStatsViewModelTest {
   @Test
   fun `Voice yesterday and the web app today give a two day streak`() = runTest {
     sessions.value = listOf(session(today.minusDays(1).atHour(9), 30.minutes))
+    imported.value = listOf(web().copy(listenedMillis = 30.minutes.inWholeMilliseconds))
+    val state = state()
+    assertEquals(2, state.days)
+    assertContains(state.smallFacts, SmallFact.Streak(2, 2))
+  }
+
+  @Test
+  fun `two early web hours count toward the listener name`() = runTest {
+    imported.value = listOf(web(monday), web(today).copy(sessionId = "second"))
+    assertEquals(ListenerName.EarlyBird(100), state().name)
+  }
+
+  @Test
+  fun `unknown speed on the web leaves measured speed and savings unchanged`() = runTest {
+    sessions.value = listOf(session(today.atHour(9), 1.hours, audio = 2.hours))
     imported.value = listOf(web())
-    viewModel.onKindClick(PeriodKind.AllTime)
-    assertContains(state().smallFacts, SmallFact.Streak(2, 2))
+    assertContains(state().smallFacts, SmallFact.Saved(1.hours, speed = 2F))
+  }
+
+  @Test
+  fun `another account cannot supply listening for a server finish`() = runTest {
+    val mark =
+      web().copy(source = "other", listenedMillis = 0, finishedAtMillis = now.toEpochMilliseconds())
+    imported.value = listOf(web(), mark)
+    assertTrue(state().finished.isEmpty())
   }
 
   @Test

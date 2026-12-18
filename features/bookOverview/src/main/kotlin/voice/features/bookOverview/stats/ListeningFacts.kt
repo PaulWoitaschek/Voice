@@ -153,7 +153,7 @@ internal fun Period.longest(bars: List<Duration>): SmallFact? {
 }
 
 internal fun PeriodStats.saved(): SmallFact.Saved? =
-  SmallFact.Saved(audio - listened, speed).takeIf { speed >= 1.25F && it.saved >= 1.minutes }
+  SmallFact.Saved(audio - measured, speed).takeIf { speed >= 1.25F && it.saved >= 1.minutes }
 
 internal fun PeriodStats.longestStretch(): SmallFact.LongestStretch? =
   SmallFact.LongestStretch(longestStretch).takeIf { longestStretch >= 1.hours }

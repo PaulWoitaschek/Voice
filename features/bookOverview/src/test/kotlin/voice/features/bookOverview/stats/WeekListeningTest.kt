@@ -22,12 +22,16 @@ import voice.core.data.repo.ListeningStatsRepo
 class WeekListeningTest {
 
   private val monday = LocalDate.of(2026, 11, 16)
-  private var now = Instant.parse("2026-11-22T23:59:30Z")
+  private var now = Instant.parse("2026-11-22T21:59:30Z")
+  private val start = Instant.parse("2026-11-15T22:00:00Z").toEpochMilliseconds()
+  private val next = Instant.parse("2026-11-22T22:00:00Z").toEpochMilliseconds()
+  private val end = Instant.parse("2026-11-29T22:00:00Z").toEpochMilliseconds()
   private val thisWeek = MutableStateFlow<Duration?>(2.hours)
   private val remote = MutableStateFlow<Duration?>(null)
   private val repo =
     mockk<ListeningStatsRepo> {
-      every { serverListened(any(), any()) } returns remote
+      every { serverListened(start, next) } returns remote
+      every { serverListened(next, end) } returns flowOf(null)
       every { listened(monday, monday.plusWeeks(1)) } returns thisWeek
       every { listened(monday.plusWeeks(1), monday.plusWeeks(2)) } returns flowOf(Duration.ZERO)
     }
@@ -38,7 +42,7 @@ class WeekListeningTest {
         object : Clock {
           override fun now() = now
         },
-      zone = { ZoneOffset.UTC },
+      zone = { ZoneOffset.ofHours(2) },
       firstDayOfWeek = { DayOfWeek.MONDAY },
     )
 
@@ -57,7 +61,7 @@ class WeekListeningTest {
   fun `2 h listened by Sunday night, midnight passes, 0 min this week`() = runTest {
     weekListening.listened().test {
       assertEquals(expected = 2.hours, actual = awaitItem())
-      now = Instant.parse("2026-11-23T00:00:30Z")
+      now = Instant.parse("2026-11-22T22:00:30Z")
 
       assertEquals(expected = Duration.ZERO, actual = awaitItem())
     }
