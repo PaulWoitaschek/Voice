@@ -60,9 +60,9 @@ class AudioSeriesRefresh(
     val book = bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return
     val before = book.content.chapters
     val episodes = feed.episodes.map { it.toChapter() }
-    val inFeed = episodes.associateBy { it.id }
+    val inFeed = episodes.mapTo(mutableSetOf()) { it.id }
     val existing = before.toSet()
-    val added = episodes.filter { it.id !in existing }.associateBy { it.id }.toMutableMap()
+    val added = episodes.filter { it.id !in existing }.associateByTo(linkedMapOf()) { it.id }
     val guids = feed.episodes.guidByUrl()
     val movedByGuid = series.movedEpisodes(guids)
     val retained =
