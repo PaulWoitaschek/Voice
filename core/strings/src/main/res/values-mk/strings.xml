@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">Преземање преку мобилни податоци</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Инаку преземањата чекаат Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Најави се</string>
+    <string name="audiobookshelf.sync_paused">Синхронизацијата со Audiobookshelf е паузирана</string>
+    <string name="audiobookshelf.sign_in_to_sync">Најави се за синхронизација</string>
     <string name="audiobookshelf.settings.sign_out">Одјави се</string>
     <string name="audiobookshelf.settings.signed_in_as">Најавени сте како %s</string>
     <string name="audiobookshelf.settings.storage">Место за преземања</string>

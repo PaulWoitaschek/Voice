@@ -62,6 +62,8 @@
     <string name="audiobookshelf.settings.mobile_data">التنزيل عبر بيانات الجوّال</string>
     <string name="audiobookshelf.settings.mobile_data.summary">تنتظر التنزيلات اتصال Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">تسجيل الدخول</string>
+    <string name="audiobookshelf.sync_paused">توقفت المزامنة مع Audiobookshelf مؤقتًا</string>
+    <string name="audiobookshelf.sign_in_to_sync">تسجيل الدخول للمزامنة</string>
     <string name="audiobookshelf.settings.sign_out">تسجيل الخروج</string>
     <string name="audiobookshelf.settings.signed_in_as">تم تسجيل الدخول باسم %s</string>
     <string name="audiobookshelf.settings.storage">مكان حفظ التنزيلات</string>

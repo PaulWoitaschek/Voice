@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">Letöltés mobiladattal</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Egyébként a letöltések Wi-Fi-re várnak</string>
     <string name="audiobookshelf.settings.sign_in_again">Bejelentkezés</string>
+    <string name="audiobookshelf.sync_paused">Az Audiobookshelf szinkronizálása szünetel</string>
+    <string name="audiobookshelf.sign_in_to_sync">Bejelentkezés a szinkronizáláshoz</string>
     <string name="audiobookshelf.settings.sign_out">Kijelentkezés</string>
     <string name="audiobookshelf.settings.signed_in_as">Bejelentkezve: %s</string>
     <string name="audiobookshelf.settings.storage">Letöltések helye</string>

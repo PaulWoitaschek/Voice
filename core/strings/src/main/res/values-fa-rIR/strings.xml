@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">دانلود با دادهٔ تلفن همراه</string>
     <string name="audiobookshelf.settings.mobile_data.summary">در غیر این صورت، دانلودها منتظر Wi-Fi می‌مانند</string>
     <string name="audiobookshelf.settings.sign_in_again">ورود</string>
+    <string name="audiobookshelf.sync_paused">همگام‌سازی با Audiobookshelf موقتاً متوقف شده است</string>
+    <string name="audiobookshelf.sign_in_to_sync">ورود برای همگام‌سازی</string>
     <string name="audiobookshelf.settings.sign_out">خروج از حساب</string>
     <string name="audiobookshelf.settings.signed_in_as">واردشده به‌عنوان %s</string>
     <string name="audiobookshelf.settings.storage">محل ذخیرهٔ دانلودها</string>

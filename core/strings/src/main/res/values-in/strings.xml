@@ -47,6 +47,8 @@
     <string name="audiobookshelf.settings.mobile_data">Unduh dengan data seluler</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Jika tidak, unduhan akan menunggu Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Masuk</string>
+    <string name="audiobookshelf.sync_paused">Sinkronisasi dengan Audiobookshelf dijeda</string>
+    <string name="audiobookshelf.sign_in_to_sync">Masuk untuk menyinkronkan</string>
     <string name="audiobookshelf.settings.sign_out">Keluar</string>
     <string name="audiobookshelf.settings.signed_in_as">Masuk sebagai %s</string>
     <string name="audiobookshelf.settings.storage">Simpan unduhan di</string>

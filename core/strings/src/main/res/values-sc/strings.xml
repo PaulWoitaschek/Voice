@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">Iscàrriga cun sos datos mòbiles</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Si nono, sos iscarrigamentos isetant su Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Intra</string>
+    <string name="audiobookshelf.sync_paused">Sincronizatzione cun Audiobookshelf in pàusa</string>
+    <string name="audiobookshelf.sign_in_to_sync">Intra pro sincronizare</string>
     <string name="audiobookshelf.settings.sign_out">Essi</string>
     <string name="audiobookshelf.settings.signed_in_as">Atzessu fatu comente %s</string>
     <string name="audiobookshelf.settings.storage">Sarva sos iscarrigamentos in</string>

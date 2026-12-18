@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">Laadi alla mobiilse andmeside kaudu</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Muidu ootavad allalaadimised WiFi-ühendust</string>
     <string name="audiobookshelf.settings.sign_in_again">Logi sisse</string>
+    <string name="audiobookshelf.sync_paused">Sünkroonimine Audiobookshelfiga on peatatud</string>
+    <string name="audiobookshelf.sign_in_to_sync">Logi sünkroonimiseks sisse</string>
     <string name="audiobookshelf.settings.sign_out">Logi välja</string>
     <string name="audiobookshelf.settings.signed_in_as">Sisse logitud kasutajana %s</string>
     <string name="audiobookshelf.settings.storage">Allalaadimiste asukoht</string>

@@ -47,6 +47,8 @@
     <string name="audiobookshelf.settings.mobile_data">使用行動數據下載</string>
     <string name="audiobookshelf.settings.mobile_data.summary">否則會等到連上 Wi-Fi 再下載</string>
     <string name="audiobookshelf.settings.sign_in_again">登入</string>
+    <string name="audiobookshelf.sync_paused">已暫停與 Audiobookshelf 的同步</string>
+    <string name="audiobookshelf.sign_in_to_sync">登入以同步</string>
     <string name="audiobookshelf.settings.sign_out">登出</string>
     <string name="audiobookshelf.settings.signed_in_as">已使用 %s 登入</string>
     <string name="audiobookshelf.settings.storage">下載儲存位置</string>

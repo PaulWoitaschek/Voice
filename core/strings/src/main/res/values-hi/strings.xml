@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">मोबाइल डेटा से डाउनलोड करें</string>
     <string name="audiobookshelf.settings.mobile_data.summary">वरना डाउनलोड वाई-फ़ाई का इंतज़ार करते हैं</string>
     <string name="audiobookshelf.settings.sign_in_again">साइन इन करें</string>
+    <string name="audiobookshelf.sync_paused">Audiobookshelf के साथ सिंक फ़िलहाल रुका है</string>
+    <string name="audiobookshelf.sign_in_to_sync">सिंक करने के लिए साइन इन करें</string>
     <string name="audiobookshelf.settings.sign_out">साइन आउट करें</string>
     <string name="audiobookshelf.settings.signed_in_as">%s के तौर पर साइन इन किया गया</string>
     <string name="audiobookshelf.settings.storage">डाउनलोड सेव करने की जगह</string>

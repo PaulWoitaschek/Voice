@@ -53,6 +53,8 @@
     <string name="audiobookshelf.settings.mobile_data">Descargar con datos móviles</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Si no, las descargas esperan al Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Iniciar sesión</string>
+    <string name="audiobookshelf.sync_paused">Sincronización con Audiobookshelf en pausa</string>
+    <string name="audiobookshelf.sign_in_to_sync">Iniciar sesión para sincronizar</string>
     <string name="audiobookshelf.settings.sign_out">Cerrar sesión</string>
     <string name="audiobookshelf.settings.signed_in_as">Sesión iniciada como %s</string>
     <string name="audiobookshelf.settings.storage">Guardar descargas en</string>

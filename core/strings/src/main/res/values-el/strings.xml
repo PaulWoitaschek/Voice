@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">Λήψη μέσω δεδομένων κινητής</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Αλλιώς, οι λήψεις περιμένουν το Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Σύνδεση</string>
+    <string name="audiobookshelf.sync_paused">Ο συγχρονισμός με το Audiobookshelf είναι σε παύση</string>
+    <string name="audiobookshelf.sign_in_to_sync">Σύνδεση για συγχρονισμό</string>
     <string name="audiobookshelf.settings.sign_out">Αποσύνδεση</string>
     <string name="audiobookshelf.settings.signed_in_as">Συνδεθήκατε ως %s</string>
     <string name="audiobookshelf.settings.storage">Χώρος αποθήκευσης λήψεων</string>

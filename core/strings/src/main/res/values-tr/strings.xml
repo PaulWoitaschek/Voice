@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">Mobil veriyle indir</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Aksi hâlde indirmeler Wi-Fi bağlantısını bekler</string>
     <string name="audiobookshelf.settings.sign_in_again">Oturum aç</string>
+    <string name="audiobookshelf.sync_paused">Audiobookshelf ile eşitleme duraklatıldı</string>
+    <string name="audiobookshelf.sign_in_to_sync">Eşitlemek için oturum aç</string>
     <string name="audiobookshelf.settings.sign_out">Oturumu kapat</string>
     <string name="audiobookshelf.settings.signed_in_as">%s olarak oturum açıldı</string>
     <string name="audiobookshelf.settings.storage">İndirilenlerin kaydedileceği yer</string>

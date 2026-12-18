@@ -53,6 +53,8 @@
     <string name="audiobookshelf.settings.mobile_data">Descarcă folosind date mobile</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Altfel, descărcările așteaptă o rețea Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Conectează-te</string>
+    <string name="audiobookshelf.sync_paused">Sincronizarea cu Audiobookshelf este întreruptă temporar</string>
+    <string name="audiobookshelf.sign_in_to_sync">Conectează-te pentru a sincroniza</string>
     <string name="audiobookshelf.settings.sign_out">Deconectează-te</string>
     <string name="audiobookshelf.settings.signed_in_as">Te-ai conectat ca %s</string>
     <string name="audiobookshelf.settings.storage">Salvează descărcările pe</string>

@@ -46,7 +46,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
 import voice.core.analytics.api.Analytics
+import voice.core.audiobookshelf.AudiobookshelfConnection
 import voice.core.audiobookshelf.PickedLibrary
+import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerBookEdit
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.ServerEdit
@@ -113,6 +115,13 @@ class BookOverviewViewModelTest {
     Dispatchers.resetMain()
   }
 
+  private val connected =
+    AudiobookshelfConnection("server", "listener", listOf("library"), needsLogin = false)
+  private val connection = MutableStateFlow<AudiobookshelfConnection?>(null)
+  private val serverAccount =
+    mockk<ServerAccount> {
+      every { this@mockk.connection } returns this@BookOverviewViewModelTest.connection
+    }
   private val serverLibrary =
     mockk<ServerLibrary>(relaxUnitFun = true) {
       every { syncing } returns MutableStateFlow(false)
@@ -171,6 +180,7 @@ class BookOverviewViewModelTest {
           },
         kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
         dispatcherProvider = dispatcherProvider,
+        serverAccount = serverAccount,
         serverLibrary = serverLibrary,
         serverDownloads = serverDownloads,
         audiobookFolders = audiobookFolders,
@@ -290,6 +300,7 @@ class BookOverviewViewModelTest {
           },
         kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(true)),
         dispatcherProvider = dispatcherProvider,
+        serverAccount = serverAccount,
         serverLibrary = serverLibrary,
         serverDownloads = serverDownloads,
         audiobookFolders = audiobookFolders,
@@ -620,6 +631,68 @@ class BookOverviewViewModelTest {
         assertEquals(expected = 0, actual = filtered.hiddenBookCount)
         assertEquals(expected = false, actual = store.data.first())
       }
+  }
+
+  @Test
+  fun `a home server that is unreachable does not ask for sign-in`() = runTest {
+    val book = serverBook("library")
+    connection.value = connected
+    every { serverLibrary.unavailableBooks } returns flowOf(setOf(book.id))
+    viewModel(books = listOf(book)).stateIn(backgroundScope).test {
+      assertEquals(BookOverviewViewState.Loading, awaitItem())
+      assertEquals(false, awaitItem().showSignInToSync)
+    }
+  }
+
+  @Test
+  fun `a downloaded book keeps playing when the server requires sign-in again`() = runTest {
+    val book = serverBook("library")
+    connection.value = connected
+    val playing =
+      PlayStateManager().apply { playState = PlayStateManager.PlayState.Playing(book.id) }
+    val model =
+      viewModel(
+        books = listOf(book),
+        currentBookId = book.id,
+        playStateManager = playing,
+        downloadStates = flowOf(mapOf(book.id to BookDownloadState.Downloaded(bytes = 1))),
+      )
+    model.stateIn(backgroundScope).test {
+      assertEquals(BookOverviewViewState.Loading, awaitItem())
+      assertEquals(false, awaitItem().showSignInToSync)
+      connection.value = connected.copy(needsLogin = true)
+      val state = awaitItem()
+      assertEquals(true, state.showSignInToSync)
+      assertEquals(BookOverviewViewState.PlayButtonState.Playing, state.playButtonState)
+    }
+  }
+
+  @Test
+  fun `sign in to sync opens sign-in for the connected account and keeps the row until success`() =
+    runTest {
+      connection.value = connected.copy(needsLogin = true)
+      val navigator = mockk<Navigator>(relaxUnitFun = true)
+      val model = viewModel(navigator = navigator)
+      model.stateIn(backgroundScope).test {
+        assertEquals(BookOverviewViewState.Loading, awaitItem())
+        assertEquals(true, awaitItem().showSignInToSync)
+        model.onSignInToSync()
+        verify { navigator.goTo(Destination.AudiobookshelfLogin(Origin.Default, renew = true)) }
+        expectNoEvents()
+        connection.value = connected
+        assertEquals(false, awaitItem().showSignInToSync)
+      }
+    }
+
+  @Test
+  fun `signing out removes the sign-in row`() = runTest {
+    connection.value = connected.copy(needsLogin = true)
+    viewModel().stateIn(backgroundScope).test {
+      assertEquals(BookOverviewViewState.Loading, awaitItem())
+      assertEquals(true, awaitItem().showSignInToSync)
+      connection.value = null
+      assertEquals(false, awaitItem().showSignInToSync)
+    }
   }
 
   @Test
@@ -1920,6 +1993,7 @@ class BookOverviewViewModelTest {
         },
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
       dispatcherProvider = dispatcherProvider,
+      serverAccount = serverAccount,
       serverLibrary = serverLibrary,
       serverDownloads =
         mockk {

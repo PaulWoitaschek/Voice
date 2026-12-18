@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">Lataa mobiilidatalla</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Muuten lataukset odottavat Wi-Fi-yhteyttä</string>
     <string name="audiobookshelf.settings.sign_in_again">Kirjaudu sisään</string>
+    <string name="audiobookshelf.sync_paused">Synkronointi Audiobookshelfin kanssa keskeytetty</string>
+    <string name="audiobookshelf.sign_in_to_sync">Kirjaudu sisään synkronoidaksesi</string>
     <string name="audiobookshelf.settings.sign_out">Kirjaudu ulos</string>
     <string name="audiobookshelf.settings.signed_in_as">Kirjautunut käyttäjänä %s</string>
     <string name="audiobookshelf.settings.storage">Latausten tallennuspaikka</string>
