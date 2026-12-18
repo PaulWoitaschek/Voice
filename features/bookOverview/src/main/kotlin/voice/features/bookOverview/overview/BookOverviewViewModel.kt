@@ -72,7 +72,6 @@ import voice.features.bookOverview.select.SelectionViewState
 import voice.features.bookOverview.select.of
 import voice.features.bookOverview.stats.WeekListening
 import voice.features.bookOverview.support.SupportCard
-import voice.features.bookOverview.support.SupportCardLook
 import voice.features.bookOverview.support.SupportCardOffer
 import voice.features.bookOverview.survey.Survey
 import voice.navigation.Destination
@@ -268,26 +267,13 @@ class BookOverviewViewModel(
 
     // product: adding books comes first
     val showSurveyCard = hasSurvey && !showEmptyLibrary
-    val supportCardNow =
-      (supportCardOffer as? SupportCardOffer.Now)?.takeIf { !showEmptyLibrary && !showSurveyCard }
-    val supportCardState =
-      when (supportCardNow?.look) {
-        SupportCardLook.Letter ->
-          SupportCardViewState.Letter(supportCardNow.listened.inWholeHours.toInt())
-        // product: a hidden book stays hidden
-        SupportCardLook.Book ->
-          books
-            .firstOrNull { it.id == supportCardNow.finishedBook }
-            ?.let { SupportCardViewState.Book(it.name, it.coverUrl) }
-        SupportCardLook.None,
-        null -> null
+    val supportCardHours =
+      (supportCardOffer as? SupportCardOffer.Now)?.hoursListened?.takeIf {
+        !showEmptyLibrary && !showSurveyCard
       }
-    val supportCardHeldBack = supportCardNow?.look == SupportCardLook.None
-    LaunchedEffect(supportCardState != null, supportCardHeldBack) {
-      when {
-        supportCardState != null -> supportCard.shown()
-        supportCardHeldBack -> supportCard.heldBack()
-      }
+    val showSupportCard = supportCardHours != null
+    LaunchedEffect(showSupportCard) {
+      if (showSupportCard) supportCard.shown()
     }
 
     val layoutMode =
@@ -397,7 +383,7 @@ class BookOverviewViewModel(
         },
       selectionEdit = selectionEdit,
       listenedThisWeek = listenedThisWeek,
-      supportCard = supportCardState,
+      supportCardHours = supportCardHours,
       showFreeBooksStart = showFreeBooksStart,
       // product: a free book keeps the row after the test ends; the start already has the button
       showFindMoreFreeBooks = hasFreeBooks || (inFreeBooksTest && !showFreeBooksStart),

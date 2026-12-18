@@ -13,7 +13,6 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
-import java.io.File
 import java.time.DayOfWeek
 import java.time.ZoneOffset
 import kotlin.test.AfterTest
@@ -93,8 +92,6 @@ import voice.features.bookOverview.select.SelectedBooksEditor
 import voice.features.bookOverview.stats.WeekListening
 import voice.features.bookOverview.support.SupportCard
 import voice.features.bookOverview.support.SupportCardAnsweredStore
-import voice.features.bookOverview.support.SupportCardFeatureFlag
-import voice.features.bookOverview.support.SupportCardLook
 import voice.features.bookOverview.survey.HandledSurveysStore
 import voice.features.bookOverview.survey.Survey
 import voice.features.bookOverview.survey.SurveyUrlFeatureFlag
@@ -187,7 +184,7 @@ class BookOverviewViewModelTest {
         bookSelectionRequests = BookSelectionRequests(),
         selectedBooksEditor = SelectedBooksEditor(mockk(), serverLibrary),
         weekListening = weekListening(),
-        supportCard = supportCard(),
+        supportCard = supportCard(eligible = false),
         freeBooks = freeBooks(),
         freeBookLibrary = mockk { every { hasBooks } returns flowOf(false) },
         freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(false) },
@@ -306,7 +303,7 @@ class BookOverviewViewModelTest {
         bookSelectionRequests = BookSelectionRequests(),
         selectedBooksEditor = SelectedBooksEditor(mockk(), serverLibrary),
         weekListening = weekListening(),
-        supportCard = supportCard(),
+        supportCard = supportCard(eligible = false),
         freeBooks = freeBooks(),
         freeBookLibrary = mockk { every { hasBooks } returns flowOf(false) },
         freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(false) },
@@ -1152,86 +1149,12 @@ class BookOverviewViewModelTest {
   }
 
   @Test
-  fun `setting Letter, a book finished yesterday, open the library, the letter shows the hours`() =
-    runTest {
-      val analytics = mockk<Analytics>(relaxUnitFun = true)
-      val viewModel =
-        viewModel(
-          books = listOf(book()),
-          supportCard = supportCard(look = SupportCardLook.Letter, analytics = analytics),
-        )
-
-      backgroundScope
-        .launchStartedMolecule {
-          viewModel.state()
-        }
-        .test {
-          testScheduler.runCurrent()
-          assertEquals(
-            expected = SupportCardViewState.Letter(hoursListened = 12),
-            actual = expectMostRecentItem().supportCard,
-          )
-        }
-      verify(exactly = 1) {
-        analytics.event("support_card", mapOf("action" to "show", "kind" to "letter"))
-      }
-    }
-
-  @Test
-  fun `setting Book, a book finished yesterday, open the library, the card shows the book`() =
-    runTest {
-      val analytics = mockk<Analytics>(relaxUnitFun = true)
-      val cover = File("dune.jpg")
-      val dune = book(id = FINISHED_BOOK, name = "Dune")
-      val viewModel =
-        viewModel(
-          books = listOf(dune.copy(custom = dune.custom.copy(cover = cover))),
-          supportCard = supportCard(look = SupportCardLook.Book, analytics = analytics),
-        )
-
-      backgroundScope
-        .launchStartedMolecule {
-          viewModel.state()
-        }
-        .test {
-          testScheduler.runCurrent()
-          assertEquals(
-            expected = SupportCardViewState.Book(name = "Dune", cover = cover.toURI().toString()),
-            actual = expectMostRecentItem().supportCard,
-          )
-        }
-      verify(exactly = 1) {
-        analytics.event("support_card", mapOf("action" to "show", "kind" to "book"))
-      }
-    }
-
-  @Test
-  fun `setting Book, the finished book is hidden, open the library, no card`() = runTest {
-    val analytics = mockk<Analytics>(relaxUnitFun = true)
-    val viewModel =
-      viewModel(
-        books = listOf(book(), book(id = FINISHED_BOOK, hidden = true)),
-        supportCard = supportCard(look = SupportCardLook.Book, analytics = analytics),
-      )
-
-    backgroundScope
-      .launchStartedMolecule {
-        viewModel.state()
-      }
-      .test {
-        testScheduler.runCurrent()
-        assertEquals(expected = null, actual = expectMostRecentItem().supportCard)
-      }
-    verify(exactly = 0) { analytics.event(any(), any()) }
-  }
-
-  @Test
-  fun `setting Book, the finished book is gone, open the library, no card`() = runTest {
+  fun `a book finished yesterday, open the library, the letter shows the hours`() = runTest {
     val analytics = mockk<Analytics>(relaxUnitFun = true)
     val viewModel =
       viewModel(
         books = listOf(book()),
-        supportCard = supportCard(look = SupportCardLook.Book, analytics = analytics),
+        supportCard = supportCard(analytics = analytics),
       )
 
     backgroundScope
@@ -1240,33 +1163,15 @@ class BookOverviewViewModelTest {
       }
       .test {
         testScheduler.runCurrent()
-        assertEquals(expected = null, actual = expectMostRecentItem().supportCard)
-      }
-    verify(exactly = 0) { analytics.event(any(), any()) }
-  }
-
-  @Test
-  fun `setting None, a book finished yesterday, open the library, no card and Voice reports it`() =
-    runTest {
-      val analytics = mockk<Analytics>(relaxUnitFun = true)
-      val viewModel =
-        viewModel(
-          books = listOf(book()),
-          supportCard = supportCard(look = SupportCardLook.None, analytics = analytics),
+        assertEquals(
+          expected = 12,
+          actual = expectMostRecentItem().supportCardHours,
         )
-
-      backgroundScope
-        .launchStartedMolecule {
-          viewModel.state()
-        }
-        .test {
-          testScheduler.runCurrent()
-          assertEquals(expected = null, actual = expectMostRecentItem().supportCard)
-        }
-      verify(exactly = 1) {
-        analytics.event("support_card", mapOf("action" to "skip", "kind" to "none"))
       }
+    verify(exactly = 1) {
+      analytics.event("support_card", mapOf("action" to "show", "kind" to "letter"))
     }
+  }
 
   @Test
   fun `a survey waits and a book finished yesterday, open the library, only the survey card shows`() =
@@ -1276,7 +1181,7 @@ class BookOverviewViewModelTest {
         viewModel(
           books = listOf(book()),
           survey = survey(remoteUrl = SURVEY_URL),
-          supportCard = supportCard(look = SupportCardLook.Letter, analytics = analytics),
+          supportCard = supportCard(analytics = analytics),
         )
 
       backgroundScope
@@ -1287,14 +1192,14 @@ class BookOverviewViewModelTest {
           testScheduler.runCurrent()
           val state = expectMostRecentItem()
           assertEquals(expected = true, actual = state.showSurveyCard)
-          assertEquals(expected = null, actual = state.supportCard)
+          assertEquals(expected = null, actual = state.supportCardHours)
         }
       verify(exactly = 0) { analytics.event(any(), any()) }
     }
 
   @Test
-  fun `setting Letter, a book finished yesterday, an empty library, no support card`() = runTest {
-    val viewModel = viewModel(supportCard = supportCard(look = SupportCardLook.Letter))
+  fun `a book finished yesterday, an empty library, no support card`() = runTest {
+    val viewModel = viewModel(supportCard = supportCard())
 
     backgroundScope
       .launchStartedMolecule {
@@ -1304,7 +1209,7 @@ class BookOverviewViewModelTest {
         testScheduler.runCurrent()
         val state = expectMostRecentItem()
         assertEquals(expected = true, actual = state.showEmptyLibrary)
-        assertEquals(expected = null, actual = state.supportCard)
+        assertEquals(expected = null, actual = state.supportCardHours)
       }
   }
 
@@ -1315,7 +1220,7 @@ class BookOverviewViewModelTest {
       viewModel(
         books = listOf(book()),
         navigator = navigator,
-        supportCard = supportCard(look = SupportCardLook.Letter),
+        supportCard = supportCard(),
       )
 
     backgroundScope
@@ -1324,12 +1229,12 @@ class BookOverviewViewModelTest {
       }
       .test {
         testScheduler.runCurrent()
-        assertNotNull(expectMostRecentItem().supportCard)
+        assertNotNull(expectMostRecentItem().supportCardHours)
 
         viewModel.onSupportCardClick()
         testScheduler.runCurrent()
 
-        assertEquals(expected = null, actual = expectMostRecentItem().supportCard)
+        assertEquals(expected = null, actual = expectMostRecentItem().supportCardHours)
       }
     verify(exactly = 1) { navigator.goTo(Destination.SupportVoice) }
   }
@@ -1341,7 +1246,7 @@ class BookOverviewViewModelTest {
       viewModel(
         books = listOf(book()),
         navigator = navigator,
-        supportCard = supportCard(look = SupportCardLook.Letter),
+        supportCard = supportCard(),
       )
 
     backgroundScope
@@ -1350,12 +1255,12 @@ class BookOverviewViewModelTest {
       }
       .test {
         testScheduler.runCurrent()
-        assertNotNull(expectMostRecentItem().supportCard)
+        assertNotNull(expectMostRecentItem().supportCardHours)
 
         viewModel.onSupportCardDismiss()
         testScheduler.runCurrent()
 
-        assertEquals(expected = null, actual = expectMostRecentItem().supportCard)
+        assertEquals(expected = null, actual = expectMostRecentItem().supportCardHours)
       }
     verify(exactly = 0) { navigator.goTo(any()) }
   }
@@ -1988,7 +1893,7 @@ class BookOverviewViewModelTest {
     },
     bookSelectionRequests: BookSelectionRequests = BookSelectionRequests(),
     listenedThisWeek: Flow<Duration?> = flowOf(null),
-    supportCard: SupportCard = supportCard(),
+    supportCard: SupportCard = supportCard(eligible = false),
     freeBooks: LibraryFreeBooks = freeBooks(),
     hasFreeBooks: Boolean = false,
     inFreeBooksTest: Boolean = false,
@@ -2184,13 +2089,12 @@ class BookOverviewViewModelTest {
     )
 
   private fun supportCard(
-    look: SupportCardLook = SupportCardLook.None,
+    eligible: Boolean = true,
     analytics: Analytics = mockk(relaxUnitFun = true),
   ): SupportCard {
     val now = Instant.parse("2026-11-20T12:00:00Z")
     return SupportCard(
-      look = SupportCardFeatureFlag(MemoryFeatureFlag(look)),
-      answeredStore = SupportCardAnsweredStore(MemoryDataStore(false)),
+      answeredStore = SupportCardAnsweredStore(MemoryDataStore(!eligible)),
       supporterStatusStore = SupporterStatusStore(MemoryDataStore(SupporterStatus())),
       statsRepo =
         mockk<ListeningStatsRepo> {
