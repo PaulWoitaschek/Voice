@@ -65,23 +65,10 @@ class AudioSeriesRefresh(
     val added = episodes.filter { it.id !in existing }.associateBy { it.id }.toMutableMap()
     val guids = feed.episodes.guidByUrl()
     val movedByGuid = series.movedEpisodes(guids)
-    val reserved = movedByGuid.values.toSet()
-    // guard: repeated titles can point to different episodes
-    val previousTitles = book.chapters.groupingBy { it.name }.eachCount()
-    val byTitle = episodes.groupBy { it.name }
     val retained =
       book.chapters.map { chapter ->
         if (chapter.id in inFeed) return@map chapter
-        val title = chapter.name
-        val moved =
-          if (chapter.id in movedByGuid) {
-            added.remove(movedByGuid.getValue(chapter.id))
-          } else if (!title.isNullOrBlank() && previousTitles[title] == 1) {
-            byTitle[title]
-              ?.singleOrNull()
-              ?.takeUnless { it.id in reserved }
-              ?.let { added.remove(it.id) }
-          } else null
+        val moved = movedByGuid[chapter.id]?.let { added.remove(it) }
         if (downloads.isDownloaded(chapter.id)) chapter else moved
       }
     val updated = retained.filterNotNull() + added.values

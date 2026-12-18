@@ -284,6 +284,24 @@ class AudioSeriesRefreshTest {
     }
 
   @Test
+  fun `a different episode with the same title does not take the place or bookmarks`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000)
+    server.enqueue(
+      MockResponse(
+        body =
+          renamedEpisode("new")
+            .replace("Renamed new", "Episode 2")
+            .replace("<guid>2</guid>", "<guid>other</guid>"),
+      ),
+    )
+    refresh.refresh(id)
+    assertEquals(ChapterId(url("3")), contentRepo.get(id)!!.currentChapter)
+    assertEquals(0, contentRepo.get(id)!!.positionInChapter)
+    coVerify(exactly = 0) { bookmarkRepo.addBookmark(any()) }
+  }
+
+  @Test
   fun `an episode that moved to a new address keeps the place`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000)
@@ -291,7 +309,7 @@ class AudioSeriesRefreshTest {
       fullEpisodes(3).map {
         FeedEpisode(it.title, "new/${it.file}", number = it.number, published = it.published)
       }
-    server.enqueue(MockResponse(body = feed(*moved.toTypedArray())))
+    server.enqueue(MockResponse(body = feed(*moved.toTypedArray()).replace("<guid>new/", "<guid>")))
 
     refresh.refresh(id)
 
@@ -311,10 +329,11 @@ class AudioSeriesRefreshTest {
         MockResponse(
           body =
             feed(
-              FeedEpisode("Episode 3", "3", number = 3),
-              FeedEpisode("Episode 2", "new/2", number = 2),
-              FeedEpisode("Episode 1", "new/1", number = 1),
-            ),
+                FeedEpisode("Episode 3", "3", number = 3),
+                FeedEpisode("Episode 2", "new/2", number = 2),
+                FeedEpisode("Episode 1", "new/1", number = 1),
+              )
+              .replace("<guid>new/", "<guid>"),
         ),
       )
 
