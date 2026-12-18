@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">Fjern fra biblioteket</string>
     <string name="book.select">Vælg</string>
     <string name="book.show">Vis i biblioteket</string>
+    <string name="book.source.audio_series">Gratis lydserie</string>
     <string name="book.source.device">På denne enhed</string>
     <string name="book.source.librivox">Fra LibriVox</string>
     <string name="book.source.server_downloaded">%s · downloadet</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">Stop prøven</string>
     <string name="free_books.search.empty">Ingen gratis lydbøger fundet for »%s«.</string>
     <string name="free_books.search.hint">Søg på titel eller forfatter</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episoder</item>
+    </plurals>
+    <string name="free_books.series.explicit">Eksplicit</string>
+    <string name="free_books.series.podcast">En gratis podcast. Episoderne kan indeholde reklamer.</string>
+    <string name="free_books.series.search.empty">Ingen lydserier fundet for »%s«.</string>
+    <string name="free_books.series.subtitle">Hørespil og fortællinger, episode for episode</string>
     <string name="free_books.subtitle">Klassikere læst op af frivillige, fra LibriVox</string>
+    <string name="free_books.tab.audiobooks">Lydbøger</string>
+    <string name="free_books.tab.series">Lydserier</string>
     <string name="free_books.title">Gratis lydbøger</string>
     <string name="history.empty.message">Afspilninger, pauser og spring vises her, så du altid kan finde tilbage.</string>
     <string name="history.empty.title">Intet her endnu</string>

@@ -25,6 +25,8 @@ import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
+import voice.core.data.BookId
+import voice.core.freebooks.AudioSeriesCatalog
 import voice.core.freebooks.FreeBook
 import voice.core.freebooks.FreeBookCatalog
 import voice.core.freebooks.FreeBookDetail
@@ -32,6 +34,8 @@ import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.FreeBookPage
+import voice.core.freebooks.analyticsKind
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -39,6 +43,7 @@ import voice.navigation.Origin
 @AssistedInject
 class FreeBooksViewModel(
   private val catalog: FreeBookCatalog,
+  private val seriesCatalog: AudioSeriesCatalog,
   private val library: FreeBookLibrary,
   private val languageStore: FreeBookLanguageStore,
   private val navigator: Navigator,
@@ -52,6 +57,9 @@ class FreeBooksViewModel(
 
   val query = TextFieldState()
 
+  // product: the screen opens on the series each time, Voice doesn't keep the tab
+  private var tab by mutableStateOf(FreeBooksTab.Series)
+  private var audiobooksTracked = false
   private var genre by mutableStateOf<FreeBookGenre?>(null)
   private var shelf by mutableStateOf<Shelf>(Shelf.Loading)
   private var retries by mutableIntStateOf(0)
@@ -66,21 +74,22 @@ class FreeBooksViewModel(
   @Composable
   internal fun viewState(): FreeBooksViewState {
     val language = remember { languageStore.data }.collectAsState(initial = null).value
-    val inLibrary = remember { library.identifiers }.collectAsState(initial = emptySet()).value
+    val inLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
     val sample = remember { samplePlayer.state }.collectAsState().value
     val search = search()
-    val genre = genre
-    LaunchedEffect(language, search, genre, retries) {
-      if (language != null) load(Request(language, search, genre))
+    val tab = tab
+    // product: the series have no genres
+    val genre = genre.takeIf { tab == FreeBooksTab.Audiobooks }
+    val request = language?.let { Request(it, search, genre, tab) }
+    LaunchedEffect(request, retries) {
+      if (request != null) load(request)
     }
-    // guard: for one frame after a new language or search, the shelf still holds the old books
-    val shown =
-      shelf.takeUnless {
-        it is Shelf.Loaded && it.request != language?.let { Request(it, search, genre) }
-      } ?: Shelf.Loading
+    // guard: for one frame after a new language, search or tab, the shelf still holds the old books
+    val shown = shelf.takeUnless { it is Shelf.Loaded && it.request != request } ?: Shelf.Loading
     return FreeBooksViewState(
       language = language,
       genre = genre,
+      tab = tab,
       content =
         when (shown) {
           Shelf.Loading -> FreeBooksContent.Loading
@@ -109,6 +118,8 @@ class FreeBooksViewModel(
                     duration = detail.detail.duration,
                     description = detail.detail.description,
                     sample = sample,
+                    series = sheet.book.series != null,
+                    explicit = detail.detail.explicit,
                   )
               },
             // product: one or two reviews say too little to show
@@ -138,7 +149,15 @@ class FreeBooksViewModel(
       searchTracked = true
       analytics.event("free_books_search")
     }
-    val page = catalog.books(request.language, request.search, genre = request.genre)
+    val page =
+      when (request.tab) {
+        FreeBooksTab.Series ->
+          seriesCatalog.series(request.language, request.search)?.let {
+            FreeBookPage(books = it, hasMore = false)
+          }
+        FreeBooksTab.Audiobooks ->
+          catalog.books(request.language, request.search, genre = request.genre)
+      }
     shelf =
       // guard: a language without a book is a wrong answer, as each language in the list has books
       if (
@@ -201,6 +220,14 @@ class FreeBooksViewModel(
     }
   }
 
+  internal fun onTabSelect(tab: FreeBooksTab) {
+    this.tab = tab
+    if (tab == FreeBooksTab.Audiobooks && !audiobooksTracked) {
+      audiobooksTracked = true
+      analytics.event("free_books_audiobooks_tab")
+    }
+  }
+
   internal fun onGenreSelect(genre: FreeBookGenre?) {
     if (this.genre == genre) return
     this.genre = genre
@@ -225,7 +252,8 @@ class FreeBooksViewModel(
   private fun loadDetail(book: FreeBook) {
     loadingDetail?.cancel()
     loadingDetail = scope.launch {
-      val detail = catalog.detail(book.identifier)
+      val detail =
+        if (book.series == null) catalog.detail(book.identifier) else seriesCatalog.detail(book)
       sheet = Sheet(book, detail?.let(Sheet.Detail::Loaded) ?: Sheet.Detail.Error)
     }
   }
@@ -244,7 +272,7 @@ class FreeBooksViewModel(
     }
     val chapter = detail.chapters.firstOrNull() ?: return
     samplePlayer.play(chapter.url)
-    analytics.event("free_book_sample")
+    analytics.event("free_book_sample", mapOf("kind" to detail.book.id.analyticsKind))
   }
 
   // platform: nothing keeps the app alive in the background while a sample plays
@@ -259,11 +287,11 @@ class FreeBooksViewModel(
     adding = true
     samplePlayer.stop()
     scope.launch {
-      if (detail.book.identifier !in library.identifiers.first()) {
-        val _ = library.add(detail)
+      if (detail.book.id !in library.ids.first()) {
+        val id = library.add(detail)
         analytics.event(
           "free_book_add",
-          mapOf("count" to library.identifiers.first().size.toString()),
+          mapOf("count" to library.ids.first().size.toString(), "kind" to id.analyticsKind),
         )
       }
       sheet = null
@@ -298,6 +326,7 @@ private data class Request(
   val language: FreeBookLanguage,
   val search: String,
   val genre: FreeBookGenre?,
+  val tab: FreeBooksTab,
 )
 
 private sealed interface Shelf {
@@ -329,11 +358,11 @@ private data class Sheet(
   }
 }
 
-private fun FreeBook.toViewState(inLibrary: Set<String>) =
+private fun FreeBook.toViewState(inLibrary: Set<BookId>) =
   FreeBookViewState(
     identifier = identifier,
     title = title,
     author = author,
     cover = coverUrl,
-    inLibrary = identifier in inLibrary,
+    inLibrary = id in inLibrary,
   )

@@ -16,9 +16,11 @@ These are the services:
 - Audiobookshelf: only the server you connect Voice to.
 - Authors: Wikipedia and Wikidata, from the Wikimedia Foundation.
 - Cover search: DuckDuckGo, and the website of the cover you pick.
-- Free audiobooks: the Internet Archive (archive.org), which hosts the recordings of LibriVox. Voice asks it for the
-  list, the search, the covers and the audio, and only after you open the free audiobooks. It sees what you search for
-  and what you listen to.
+- Free audiobooks and audio series: Voice searches the lists on your device. When you browse, it requests covers
+  from the Internet Archive for LibriVox books and from the providers of the series for podcasts.
+  When you open a title, Voice asks its provider for details and chapters. Voice checks for new episodes when you
+  open a series in your library. If you play a sample, stream or download, the audio host receives the request.
+  Podcast providers can include ads in the audio.
 - Links: the website that opens in your browser.
 
 ## Backups
@@ -81,4 +83,4 @@ Paul Woitaschek, [woitaschek@gmail.com](mailto:woitaschek@gmail.com)
 
 When Voice starts sending a new kind of data, this page changes with that release.
 
-Last updated: 2026-12-14
+Last updated: 2026-12-18

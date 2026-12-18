@@ -101,6 +101,7 @@
     <string name="book.remove_from_library">Odebrat z knihovny</string>
     <string name="book.select">Vybrat</string>
     <string name="book.show">Zobrazit v knihovně</string>
+    <string name="book.source.audio_series">Audioseriál zdarma</string>
     <string name="book.source.device">Na tomto zařízení</string>
     <string name="book.source.librivox">Z projektu LibriVox</string>
     <string name="book.source.server_downloaded">%s · staženo</string>
@@ -288,7 +289,19 @@
     <string name="free_books.sample.stop">Zastavit ukázku</string>
     <string name="free_books.search.empty">Pro „%s“ se nenašly žádné audioknihy zdarma.</string>
     <string name="free_books.search.hint">Hledat název nebo autora</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d epizoda</item>
+        <item quantity="few">%d epizody</item>
+        <item quantity="many">%d epizod</item>
+        <item quantity="other">%d epizod</item>
+    </plurals>
+    <string name="free_books.series.explicit">Explicitní</string>
+    <string name="free_books.series.podcast">Podcast zdarma. Epizody mohou obsahovat reklamy.</string>
+    <string name="free_books.series.search.empty">Pro „%s“ se nenašly žádné audioseriály.</string>
+    <string name="free_books.series.subtitle">Rozhlasové hry a příběhy na pokračování</string>
     <string name="free_books.subtitle">Klasika čtená dobrovolníky z projektu LibriVox</string>
+    <string name="free_books.tab.audiobooks">Audioknihy</string>
+    <string name="free_books.tab.series">Audioseriály</string>
     <string name="free_books.title">Audioknihy zdarma</string>
     <string name="history.empty.message">Přehrávání, pozastavení a skoky se tu zobrazují, takže vždy najdete cestu zpět.</string>
     <string name="history.empty.title">Zatím tu nic není</string>

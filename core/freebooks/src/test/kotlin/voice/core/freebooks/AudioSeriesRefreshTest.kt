@@ -1,0 +1,537 @@
+package voice.core.freebooks
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Before
+import org.junit.runner.RunWith
+import voice.core.audiobookshelf.ServerDownloads
+import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.data.Book
+import voice.core.data.BookCategory
+import voice.core.data.BookContent
+import voice.core.data.BookId
+import voice.core.data.Bookmark
+import voice.core.data.Chapter
+import voice.core.data.ChapterId
+import voice.core.data.CustomMetadata
+import voice.core.data.category
+import voice.core.data.repo.BookRepository
+import voice.core.data.repo.BookmarkRepo
+import voice.core.data.repo.ChapterRepo
+import voice.core.data.store.CurrentBookStore
+import voice.core.playback.LivePlaybackState
+import voice.core.playback.PlayerController
+
+@RunWith(AndroidJUnit4::class)
+class AudioSeriesRefreshTest {
+
+  private val server = MockWebServer()
+  private val contentRepo = MemoryBookContentRepo()
+  private val chapters = mutableMapOf<ChapterId, Chapter>()
+  private val chapterRepo =
+    mockk<ChapterRepo> {
+      coEvery { put(any<List<Chapter>>()) } answers
+        {
+          firstArg<List<Chapter>>().forEach { chapters[it.id] = it }
+        }
+    }
+
+  // mirror: reads and writes like [BookRepositoryImpl]
+  private val bookRepository =
+    mockk<BookRepository>().also { repository ->
+      coEvery { repository.get(any()) } coAnswers
+        {
+          contentRepo.get(firstArg())?.let { content ->
+            Book(content, content.chapters.map(chapters::getValue), CustomMetadata(content.id))
+          }
+        }
+      coEvery { repository.updateBook(any(), any()) } coAnswers
+        {
+          val update = secondArg<(BookContent) -> BookContent>()
+          contentRepo.get(firstArg())?.let { contentRepo.put(update(it)) }
+        }
+    }
+  private val bookmarkRepo =
+    mockk<BookmarkRepo>(relaxUnitFun = true) { coEvery { bookmarks(any()) } returns emptyList() }
+  private val downloaded = mutableSetOf<ChapterId>()
+  private val downloadStates = MutableStateFlow(emptyMap<BookId, BookDownloadState>())
+  private val downloads =
+    mockk<ServerDownloads>(relaxUnitFun = true) {
+      coEvery { isDownloaded(any()) } answers { firstArg<ChapterId>() in downloaded }
+      every { states } returns downloadStates
+    }
+  private val playerController =
+    mockk<PlayerController>(relaxUnitFun = true) {
+      coEvery { livePlaybackState(any()) } returns null
+    }
+  private val store = AudioSeriesStore(MemoryDataStore(emptyMap<String, StoredAudioSeries>()))
+  private var now = Instant.fromEpochMilliseconds(1_000_000_000)
+  private val clock =
+    object : Clock {
+      override fun now() = now
+    }
+  private val id = BookId("podcast://series/wolf-359")
+  private lateinit var catalog: AudioSeriesCatalog
+  private lateinit var refresh: AudioSeriesRefresh
+  private lateinit var library: FreeBookLibrary
+
+  @Before
+  fun setUp() {
+    server.start()
+    val list = "en\twolf-359\t${server.url("/wolf")}\tWolf 359\tKinda Evil Genius\tcover"
+    catalog = AudioSeriesCatalog(OkHttpClient()) { list.byteInputStream() }
+    library =
+      FreeBookLibrary(
+        contentRepo = contentRepo,
+        chapterRepo = chapterRepo,
+        bookmarkRepo = bookmarkRepo,
+        bookRepository = bookRepository,
+        downloads = downloads,
+        currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)),
+        playerController = playerController,
+        seriesStore = store,
+        clock = clock,
+      )
+    refresh =
+      AudioSeriesRefresh(
+        catalog = catalog,
+        store = store,
+        bookRepository = bookRepository,
+        chapterRepo = chapterRepo,
+        bookmarkRepo = bookmarkRepo,
+        downloads = downloads,
+        playerController = playerController,
+        clock = clock,
+      )
+  }
+
+  @After
+  fun tearDown() {
+    server.close()
+  }
+
+  @Test
+  fun `library, a series with 10 chapters, the feed has 11 episodes, open the book, the book has 11 chapters, the place stays`() =
+    runTest {
+      addSeries(episodes = 10)
+      listenTo(episode = 4, position = 90_000)
+      server.enqueue(MockResponse(body = feed(*fullEpisodes(11))))
+
+      refresh.refresh(id)
+
+      val content = contentRepo.get(id)!!
+      assertEquals(expected = (1..11).map { ChapterId(url("$it")) }, actual = content.chapters)
+      assertEquals(expected = ChapterId(url("4")), actual = content.currentChapter)
+      assertEquals(expected = 90_000, actual = content.positionInChapter)
+      assertEquals(expected = "Episode 11", actual = chapters.getValue(ChapterId(url("11"))).name)
+      verify { playerController.refreshSeries(id) }
+    }
+
+  @Test
+  fun `the same series, opened today already, open the book again, Voice doesn't read the feed again`() =
+    runTest {
+      addSeries(episodes = 10)
+      now += 25.hours
+      server.enqueue(MockResponse(body = feed(*fullEpisodes(10))))
+      refresh.refresh(id)
+      assertEquals(expected = 2, actual = server.requestCount)
+
+      now += 23.hours
+      refresh.refresh(id)
+
+      assertEquals(expected = 2, actual = server.requestCount)
+    }
+
+  @Test
+  fun `a series that was added today doesn't read its feed when the book opens`() = runTest {
+    addSeries(episodes = 10)
+    now -= 2.hours
+
+    refresh.refresh(id)
+
+    assertEquals(expected = 1, actual = server.requestCount)
+  }
+
+  @Test
+  fun `a finished series, the feed has a new episode, open the book, the book is not finished anymore, the place is at the end of the old last episode`() =
+    runTest {
+      addSeries(episodes = 10)
+      listenTo(episode = 10, position = 600_000)
+      assertEquals(expected = BookCategory.FINISHED, actual = bookRepository.get(id)!!.category)
+      server.enqueue(MockResponse(body = feed(*fullEpisodes(11))))
+
+      refresh.refresh(id)
+
+      val book = bookRepository.get(id)!!
+      assertEquals(expected = BookCategory.CURRENT, actual = book.category)
+      assertEquals(expected = ChapterId(url("10")), actual = book.content.currentChapter)
+      assertEquals(expected = 600_000, actual = book.content.positionInChapter)
+      assertEquals(expected = 11, actual = book.chapters.size)
+    }
+
+  @Test
+  fun `a series, the feed doesn't load, open the book, the book stays as it is, without a message`() =
+    runTest {
+      addSeries(episodes = 10)
+      listenTo(episode = 4, position = 90_000)
+      val before = contentRepo.get(id)
+      server.enqueue(MockResponse(code = 500))
+      server.enqueue(MockResponse(body = "<html>Sign in to the Wi-Fi</html>"))
+
+      refresh.refresh(id)
+      refresh.refresh(id)
+      assertEquals(expected = 2, actual = server.requestCount)
+      now += 24.hours
+      refresh.refresh(id)
+
+      assertEquals(expected = before, actual = contentRepo.get(id))
+      verify(exactly = 0) { playerController.refreshSeries(any()) }
+      assertEquals(expected = 3, actual = server.requestCount)
+    }
+
+  @Test
+  fun `a series, the feed removed episode 3, episode 3 is downloaded, open the book, chapter 3 stays and plays`() =
+    runTest {
+      addSeries(episodes = 5)
+      downloaded += ChapterId(url("3"))
+      listenTo(episode = 3, position = 90_000)
+      server.enqueue(MockResponse(body = feed(*withoutEpisode3())))
+
+      refresh.refresh(id)
+
+      val content = contentRepo.get(id)!!
+      assertEquals(expected = (1..5).map { ChapterId(url("$it")) }, actual = content.chapters)
+      assertEquals(expected = ChapterId(url("3")), actual = content.currentChapter)
+      assertEquals(expected = 90_000, actual = content.positionInChapter)
+    }
+
+  @Test
+  fun `a series, the feed removed episode 3, no download, the place is in episode 3, open the book, chapter 3 is gone, the place is at the start of episode 4`() =
+    runTest {
+      addSeries(episodes = 5)
+      listenTo(episode = 3, position = 90_000)
+      server.enqueue(MockResponse(body = feed(*withoutEpisode3())))
+
+      refresh.refresh(id)
+
+      val content = contentRepo.get(id)!!
+      assertEquals(
+        expected = listOf(1, 2, 4, 5).map { ChapterId(url("$it")) },
+        actual = content.chapters,
+      )
+      assertEquals(expected = ChapterId(url("4")), actual = content.currentChapter)
+      assertEquals(expected = 0, actual = content.positionInChapter)
+    }
+
+  @Test
+  fun `new episodes follow the existing chapters even if the feed changes order`() = runTest {
+    addSeries(episodes = 2)
+    listenTo(episode = 2, position = 600_000)
+    val episode = FeedEpisode("Episode 3", "3", number = 0)
+    server.enqueue(MockResponse(body = feed(episode, *fullEpisodes(2))))
+
+    refresh.refresh(id)
+
+    val content = contentRepo.get(id)!!
+    assertEquals((1..3).map { ChapterId(url("$it")) }, content.chapters)
+    assertEquals(ChapterId(url("2")), content.currentChapter)
+    assertEquals(600_000, content.positionInChapter)
+  }
+
+  @Test
+  fun `a new episode replaces a removed last episode at the start of the new one`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 3, position = 90_000)
+    server.enqueue(
+      MockResponse(body = feed(*fullEpisodes(4).filter { it.number != 3 }.toTypedArray())),
+    )
+
+    refresh.refresh(id)
+
+    val content = contentRepo.get(id)!!
+    assertEquals(ChapterId(url("4")), content.currentChapter)
+    assertEquals(0, content.positionInChapter)
+  }
+
+  @Test
+  fun `a series whose last episode left the feed has its place at the end of what is left`() =
+    runTest {
+      addSeries(episodes = 3)
+      listenTo(episode = 3, position = 90_000)
+      server.enqueue(MockResponse(body = feed(*fullEpisodes(2))))
+
+      refresh.refresh(id)
+
+      val content = contentRepo.get(id)!!
+      assertEquals(expected = ChapterId(url("2")), actual = content.currentChapter)
+      assertEquals(expected = 600_000, actual = content.positionInChapter)
+    }
+
+  @Test
+  fun `a different episode with the same title does not take the place or bookmarks`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000)
+    server.enqueue(
+      MockResponse(
+        body =
+          renamedEpisode("new")
+            .replace("Renamed new", "Episode 2")
+            .replace("<guid>2</guid>", "<guid>other</guid>"),
+      ),
+    )
+    refresh.refresh(id)
+    assertEquals(ChapterId(url("3")), contentRepo.get(id)!!.currentChapter)
+    assertEquals(0, contentRepo.get(id)!!.positionInChapter)
+    coVerify(exactly = 0) { bookmarkRepo.addBookmark(any()) }
+  }
+
+  @Test
+  fun `an episode that moved to a new address keeps the place`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000)
+    val moved =
+      fullEpisodes(3).map {
+        FeedEpisode(it.title, "new/${it.file}", number = it.number, published = it.published)
+      }
+    server.enqueue(MockResponse(body = feed(*moved.toTypedArray()).replace("<guid>new/", "<guid>")))
+
+    refresh.refresh(id)
+
+    val content = contentRepo.get(id)!!
+    assertEquals(expected = (1..3).map { ChapterId(url("new/$it")) }, actual = content.chapters)
+    assertEquals(expected = ChapterId(url("new/2")), actual = content.currentChapter)
+    assertEquals(expected = 90_000, actual = content.positionInChapter)
+  }
+
+  @Test
+  fun `a moved episode keeps its chapter number and a downloaded episode is not duplicated`() =
+    runTest {
+      addSeries(episodes = 3)
+      listenTo(episode = 2, position = 90_000)
+      downloaded += ChapterId(url("1"))
+      server.enqueue(
+        MockResponse(
+          body =
+            feed(
+                FeedEpisode("Episode 3", "3", number = 3),
+                FeedEpisode("Episode 2", "new/2", number = 2),
+                FeedEpisode("Episode 1", "new/1", number = 1),
+              )
+              .replace("<guid>new/", "<guid>"),
+        ),
+      )
+
+      refresh.refresh(id)
+
+      val content = contentRepo.get(id)!!
+      assertEquals(listOf("1", "new/2", "3").map { ChapterId(url(it)) }, content.chapters)
+      assertEquals(ChapterId(url("new/2")), content.currentChapter)
+      assertEquals(90_000, content.positionInChapter)
+    }
+
+  @Test
+  fun `Voice is closed, a new episode appears, no notification and no request`() = runTest {
+    addSeries(episodes = 2)
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
+
+    now += 48.hours
+
+    assertEquals(1, server.requestCount)
+    assertEquals(2, bookRepository.get(id)!!.chapters.size)
+    coVerify(exactly = 0) { downloads.download(any()) }
+  }
+
+  @Test
+  fun `an episode with a new title and address keeps its place and bookmarks by guid`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000)
+    val bookmark = Bookmark(id, ChapterId(url("2")), "Note", 35_000, now, Bookmark.Id.random())
+    coEvery { bookmarkRepo.bookmarks(any()) } returns
+      listOf(bookmark, bookmark.copy(bookId = BookId("other")))
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+
+    refresh.refresh(id)
+
+    val updated = contentRepo.get(id)!!
+    assertEquals(ChapterId(url("new")), updated.currentChapter)
+    assertEquals(90_000, updated.positionInChapter)
+    assertEquals(1, updated.currentChapterIndex)
+    coVerify(exactly = 1) { bookmarkRepo.addBookmark(any()) }
+    coVerify { bookmarkRepo.addBookmark(bookmark.copy(chapterId = ChapterId(url("new")))) }
+
+    now += 25.hours
+    server.enqueue(MockResponse(body = renamedEpisode("newer")))
+    refresh.refresh(id)
+    assertEquals(ChapterId(url("newer")), contentRepo.get(id)!!.currentChapter)
+    assertEquals(90_000, contentRepo.get(id)!!.positionInChapter)
+  }
+
+  @Test
+  fun `a moved episode keeps the live place even when the last save lags behind`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000)
+    coEvery { playerController.livePlaybackState(id) } returns
+      LivePlaybackState(id, ChapterId(url("2")), 111_000, true, 1F)
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+
+    refresh.refresh(id)
+
+    assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
+    assertEquals(111_000, contentRepo.get(id)!!.positionInChapter)
+  }
+
+  @Test
+  fun `a renamed download keeps its file until the listener removes the download`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000)
+    downloaded += ChapterId(url("2"))
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+    refresh.refresh(id)
+    assertEquals(3, contentRepo.get(id)!!.chapters.size)
+    assertEquals(ChapterId(url("2")), contentRepo.get(id)!!.currentChapter)
+
+    downloaded.clear()
+    now += 25.hours
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+    refresh.refresh(id)
+    assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
+    assertEquals(90_000, contentRepo.get(id)!!.positionInChapter)
+  }
+
+  @Test
+  fun `adding a removed series again keeps the place when the episode moved`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000)
+    library.remove(id)
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+    val wolf = catalog.series(FreeBookLanguage.English)!!.single()
+
+    val _ = library.add(catalog.detail(wolf)!!)
+
+    assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
+    assertEquals(90_000, contentRepo.get(id)!!.positionInChapter)
+  }
+
+  private fun renamedEpisode(file: String) =
+    feed(
+        FeedEpisode("Episode 3", "3", number = 3),
+        FeedEpisode("Renamed $file", file, number = 2),
+        FeedEpisode("Episode 1", "1", number = 1),
+      )
+      .replace("<guid>$file</guid>", "<guid>2</guid>")
+
+  @Test
+  fun `a stored episode keeps the length the player found`() = runTest {
+    addSeries(episodes = 2)
+    val withAds = chapters.getValue(ChapterId(url("1"))).copy(duration = 700_000)
+    chapters[withAds.id] = withAds
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
+
+    refresh.refresh(id)
+
+    assertEquals(expected = withAds, actual = chapters.getValue(withAds.id))
+  }
+
+  @Test
+  fun `a book that plays goes on and gets the new episode`() = runTest {
+    addSeries(episodes = 2)
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
+
+    refresh.refresh(id)
+
+    assertEquals(expected = 3, actual = contentRepo.get(id)!!.chapters.size)
+    verify { playerController.refreshSeries(id) }
+  }
+
+  @Test
+  fun `a downloaded series downloads its new episode`() = runTest {
+    addSeries(episodes = 2)
+    downloadStates.value = mapOf(id to BookDownloadState.Downloaded(bytes = 2000))
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
+
+    refresh.refresh(id)
+
+    coVerify { downloads.download(id) }
+  }
+
+  @Test
+  fun `a series without a download downloads nothing, and a feed without a change changes nothing`() =
+    runTest {
+      addSeries(episodes = 2)
+      server.enqueue(MockResponse(body = feed(*fullEpisodes(2))))
+      val before = contentRepo.get(id)
+
+      refresh.refresh(id)
+
+      assertEquals(expected = before, actual = contentRepo.get(id))
+      coVerify(exactly = 0) { downloads.download(any()) }
+      verify(exactly = 0) { playerController.refreshSeries(any()) }
+    }
+
+  @Test
+  fun `a series the list dropped reads the feed it was added with`() = runTest {
+    addSeries(episodes = 2)
+    val dropped =
+      AudioSeriesRefresh(
+        catalog = AudioSeriesCatalog(OkHttpClient()) { "".byteInputStream() },
+        store = store,
+        bookRepository = bookRepository,
+        chapterRepo = chapterRepo,
+        bookmarkRepo = bookmarkRepo,
+        downloads = downloads,
+        playerController = playerController,
+        clock = clock,
+      )
+    now += 25.hours
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
+
+    dropped.refresh(id)
+
+    assertEquals(expected = 3, actual = contentRepo.get(id)!!.chapters.size)
+    assertEquals(expected = "cover", actual = store.data.first().getValue("wolf-359").coverUrl)
+  }
+
+  @Test
+  fun `a book that is no series reads no feed`() = runTest {
+    refresh.refresh(BookId("librivox://item/emma"))
+
+    assertEquals(expected = 0, actual = server.requestCount)
+  }
+
+  private fun withoutEpisode3() = fullEpisodes(5).filter { it.number != 3 }.toTypedArray()
+
+  // order: leaves the series a day old, so the next time the book opens Voice reads the feed
+  private suspend fun addSeries(episodes: Int) {
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(episodes))))
+    val wolf = catalog.series(FreeBookLanguage.English)!!.single()
+    val _ = library.add(catalog.detail(wolf)!!)
+    now += 25.hours
+  }
+
+  private suspend fun listenTo(
+    episode: Int,
+    position: Long,
+  ) {
+    contentRepo.put(
+      contentRepo
+        .get(id)!!
+        .copy(currentChapter = ChapterId(url("$episode")), positionInChapter = position),
+    )
+  }
+}

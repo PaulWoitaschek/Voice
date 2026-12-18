@@ -44,6 +44,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.seriesLine
 import voice.core.data.store.CurrentBookStore
+import voice.core.freebooks.AudioSeriesRefresh
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
@@ -88,6 +89,7 @@ class BookPlayViewModel(
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val playerTimesStore: PlayerTimesStore,
   private val analytics: Analytics,
+  private val audioSeriesRefresh: AudioSeriesRefresh,
   @Assisted private val bookId: BookId,
 ) {
 
@@ -107,6 +109,7 @@ class BookPlayViewModel(
         selectBook()
       }
     }
+    scope.launch { audioSeriesRefresh.refresh(bookId) }
   }
 
   @Composable

@@ -31,7 +31,9 @@ class FreeBookListeningTrackerTest {
     listened(session(emma, 20.minutes), session(emma, 11.minutes))
     listened(session(emma, 20.minutes), session(emma, 40.minutes))
 
-    verify(exactly = 1) { analytics.event("free_book_listened_30_min") }
+    verify(exactly = 1) {
+      analytics.event("free_book_listened_30_min", mapOf("kind" to "audiobook"))
+    }
   }
 
   @Test
@@ -71,7 +73,9 @@ class FreeBookListeningTrackerTest {
     listened(session(emma, 20.minutes))
     listened(session(emma, 31.minutes))
 
-    verify(exactly = 1) { analytics.event("free_book_listened_30_min") }
+    verify(exactly = 1) {
+      analytics.event("free_book_listened_30_min", mapOf("kind" to "audiobook"))
+    }
   }
 
   @Test

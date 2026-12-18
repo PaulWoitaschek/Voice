@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">Eemalda raamatukogust</string>
     <string name="book.select">Vali</string>
     <string name="book.show">Näita raamatukogus</string>
+    <string name="book.source.audio_series">Tasuta helisari</string>
     <string name="book.source.device">Selles seadmes</string>
     <string name="book.source.librivox">LibriVoxist</string>
     <string name="book.source.server_downloaded">%s · alla laaditud</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">Peata näidis</string>
     <string name="free_books.search.empty">Otsingule „%s“ ei leitud ühtegi tasuta heliraamatut.</string>
     <string name="free_books.search.hint">Otsi pealkirja või autorit</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d osa</item>
+        <item quantity="other">%d osa</item>
+    </plurals>
+    <string name="free_books.series.explicit">Täiskasvanutele</string>
+    <string name="free_books.series.podcast">Tasuta taskuhääling. Osad võivad sisaldada reklaame.</string>
+    <string name="free_books.series.search.empty">Otsingule „%s“ ei leitud ühtegi helisarja.</string>
+    <string name="free_books.series.subtitle">Kuuldemängud ja lood, osa osa järel</string>
     <string name="free_books.subtitle">Vabatahtlike loetud klassika LibriVoxist</string>
+    <string name="free_books.tab.audiobooks">Heliraamatud</string>
+    <string name="free_books.tab.series">Helisarjad</string>
     <string name="free_books.title">Tasuta heliraamatud</string>
     <string name="history.empty.message">Esitused, pausid ja hüpped on siin näha, nii et leiad alati tee tagasi.</string>
     <string name="history.empty.title">Siin pole veel midagi</string>

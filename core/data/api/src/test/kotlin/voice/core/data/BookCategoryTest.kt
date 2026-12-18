@@ -6,6 +6,20 @@ import kotlin.test.assertEquals
 class BookCategoryTest {
 
   @Test
+  fun `a finished series is current when a new episode has no duration yet`() {
+    val id = audioSeriesId("island")
+    val original = book(chapters = listOf(chapter(), chapter(duration = 0)), time = 10_000)
+    val series =
+      original.copy(
+        content = original.content.copy(id = id),
+        custom = original.custom.copy(bookId = id),
+      )
+
+    assertEquals(BookCategory.CURRENT, series.category)
+    assertEquals(BookCategory.FINISHED, original.category)
+  }
+
+  @Test
   fun finished() {
     val book =
       book().let { book ->

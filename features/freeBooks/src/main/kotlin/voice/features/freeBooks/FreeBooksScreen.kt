@@ -24,9 +24,11 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSearchBarState
@@ -38,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -91,6 +94,7 @@ fun FreeBooksScreen(origin: Origin) {
     query = viewModel.query,
     onBack = viewModel::onBack,
     onLanguageSelect = viewModel::onLanguageSelect,
+    onTabSelect = viewModel::onTabSelect,
     onGenreSelect = viewModel::onGenreSelect,
     onBookClick = viewModel::onBookClick,
     onRetry = viewModel::onRetry,
@@ -108,6 +112,7 @@ internal fun FreeBooks(
   query: TextFieldState,
   onBack: () -> Unit,
   onLanguageSelect: (FreeBookLanguage) -> Unit,
+  onTabSelect: (FreeBooksTab) -> Unit,
   onGenreSelect: (FreeBookGenre?) -> Unit,
   onBookClick: (String) -> Unit,
   onRetry: () -> Unit,
@@ -125,7 +130,6 @@ internal fun FreeBooks(
     topBar = {
       TopAppBar(
         title = { Text(stringResource(StringsR.string.free_books_title)) },
-        subtitle = { Text(stringResource(StringsR.string.free_books_subtitle)) },
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(
@@ -162,9 +166,25 @@ internal fun FreeBooks(
           LanguageChip(language = language, onClick = { showLanguages = true })
         }
       }
-      GenreChips(selected = viewState.genre, onSelect = onGenreSelect)
+      Tabs(selected = viewState.tab, onSelect = onTabSelect)
+      Text(
+        text =
+          stringResource(
+            when (viewState.tab) {
+              FreeBooksTab.Series -> StringsR.string.free_books_series_subtitle
+              FreeBooksTab.Audiobooks -> StringsR.string.free_books_subtitle
+            },
+          ),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+      )
+      if (viewState.tab == FreeBooksTab.Audiobooks) {
+        GenreChips(selected = viewState.genre, onSelect = onGenreSelect)
+      }
       FreeBooksContent(
         content = viewState.content,
+        tab = viewState.tab,
         onBookClick = { identifier ->
           keyboard?.hide()
           onBookClick(identifier)
@@ -237,6 +257,37 @@ private fun FreeBooksSearchField(
         unfocusedContainerColor = containerColor,
       ),
   )
+}
+
+@Composable
+private fun Tabs(
+  selected: FreeBooksTab,
+  onSelect: (FreeBooksTab) -> Unit,
+) {
+  PrimaryTabRow(
+    selectedTabIndex = selected.ordinal,
+    containerColor = Color.Transparent,
+  ) {
+    FreeBooksTab.entries.forEach { tab ->
+      Tab(
+        selected = tab == selected,
+        onClick = { onSelect(tab) },
+        text = {
+          Text(
+            text =
+              stringResource(
+                when (tab) {
+                  FreeBooksTab.Series -> StringsR.string.free_books_tab_series
+                  FreeBooksTab.Audiobooks -> StringsR.string.free_books_tab_audiobooks
+                },
+              ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        },
+      )
+    }
+  }
 }
 
 @Composable
@@ -317,14 +368,23 @@ private val previewBooks =
     }
 
 @Composable
-private fun FreeBooksPreview(content: FreeBooksContent) {
+private fun FreeBooksPreview(
+  content: FreeBooksContent,
+  tab: FreeBooksTab = FreeBooksTab.Audiobooks,
+) {
   VoiceTheme {
     FreeBooks(
       viewState =
-        FreeBooksViewState(language = FreeBookLanguage.English, content = content, sheet = null),
+        FreeBooksViewState(
+          language = FreeBookLanguage.English,
+          content = content,
+          sheet = null,
+          tab = tab,
+        ),
       query = TextFieldState(),
       onBack = {},
       onLanguageSelect = {},
+      onTabSelect = {},
       onGenreSelect = {},
       onBookClick = {},
       onRetry = {},
@@ -343,6 +403,16 @@ private fun FreeBooksPreview(content: FreeBooksContent) {
 @Preview(device = "spec:width=891dp,height=411dp", name = "landscape")
 private fun FreeBooksBooksPreview() {
   FreeBooksPreview(FreeBooksContent.Books(previewBooks, FreeBooksContent.More.Loading))
+}
+
+@Composable
+@PreviewLightDark
+@Preview(fontScale = 2F, name = "large text")
+private fun FreeBooksSeriesPreview() {
+  FreeBooksPreview(
+    content = FreeBooksContent.Books(previewBooks, FreeBooksContent.More.None),
+    tab = FreeBooksTab.Series,
+  )
 }
 
 @Composable

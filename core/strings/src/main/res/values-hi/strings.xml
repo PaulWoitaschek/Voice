@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">लाइब्रेरी से हटाएँ</string>
     <string name="book.select">चुनें</string>
     <string name="book.show">लाइब्रेरी में दिखाएँ</string>
+    <string name="book.source.audio_series">मुफ़्त ऑडियो सीरीज़</string>
     <string name="book.source.device">इस डिवाइस पर</string>
     <string name="book.source.librivox">LibriVox से</string>
     <string name="book.source.server_downloaded">%s · डाउनलोड की गई</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">नमूना रोकें</string>
     <string name="free_books.search.empty">“%s” के लिए कोई मुफ़्त ऑडियोबुक नहीं मिली।</string>
     <string name="free_books.search.hint">शीर्षक या लेखक खोजें</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d एपिसोड</item>
+        <item quantity="other">%d एपिसोड</item>
+    </plurals>
+    <string name="free_books.series.explicit">वयस्कों के लिए</string>
+    <string name="free_books.series.podcast">मुफ़्त पॉडकास्ट। एपिसोड में विज्ञापन हो सकते हैं।</string>
+    <string name="free_books.series.search.empty">“%s” के लिए कोई ऑडियो सीरीज़ नहीं मिली।</string>
+    <string name="free_books.series.subtitle">रेडियो नाटक और कहानियाँ, एक के बाद एक एपिसोड</string>
     <string name="free_books.subtitle">LibriVox के स्वयंसेवकों की आवाज़ में क्लासिक पुस्तकें</string>
+    <string name="free_books.tab.audiobooks">ऑडियोबुक</string>
+    <string name="free_books.tab.series">ऑडियो सीरीज़</string>
     <string name="free_books.title">मुफ़्त ऑडियोबुक</string>
     <string name="history.empty.message">चलाने, रोकने और जंप का रिकॉर्ड यहाँ दिखता है, ताकि आप हमेशा अपनी जगह पर वापस पहुँच सकें।</string>
     <string name="history.empty.title">अभी यहाँ कुछ नहीं है</string>

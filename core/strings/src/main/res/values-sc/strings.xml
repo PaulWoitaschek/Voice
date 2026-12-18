@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">Boga dae sa biblioteca</string>
     <string name="book.select">Seletziona</string>
     <string name="book.show">Mustra in sa biblioteca</string>
+    <string name="book.source.audio_series">Sèrie àudio de badas</string>
     <string name="book.source.device">In custu dispositivu</string>
     <string name="book.source.librivox">Dae LibriVox</string>
     <string name="book.source.server_downloaded">%s · iscarrigadu</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">Firma s\'estratu</string>
     <string name="free_books.search.empty">Perunu audiolibru de badas agatadu pro “%s”.</string>
     <string name="free_books.search.hint">Chirca tìtulu o autore</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d episòdiu</item>
+        <item quantity="other">%d episòdios</item>
+    </plurals>
+    <string name="free_books.series.explicit">Esplìtzitu</string>
+    <string name="free_books.series.podcast">Unu podcast de badas. Sos episòdios podent cuntènnere publitzidade.</string>
+    <string name="free_books.series.search.empty">Peruna sèrie àudio agatada pro “%s”.</string>
+    <string name="free_books.series.subtitle">Teatru a sa ràdiu e istòrias, episòdiu a pustis de episòdiu</string>
     <string name="free_books.subtitle">Clàssicos lèghidos dae sos voluntàrios de LibriVox</string>
+    <string name="free_books.tab.audiobooks">Audiolibros</string>
+    <string name="free_books.tab.series">Sèries àudio</string>
     <string name="free_books.title">Audiolibros de badas</string>
     <string name="history.empty.message">Riprodutziones, pàusas e brincos aparint inoghe, gasi podes semper torrare a agatare in ue fias.</string>
     <string name="history.empty.title">Galu nudda inoghe</string>

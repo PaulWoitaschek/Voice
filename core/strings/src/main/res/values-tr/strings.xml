@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">Kitaplıktan kaldır</string>
     <string name="book.select">Seç</string>
     <string name="book.show">Kitaplıkta göster</string>
+    <string name="book.source.audio_series">Ücretsiz sesli dizi</string>
     <string name="book.source.device">Bu cihazda</string>
     <string name="book.source.librivox">LibriVox\'tan</string>
     <string name="book.source.server_downloaded">%s · indirildi</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">Örneği durdur</string>
     <string name="free_books.search.empty">“%s” için ücretsiz sesli kitap bulunamadı.</string>
     <string name="free_books.search.hint">Başlık veya yazar ara</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d bölüm</item>
+        <item quantity="other">%d bölüm</item>
+    </plurals>
+    <string name="free_books.series.explicit">Müstehcen</string>
+    <string name="free_books.series.podcast">Ücretsiz bir podcast. Bölümlerde reklam olabilir.</string>
+    <string name="free_books.series.search.empty">“%s” için sesli dizi bulunamadı.</string>
+    <string name="free_books.series.subtitle">Radyo tiyatroları ve hikâyeler, bölüm bölüm</string>
     <string name="free_books.subtitle">Gönüllülerin seslendirdiği klasikler, LibriVox\'tan</string>
+    <string name="free_books.tab.audiobooks">Sesli kitaplar</string>
+    <string name="free_books.tab.series">Sesli diziler</string>
     <string name="free_books.title">Ücretsiz sesli kitaplar</string>
     <string name="history.empty.message">Oynatma, duraklatma ve atlamalar burada görünür, böylece kaldığınız yeri her zaman bulabilirsiniz.</string>
     <string name="history.empty.title">Henüz burada bir şey yok</string>

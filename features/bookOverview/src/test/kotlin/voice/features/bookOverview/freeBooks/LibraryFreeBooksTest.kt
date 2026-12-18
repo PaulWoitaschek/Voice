@@ -22,7 +22,10 @@ import voice.navigation.Origin
 class LibraryFreeBooksTest {
 
   private val emma = book(time = 0, id = BookId("librivox://item/emma"), name = "Emma")
-  private val library = mockk<FreeBookLibrary>(relaxUnitFun = true)
+  private val library =
+    mockk<FreeBookLibrary>(relaxUnitFun = true) {
+      coEvery { isFirstFreeBook(emma.id) } returns true
+    }
   private val repo =
     mockk<BookRepository> {
       coEvery { get(emma.id) } returns emma
@@ -43,7 +46,9 @@ class LibraryFreeBooksTest {
       freeBooks.remove(emma.id)
 
       coVerify { library.remove(emma.id) }
-      verify { analytics.event("free_book_remove") }
+      verify {
+        analytics.event("free_book_remove", mapOf("kind" to "audiobook", "first" to "true"))
+      }
       freeBooks.removed.test {
         assertEquals(expected = RemovedFreeBook(emma.id, "Emma"), actual = awaitItem())
       }
@@ -74,7 +79,7 @@ class LibraryFreeBooksTest {
 
     freeBooks.restore(emma.id)
 
-    verify { analytics.event("free_book_restore") }
+    verify { analytics.event("free_book_restore", mapOf("kind" to "audiobook")) }
   }
 
   @Test

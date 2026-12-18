@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">حذف از کتابخانه</string>
     <string name="book.select">انتخاب</string>
     <string name="book.show">نمایش در کتابخانه</string>
+    <string name="book.source.audio_series">سریال صوتی رایگان</string>
     <string name="book.source.device">در این دستگاه</string>
     <string name="book.source.librivox">از LibriVox</string>
     <string name="book.source.server_downloaded">%s · دانلودشده</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">توقف نمونه</string>
     <string name="free_books.search.empty">هیچ کتاب صوتی رایگانی برای «%s» پیدا نشد.</string>
     <string name="free_books.search.hint">جستجوی عنوان یا نویسنده</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d قسمت</item>
+        <item quantity="other">%d قسمت</item>
+    </plurals>
+    <string name="free_books.series.explicit">ویژهٔ بزرگسالان</string>
+    <string name="free_books.series.podcast">پادکست رایگان. ممکن است قسمت‌ها تبلیغات داشته باشند.</string>
+    <string name="free_books.series.search.empty">هیچ سریال صوتی برای «%s» پیدا نشد.</string>
+    <string name="free_books.series.subtitle">نمایش‌های رادیویی و داستان‌ها، قسمت به قسمت</string>
     <string name="free_books.subtitle">آثار کلاسیک با صدای داوطلبان، از LibriVox</string>
+    <string name="free_books.tab.audiobooks">کتاب‌های صوتی</string>
+    <string name="free_books.tab.series">سریال‌های صوتی</string>
     <string name="free_books.title">کتاب‌های صوتی رایگان</string>
     <string name="history.empty.message">پخش‌ها، توقف‌ها و پرش‌ها اینجا نمایش داده می‌شوند تا همیشه بتوانید راه برگشت را پیدا کنید.</string>
     <string name="history.empty.title">هنوز چیزی اینجا نیست</string>

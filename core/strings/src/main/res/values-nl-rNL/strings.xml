@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">Verwijderen uit bibliotheek</string>
     <string name="book.select">Selecteren</string>
     <string name="book.show">Tonen in bibliotheek</string>
+    <string name="book.source.audio_series">Gratis luisterserie</string>
     <string name="book.source.device">Op dit apparaat</string>
     <string name="book.source.librivox">Van LibriVox</string>
     <string name="book.source.server_downloaded">%s · gedownload</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">Fragment stoppen</string>
     <string name="free_books.search.empty">Geen gratis luisterboeken gevonden voor “%s”.</string>
     <string name="free_books.search.hint">Zoek op titel of auteur</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d aflevering</item>
+        <item quantity="other">%d afleveringen</item>
+    </plurals>
+    <string name="free_books.series.explicit">Expliciet</string>
+    <string name="free_books.series.podcast">Een gratis podcast. De afleveringen kunnen reclame bevatten.</string>
+    <string name="free_books.series.search.empty">Geen luisterseries gevonden voor “%s”.</string>
+    <string name="free_books.series.subtitle">Hoorspelen en verhalen, aflevering voor aflevering</string>
     <string name="free_books.subtitle">Klassiekers voorgelezen door vrijwilligers, van LibriVox</string>
+    <string name="free_books.tab.audiobooks">Luisterboeken</string>
+    <string name="free_books.tab.series">Luisterseries</string>
     <string name="free_books.title">Gratis luisterboeken</string>
     <string name="history.empty.message">Afspelen, pauzes en sprongen worden hier getoond, zodat je altijd je weg terugvindt.</string>
     <string name="history.empty.title">Nog niets te zien</string>

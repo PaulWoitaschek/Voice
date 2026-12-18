@@ -6,6 +6,7 @@ import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.audiobookshelf.download.DownloadStorage
 import voice.core.audiobookshelf.download.DownloadStorageState
 import voice.core.data.BookId
+import voice.core.data.ChapterId
 
 interface ServerDownloads {
 
@@ -26,6 +27,8 @@ interface ServerDownloads {
   suspend fun download(bookId: BookId)
 
   suspend fun remove(bookId: BookId)
+
+  suspend fun isDownloaded(chapterId: ChapterId): Boolean
 
   suspend fun removeAll()
 

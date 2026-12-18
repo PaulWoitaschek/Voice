@@ -92,6 +92,7 @@
     <string name="book.remove_from_library">ライブラリから削除</string>
     <string name="book.select">選択</string>
     <string name="book.show">ライブラリに表示</string>
+    <string name="book.source.audio_series">無料の音声シリーズ</string>
     <string name="book.source.device">この端末</string>
     <string name="book.source.librivox">LibriVox 提供</string>
     <string name="book.source.server_downloaded">%s · ダウンロード済み</string>
@@ -243,7 +244,16 @@
     <string name="free_books.sample.stop">試聴を停止</string>
     <string name="free_books.search.empty">「%s」に一致する無料のオーディオブックは見つかりませんでした。</string>
     <string name="free_books.search.hint">タイトルや著者で検索</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="other">全%d話</item>
+    </plurals>
+    <string name="free_books.series.explicit">成人向け</string>
+    <string name="free_books.series.podcast">無料のポッドキャストです。広告が入ることがあります。</string>
+    <string name="free_books.series.search.empty">「%s」に一致する音声シリーズは見つかりませんでした。</string>
+    <string name="free_books.series.subtitle">オーディオドラマや物語を一話ずつ</string>
     <string name="free_books.subtitle">ボランティアが朗読した名作を LibriVox から</string>
+    <string name="free_books.tab.audiobooks">オーディオブック</string>
+    <string name="free_books.tab.series">音声シリーズ</string>
     <string name="free_books.title">無料のオーディオブック</string>
     <string name="history.empty.message">再生・一時停止・ジャンプの記録がここに表示されるので、いつでも元の位置に戻れます。</string>
     <string name="history.empty.title">まだ何もありません</string>

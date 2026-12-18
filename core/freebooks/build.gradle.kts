@@ -12,6 +12,7 @@ dependencies {
   implementation(projects.core.initializer)
 
   implementation(libs.bundles.retrofit)
+  implementation(libs.coil.core)
   implementation(libs.okhttp)
 
   testImplementation(libs.okhttp.mockwebserver)

@@ -113,6 +113,14 @@ class PlayerControllerImpl(
     }
   }
 
+  override fun refreshSeries(id: BookId) {
+    scope.launch {
+      val controller = awaitConnect() ?: return@launch
+      if (controller.currentBookId() == id)
+        controller.sendCustomCommand(CustomCommand.RefreshSeries(id))
+    }
+  }
+
   override fun unload(id: BookId) {
     scope.launch {
       val controller = awaitConnect() ?: return@launch

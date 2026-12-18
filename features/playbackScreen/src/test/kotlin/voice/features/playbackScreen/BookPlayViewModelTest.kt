@@ -169,6 +169,7 @@ class BookPlayViewModelTest {
       sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerDataStore),
       seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
       bookId = book.id,
+      audioSeriesRefresh = mockk(relaxUnitFun = true),
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
@@ -1118,6 +1119,7 @@ class BookPlayViewModelTest {
       sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerDataStore),
       seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
       bookId = book.id,
+      audioSeriesRefresh = mockk(relaxUnitFun = true),
       dispatcherProvider =
         DispatcherProvider(
           main = scope.coroutineContext,

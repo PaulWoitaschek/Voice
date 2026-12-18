@@ -95,6 +95,7 @@
     <string name="book.remove_from_library">Отстрани од библиотеката</string>
     <string name="book.select">Избери</string>
     <string name="book.show">Прикажи во библиотеката</string>
+    <string name="book.source.audio_series">Бесплатна аудио серија</string>
     <string name="book.source.device">На овој уред</string>
     <string name="book.source.librivox">Од LibriVox</string>
     <string name="book.source.server_downloaded">%s · преземено</string>
@@ -258,7 +259,17 @@
     <string name="free_books.sample.stop">Запри го примерокот</string>
     <string name="free_books.search.empty">Не се пронајдени бесплатни аудио книги за „%s“.</string>
     <string name="free_books.search.hint">Пребарајте наслов или автор</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d епизода</item>
+        <item quantity="other">%d епизоди</item>
+    </plurals>
+    <string name="free_books.series.explicit">Експлицитно</string>
+    <string name="free_books.series.podcast">Бесплатен поткаст. Епизодите може да содржат реклами.</string>
+    <string name="free_books.series.search.empty">Не се пронајдени аудио серии за „%s“.</string>
+    <string name="free_books.series.subtitle">Радиодрами и приказни, епизода по епизода</string>
     <string name="free_books.subtitle">Класични дела што ги читаат волонтери, од LibriVox</string>
+    <string name="free_books.tab.audiobooks">Аудио книги</string>
+    <string name="free_books.tab.series">Аудио серии</string>
     <string name="free_books.title">Бесплатни аудио книги</string>
     <string name="history.empty.message">Пуштањата, паузите и скоковите се прикажуваат тука, за секогаш да можете да се вратите.</string>
     <string name="history.empty.title">Сè уште нема ништо</string>

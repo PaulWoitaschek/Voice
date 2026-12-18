@@ -98,6 +98,7 @@
     <string name="book.remove_from_library">הסרה מהספרייה</string>
     <string name="book.select">בחירה</string>
     <string name="book.show">הצגה בספרייה</string>
+    <string name="book.source.audio_series">סדרת שמע בחינם</string>
     <string name="book.source.device">במכשיר הזה</string>
     <string name="book.source.librivox">מ-LibriVox</string>
     <string name="book.source.server_downloaded">%s · ההורדה הושלמה</string>
@@ -273,7 +274,18 @@
     <string name="free_books.sample.stop">עצירת הדוגמה</string>
     <string name="free_books.search.empty">לא נמצאו קולספרים בחינם עבור \"%s\".</string>
     <string name="free_books.search.hint">חיפוש לפי כותר או מחבר</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d פרק</item>
+        <item quantity="two">%d פרקים</item>
+        <item quantity="other">%d פרקים</item>
+    </plurals>
+    <string name="free_books.series.explicit">תוכן בוטה</string>
+    <string name="free_books.series.podcast">פודקאסט בחינם. הפרקים עשויים לכלול פרסומות.</string>
+    <string name="free_books.series.search.empty">לא נמצאו סדרות שמע עבור \"%s\".</string>
+    <string name="free_books.series.subtitle">תסכיתים וסיפורים, פרק אחר פרק</string>
     <string name="free_books.subtitle">קלאסיקות בקריאת מתנדבים, מ-LibriVox</string>
+    <string name="free_books.tab.audiobooks">קולספרים</string>
+    <string name="free_books.tab.series">סדרות שמע</string>
     <string name="free_books.title">קולספרים בחינם</string>
     <string name="history.empty.message">הפעלות, השהיות וקפיצות מופיעות כאן, כך שתמיד אפשר למצוא את הדרך חזרה.</string>
     <string name="history.empty.title">אין כאן עדיין כלום</string>

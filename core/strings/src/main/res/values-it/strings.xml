@@ -98,6 +98,7 @@
     <string name="book.remove_from_library">Rimuovi dalla libreria</string>
     <string name="book.select">Seleziona</string>
     <string name="book.show">Mostra nella libreria</string>
+    <string name="book.source.audio_series">Serie audio gratuita</string>
     <string name="book.source.device">Su questo dispositivo</string>
     <string name="book.source.librivox">Da LibriVox</string>
     <string name="book.source.server_downloaded">%s · scaricato</string>
@@ -273,7 +274,18 @@
     <string name="free_books.sample.stop">Interrompi l\'estratto</string>
     <string name="free_books.search.empty">Nessun audiolibro gratuito trovato per «%s».</string>
     <string name="free_books.search.hint">Cerca titolo o autore</string>
+    <plurals name="free_books.series.episodes">
+        <item quantity="one">%d episodio</item>
+        <item quantity="many">%d episodi</item>
+        <item quantity="other">%d episodi</item>
+    </plurals>
+    <string name="free_books.series.explicit">Esplicito</string>
+    <string name="free_books.series.podcast">Un podcast gratuito. Gli episodi possono contenere pubblicità.</string>
+    <string name="free_books.series.search.empty">Nessuna serie audio trovata per «%s».</string>
+    <string name="free_books.series.subtitle">Radiodrammi e racconti, episodio dopo episodio</string>
     <string name="free_books.subtitle">Classici letti dai volontari di LibriVox</string>
+    <string name="free_books.tab.audiobooks">Audiolibri</string>
+    <string name="free_books.tab.series">Serie audio</string>
     <string name="free_books.title">Audiolibri gratuiti</string>
     <string name="history.empty.message">Riproduzioni, pause e salti compaiono qui, così puoi sempre ritrovare il punto in cui eri.</string>
     <string name="history.empty.title">Ancora niente qui</string>
