@@ -57,9 +57,10 @@ Voice formats Kotlin with **ktfmt** in its Google style, through Spotless.
 - To format from Android Studio, install the [ktfmt plugin](https://plugins.jetbrains.com/plugin/14912-ktfmt) and choose
   "Enable for This Project" when it asks. It picks up the project's settings from `.idea/ktfmt.xml`.
 
-- To check the formatting on every commit, turn on the pre-commit hook in `.githooks`. When the check fails, it formats
-  the code and stops the commit, so you can stage the changes and commit again. Claude Code sessions turn it on for you.
-  Otherwise, run this once per clone, it covers all worktrees:
+- The pre-commit hook in `.githooks` checks formatting. If the check fails, it formats the code and stops the commit.
+  Stage the changes and commit again. Claude Code enables the hook at session start. Codex does the same after you
+  approve the session hook with `/hooks`. You can also run this command once per clone. It applies to all linked
+  worktrees.
 
 ```sh
 git config core.hooksPath .githooks
