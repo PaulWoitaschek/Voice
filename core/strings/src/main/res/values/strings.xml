@@ -931,8 +931,8 @@
     <string name="review.prompt.feedback.idea.title" tools:ignore="UnusedResources">Suggest an idea</string>
     <!-- Title of the ways to share feedback in the rating prompt. -->
     <string name="review.prompt.feedback.title" tools:ignore="UnusedResources">What\'s on your mind?</string>
-    <!-- Title of the rating prompt after a book was finished. The name of the book is shown above it. Also on the card in the library that asks for support after a finished book, above the name of the book. -->
-    <string name="review.prompt.finished.title">Book finished!</string>
+    <!-- Title of the rating prompt after a book was finished. The name of the book is shown above it. -->
+    <string name="review.prompt.finished.title" tools:ignore="UnusedResources">Book finished!</string>
     <!-- Message of the rating prompt. Everyone sees it, so it must not take for granted that the listener likes Voice. -->
     <string name="review.prompt.message" tools:ignore="UnusedResources">Thanks for listening with Voice! If you like it, a rating on Google Play helps other listeners find it.</string>
     <!-- Title of the rating prompt that celebrates the hours of audiobooks listened to. Also the title of the note from the developer in the library that asks for support after a finished book. -->
