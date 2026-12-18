@@ -1,4 +1,4 @@
-// product: Print candidates for review. Only hand-picked series go into audio_series.tsv.
+// product: Only hand-picked candidates go into audio_series.tsv.
 type Chart = { feed: { entry: { id: { attributes: { 'im:id': string } } }[] } }
 type Podcast = { collectionName: string; artistName: string; feedUrl?: string }
 

@@ -54,6 +54,7 @@ class FreeBookLibraryTest {
     FreeBookLibrary(
       contentRepo = contentRepo,
       chapterRepo = chapterRepo,
+      bookmarkRepo = mockk(),
       bookRepository = bookRepository,
       downloads = downloads,
       currentBookStore = currentBookStore,
@@ -74,6 +75,16 @@ class FreeBookLibraryTest {
         ),
     )
   private val emmaId = BookId("librivox://item/emma_librivox")
+
+  @Test
+  fun `the first free book stays first after removal`() = runTest {
+    val firstId = library.add(emma)
+    val later = library.add(emma.copy(book = emma.book.copy(identifier = "second")))
+    contentRepo.put(contentRepo.get(later)!!.copy(addedAt = clock.now() + 1.minutes))
+    library.remove(firstId)
+    assertTrue(library.isFirstFreeBook(firstId))
+    assertFalse(library.isFirstFreeBook(later))
+  }
 
   @Test
   fun `a book that is added is in the library with its chapters, at the start`() = runTest {
@@ -261,6 +272,7 @@ class FreeBookLibraryTest {
       FreeBookLibrary(
         contentRepo = contentRepo,
         chapterRepo = chapterRepo,
+        bookmarkRepo = mockk(),
         bookRepository = bookRepository,
         downloads = downloads,
         currentBookStore = currentBookStore,

@@ -119,7 +119,7 @@ class AudioSeriesCatalogTest {
       assertEquals(expected = 30.minutes, actual = detail.duration)
       assertEquals(expected = "Life aboard a space station.", actual = detail.description)
       assertEquals(
-        expected = FreeBookChapter(url("1"), "Episode 1", 10.minutes, 1000),
+        expected = FreeBookChapter(url("1"), "Episode 1", 10.minutes, 1000, guid = "1"),
         actual = detail.chapters.first(),
       )
     }
@@ -315,5 +315,19 @@ class AudioSeriesCatalogTest {
       feed(*fullEpisodes(1)).replace("</item>", "<itunes:explicit>yes</itunes:explicit></item>")
     server.enqueue(MockResponse(body = body))
     assertTrue(catalog.detail(wolf)!!.explicit)
+  }
+
+  @Test
+  fun `a feed without seasons uses dates before numbers`() = runTest {
+    server.enqueue(
+      MockResponse(
+        body =
+          feed(
+            FeedEpisode("Later", number = 1, published = "2 Dec 2026 05:00:00 GMT"),
+            FeedEpisode("First", number = 2, published = "1 Dec 2026 05:00:00 GMT"),
+          ),
+      ),
+    )
+    assertEquals("First", catalog.detail(wolf)!!.chapters.first().name)
   }
 }

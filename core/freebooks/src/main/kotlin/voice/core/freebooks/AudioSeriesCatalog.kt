@@ -101,8 +101,7 @@ private class ListedSeries(
   val words: List<String>,
 )
 
-// format: a line holds the language, the id, the feed, the title, the maker and the cover, with a
-// tab between them
+// format: TSV columns are language, id, feed, title, maker and cover
 private fun String.toListedSeries(): ListedSeries? {
   val fields = split('\t')
   if (fields.size < 6) return null

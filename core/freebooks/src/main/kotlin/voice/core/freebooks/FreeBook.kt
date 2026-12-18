@@ -52,6 +52,7 @@ data class FreeBookChapter(
   val name: String,
   val duration: Duration,
   val size: Long,
+  val guid: String? = null,
 )
 
 val BookId.analyticsKind: String

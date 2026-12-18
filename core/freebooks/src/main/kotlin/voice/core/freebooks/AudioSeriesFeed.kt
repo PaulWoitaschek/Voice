@@ -18,6 +18,7 @@ internal class AudioSeriesFeed(
 )
 
 private class Episode {
+  var guid: String? = null
   var title: String? = null
   var url: String? = null
   var size: Long? = null
@@ -36,7 +37,6 @@ private val explicitValues = setOf("yes", "true", "explicit")
 private val extra = Regex("""(?i)\b(trailer|bonus|teaser)\b""")
 private val noEpisodes = setOf("trailer", "bonus")
 
-// format: an RSS feed with the tags of Apple Podcasts. A feed without an episode is no series.
 internal fun parseAudioSeriesFeed(input: InputStream): AudioSeriesFeed? {
   val parser = Xml.newPullParser()
   parser.setInput(input, null)
@@ -58,6 +58,7 @@ internal fun parseAudioSeriesFeed(input: InputStream): AudioSeriesFeed? {
             }
           parser.depth == EPISODE_DEPTH && current != null ->
             when (parser.tag()) {
+              "guid" -> current.guid = parser.nextText().trim().takeIf { it.isNotEmpty() }
               "title" -> current.title = parser.nextText().trim()
               "enclosure" -> {
                 current.url =
@@ -92,6 +93,7 @@ internal fun parseAudioSeriesFeed(input: InputStream): AudioSeriesFeed? {
       .map { episode ->
         FreeBookChapter(
           url = episode.url!!,
+          guid = episode.guid,
           name = episode.title.orEmpty(),
           duration = episode.duration ?: Duration.ZERO,
           size = episode.size ?: 0L,
@@ -117,8 +119,10 @@ private fun List<Episode>.inOrder(): List<Episode> {
   // format: many feeds number only some episodes or give a number twice, their dates are right
   val numbered = all { it.number != null } && distinctBy { it.season to it.number }.size == size
   return when {
-    numbered -> sortedWith(compareBy({ it.season ?: 0 }, { it.number }))
-    all { it.published != null } -> sortedBy { it.published }
+    numbered && all { it.season != null } ->
+      sortedWith(compareBy({ it.season ?: 0 }, { it.number }))
+    all { it.published != null } -> sortedWith(compareBy({ it.published }, { it.number }))
+    numbered -> sortedBy { it.number }
     // format: a feed lists its newest episode first
     else -> asReversed()
   }

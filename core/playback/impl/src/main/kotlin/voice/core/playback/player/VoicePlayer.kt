@@ -273,7 +273,7 @@ class VoicePlayer(
 
   fun refreshSeries(items: MediaItemsWithStartPosition) {
     if (player.playbackState == STATE_ENDED || player.playbackState == STATE_IDLE) {
-      // platform: an ended player can still want to play. Opening the book must not start it.
+      // platform: an ended player can still have playWhenReady set
       player.pause()
       player.clearMediaItems()
     } else {

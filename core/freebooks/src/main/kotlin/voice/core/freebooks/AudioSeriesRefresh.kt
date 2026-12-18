@@ -15,19 +15,17 @@ import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
+import voice.core.data.ChapterId
 import voice.core.data.audioSeriesIdentifier
 import voice.core.data.fitIntoOneBook
 import voice.core.data.repo.BookRepository
+import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.ChapterRepo
 import voice.core.logging.api.Logger
 import voice.core.playback.PlayerController
 
 private val READ_EVERY = 1.days
 
-/**
- * product: A series gets its new episodes when the listener opens it, at most once a day. Voice
- * never reads a feed in the background.
- */
 @SingleIn(AppScope::class)
 @Inject
 class AudioSeriesRefresh(
@@ -35,6 +33,7 @@ class AudioSeriesRefresh(
   private val store: AudioSeriesStore,
   private val bookRepository: BookRepository,
   private val chapterRepo: ChapterRepo,
+  private val bookmarkRepo: BookmarkRepo,
   private val downloads: ServerDownloads,
   private val playerController: PlayerController,
   private val clock: Clock,
@@ -44,7 +43,7 @@ class AudioSeriesRefresh(
 
   suspend fun refresh(bookId: BookId) {
     val identifier = bookId.audioSeriesIdentifier ?: return
-    val feedUrl = readLock.withLock {
+    val series = readLock.withLock {
       val stored = store.data.first()[identifier]
       val now = clock.now().toEpochMilliseconds()
       if (stored != null && (now - stored.feedReadAt).milliseconds in ZERO..<READ_EVERY) return
@@ -53,17 +52,21 @@ class AudioSeriesRefresh(
       val url = source?.feedUrl ?: stored?.feedUrl ?: return
       val cover = source?.coverUrl ?: stored?.coverUrl ?: return
       // order: count the attempt before the request, even if another player screen opens
-      store.updateData { it + (identifier to StoredAudioSeries(url, cover, now)) }
-      url
+      val series = StoredAudioSeries(url, cover, now, stored?.guidByUrl.orEmpty())
+      store.updateData { it + (identifier to series) }
+      series
     }
-    val feed = catalog.feed(feedUrl) ?: return
+    val feed = catalog.feed(series.feedUrl) ?: return
     val book = bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return
     val before = book.content.chapters
     val episodes = feed.episodes.map { it.toChapter() }
     val inFeed = episodes.associateBy { it.id }
     val existing = before.toSet()
     val added = episodes.filter { it.id !in existing }.associateBy { it.id }.toMutableMap()
-    // guard: match changed addresses only by a title that is unique in both lists
+    val guids = feed.episodes.guidByUrl()
+    val movedByGuid = series.movedEpisodes(guids)
+    val reserved = movedByGuid.values.toSet()
+    // guard: repeated titles can point to different episodes
     val previousTitles = book.chapters.groupingBy { it.name }.eachCount()
     val byTitle = episodes.groupBy { it.name }
     val retained =
@@ -71,34 +74,83 @@ class AudioSeriesRefresh(
         if (chapter.id in inFeed) return@map chapter
         val title = chapter.name
         val moved =
-          if (!title.isNullOrBlank() && previousTitles[title] == 1) {
-            byTitle[title]?.singleOrNull()?.let { added.remove(it.id) }
+          if (chapter.id in movedByGuid) {
+            added.remove(movedByGuid.getValue(chapter.id))
+          } else if (!title.isNullOrBlank() && previousTitles[title] == 1) {
+            byTitle[title]
+              ?.singleOrNull()
+              ?.takeUnless { it.id in reserved }
+              ?.let { added.remove(it.id) }
           } else null
         if (downloads.isDownloaded(chapter.id)) chapter else moved
       }
     val updated = retained.filterNotNull() + added.values
     val chapters = updated.map { it.id }
-    if (chapters == before || !chapters.fitIntoOneBook()) return
+    if (!chapters.fitIntoOneBook()) return
+    if (chapters == before) {
+      rememberGuids(identifier, series, chapters, guids)
+      return
+    }
     val download = downloads.states.first()[bookId]
     Logger.d("A series has ${chapters.size} episodes, before it had ${before.size}")
 
     // guard: an existing episode keeps the duration the player found, including ads
     val newFiles = updated.filter { it.id !in existing }
     if (newFiles.isNotEmpty()) chapterRepo.put(newFiles)
+    // guard: when a file moves, the player can be ahead of the last saved position
+    val live =
+      if (before.any { it !in inFeed }) playerController.livePlaybackState(bookId) else null
     bookRepository.updateBook(bookId) { content ->
       if (content.isActive && content.chapters == before) {
-        content.withEpisodes(retained, updated)
+        val latest =
+          if (
+            live != null &&
+              live.chapterId == content.currentChapter &&
+              content.positionInChapter == book.content.positionInChapter
+          ) {
+            content.copy(positionInChapter = live.positionMs)
+          } else content
+        latest.withEpisodes(retained, updated)
       } else {
         content
       }
     }
-    if (bookRepository.get(bookId)?.content?.isActive != true) return
+    val applied = bookRepository.get(bookId)?.content ?: return
+    if (!applied.isActive || applied.chapters != chapters) return
+    val moved =
+      retained
+        .mapIndexedNotNull { index, chapter ->
+          if (chapter != null && chapter.id != before[index]) before[index] to chapter.id else null
+        }
+        .toMap()
+    bookmarkRepo.moveBookmarks(book.content, moved)
+    rememberGuids(identifier, series, chapters, guids)
     playerController.refreshSeries(bookId)
     if (
       newFiles.isNotEmpty() &&
         (download is BookDownloadState.Downloaded || download is BookDownloadState.Downloading)
     ) {
       downloads.download(bookId)
+    }
+  }
+
+  private suspend fun rememberGuids(
+    identifier: String,
+    series: StoredAudioSeries,
+    chapters: List<ChapterId>,
+    guids: Map<String, String>,
+  ) {
+    val updatedGuids =
+      chapters
+        .mapNotNull { id ->
+          (guids[id.value] ?: series.guidByUrl[id.value])?.let { id.value to it }
+        }
+        .toMap()
+    if (updatedGuids != series.guidByUrl) {
+      store.updateData { all ->
+        if (all[identifier] == series) all + (identifier to series.copy(guidByUrl = updatedGuids))
+        else all
+      }
     }
   }
 }

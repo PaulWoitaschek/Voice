@@ -5,6 +5,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.data.BookContent
@@ -15,6 +16,7 @@ import voice.core.data.ChapterId
 import voice.core.data.isFreeBook
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
+import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.PlayerController
@@ -23,6 +25,7 @@ import voice.core.playback.PlayerController
 class FreeBookLibrary(
   private val contentRepo: BookContentRepo,
   private val chapterRepo: ChapterRepo,
+  private val bookmarkRepo: BookmarkRepo,
   private val bookRepository: BookRepository,
   private val downloads: ServerDownloads,
   private val currentBookStore: CurrentBookStore,
@@ -42,12 +45,19 @@ class FreeBookLibrary(
   suspend fun add(detail: FreeBookDetail): BookId {
     val id = detail.book.id
     val series = detail.book.series
+    val removed = contentRepo.get(id)
+    val previous =
+      if (series != null && removed != null) seriesStore.data.first()[detail.book.identifier]
+      else null
+    val guids = detail.chapters.guidByUrl()
+    val moved = previous?.movedEpisodes(guids).orEmpty()
     if (series != null) {
       val stored =
         StoredAudioSeries(
           feedUrl = series.feedUrl,
           coverUrl = series.coverUrl,
           feedReadAt = clock.now().toEpochMilliseconds(),
+          guidByUrl = guids,
         )
       seriesStore.updateData { it + (detail.book.identifier to stored) }
     }
@@ -66,9 +76,8 @@ class FreeBookLibrary(
         cover = null,
         fileLastModified = null,
       )
-    val removed = contentRepo.get(id)
     // product: a book that comes back keeps its place and its settings
-    val keepsPlace = removed != null && removed.currentChapter in chapterIds
+    val place = removed?.currentChapter?.let { moved[it] ?: it }?.takeIf { it in chapterIds }
     val content =
       BookContent(
         id = id,
@@ -78,8 +87,8 @@ class FreeBookLibrary(
         lastPlayedAt = removed?.lastPlayedAt ?: Instant.fromEpochMilliseconds(0),
         addedAt = removed?.addedAt ?: clock.now(),
         chapters = chapterIds,
-        currentChapter = if (keepsPlace) removed.currentChapter else chapterIds.first(),
-        positionInChapter = if (keepsPlace) removed.positionInChapter else 0L,
+        currentChapter = place ?: chapterIds.first(),
+        positionInChapter = if (place != null) removed.positionInChapter else 0L,
         gain = removed?.gain ?: 0F,
         metadata = metadata,
         markedCompletedAt = removed?.markedCompletedAt,
@@ -88,6 +97,7 @@ class FreeBookLibrary(
     // order: the chapters first, a book whose chapters are missing doesn't show
     chapterRepo.put(chapters)
     contentRepo.put(content)
+    if (removed != null) bookmarkRepo.moveBookmarks(removed, moved)
     return id
   }
 
@@ -116,3 +126,15 @@ internal fun FreeBookChapter.toChapter(): Chapter =
     fileSize = size,
     markData = emptyList(),
   )
+
+internal suspend fun BookmarkRepo.moveBookmarks(
+  before: BookContent,
+  moved: Map<ChapterId, ChapterId>,
+) {
+  if (moved.isEmpty()) return
+  for (bookmark in bookmarks(before)) {
+    if (bookmark.bookId != before.id) continue
+    val chapter = moved[bookmark.chapterId] ?: continue
+    addBookmark(bookmark.copy(chapterId = chapter))
+  }
+}
