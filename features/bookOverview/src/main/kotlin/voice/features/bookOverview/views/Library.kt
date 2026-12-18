@@ -186,12 +186,12 @@ internal fun Library(
           )
         }
       }
-      val supportCard = viewState.supportCard
-      if (supportCard != null) {
+      val supportCardHours = viewState.supportCardHours
+      if (supportCardHours != null) {
         val index = entranceIndex()
         item(key = "support", span = { GridItemSpan(maxLineSpan) }, contentType = "support") {
           SupportCard(
-            state = supportCard,
+            hoursListened = supportCardHours,
             onClick = onSupportCardClick,
             onDismiss = onSupportCardDismiss,
             modifier =

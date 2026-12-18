@@ -19,7 +19,6 @@ import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.repo.ListeningSummary
 import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
-import voice.core.featureflag.MemoryFeatureFlag
 import voice.features.bookOverview.MemoryDataStore
 
 class SupportCardTest {
@@ -29,40 +28,38 @@ class SupportCardTest {
   private val answered = MemoryDataStore(false)
 
   @Test
-  fun `setting Letter, a book finished yesterday, 5 hours on 3 days, the letter is offered`() =
-    runTest {
-      assertEquals(
-        SupportCardOffer.Now(SupportCardLook.Letter, BookId("book0"), 5.hours),
-        supportCard(look = SupportCardLook.Letter).offer().first(),
-      )
-    }
+  fun `a book finished yesterday, 5 hours on 3 days, the letter is offered`() = runTest {
+    assertEquals(
+      SupportCardOffer.Now(hoursListened = 5),
+      supportCard().offer().first(),
+    )
+  }
 
   @Test
-  fun `no answer, a book finished yesterday and one 5 days ago, the newest book is offered`() =
-    runTest {
-      assertEquals(
-        SupportCardOffer.Now(SupportCardLook.Letter, BookId("book0"), 5.hours),
-        supportCard(finishedAgo = listOf(1.days, 5.days)).offer().first(),
-      )
-    }
+  fun `a book finished yesterday and one 5 days ago, the letter is offered`() = runTest {
+    assertEquals(
+      SupportCardOffer.Now(hoursListened = 5),
+      supportCard(finishedAgo = listOf(1.days, 5.days)).offer().first(),
+    )
+  }
 
   @Test
-  fun `setting Letter, no finished book, no card`() = runTest {
+  fun `no finished book, no card`() = runTest {
     assertEquals(SupportCardOffer.NotNow, supportCard(finishedAgo = emptyList()).offer().first())
   }
 
   @Test
-  fun `setting Letter, a book finished 5 days ago, no card`() = runTest {
+  fun `a book finished 5 days ago, no card`() = runTest {
     assertEquals(SupportCardOffer.NotNow, supportCard(finishedAgo = listOf(5.days)).offer().first())
   }
 
   @Test
-  fun `setting Letter, a book finished yesterday, 2 hours listened, no card`() = runTest {
+  fun `a book finished yesterday, 2 hours listened, no card`() = runTest {
     assertEquals(SupportCardOffer.NotNow, supportCard(listened = 2.hours).offer().first())
   }
 
   @Test
-  fun `setting Letter, a book finished yesterday, listening on 2 days, no card`() = runTest {
+  fun `a book finished yesterday, listening on 2 days, no card`() = runTest {
     assertEquals(SupportCardOffer.NotNow, supportCard(listeningDays = 2).offer().first())
   }
 
@@ -85,43 +82,32 @@ class SupportCardTest {
   }
 
   @Test
-  fun `the book card, tap No thanks, the card never comes back`() = runTest {
-    val supportCard = supportCard(look = SupportCardLook.Book)
+  fun `the letter, tap No thanks, the card never comes back`() = runTest {
+    val supportCard = supportCard()
     supportCard.offer().first()
 
     supportCard.dismiss()
 
     assertEquals(SupportCardOffer.NotNow, supportCard.offer().first())
     verify(exactly = 1) {
-      analytics.event("support_card", mapOf("action" to "dismiss", "kind" to "book"))
+      analytics.event("support_card", mapOf("action" to "dismiss", "kind" to "letter"))
     }
   }
 
   @Test
-  fun `the letter shows, the setting changes to Book, tap No thanks, Voice reports the letter`() =
-    runTest {
-      val flag = MemoryFeatureFlag(SupportCardLook.Letter)
-      val supportCard = supportCard(flag = flag)
-      supportCard.offer().first()
-      flag.value = SupportCardLook.Book
+  fun `the support card was dismissed before the update, open the library, no card`() = runTest {
+    answered.updateData { true }
 
-      supportCard.dismiss()
-
-      verify(exactly = 1) {
-        analytics.event("support_card", mapOf("action" to "dismiss", "kind" to "letter"))
-      }
-    }
+    assertEquals(SupportCardOffer.NotNow, supportCard().offer().first())
+  }
 
   private fun supportCard(
-    look: SupportCardLook = SupportCardLook.Letter,
     finishedAgo: List<Duration> = listOf(1.days),
     listened: Duration = 5.hours,
     listeningDays: Int = 3,
     supporter: SupporterStatus = SupporterStatus(),
-    flag: MemoryFeatureFlag<SupportCardLook> = MemoryFeatureFlag(look),
   ): SupportCard {
     return SupportCard(
-      look = SupportCardFeatureFlag(flag),
       answeredStore = SupportCardAnsweredStore(answered),
       supporterStatusStore = SupporterStatusStore(MemoryDataStore(supporter)),
       statsRepo =

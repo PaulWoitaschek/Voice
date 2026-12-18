@@ -33,7 +33,7 @@ data class BookOverviewViewState(
   val selectionEdit: SelectionEditViewState? = null,
   val upNext: Boolean = false,
   val listenedThisWeek: Duration? = null,
-  val supportCard: SupportCardViewState? = null,
+  val supportCardHours: Int? = null,
   val showFreeBooksStart: Boolean = false,
   val showFindMoreFreeBooks: Boolean = false,
 ) {
@@ -157,13 +157,3 @@ internal fun AuthorGroup.toEntryViewState(category: BookCategory) =
     hidden = hidden,
     bookIds = books.map { it.id },
   )
-
-@Immutable
-sealed interface SupportCardViewState {
-  data class Letter(val hoursListened: Int) : SupportCardViewState
-
-  data class Book(
-    val name: String,
-    val cover: String?,
-  ) : SupportCardViewState
-}
