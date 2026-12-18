@@ -144,14 +144,16 @@ internal constructor(
       .forEach { contentRepo.put(it.copy(isActive = false)) }
   }
 
-  private suspend fun syncNow(account: Account) {
+  internal suspend fun syncNow(account: Account) {
     try {
       val api = http.authenticatedApi(account.serverUrl)
-      @Suppress("RETURN_VALUE_NOT_USED") api.me()
+      val userBeforeLibrary = api.me()
       reachability.value = ServerReachability.Reachable
+      // order: the library sync can take a while, and a book that starts to play before its place
+      // arrived overwrites the place of the other device
+      progressSync.syncAll(account, userBeforeLibrary.mediaProgress, beforeLibrary = true)
       syncLibrary(account)
-      // order: the library sync can take a while, the progress fetched after it is as fresh as it
-      // gets
+      // order: this covers the books the library sync just fetched and what moved during it
       val user = api.me()
       val books = bookRepository.all()
       progressSync.syncAll(account, user.mediaProgress)
