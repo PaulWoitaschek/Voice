@@ -116,15 +116,12 @@ internal fun finishes(
   val listened = sessions.filter { it.listenedMillis > 0 }.mapTo(mutableSetOf()) { it.bookId }
   val imported =
     remote.filter { it.listenedMillis > 0 }.mapTo(mutableSetOf()) { it.source to it.bookId }
-  val server =
-    remote
-      .mapNotNull { session ->
-        val at = session.finishedAtMillis ?: return@mapNotNull null
-        if (session.bookId !in listened && (session.source to session.bookId) !in imported)
-          return@mapNotNull null
-        Finish(session.bookId, Instant.ofEpochMilli(at).atZone(zone).toLocalDate())
-      }
-      .distinct()
+  val server = remote.mapNotNull { session ->
+    val at = session.finishedAtMillis ?: return@mapNotNull null
+    if (session.bookId !in listened && (session.source to session.bookId) !in imported)
+      return@mapNotNull null
+    Finish(session.bookId, Instant.ofEpochMilli(at).atZone(zone).toLocalDate())
+  }
   return played + marked + server
 }
 
