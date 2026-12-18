@@ -202,10 +202,11 @@ class FindBooksExperimentTest {
   @Test
   fun `the group is a user property once it is set, so analytics can compare the groups`() =
     runTest {
+      FindBooksUserProperty(analytics, backgroundScope, store).onAppStart(mockk())
+      testScheduler.runCurrent()
+
       flag.value = FindBooksGroup.Layouts
       experiment.settle(findsOtherBooks = false, preview = false)
-
-      FindBooksUserProperty(analytics, backgroundScope, store).onAppStart(mockk())
       testScheduler.runCurrent()
 
       verify { analytics.setUserProperty("find_books_group", "layouts") }

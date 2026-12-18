@@ -93,8 +93,7 @@ class FindBooksExperiment(
     }
   }
 
-  // order: Remote Config can reply after the layout sheet opens. Count only the group the listener
-  // saw.
+  // order: Remote Config can reply after the layout sheet opens.
   suspend fun settle(
     findsOtherBooks: Boolean?,
     preview: Boolean?,
@@ -124,10 +123,9 @@ class FindBooksUserProperty(
 
   override fun onAppStart(application: Application) {
     scope.launch {
-      store.data.filterNotNull().collect { group ->
-        if (group != FindBooksGroup.None) {
-          analytics.setUserProperty("find_books_group", group.analyticsName)
-        }
+      val group = store.data.filterNotNull().first()
+      if (group != FindBooksGroup.None) {
+        analytics.setUserProperty("find_books_group", group.analyticsName)
       }
     }
   }
