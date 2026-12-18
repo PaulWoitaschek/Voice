@@ -5,10 +5,9 @@ description: Writing pull requests for Voice, from the branch name to the title,
 
 # Writing a pull request
 
-The reviewer reads the diff. The description only says what the diff can't: what changes for listeners and why.
-Aim for 50 words. 80 is the limit. If a change needs more, split it into smaller pull requests. A squash merge makes
-the title and description the commit on `main`, so they stay in the history. This format replaces any default pull
-request format of your environment, such as "## Summary" and "## Test plan" headings.
+Aim for 50 words. Use more if a compatibility rule, fallback, or risk matters for the review.
+A squash merge puts the title and description in the commit history on `main`.
+Use this format in place of your environment's default pull request format.
 
 Before you open the pull request, run the cut-comments skill.
 
@@ -20,17 +19,25 @@ generated name of a worktree.
 
 ## Title
 
-What changes for listeners, in plain words, as a command and under 60 characters: "Let listeners turn off the lock
-screen slider". For internal work, name the effect: "Keep unit tests on the pinned SDK after a clean build".
+Use a command under 60 characters. For a change that affects listeners, say what they will notice.
+For example, "Let listeners turn off the lock screen slider".
+For internal work, name the technical effect. For example, "Wait for file removal in the sign-out test".
 
 ## Body
 
+- For a change that affects listeners, lead with what they will notice.
+- For a bug fix, name the trigger, the confirmed cause, and how the fix prevents the failure.
+- For internal work, lead with what changes in the code, build, or tests.
+
+Include the technical details that explain the fix or help the reviewer assess it.
+Name the API, data format, or order of operations if it matters.
+
 ```markdown
-<What changes for listeners and why, in one to three sentences. "Closes #123" for the issue it fixes.>
+<Explain the change in a few sentences. Use "Closes #123" for the issue the change fixes.>
 
 <Screenshots, if the UI changed.>
 
-Verified <where, in a few words>. <What wasn't tried, if a reviewer would assume it was.>
+<Verified where, if relevant. Mention any limitation that affects the fix.>
 ```
 
 - **Screenshots:** one before and after table, see [Screenshots](#screenshots).
@@ -39,15 +46,14 @@ Verified <where, in a few words>. <What wasn't tried, if a reviewer would assume
 
 ## Leave out
 
-- Things the diff shows: class, file and column names, string keys, locales, how a migration works, moved code,
-  previews.
+- Lists of changed files, classes, or keys. Name specific ones when they help explain the cause, fix, or risk.
 - Every place the change applies ("from the app, the notification, headsets, the car and the widget"). Name the main
   one.
 - Edge cases and small behavior details, one after the other. The reviewer finds them in the diff and the tests.
 - How you got there: dropped approaches, review rounds, research, "Follow-up to" stories.
 - Headings, bold labels and nested bullets.
 
-Before you post, count the words of the prose and cut until it fits:
+Before you post, count the words and cut details that do not help the reviewer:
 
 ```sh
 grep -v -e '^|' -e '<img' -e '!\[' -e 'Generated with' body.md | wc -w
@@ -73,9 +79,18 @@ gh pr create --title "…" --body-file body.md --attach ./before.png --attach ./
 Phone screenshots are too wide to sit side by side at full size. Once they're uploaded, turn each one into
 `<img src="https://github.com/user-attachments/assets/…" width="400">` with `gh pr edit --body-file`.
 
-## Example
+## Examples
 
-#4267 had 190 words. These 42 say everything a reviewer needs:
+Bug fix from #4451:
+
+```markdown
+HeliBoard could overwrite a tapped series suggestion when Voice moved focus before Compose applied the new text.
+Voice now moves focus to Part after Compose applies the suggestion. Closes #4432.
+
+Verified on Android 15 with HeliBoard 4.2 and Gboard.
+```
+
+Search change from #4267:
 
 ```markdown
 Search now also finds books by their chapter names. A chapter match ranks below the other fields, and the result
