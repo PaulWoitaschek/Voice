@@ -223,7 +223,7 @@ internal constructor(
 
   private fun syncWhenOnline() {
     val connectivityManager = context.getSystemService<ConnectivityManager>() ?: return
-    connectivityManager.registerDefaultNetworkCallback(
+    val callback =
       object : ConnectivityManager.NetworkCallback() {
         // perf: capabilities change all the time, only a network that just got online is worth a
         // sync
@@ -245,8 +245,13 @@ internal constructor(
           if (network == validatedNetwork) validatedNetwork = null
           reachability.value = ServerReachability.Unreachable
         }
-      },
-    )
+      }
+    try {
+      connectivityManager.registerDefaultNetworkCallback(callback)
+    } catch (e: SecurityException) {
+      // platform: Android 11 can reject the callback during app startup.
+      Logger.w(e, "Could not watch the network")
+    }
   }
 
   internal fun onSignedOut() {
