@@ -278,7 +278,7 @@ class SelectFolderTypeViewModelTest {
       runCurrent()
 
       coVerifyOrder {
-        findBooksExperiment.settle(findsOtherBooks = true)
+        findBooksExperiment.settle(findsOtherBooks = true, preview = false)
         audiobookFolders.add(folder.toUri(), FolderType.Root)
       }
     }
@@ -293,7 +293,7 @@ class SelectFolderTypeViewModelTest {
     viewModel.add()
     runCurrent()
 
-    coVerify { findBooksExperiment.settle(findsOtherBooks = false) }
+    coVerify { findBooksExperiment.settle(findsOtherBooks = false, preview = false) }
   }
 
   @Test

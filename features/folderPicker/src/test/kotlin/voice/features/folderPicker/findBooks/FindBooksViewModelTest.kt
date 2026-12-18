@@ -907,7 +907,7 @@ class FindBooksViewModelTest {
       actual = folderContents.data.first(),
     )
     coVerifyOrder {
-      findBooksExperiment.settle(findsOtherBooks = false)
+      findBooksExperiment.settle(findsOtherBooks = false, preview = true)
       audiobookFolders.add(library.toUri(), FolderType.Auto)
     }
     verify { navigator.setRoot(Destination.BookOverview) }
