@@ -18,6 +18,8 @@ interface PlayerController {
 
   fun jumpFromHistory(time: Long, id: ChapterId)
 
+  suspend fun seekIfUnchanged(from: LivePlaybackState, time: Long, id: ChapterId): Boolean
+
   fun pauseIfCurrentBookDifferentFrom(
     id: BookId,
     source: ListeningEvent.Source = ListeningEvent.Source.App,

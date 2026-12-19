@@ -911,6 +911,96 @@ class VoicePlayerTest {
     shadowOf(Looper.getMainLooper()).idle()
     assertTrue(player.playWhenReady)
 
+    withAppController { app ->
+      app.setPosition(20_000, chapters.first().id, ListeningEvent.Type.BookmarkJump)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      player.shouldHavePosition(0, 20_000)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a local seek after the sync reads the player keeps its place`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters)
+    player.prepare()
+    awaitReady()
+
+    withAppController { app ->
+      val from = app.livePlaybackState(bookId)!!
+      player.seekTo(0, 25_000)
+      awaitReady()
+      shadowOf(Looper.getMainLooper()).idle()
+
+      assertFalse(app.seekIfUnchanged(from, 20_000, chapters.last().id))
+      player.shouldHavePosition(0, 25_000)
+    }
+  }
+
+  @Test
+  fun `playback starts before a seek from another device`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters)
+    player.prepare()
+    awaitReady()
+
+    withAppController { app ->
+      val from = app.livePlaybackState(bookId)!!
+      player.play()
+      shadowOf(Looper.getMainLooper()).idle()
+
+      assertFalse(app.seekIfUnchanged(from, 20_000, chapters.last().id))
+      assertEquals(0, player.currentMediaItemIndex)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a finished book with new chapter marks takes the remote position and stays paused`() =
+    scope.runTest {
+      val chapters = twoChaptersOfAMinute()
+      setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+      player.prepare()
+      awaitReady()
+      TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+      shadowOf(Looper.getMainLooper()).idle()
+      val changed =
+        chapters.last().copy(markData = listOf(MarkData(0, "One"), MarkData(10_000, "Two")))
+      currentBook = currentBook.copy(chapters = listOf(chapters.first(), changed))
+
+      withAppController { app ->
+        val from = app.livePlaybackState(bookId)!!
+        assertTrue(app.seekIfUnchanged(from, 20_000, chapters.last().id))
+        shadowOf(Looper.getMainLooper()).idle()
+        awaitReady()
+
+        internalPlayer.shouldHavePosition(1, 20_000)
+        assertFalse(player.playWhenReady)
+      }
+    }
+
+  @Test
+  fun `a paused player takes a position from another device`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters)
+    player.prepare()
+    awaitReady()
+
+    withAppController { app ->
+      val from = app.livePlaybackState(bookId)!!
+      assertTrue(app.seekIfUnchanged(from, 20_000, chapters.last().id))
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      player.shouldHavePosition(1, 20_000)
+      assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Source.OtherDevice, historyRecorder.lastSource)
+    }
+  }
+
+  private suspend fun withAppController(block: suspend (PlayerControllerImpl) -> Unit) {
     val context = ApplicationProvider.getApplicationContext<Application>()
     val session = MediaSession.Builder(context, player).build()
     val connection = MediaController.Builder(context, session.token).buildAsync()
@@ -940,12 +1030,7 @@ class VoicePlayerTest {
           coEvery { awaitConnect() } returns controller
         }
 
-      app.setPosition(20_000, chapters.first().id, ListeningEvent.Type.BookmarkJump)
-      shadowOf(Looper.getMainLooper()).idle()
-      awaitReady()
-
-      player.shouldHavePosition(0, 20_000)
-      assertFalse(player.playWhenReady)
+      block(app)
     } finally {
       MediaController.releaseFuture(connection)
       session.release()

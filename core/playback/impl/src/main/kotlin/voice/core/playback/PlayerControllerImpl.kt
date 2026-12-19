@@ -29,6 +29,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -85,6 +86,35 @@ class PlayerControllerImpl(
   override fun jumpFromHistory(time: Long, id: ChapterId) =
     seek(time, id, type = null, source = ListeningEvent.Source.App)
 
+  override suspend fun seekIfUnchanged(
+    from: LivePlaybackState,
+    time: Long,
+    id: ChapterId,
+  ): Boolean =
+    withContext(Dispatchers.Main.immediate) {
+      val controller = awaitConnect() ?: return@withContext false
+      val book = bookRepository.get(from.bookId) ?: return@withContext false
+      val target = book.playbackItemForPosition(id, time) ?: return@withContext false
+      val expected = PlaybackPosition(from.bookId, from.chapterId, from.positionMs)
+      if (!controller.showsPlayButton() || controller.playbackPosition() != expected)
+        return@withContext false
+      if (
+        controller.playbackState == Player.STATE_ENDED ||
+          controller.playbackState == Player.STATE_IDLE
+      ) {
+        controller.pause()
+        controller.load(book)
+      }
+      controller.recordAndSeek(
+        target,
+        time,
+        ListeningEvent.Type.Seek,
+        ListeningEvent.Source.OtherDevice,
+        expected,
+      )
+      true
+    }
+
   private fun seek(
     time: Long,
     id: ChapterId,
@@ -96,16 +126,26 @@ class PlayerControllerImpl(
       val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
       val target = book.playbackItemForPosition(id, time) ?: return@executeAfterPrepare
       val from = controller.playbackPosition() ?: storedPosition()
-      if (from != null) {
-        historyRecorder.record(
-          type = type ?: target.historyJumpType(from, time),
-          source = source,
-          position = from,
-          to = PlaybackPosition(bookId, id, time),
-        )
-      }
-      controller.seekTo(target.index, target.positionInMediaItem(time))
+      controller.recordAndSeek(target, time, type, source, from)
     }
+
+  private fun MediaController.recordAndSeek(
+    target: PlaybackItem,
+    time: Long,
+    type: ListeningEvent.Type?,
+    source: ListeningEvent.Source,
+    from: PlaybackPosition?,
+  ) {
+    if (from != null) {
+      historyRecorder.record(
+        type = type ?: target.historyJumpType(from, time),
+        source = source,
+        position = from,
+        to = PlaybackPosition(target.bookId, target.chapter.id, time),
+      )
+    }
+    seekTo(target.index, target.positionInMediaItem(time))
+  }
 
   override fun pauseIfCurrentBookDifferentFrom(
     id: BookId,
@@ -273,13 +313,17 @@ class PlayerControllerImpl(
       return Preparation.AlreadyLoaded
     }
     val book = bookRepository.get(bookId) ?: return Preparation.NoBook
+    controller.load(book)
+    return Preparation.Loaded
+  }
+
+  private fun MediaController.load(book: Book) {
     // platform: Not the book as one item: the player replaces it with the chapter marks, and
     // commands sent in between, like from dragging the speed slider, crash the controller with
     // "Invalid PlayerInfo update".
     val items = mediaItemProvider.mediaItemsWithStartPosition(book)
-    controller.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-    controller.prepare()
-    return Preparation.Loaded
+    setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+    prepare()
   }
 
   override fun pauseWithRewind(rewind: Duration) = executeAfterPrepare { controller ->
