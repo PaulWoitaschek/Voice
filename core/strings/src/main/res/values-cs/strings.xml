@@ -582,6 +582,10 @@
     <string name="playback.chapter.previous">Předchozí skladba</string>
     <string name="playback.chapter.unnamed">Kapitola %1$d</string>
     <string name="playback.chapters.title">Kapitoly</string>
+    <string name="playback.error.format">Tento formát zvuku není podporován.</string>
+    <string name="playback.error.generic">Tuto knihu se nepodařilo přehrát.</string>
+    <string name="playback.error.local_file">Voice nemůže otevřít zvukový soubor. Zkontrolujte, jestli tam ještě je.</string>
+    <string name="playback.error.network">Nelze se připojit k serveru. Zkontrolujte připojení k internetu.</string>
     <string name="playback.jump_back">Zpět na %1$s</string>
     <string name="playback.jump_back.chapter">Zpět na kap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Přeskočit ticho</string>

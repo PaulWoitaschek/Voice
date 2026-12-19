@@ -16,6 +16,7 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.data.BookId
+import voice.core.playback.PlaybackError
 import voice.core.strings.R as StringsR
 import voice.core.ui.CoverTheme
 import voice.core.ui.HoldSplashScreenWhile
@@ -34,6 +35,20 @@ fun BookPlayScreen(bookId: BookId) {
   val viewState = viewModel.viewState()
   HoldSplashScreenWhile(loading = viewState == null)
   if (viewState == null) return
+  viewState.playbackFailure?.let { failure ->
+    val message =
+      stringResource(
+        when (failure.error) {
+          PlaybackError.Network -> StringsR.string.playback_error_network
+          PlaybackError.FileAccess -> StringsR.string.playback_error_local_file
+          PlaybackError.UnsupportedFormat -> StringsR.string.playback_error_format
+          PlaybackError.Other -> StringsR.string.playback_error_generic
+        },
+      )
+    LaunchedEffect(viewModel, failure) {
+      val _ = snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Long)
+    }
+  }
   val bookmarkAddedMessage = stringResource(StringsR.string.bookmark_added_snackbar)
   val addNoteAction = stringResource(StringsR.string.bookmark_action_add_note)
   val batteryOptimizationMessage =

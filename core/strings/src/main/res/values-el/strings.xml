@@ -516,6 +516,10 @@
     <string name="playback.chapter.previous">Προηγούμενο κομμάτι</string>
     <string name="playback.chapter.unnamed">Κεφάλαιο %1$d</string>
     <string name="playback.chapters.title">Κεφάλαια</string>
+    <string name="playback.error.format">Αυτή η μορφή ήχου δεν υποστηρίζεται.</string>
+    <string name="playback.error.generic">Το Voice δεν μπόρεσε να παίξει αυτό το βιβλίο.</string>
+    <string name="playback.error.local_file">Το Voice δεν μπορεί να ανοίξει το αρχείο ήχου. Ελέγξτε αν υπάρχει ακόμα.</string>
+    <string name="playback.error.network">Δεν είναι δυνατή η σύνδεση στον διακομιστή. Ελέγξτε τη σύνδεσή σας στο Διαδίκτυο.</string>
     <string name="playback.jump_back">Πίσω στο %1$s</string>
     <string name="playback.jump_back.chapter">Πίσω στο κεφ. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Παράλειψη σιωπής</string>

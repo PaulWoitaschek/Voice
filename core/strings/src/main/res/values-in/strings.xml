@@ -483,6 +483,10 @@
     <string name="playback.chapter.previous">Trek sebelumnya</string>
     <string name="playback.chapter.unnamed">Bab %1$d</string>
     <string name="playback.chapters.title">Bab</string>
+    <string name="playback.error.format">Format audio ini tidak didukung.</string>
+    <string name="playback.error.generic">Voice tidak dapat memutar buku ini.</string>
+    <string name="playback.error.local_file">Voice tidak dapat membuka file audio. Periksa apakah filenya masih ada.</string>
+    <string name="playback.error.network">Tidak dapat terhubung ke server. Periksa koneksi internet Anda.</string>
     <string name="playback.jump_back">Kembali ke %1$s</string>
     <string name="playback.jump_back.chapter">Kembali ke Bab %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Lewati keheningan</string>

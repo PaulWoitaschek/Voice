@@ -549,6 +549,10 @@
     <string name="playback.chapter.previous">Pista anterior</string>
     <string name="playback.chapter.unnamed">Capítol %1$d</string>
     <string name="playback.chapters.title">Capítols</string>
+    <string name="playback.error.format">Voice no admet aquest format d\'àudio.</string>
+    <string name="playback.error.generic">Voice no ha pogut reproduir aquest llibre.</string>
+    <string name="playback.error.local_file">Voice no pot obrir el fitxer d\'àudio. Comproveu si encara hi és.</string>
+    <string name="playback.error.network">No es pot accedir al servidor. Comproveu la connexió a Internet.</string>
     <string name="playback.jump_back">Torna a %1$s</string>
     <string name="playback.jump_back.chapter">Torna al cap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Omet el silenci</string>

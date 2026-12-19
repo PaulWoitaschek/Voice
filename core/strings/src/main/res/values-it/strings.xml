@@ -549,6 +549,10 @@
     <string name="playback.chapter.previous">Traccia precedente</string>
     <string name="playback.chapter.unnamed">Capitolo %1$d</string>
     <string name="playback.chapters.title">Capitoli</string>
+    <string name="playback.error.format">Voice non supporta questo formato audio.</string>
+    <string name="playback.error.generic">Voice non ha potuto riprodurre questo libro.</string>
+    <string name="playback.error.local_file">Voice non riesce ad aprire il file audio. Controlla se è ancora lì.</string>
+    <string name="playback.error.network">Impossibile connettersi al server. Controlla la connessione a Internet.</string>
     <string name="playback.jump_back">Torna a %1$s</string>
     <string name="playback.jump_back.chapter">Torna al cap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Salta silenzio</string>

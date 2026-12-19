@@ -3,6 +3,7 @@ package voice.features.playbackScreen
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 import voice.core.data.BookId
+import voice.core.playback.PlaybackFailure
 import voice.core.playback.misc.Decibel
 
 @Immutable
@@ -27,6 +28,7 @@ data class BookPlayViewState(
   val skipAmount: Duration,
   val jumpBack: JumpBackViewState?,
   val unavailable: Boolean = false,
+  val playbackFailure: PlaybackFailure? = null,
   val upNext: UpNextViewState? = null,
   val times: PlayerTimes = PlayerTimes(),
 ) {

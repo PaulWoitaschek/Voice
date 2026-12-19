@@ -890,6 +890,14 @@
     <string name="playback.chapter.unnamed">Chapter %1$d</string>
     <!-- Title of the sheet that lists all chapters of a book. -->
     <string name="playback.chapters.title">Chapters</string>
+    <!-- Message on the playback screen when the audio format is unsupported. -->
+    <string name="playback.error.format">This audio format isn\'t supported.</string>
+    <!-- Message on the playback screen when playback fails for an unknown reason. -->
+    <string name="playback.error.generic">Voice couldn\'t play this book.</string>
+    <!-- Message on the playback screen when Voice cannot open the audio file. -->
+    <string name="playback.error.local_file">Voice can\'t open the audio file. Check if it\'s still there.</string>
+    <!-- Message on the playback screen when the connection fails. -->
+    <string name="playback.error.network">Can\'t connect to the server. Check your internet connection.</string>
     <string name="playback.jump_back">Back to %1$s</string>
     <string name="playback.jump_back.chapter">Back to Ch. %1$d · %2$s</string>
     <!-- Menu label for toggling silence skipping during playback. -->

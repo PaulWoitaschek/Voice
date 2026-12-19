@@ -549,6 +549,10 @@
     <string name="playback.chapter.previous">Pista anterioară</string>
     <string name="playback.chapter.unnamed">Capitolul %1$d</string>
     <string name="playback.chapters.title">Capitole</string>
+    <string name="playback.error.format">Voice nu acceptă acest format audio.</string>
+    <string name="playback.error.generic">Voice nu a putut reda această carte.</string>
+    <string name="playback.error.local_file">Voice nu poate deschide fișierul audio. Verifică dacă mai e acolo.</string>
+    <string name="playback.error.network">Voice nu se poate conecta la server. Verifică conexiunea la internet.</string>
     <string name="playback.jump_back">Înapoi la %1$s</string>
     <string name="playback.jump_back.chapter">Înapoi la cap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Omitere liniște</string>

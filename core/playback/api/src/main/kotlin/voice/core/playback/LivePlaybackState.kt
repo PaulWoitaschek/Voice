@@ -10,7 +10,17 @@ data class LivePlaybackState(
   val positionMs: Long,
   val isPlaying: Boolean,
   val playbackSpeed: Float,
+  val failure: PlaybackFailure? = null,
 )
+
+data class PlaybackFailure(val error: PlaybackError, val timestampMs: Long)
+
+enum class PlaybackError {
+  Network,
+  FileAccess,
+  UnsupportedFormat,
+  Other,
+}
 
 fun Book.overlay(livePlaybackState: LivePlaybackState): Book {
   // guard: the player keeps its files when a scan finds that the book lost one of them

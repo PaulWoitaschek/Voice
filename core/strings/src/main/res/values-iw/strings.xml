@@ -549,6 +549,10 @@
     <string name="playback.chapter.previous">רצועה קודמת</string>
     <string name="playback.chapter.unnamed">פרק %1$d</string>
     <string name="playback.chapters.title">פרקים</string>
+    <string name="playback.error.format">פורמט השמע הזה לא נתמך.</string>
+    <string name="playback.error.generic">לא ניתן היה להשמיע את הספר הזה ב-Voice.</string>
+    <string name="playback.error.local_file">אי אפשר לפתוח את קובץ השמע ב-Voice. בדקו אם הקובץ עדיין קיים.</string>
+    <string name="playback.error.network">אי אפשר להתחבר לשרת. בדקו את החיבור לאינטרנט.</string>
     <string name="playback.jump_back">חזרה ל-%1$s</string>
     <string name="playback.jump_back.chapter">חזרה לפרק %1$d · %2$s</string>
     <string name="playback.option.skip_silence">דילוג על קטעים שקטים</string>
