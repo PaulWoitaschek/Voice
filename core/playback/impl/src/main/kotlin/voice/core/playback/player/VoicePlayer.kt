@@ -349,8 +349,8 @@ class VoicePlayer(
   }
 
   private fun autoRewind() {
-    // product: a finished book stays at its end
-    if (player.playbackState == STATE_ENDED) return
+    // guard: Clearing a pending play request must not rewind the book.
+    if (player.playbackState == STATE_ENDED || player.playerError != null) return
     val currentPosition =
       player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: ZERO
     if (currentPosition > ZERO) {
