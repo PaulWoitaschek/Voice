@@ -7,6 +7,7 @@ import io.mockk.slot
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -129,6 +130,42 @@ class BookmarkSyncTest {
 
     coVerify { bookmarkRepo.deleteBookmark(bookmark.id) }
     assertEquals(0, server.requestCount)
+  }
+
+  @Test
+  fun `a bookmark recreated here after both sides deleted it goes to the server`() = runTest {
+    val sync = bookmarkSync()
+    synced.updateData { mapOf("item@30" to "Old", "other@30" to "Other") }
+    sync.sync(account, serverBookmarks = emptyList())
+
+    val replacement = bookmark(chapter = 0, timeMs = 30_000, title = "New")
+    hasBookmarks(replacement)
+    server.enqueue(MockResponse(code = 200))
+    sync.sync(account, serverBookmarks = emptyList())
+
+    coVerify(exactly = 0) { bookmarkRepo.deleteBookmark(replacement.id) }
+    val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+    assertEquals("POST", request.method)
+    val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+    assertEquals(30.0, body.getValue("time").jsonPrimitive.double)
+    assertEquals("New", body.getValue("title").jsonPrimitive.content)
+    assertEquals(mapOf("item@30" to "New", "other@30" to "Other"), synced.data.first())
+  }
+
+  @Test
+  fun `a bookmark recreated on the server after both sides deleted it shows up here`() = runTest {
+    val sync = bookmarkSync()
+    synced.updateData { mapOf("item@30" to "Old") }
+    sync.sync(account, serverBookmarks = emptyList())
+
+    server.enqueue(MockResponse(code = 200))
+    sync.sync(account, listOf(AbsBookmark("item", "New", 30.0)))
+
+    assertNull(server.takeRequest(0, TimeUnit.SECONDS))
+    coVerify(exactly = 1) {
+      bookmarkRepo.addBookmark(match { it.time == 30_000L && it.title == "New" })
+    }
+    assertEquals(mapOf("item@30" to "New"), synced.data.first())
   }
 
   @Test

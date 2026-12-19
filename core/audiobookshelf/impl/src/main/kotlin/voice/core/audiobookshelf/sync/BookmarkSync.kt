@@ -48,10 +48,13 @@ internal class BookmarkSync(
     val remoteBooks = (books ?: bookRepository.all()).filter { it.id.isRemote }
     val serverByItem = serverBookmarks.groupBy { it.libraryItemId }
     val synced = syncedBookmarksStore.data.first().toMutableMap()
+    val syncedByItem = synced.keys.groupBy { it.substringBeforeLast('@') }
     try {
       remoteBooks.forEach { book ->
         val itemId = book.id.itemId ?: return@forEach
-        syncBook(api, book, itemId, serverByItem[itemId].orEmpty(), synced)
+        val server = serverByItem[itemId].orEmpty()
+        val previousKeys = syncedByItem[itemId].orEmpty()
+        syncBook(api, book, itemId, server, previousKeys, synced)
       }
     } catch (_: IOException) {} finally {
       syncedBookmarksStore.updateData { synced.toMap() }
@@ -63,10 +66,15 @@ internal class BookmarkSync(
     book: Book,
     itemId: String,
     server: List<AbsBookmark>,
+    previousKeys: List<String>,
     synced: MutableMap<String, String>,
   ) {
     val local = bookmarkRepo.bookmarks(book.content).associateBy { key(itemId, book.secondOf(it)) }
     val onServer = server.associateBy { key(itemId, it.time.toLong()) }
+
+    previousKeys.forEach { key ->
+      if (key !in local && key !in onServer) synced -= key
+    }
 
     onServer.forEach { (key, bookmark) ->
       if (key in local) return@forEach
