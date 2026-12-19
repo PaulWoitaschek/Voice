@@ -24,19 +24,19 @@ class LibraryActionsTest {
   private var clicks = 0
 
   @Test
-  fun `library, a free book, the row find more free audiobooks opens the free audiobooks`() {
+  fun `library, an audio series, the row find more free audio series opens the free audio series`() {
     setContent(showFindMoreFreeBooks = true)
 
-    compose.onNodeWithText("Find more free audiobooks").performClick()
+    compose.onNodeWithText("Find more free audio series").performClick()
 
     assertEquals(expected = 1, actual = clicks)
   }
 
   @Test
-  fun `library, no free book, no row find more free audiobooks`() {
+  fun `library, no audio series, no row find more free audio series`() {
     setContent(showFindMoreFreeBooks = false)
 
-    compose.onAllNodesWithText("Find more free audiobooks").assertCountEquals(0)
+    compose.onAllNodesWithText("Find more free audio series").assertCountEquals(0)
   }
 
   @Test

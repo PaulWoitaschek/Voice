@@ -4,7 +4,6 @@ package voice.features.bookOverview.bottomSheet
 
 import android.text.format.Formatter
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -263,14 +262,10 @@ private fun BookHeader(
 }
 
 @Composable
-private fun freeSource(
-  @StringRes from: Int,
-  download: BookSource.Download,
-): String =
+private fun sourceText(name: String, download: BookSource.Download): String =
   when (download) {
-    BookSource.Download.None -> stringResource(from)
-    BookSource.Download.Done ->
-      stringResource(StringsR.string.book_source_server_downloaded, stringResource(from))
+    BookSource.Download.None -> name
+    BookSource.Download.Done -> stringResource(StringsR.string.book_source_server_downloaded, name)
   }
 
 @Composable
@@ -279,18 +274,10 @@ private fun SourceLine(source: BookSource) {
     when (source) {
       BookSource.Device ->
         UiR.drawable.ic_smartphone to stringResource(StringsR.string.book_source_device)
-      is BookSource.Server ->
-        UiR.drawable.ic_dns to
-          when (source.download) {
-            BookSource.Download.None -> source.name
-            BookSource.Download.Done ->
-              stringResource(StringsR.string.book_source_server_downloaded, source.name)
-          }
-      is BookSource.LibriVox ->
-        UiR.drawable.ic_cloud to freeSource(StringsR.string.book_source_librivox, source.download)
+      is BookSource.Server -> UiR.drawable.ic_dns to sourceText(source.name, source.download)
       is BookSource.AudioSeries ->
         UiR.drawable.ic_cloud to
-          freeSource(StringsR.string.book_source_audio_series, source.download)
+          sourceText(stringResource(StringsR.string.book_source_audio_series), source.download)
     }
   Row(verticalAlignment = Alignment.CenterVertically) {
     Icon(

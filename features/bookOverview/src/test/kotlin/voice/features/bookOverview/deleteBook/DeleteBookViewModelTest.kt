@@ -72,7 +72,7 @@ class DeleteBookViewModelTest {
     runTest(dispatcher) {
       assertEquals(listOf(BottomSheetItem.DeleteBook), viewModel.items(book.id))
       assertEquals(emptyList(), viewModel.items(BookId("abs://item/dune")))
-      assertEquals(emptyList(), viewModel.items(BookId("librivox://item/emma")))
+      assertEquals(emptyList(), viewModel.items(BookId("podcast://series/emma")))
     }
 
   @Test

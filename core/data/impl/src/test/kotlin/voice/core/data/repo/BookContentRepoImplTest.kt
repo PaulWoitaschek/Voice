@@ -91,8 +91,8 @@ class BookContentRepoImplTest {
       val found = content(name = "content://folder/found")
       val gone = content(name = "content://folder/gone")
       val serverBook = content(name = "abs://item/dune")
-      val freeBook = content(name = "librivox://item/emma")
-      val removedFreeBook = content(name = "librivox://item/removed").copy(isActive = false)
+      val freeBook = content(name = "podcast://series/emma")
+      val removedFreeBook = content(name = "podcast://series/removed").copy(isActive = false)
       repo.put(listOf(found, gone, serverBook, freeBook, removedFreeBook))
 
       repo.setAllInactiveExcept(listOf(found.id))

@@ -99,7 +99,6 @@
     <string name="book.show">Прикажи во библиотеката</string>
     <string name="book.source.audio_series">Бесплатна аудио серија</string>
     <string name="book.source.device">На овој уред</string>
-    <string name="book.source.librivox">Од LibriVox</string>
     <string name="book.source.server_downloaded">%s · преземено</string>
     <plurals name="book.split.action">
         <item quantity="one">Раздели на %d книга</item>
@@ -179,7 +178,6 @@
     <string name="folder.add.help.computer">Вашите аудио книги сè уште се на компјутерот? Прво копирајте ги на телефонот, на пример во фолдерот Audiobooks.</string>
     <string name="folder.add.help.download">Android не дозволува апликациите сами да го отвораат фолдерот Download. Изберете фолдер во него.</string>
     <string name="folder.add.help.no_files">Voice пушта датотеки со аудио книги од вашиот телефон. На LibriVox можете бесплатно да преземете илјадници.</string>
-    <string name="folder.add.help.no_files_free">Voice пушта датотеки со аудио книги од вашиот телефон. Сè уште немате датотеки? Почнете со бесплатно класично дело.</string>
     <string name="folder.add.help.other_app">Книгите од апликации како Audible или Spotify се пуштаат само во тие апликации. Voice пушта датотеки со аудио книги, како MP3 или M4B.</string>
     <string name="folder.add.help.survey">Кажи ни повеќе</string>
     <string name="folder.add.help.title">Не ги најдовте вашите аудио книги?</string>
@@ -243,24 +241,15 @@
         <item quantity="other">%d аудио датотеки</item>
     </plurals>
     <string name="free_books.add">Додај во библиотеката</string>
-    <string name="free_books.error.message">Бесплатните аудио книги не се вчитаа. Проверете ја врската и пробајте повторно.</string>
+    <string name="free_books.error.message">Серијата не се вчита. Проверете ја врската и пробајте повторно.</string>
     <string name="free_books.error.retry">Пробај повторно</string>
-    <string name="free_books.find">Најди бесплатни аудио книги</string>
-    <string name="free_books.find_more">Најди уште бесплатни аудио книги</string>
-    <string name="free_books.genre.adventure">Авантура</string>
-    <string name="free_books.genre.children">За деца</string>
-    <string name="free_books.genre.horror">Хорор</string>
-    <string name="free_books.genre.humor">Хумор</string>
-    <string name="free_books.genre.mystery">Мистерија</string>
-    <string name="free_books.genre.romance">Романса</string>
-    <string name="free_books.genre.science_fiction">Научна фантастика</string>
+    <string name="free_books.find">Најди бесплатни аудио серии</string>
+    <string name="free_books.find_more">Најди уште бесплатни аудио серии</string>
     <string name="free_books.in_library">Во вашата библиотека</string>
-    <string name="free_books.language">Јазик на книгите</string>
-    <string name="free_books.public_domain">Бесплатно и во јавен домен.</string>
+    <string name="free_books.language">Јазик на сериите</string>
     <string name="free_books.sample.play">Пушти примерок</string>
     <string name="free_books.sample.stop">Запри го примерокот</string>
-    <string name="free_books.search.empty">Не се пронајдени бесплатни аудио книги за „%s“.</string>
-    <string name="free_books.search.hint">Пребарајте наслов или автор</string>
+    <string name="free_books.search.hint">Пребарајте по наслов или создавач</string>
     <plurals name="free_books.series.episodes">
         <item quantity="one">%d епизода</item>
         <item quantity="other">%d епизоди</item>
@@ -269,10 +258,7 @@
     <string name="free_books.series.podcast">Бесплатен поткаст. Епизодите може да содржат реклами.</string>
     <string name="free_books.series.search.empty">Не се пронајдени аудио серии за „%s“.</string>
     <string name="free_books.series.subtitle">Радиодрами и приказни, епизода по епизода</string>
-    <string name="free_books.subtitle">Класични дела што ги читаат волонтери, од LibriVox</string>
-    <string name="free_books.tab.audiobooks">Аудио книги</string>
-    <string name="free_books.tab.series">Аудио серии</string>
-    <string name="free_books.title">Бесплатни аудио книги</string>
+    <string name="free_books.title">Бесплатни аудио серии</string>
     <string name="history.empty.message">Пуштањата, паузите и скоковите се прикажуваат тука, за секогаш да можете да се вратите.</string>
     <string name="history.empty.title">Сè уште нема ништо</string>
     <string name="history.event.bookmark_jump">Скок до обележувач</string>
@@ -321,7 +307,7 @@
     <string name="library.empty.title">Не се пронајдени аудио книги</string>
     <string name="library.empty.message">Voice не може да најде аудио книги во вашите фолдери. Проверете дали датотеките сè уште се таму или додајте фолдер.</string>
     <string name="library.empty.action">Прикажи фолдери</string>
-    <string name="library.empty.start.message">Почнете со бесплатно класично дело или изберете го фолдерот со вашите аудио книги.</string>
+    <string name="library.empty.start.message">Почнете со бесплатна аудио серија или изберете го фолдерот со вашите аудио книги.</string>
     <string name="library.empty.start.title">Сè уште нема ништо</string>
     <string name="library.filter">Филтер</string>
     <string name="library.filter.group_by">Групирај според</string>

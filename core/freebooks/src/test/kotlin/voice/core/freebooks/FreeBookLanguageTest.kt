@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 
 class FreeBookLanguageTest {
 
@@ -19,29 +20,29 @@ class FreeBookLanguageTest {
   }
 
   @Test
-  fun `a phone in Hebrew starts with Hebrew`() {
-    assertEquals(FreeBookLanguage.Hebrew, FreeBookLanguage.of(Locale.forLanguageTag("he-IL")))
-  }
-
-  @Test
-  fun `a phone in a language without enough books starts with English`() {
+  fun `a phone in a language without audio series starts with English`() {
     assertEquals(FreeBookLanguage.English, FreeBookLanguage.of(Locale.forLanguageTag("sv-SE")))
   }
 
   @Test
-  fun `the languages are in the order of their number of books`() {
+  fun `only languages with audio series are available`() {
     assertEquals(
-      listOf("en", "de", "es", "fr", "nl", "pt", "it", "el", "ru", "ja", "pl", "zh", "he"),
+      listOf("en", "de"),
       FreeBookLanguage.entries.map { it.code },
     )
+  }
+
+  @Test
+  fun `a saved language without series still opens the English shelf`() {
+    assertEquals(FreeBookLanguage.English, Json.decodeFromString<FreeBookLanguage>("\"Spanish\""))
   }
 
   @Test
   fun `the chosen language stays`() = runTest {
     val store = FreeBookLanguageStore(MemoryDataStore(FreeBookLanguage.German))
 
-    store.updateData { FreeBookLanguage.French }
+    store.updateData { FreeBookLanguage.English }
 
-    assertEquals(FreeBookLanguage.French, store.data.first())
+    assertEquals(FreeBookLanguage.English, store.data.first())
   }
 }

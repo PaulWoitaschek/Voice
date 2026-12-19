@@ -50,23 +50,23 @@ class BookIdTest {
   }
 
   @Test
-  fun `a free book is streamed and doesn't belong to a server`() {
-    val freeBook = freeBookId("emma_librivox")
+  fun `an audio series is streamed and doesn't belong to a server`() {
+    val series = audioSeriesId("wolf-359")
 
-    assertEquals("emma_librivox", freeBook.freeBookIdentifier)
-    assertTrue(freeBook.isFreeBook)
-    assertTrue(freeBook.isStreamed)
-    assertFalse(freeBook.isRemote)
-    assertFalse(freeBook.isIn(audiobooks))
+    assertEquals("wolf-359", series.audioSeriesIdentifier)
+    assertTrue(series.isAudioSeries)
+    assertTrue(series.isStreamed)
+    assertFalse(series.isRemote)
+    assertFalse(series.isIn(audiobooks))
   }
 
   @Test
-  fun `a server book is streamed and no free book`() {
+  fun `a server book is streamed and no audio series`() {
     val serverBook = BookId("abs://item/dune")
 
     assertTrue(serverBook.isStreamed)
-    assertFalse(serverBook.isFreeBook)
-    assertNull(serverBook.freeBookIdentifier)
+    assertFalse(serverBook.isAudioSeries)
+    assertNull(serverBook.audioSeriesIdentifier)
   }
 
   @Test

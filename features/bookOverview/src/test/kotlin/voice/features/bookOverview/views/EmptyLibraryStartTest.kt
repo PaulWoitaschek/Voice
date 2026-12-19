@@ -16,20 +16,23 @@ class EmptyLibraryStartTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
-  fun `library, no books and no folders, the start has find free audiobooks and choose a folder`() {
+  fun `library, no books and no folders, the start has find free audio series and choose a folder`() {
     val clicks = mutableListOf<String>()
     compose.setContent {
       VoiceTheme {
         EmptyLibraryStart(
-          onFindFreeBooksClick = { clicks += "free books" },
+          onFindFreeBooksClick = { clicks += "audio series" },
           onChooseFolderClick = { clicks += "folder" },
         )
       }
     }
 
-    compose.onNodeWithText("Find free audiobooks").performClick()
+    compose
+      .onNodeWithText("Start with a free audio series, or choose the folder with your audiobooks.")
+      .assertExists()
+    compose.onNodeWithText("Find free audio series").performClick()
     compose.onNodeWithText("Choose a folder").performClick()
 
-    assertEquals(expected = listOf("free books", "folder"), actual = clicks)
+    assertEquals(expected = listOf("audio series", "folder"), actual = clicks)
   }
 }

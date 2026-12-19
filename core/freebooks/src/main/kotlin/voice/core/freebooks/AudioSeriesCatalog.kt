@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.IOException
 import java.io.InputStream
+import java.text.Normalizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -38,8 +39,6 @@ internal constructor(
     val words = search.searchWords()
     return all
       .filter { it.language == language.code }
-      // product: a language without series of its own shows the English ones
-      .ifEmpty { all.filter { it.language == FreeBookLanguage.English.code } }
       .filter { series -> words.all { word -> series.words.any { it.startsWith(word) } } }
       .map { it.book }
   }
@@ -62,7 +61,7 @@ internal constructor(
       }
 
   suspend fun detail(book: FreeBook): FreeBookDetail? {
-    val feed = feed(book.series?.feedUrl ?: return null) ?: return null
+    val feed = feed(book.feedUrl) ?: return null
     return FreeBookDetail(
       book = book,
       chapters = feed.episodes,
@@ -114,8 +113,18 @@ private fun String.toListedSeries(): ListedSeries? {
         identifier = fields[1],
         title = title,
         author = author,
-        series = AudioSeriesSource(feedUrl = fields[2], coverUrl = fields[5]),
+        feedUrl = fields[2],
+        coverUrl = fields[5],
       ),
     words = "$title ${author.orEmpty()}".searchWords(),
   )
 }
+
+private val noLetterOrDigit = Regex("""[^\p{L}\p{N}]+""")
+private val accent = Regex("""\p{M}+""")
+
+private fun String.searchWords(): List<String> =
+  Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
+    .replace(accent, "")
+    .split(noLetterOrDigit)
+    .filter { it.isNotEmpty() }
