@@ -16,6 +16,8 @@ interface PlayerController {
     source: ListeningEvent.Source = ListeningEvent.Source.App,
   )
 
+  fun jumpFromHistory(time: Long, id: ChapterId)
+
   fun pauseIfCurrentBookDifferentFrom(
     id: BookId,
     source: ListeningEvent.Source = ListeningEvent.Source.App,

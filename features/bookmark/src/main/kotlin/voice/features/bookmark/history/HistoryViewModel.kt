@@ -19,7 +19,6 @@ import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.BookId
-import voice.core.data.ListeningEvent
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
@@ -88,8 +87,7 @@ class HistoryViewModel(
     scope.launch {
       playerController.pauseIfCurrentBookDifferentFrom(bookId)
       currentBookStore.updateData { bookId }
-      // product: a seek, so the player offers the way back
-      playerController.setPosition(spot.time, spot.chapterId, ListeningEvent.Type.Seek)
+      playerController.jumpFromHistory(spot.time, spot.chapterId)
       if (wasPlaying) {
         playerController.play()
       }
