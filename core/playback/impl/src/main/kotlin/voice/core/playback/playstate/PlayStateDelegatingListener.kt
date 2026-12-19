@@ -26,6 +26,10 @@ class PlayStateDelegatingListener(
     updatePlayState()
   }
 
+  override fun onIsPlayingChanged(isPlaying: Boolean) {
+    updatePlayState()
+  }
+
   override fun onPlayWhenReadyChanged(
     playWhenReady: Boolean,
     reason: Int,
@@ -47,6 +51,7 @@ class PlayStateDelegatingListener(
       when {
         playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE ->
           PlayStateManager.PlayState.Paused
+        // a11y: TalkBack can interrupt playback while the controls must still show Pause.
         player.playWhenReady && bookId != null -> PlayStateManager.PlayState.Playing(bookId)
         else -> PlayStateManager.PlayState.Paused
       }
@@ -57,6 +62,6 @@ class PlayStateDelegatingListener(
       // another one
       scope.launch { currentBookStore.updateData { playState.bookId } }
     }
-    playStateManager.playState = playState
+    playStateManager.updatePlayback(playState, player.isPlaying && bookId != null)
   }
 }

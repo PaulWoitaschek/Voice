@@ -59,10 +59,9 @@ private class TestShakeDetector : ShakeDetector {
 
 class SleepTimerImplTest {
 
+  private val playing = PlayStateManager.PlayState.Playing(BookId("book"))
   private val playStateManager =
-    PlayStateManager().apply {
-      playState = PlayStateManager.PlayState.Playing(BookId("book"))
-    }
+    PlayStateManager().apply { updatePlayback(playing, isPlaying = true) }
   private val shakeDetector = TestShakeDetector()
   private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
   private val setVolumeSlots = mutableListOf<Float>()
@@ -71,14 +70,14 @@ class SleepTimerImplTest {
       every { setVolume(capture(setVolumeSlots)) } just Runs
       every { pauseWithRewind(any()) } answers
         {
-          playStateManager.playState = PlayStateManager.PlayState.Paused
+          playStateManager.updatePlayback(PlayStateManager.PlayState.Paused, isPlaying = false)
         }
       every { record(any(), any()) } just Runs
       every {
         play(any())
       } answers
         {
-          playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+          playStateManager.updatePlayback(playing, isPlaying = true)
         }
     }
 
@@ -100,6 +99,7 @@ class SleepTimerImplTest {
         FadeOutStore(fadeOutStore),
         dispatcherProvider,
         tracker,
+        testScope.testScheduler.timeSource,
       )
   }
 
@@ -107,6 +107,50 @@ class SleepTimerImplTest {
   fun `initial state is disabled`() {
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
   }
+
+  @Test
+  fun `the timer keeps four minutes during an interruption and counts again when playback resumes`() =
+    testScope.runTest {
+      sleepTimer.enable(SleepTimerMode.TimedWithDuration(5.minutes))
+      advanceTimeBy(1.minutes)
+      runCurrent()
+      assertEquals(SleepTimerState.Enabled.WithDuration(4.minutes), sleepTimer.state.value)
+
+      playStateManager.updatePlayback(playing, isPlaying = false)
+      advanceTimeBy(1.minutes)
+      runCurrent()
+      assertEquals(SleepTimerState.Enabled.WithDuration(4.minutes), sleepTimer.state.value)
+
+      playStateManager.updatePlayback(playing, isPlaying = true)
+      advanceTimeBy(1.minutes)
+      runCurrent()
+      assertEquals(SleepTimerState.Enabled.WithDuration(3.minutes), sleepTimer.state.value)
+    }
+
+  @Test
+  fun `ten bursts of 400 milliseconds use four seconds of the timer`() = testScope.runTest {
+    for (interruption in listOf(100.milliseconds, 600.milliseconds)) {
+      sleepTimer.enable(SleepTimerMode.TimedWithDuration(10.seconds))
+      repeat(10) {
+        advanceTimeBy(400.milliseconds)
+        playStateManager.updatePlayback(playing, isPlaying = false)
+        advanceTimeBy(interruption)
+        playStateManager.updatePlayback(playing, isPlaying = true)
+      }
+      runCurrent()
+      assertEquals(SleepTimerState.Enabled.WithDuration(6.seconds), sleepTimer.state.value)
+    }
+  }
+
+  @Test
+  fun `two minutes of uninterrupted playback leave three minutes on the timer`() =
+    testScope.runTest {
+      sleepTimer.enable(SleepTimerMode.TimedWithDuration(5.minutes))
+      advanceTimeBy(2.minutes)
+      runCurrent()
+
+      assertEquals(SleepTimerState.Enabled.WithDuration(3.minutes), sleepTimer.state.value)
+    }
 
   @Test
   fun `enable with fixed duration eventually disables and pauses playback`() = testScope.runTest {
@@ -308,7 +352,7 @@ class SleepTimerImplTest {
     runCurrent()
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playStateManager.updatePlayback(playing, isPlaying = true)
     runCurrent()
 
     assertEquals(
@@ -333,11 +377,11 @@ class SleepTimerImplTest {
     runCurrent()
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
-    playStateManager.playState = PlayStateManager.PlayState.Paused
+    playStateManager.updatePlayback(PlayStateManager.PlayState.Paused, isPlaying = false)
     runCurrent()
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playStateManager.updatePlayback(playing, isPlaying = true)
     runCurrent()
     assertEquals(
       expected = SleepTimerState.Enabled.WithDuration(5.seconds),
@@ -351,7 +395,7 @@ class SleepTimerImplTest {
     advanceTimeBy(6.seconds + SleepTimerImpl.SHAKE_TO_RESET_TIME)
     runCurrent()
 
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playStateManager.updatePlayback(playing, isPlaying = true)
     runCurrent()
 
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)

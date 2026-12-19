@@ -4,16 +4,15 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
-import kotlin.math.max
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.dropWhile
@@ -43,6 +42,7 @@ internal constructor(
   private val fadeOutStore: FadeOutStore,
   dispatcherProvider: DispatcherProvider,
   private val tracker: SleepTimerTracker,
+  private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : SleepTimer {
 
   private val scope = MainScope(dispatcherProvider)
@@ -142,16 +142,18 @@ internal constructor(
   ): RestartTrigger? {
     var left = duration
     var interval = 500.milliseconds
+    val isPlaying = playStateManager.isPlaying
     while (left > Duration.ZERO) {
-      suspendUntilPlaying()
+      if (!isPlaying.value) isPlaying.first { it }
       if (left < fadeOutDuration) {
         shake.start()
         interval = 200.milliseconds
         updateVolume(left, fadeOutDuration)
       }
-      delay(interval)
+      val start = timeSource.markNow()
+      withTimeoutOrNull(minOf(left, interval)) { isPlaying.first { !it } }
       if (shake.isCompleted) return RestartTrigger.ShakeWhileFading
-      left = max((left - interval).inWholeMilliseconds, 0).milliseconds
+      left = (left - start.elapsedNow()).coerceAtLeast(Duration.ZERO)
       state.value = SleepTimerState.Enabled.WithDuration(left)
     }
     return null
@@ -182,12 +184,6 @@ internal constructor(
     val percentage = (left / fadeOutDuration).toFloat().coerceIn(0f, 1f)
     val volume = 1 - FastOutSlowInInterpolator().getInterpolation(1 - percentage)
     playerController.setVolume(volume)
-  }
-
-  private suspend fun suspendUntilPlaying() {
-    if (playStateManager.playState !is Playing) {
-      playStateManager.playStateFlow.first { it is Playing }
-    }
   }
 
   internal companion object {

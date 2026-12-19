@@ -1,11 +1,14 @@
 package voice.core.playback.playstate
 
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer.MediaItemData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -37,6 +40,38 @@ class PlayStateDelegatingListenerTest {
   @Test
   fun `a playing player names its book`() {
     assertEquals(expected = PlayState.Playing(dune), actual = playStateManager.playState)
+    assertTrue(playStateManager.isPlaying.value)
+  }
+
+  @Test
+  fun `buffering interrupts playback and keeps the pause button`() {
+    player.update { it.setPlaybackState(Player.STATE_BUFFERING) }
+
+    assertFalse(playStateManager.isPlaying.value)
+    assertEquals(PlayState.Playing(dune), playStateManager.playState)
+
+    player.update { it.setPlaybackState(Player.STATE_READY) }
+    assertTrue(playStateManager.isPlaying.value)
+  }
+
+  @Test
+  fun `transient audio focus loss interrupts playback and keeps the pause button`() {
+    player.update {
+      it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS)
+    }
+
+    assertFalse(playStateManager.isPlaying.value)
+    assertEquals(PlayState.Playing(dune), playStateManager.playState)
+
+    player.update { it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_NONE) }
+    assertTrue(playStateManager.isPlaying.value)
+  }
+
+  @Test
+  fun `double speed keeps playback active`() {
+    player.update { it.setPlaybackParameters(PlaybackParameters(2f)) }
+
+    assertTrue(playStateManager.isPlaying.value)
   }
 
   @Test
@@ -51,6 +86,7 @@ class PlayStateDelegatingListenerTest {
     player.update { it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
 
     assertEquals(expected = PlayState.Paused, actual = playStateManager.playState)
+    assertFalse(playStateManager.isPlaying.value)
   }
 
   @Test
