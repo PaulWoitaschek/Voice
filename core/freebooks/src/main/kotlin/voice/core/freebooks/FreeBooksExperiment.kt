@@ -27,7 +27,7 @@ class FreeBooksFeatureFlag(flag: FeatureFlag<Boolean>) : FeatureFlag<Boolean> by
   ) : this(
     factory.boolean(
       key = "free_audiobooks",
-      description = "New listeners in the test can find free audiobooks.",
+      description = "New listeners in the test can find free audio series.",
     ),
   )
 }

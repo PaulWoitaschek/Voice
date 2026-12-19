@@ -509,7 +509,7 @@ class AudioSeriesRefreshTest {
 
   @Test
   fun `a book that is no series reads no feed`() = runTest {
-    refresh.refresh(BookId("librivox://item/emma"))
+    refresh.refresh(BookId("content://folder/emma"))
 
     assertEquals(expected = 0, actual = server.requestCount)
   }

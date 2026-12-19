@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,29 +18,31 @@ class FolderHelpCardTest {
 
   @get:Rule val compose = createComposeRule()
 
-  private val libriVoxTip =
+  private val tip =
     "Voice plays audiobook files from your phone. LibriVox has thousands of free ones to download."
-  private val freeBooksTip =
-    "Voice plays audiobook files from your phone. No files yet? Start with a free classic."
+  private var libriVoxClicks = 0
 
   @Test
-  fun `the help card, test group, no audiobooks yet, the tip has the button find free audiobooks`() {
+  fun `the test group can open LibriVox or find free audio series`() {
     var opened = 0
     setContent(onFindFreeBooks = { opened++ })
 
-    compose.onNodeWithText(freeBooksTip).assertExists()
-    compose.onAllNodesWithText(libriVoxTip).assertCountEquals(0)
-    compose.onNodeWithText("Find free audiobooks").performClick()
+    compose.onNodeWithText(tip).performFirstLinkClick()
+    assertEquals(expected = 1, actual = libriVoxClicks)
+    assertEquals(expected = 0, actual = opened)
+
+    compose.onNodeWithText("Find free audio series").performClick()
 
     assertEquals(expected = 1, actual = opened)
   }
 
   @Test
-  fun `the help card, control group, no audiobooks yet, the tip is like today`() {
+  fun `the control group can open LibriVox without a series button`() {
     setContent(onFindFreeBooks = null)
 
-    compose.onNodeWithText(libriVoxTip).assertExists()
-    compose.onAllNodesWithText("Find free audiobooks").assertCountEquals(0)
+    compose.onNodeWithText(tip).performFirstLinkClick()
+    assertEquals(expected = 1, actual = libriVoxClicks)
+    compose.onAllNodesWithText("Find free audio series").assertCountEquals(0)
   }
 
   private fun setContent(onFindFreeBooks: (() -> Unit)?) {
@@ -49,7 +52,7 @@ class FolderHelpCardTest {
           help = FolderHelp.PickerClosed,
           answer = FolderHelpAnswer.NoFiles,
           onAnswer = {},
-          onLibriVox = {},
+          onLibriVox = { libriVoxClicks++ },
           onSurvey = {},
           onFindFreeBooks = onFindFreeBooks,
         )

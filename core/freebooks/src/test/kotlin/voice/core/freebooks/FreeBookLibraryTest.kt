@@ -63,23 +63,30 @@ class FreeBookLibraryTest {
       clock = clock,
     )
 
-  private val first = "https://archive.org/download/emma_librivox/emma_01_64kb.mp3"
-  private val second = "https://archive.org/download/emma_librivox/emma_02_64kb.mp3"
-  private val emma =
+  private val first = url("1")
+  private val second = url("2")
+  private val wolf =
     FreeBookDetail(
-      book = FreeBook(identifier = "emma_librivox", title = "Emma", author = "Jane Austen"),
+      book =
+        FreeBook(
+          identifier = "wolf-359",
+          title = "Wolf 359",
+          author = "Kinda Evil Genius Productions",
+          feedUrl = "https://host.test/feed",
+          coverUrl = "cover",
+        ),
       chapters =
         listOf(
-          FreeBookChapter(url = first, name = "Chapter 1", duration = 20.minutes, size = 9_000_000),
-          FreeBookChapter(url = second, name = "Chapter 2", duration = 30.minutes, size = 0),
+          FreeBookChapter(url = first, name = "Episode 1", duration = 20.minutes, size = 9_000_000),
+          FreeBookChapter(url = second, name = "Episode 2", duration = 30.minutes, size = 0),
         ),
     )
-  private val emmaId = BookId("librivox://item/emma_librivox")
+  private val wolfId = BookId("podcast://series/wolf-359")
 
   @Test
   fun `the first free book stays first after removal`() = runTest {
-    val firstId = library.add(emma)
-    val later = library.add(emma.copy(book = emma.book.copy(identifier = "second")))
+    val firstId = library.add(wolf)
+    val later = library.add(wolf.copy(book = wolf.book.copy(identifier = "second")))
     contentRepo.put(contentRepo.get(later)!!.copy(addedAt = clock.now() + 1.minutes))
     library.remove(firstId)
     assertTrue(library.isFirstFreeBook(firstId))
@@ -87,18 +94,18 @@ class FreeBookLibraryTest {
   }
 
   @Test
-  fun `a book that is added is in the library with its chapters, at the start`() = runTest {
+  fun `adding a series saves its feed and starts at the first episode`() = runTest {
     val chapters = slot<List<Chapter>>()
 
-    val id = library.add(emma)
+    val id = library.add(wolf)
 
-    assertEquals(emmaId, id)
+    assertEquals(wolfId, id)
     coVerify { chapterRepo.put(capture(chapters)) }
     assertEquals(
       listOf(
         Chapter(
           id = ChapterId(first),
-          name = "Chapter 1",
+          name = "Episode 1",
           duration = 1_200_000,
           fileLastModified = Instant.fromEpochMilliseconds(0),
           fileSize = 9_000_000,
@@ -106,7 +113,7 @@ class FreeBookLibraryTest {
         ),
         Chapter(
           id = ChapterId(second),
-          name = "Chapter 2",
+          name = "Episode 2",
           duration = 1_800_000,
           fileLastModified = Instant.fromEpochMilliseconds(0),
           fileSize = 0,
@@ -115,57 +122,28 @@ class FreeBookLibraryTest {
       ),
       chapters.captured,
     )
-    val content = contentRepo.get(emmaId)!!
+    val content = contentRepo.get(wolfId)!!
     assertTrue(content.isActive)
     assertEquals(listOf(ChapterId(first), ChapterId(second)), content.chapters)
     assertEquals(ChapterId(first), content.currentChapter)
     assertEquals(0, content.positionInChapter)
-    assertEquals("Emma", content.metadata.name)
-    assertEquals("Jane Austen", content.metadata.author)
+    assertEquals("Wolf 359", content.metadata.name)
+    assertEquals("Kinda Evil Genius Productions", content.metadata.author)
     assertNull(content.serverLibraryId)
+    assertEquals(setOf(id), library.ids.first())
+    assertEquals(
+      mapOf("wolf-359" to StoredAudioSeries("https://host.test/feed", "cover", 1_000_000)),
+      seriesStore.data.first(),
+    )
   }
-
-  @Test
-  fun `the sheet, from the library, add to library, the series is a book with its episodes as chapters`() =
-    runTest {
-      val wolf =
-        FreeBookDetail(
-          book =
-            FreeBook(
-              identifier = "wolf-359",
-              title = "Wolf 359",
-              author = "Kinda Evil Genius Productions",
-              series = AudioSeriesSource(feedUrl = "https://host.test/feed", coverUrl = "cover"),
-            ),
-          chapters =
-            listOf(
-              FreeBookChapter(url = first, name = "Episode 1", duration = 20.minutes, size = 0),
-              FreeBookChapter(url = second, name = "Episode 2", duration = 30.minutes, size = 0),
-            ),
-        )
-
-      val id = library.add(wolf)
-
-      assertEquals(BookId("podcast://series/wolf-359"), id)
-      val content = contentRepo.get(id)!!
-      assertTrue(content.isActive)
-      assertEquals(listOf(ChapterId(first), ChapterId(second)), content.chapters)
-      assertEquals(ChapterId(first), content.currentChapter)
-      assertEquals("Wolf 359", content.metadata.name)
-      assertEquals(setOf(id), library.ids.first())
-      assertEquals(
-        mapOf("wolf-359" to StoredAudioSeries("https://host.test/feed", "cover", 1_000_000)),
-        seriesStore.data.first(),
-      )
-    }
 
   @Test
   fun `the library tells which books it has`() = runTest {
     library.ids.test {
       assertEquals(emptySet(), awaitItem())
 
-      val id = library.add(emma)
-      assertEquals(setOf(emmaId), awaitItem())
+      val id = library.add(wolf)
+      assertEquals(setOf(wolfId), awaitItem())
 
       library.remove(id)
       assertEquals(emptySet(), awaitItem())
@@ -174,8 +152,8 @@ class FreeBookLibraryTest {
 
   @Test
   fun `a library with only books from folders has no free book`() = runTest {
-    val id = library.add(emma)
-    contentRepo.put(contentRepo.get(id)!!.copy(id = BookId("content://folder/emma")))
+    val id = library.add(wolf)
+    contentRepo.put(contentRepo.get(id)!!.copy(id = BookId("content://folder/wolf")))
     library.remove(id)
 
     assertFalse(library.hasBooks.first())
@@ -183,14 +161,14 @@ class FreeBookLibraryTest {
 
   @Test
   fun `a library with a free book has one`() = runTest {
-    val _ = library.add(emma)
+    val _ = library.add(wolf)
 
     assertTrue(library.hasBooks.first())
   }
 
   @Test
   fun `a book that is removed leaves the library with its download`() = runTest {
-    val id = library.add(emma)
+    val id = library.add(wolf)
 
     library.remove(id)
 
@@ -200,7 +178,7 @@ class FreeBookLibraryTest {
 
   @Test
   fun `the book that plays stops when it is removed`() = runTest {
-    val id = library.add(emma)
+    val id = library.add(wolf)
     currentBookStore.updateData { id }
 
     library.remove(id)
@@ -211,7 +189,7 @@ class FreeBookLibraryTest {
 
   @Test
   fun `another book keeps playing when a book is removed`() = runTest {
-    val id = library.add(emma)
+    val id = library.add(wolf)
     val other = BookId("content://folder/other")
     currentBookStore.updateData { other }
 
@@ -222,7 +200,7 @@ class FreeBookLibraryTest {
 
   @Test
   fun `undo brings a removed book back at its place`() = runTest {
-    val id = library.add(emma)
+    val id = library.add(wolf)
     listenTo(id)
     library.remove(id)
 
@@ -237,26 +215,26 @@ class FreeBookLibraryTest {
 
   @Test
   fun `a removed book that is added again keeps its place`() = runTest {
-    val id = library.add(emma)
+    val id = library.add(wolf)
     listenTo(id)
     val listened = contentRepo.get(id)!!
     library.remove(id)
 
-    val _ = library.add(emma.copy(book = emma.book.copy(title = "Emma (Version 2)")))
+    val _ = library.add(wolf.copy(book = wolf.book.copy(title = "Wolf 359 Remastered")))
 
     assertEquals(
-      listened.copy(metadata = listened.metadata.copy(name = "Emma (Version 2)")),
+      listened.copy(metadata = listened.metadata.copy(name = "Wolf 359 Remastered")),
       contentRepo.get(id),
     )
   }
 
   @Test
   fun `a removed book whose chapter is gone starts again when it is added again`() = runTest {
-    val id = library.add(emma)
+    val id = library.add(wolf)
     listenTo(id)
     library.remove(id)
 
-    val _ = library.add(emma.copy(chapters = emma.chapters.take(1)))
+    val _ = library.add(wolf.copy(chapters = wolf.chapters.take(1)))
 
     val content = contentRepo.get(id)!!
     assertEquals(ChapterId(first), content.currentChapter)
@@ -281,7 +259,7 @@ class FreeBookLibraryTest {
         clock = clock,
       )
 
-    val _ = library.add(emma)
+    val _ = library.add(wolf)
 
     coVerifyOrder {
       chapterRepo.put(any<List<Chapter>>())

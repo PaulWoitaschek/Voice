@@ -22,7 +22,6 @@ import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.category
 import voice.core.data.isAudioSeries
-import voice.core.data.isFreeBook
 import voice.core.data.isRemote
 import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
@@ -133,7 +132,6 @@ class BottomSheetViewModel(
       else BookSource.Download.None
     // product: a free book always tells where it comes from, as it is no file of the listener
     if (bookId.isAudioSeries) return BookSource.AudioSeries(downloaded)
-    if (bookId.isFreeBook) return BookSource.LibriVox(downloaded)
     if (serverName == null) return null
     if (!bookId.isRemote) return BookSource.Device
     return BookSource.Server(name = serverName, download = downloaded)

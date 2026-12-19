@@ -14,8 +14,8 @@ internal fun serverBook(itemId: String = "dune"): Book =
 
 internal fun freeBook(identifier: String = "emma"): Book =
   streamedBook(
-    id = "librivox://item/$identifier",
-    chapter = "https://archive.org/download/$identifier/1.mp3",
+    id = "podcast://series/$identifier",
+    chapter = "https://host.test/$identifier/1.mp3",
   )
 
 private fun streamedBook(

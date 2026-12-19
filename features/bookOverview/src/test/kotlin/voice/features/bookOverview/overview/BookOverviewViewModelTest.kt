@@ -580,8 +580,8 @@ class BookOverviewViewModelTest {
     val hiddenStreamed = book(time = 0, id = BookId("abs://item/hidden"), hidden = true)
     val downloaded = book(time = 0, id = BookId("abs://item/downloaded"))
     val downloading = book(time = 0, id = BookId("abs://item/downloading"))
-    val freeBook = book(time = 0, id = BookId("librivox://item/free"))
-    val downloadedFreeBook = book(time = 0, id = BookId("librivox://item/downloaded"))
+    val freeBook = book(time = 0, id = BookId("podcast://series/free"))
+    val downloadedFreeBook = book(time = 0, id = BookId("podcast://series/downloaded"))
     val store = MemoryDataStore(true)
     val viewModel =
       viewModel(
@@ -2035,15 +2035,15 @@ class BookOverviewViewModelTest {
   }
 
   @Test
-  fun `library with a free book, scroll down, the row find more free audiobooks`() = runTest {
-    val freeBook = book(time = 0, id = BookId("librivox://item/emma"))
+  fun `library with an audio series, scroll down, the row find more free audio series`() = runTest {
+    val freeBook = book(time = 0, id = BookId("podcast://series/emma"))
     val viewModel = viewModel(books = listOf(freeBook), hasFreeBooks = true)
 
     assertEquals(expected = true, actual = loaded(viewModel).showFindMoreFreeBooks)
   }
 
   @Test
-  fun `library with an own folder, without a free book, scroll down, no row`() = runTest {
+  fun `library with an own folder, without an audio series, scroll down, no row`() = runTest {
     every { audiobookFolders.all() } returns
       flowOf(mapOf(FolderType.SingleFolder to listOf(mockk())))
     val viewModel = viewModel(books = listOf(book(time = 0)))
@@ -2052,16 +2052,17 @@ class BookOverviewViewModelTest {
   }
 
   @Test
-  fun `test group, library with own books, without a free book, scroll down, the row`() = runTest {
-    every { audiobookFolders.all() } returns
-      flowOf(mapOf(FolderType.SingleFolder to listOf(mockk())))
-    val viewModel = viewModel(books = listOf(book(time = 0)), inFreeBooksTest = true)
+  fun `test group, library with own books, without an audio series, scroll down, the row`() =
+    runTest {
+      every { audiobookFolders.all() } returns
+        flowOf(mapOf(FolderType.SingleFolder to listOf(mockk())))
+      val viewModel = viewModel(books = listOf(book(time = 0)), inFreeBooksTest = true)
 
-    assertEquals(expected = true, actual = loaded(viewModel).showFindMoreFreeBooks)
-  }
+      assertEquals(expected = true, actual = loaded(viewModel).showFindMoreFreeBooks)
+    }
 
   @Test
-  fun `test group, library without books, the start offers the free audiobooks, no row`() =
+  fun `test group, library without books, the start offers the free audio series, no row`() =
     runTest {
       val viewModel = viewModel(books = emptyList(), inFreeBooksTest = true)
 
@@ -2072,9 +2073,9 @@ class BookOverviewViewModelTest {
     }
 
   @Test
-  fun `test group, after the end of the test, open the library, the free books and the row stay`() =
+  fun `test group, after the end of the test, open the library, the audio series and the row stay`() =
     runTest {
-      val freeBook = book(time = 0, id = BookId("librivox://item/emma"))
+      val freeBook = book(time = 0, id = BookId("podcast://series/emma"))
       val viewModel =
         viewModel(
           books = listOf(freeBook),
@@ -2091,7 +2092,7 @@ class BookOverviewViewModelTest {
     }
 
   @Test
-  fun `library, the only book removed, no folder, find free audiobooks and choose a folder`() =
+  fun `library, the only book removed, no folder, find free audio series and choose a folder`() =
     runTest {
       val viewModel = viewModel(inFreeBooksTest = true)
 
@@ -2125,7 +2126,7 @@ class BookOverviewViewModelTest {
   }
 
   @Test
-  fun `the buttons of the empty library open the free audiobooks and the screen that adds books`() =
+  fun `the buttons of the empty library open the free audio series and the screen that adds books`() =
     runTest {
       val navigator = mockk<Navigator>(relaxUnitFun = true)
       val freeBooks = freeBooks()
@@ -2143,7 +2144,7 @@ class BookOverviewViewModelTest {
   @Test
   fun `after the remove, undo, the book is back`() = runTest {
     val freeBooks = freeBooks()
-    val id = BookId("librivox://item/emma")
+    val id = BookId("podcast://series/emma")
 
     viewModel(freeBooks = freeBooks).onUndoRemove(id)
 

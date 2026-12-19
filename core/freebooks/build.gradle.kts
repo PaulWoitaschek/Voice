@@ -11,7 +11,6 @@ dependencies {
   implementation(projects.core.featureflag)
   implementation(projects.core.initializer)
 
-  implementation(libs.bundles.retrofit)
   implementation(libs.coil.core)
   implementation(libs.okhttp)
 

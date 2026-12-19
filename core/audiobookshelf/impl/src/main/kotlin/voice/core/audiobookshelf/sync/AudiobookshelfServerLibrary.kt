@@ -20,7 +20,7 @@ import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.data.BookId
-import voice.core.data.isFreeBook
+import voice.core.data.isAudioSeries
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 
@@ -45,9 +45,9 @@ internal constructor(
   private val online: Flow<Boolean> =
     bookRepository
       .flow()
-      .map { books -> books.any { it.id.isFreeBook } }
+      .map { books -> books.any { it.id.isAudioSeries } }
       .distinctUntilChanged()
-      .flatMapLatest { hasFreeBooks -> if (hasFreeBooks) networkState.online else flowOf(true) }
+      .flatMapLatest { hasSeries -> if (hasSeries) networkState.online else flowOf(true) }
 
   override val unavailableBooks: Flow<Set<BookId>> =
     combine(
@@ -61,7 +61,7 @@ internal constructor(
           .map { it.id }
           .filter { id ->
             // product: a free book only needs a network, Voice doesn't ask whether its host answers
-            val unreachable = if (id.isRemote) serverUnreachable else id.isFreeBook && !online
+            val unreachable = if (id.isRemote) serverUnreachable else id.isAudioSeries && !online
             unreachable && downloadStates[id] !is BookDownloadState.Downloaded
           }
           .toSet()

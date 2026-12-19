@@ -37,5 +37,5 @@ class AudioSeriesCovers(
   }
 
   internal suspend fun coverUrl(identifier: String): String? =
-    catalog.find(identifier)?.series?.coverUrl ?: store.data.first()[identifier]?.coverUrl
+    catalog.find(identifier)?.coverUrl ?: store.data.first()[identifier]?.coverUrl
 }
