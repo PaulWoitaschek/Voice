@@ -28,8 +28,8 @@ Give each seat to its own subagent, all at the same time, except the Simplicity 
 seat gets the brief, the diff against `origin/main`, the ledger and its task below. It doesn't get this chat or your
 reasons. Without subagents, do the seats yourself, one after another.
 
-Where the tool lets you set the model of a subagent, run the Rules seat on Sonnet. It compares the diff with written
-rules, and you check each finding in step 3. The other seats keep your model.
+For Rules and Simplicity, use Sol in Codex and Sonnet in Claude.
+Use the session model for all other seats and whenever the preferred model is unavailable.
 
 | Seat | When | Task |
 |---|---|---|

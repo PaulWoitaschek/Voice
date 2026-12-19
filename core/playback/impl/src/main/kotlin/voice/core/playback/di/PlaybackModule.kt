@@ -31,6 +31,7 @@ import voice.core.playback.misc.VolumeGain
 import voice.core.playback.notification.MainActivityIntentProvider
 import voice.core.playback.player.DurationInconsistenciesUpdater
 import voice.core.playback.player.OnlyAudioRenderersFactory
+import voice.core.playback.player.PlaybackLoadErrorPolicy
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.player.onAudioSessionIdChanged
 import voice.core.playback.player.streamBuffer
@@ -56,6 +57,7 @@ object PlaybackModule {
     val dataSourceFactory = DefaultDataSource.Factory(context, remoteDataSourceFactory)
     val extractorsFactory = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
     return DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory)
+      .setLoadErrorHandlingPolicy(PlaybackLoadErrorPolicy())
   }
 
   @Provides
