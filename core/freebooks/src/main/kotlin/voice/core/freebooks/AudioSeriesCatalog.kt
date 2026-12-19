@@ -123,7 +123,6 @@ private fun String.toListedSeries(): ListedSeries? {
 private val noLetterOrDigit = Regex("""[^\p{L}\p{N}]+""")
 private val accent = Regex("""\p{M}+""")
 
-// product: a search without accents finds a title with accents
 private fun String.searchWords(): List<String> =
   Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
     .replace(accent, "")
