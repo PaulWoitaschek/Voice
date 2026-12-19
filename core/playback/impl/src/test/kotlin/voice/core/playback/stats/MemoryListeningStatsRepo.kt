@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
 import voice.core.data.ListeningTally
+import voice.core.data.ServerListeningSession
 import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.repo.ListeningSummary
 
@@ -28,6 +29,18 @@ class MemoryListeningStatsRepo : ListeningStatsRepo {
   ): ListeningSummary = error("Not used")
 
   override fun sessions(): Flow<List<ListeningSession>> = error("Not used")
+
+  override suspend fun saveServerSessions(
+    source: String,
+    sessions: List<ServerListeningSession>,
+  ) = error("Not used")
+
+  override fun serverSessions(): Flow<List<ServerListeningSession>> = error("Not used")
+
+  override fun serverListened(
+    fromMillis: Long,
+    toMillis: Long,
+  ): Flow<Duration?> = error("Not used")
 
   override fun listened(
     from: LocalDate,

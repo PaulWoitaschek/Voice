@@ -46,29 +46,42 @@ class ListeningStatsViewModel(
 
   @Composable
   internal fun viewState(): ListeningStatsViewState? {
-    val sessions = remember { statsRepo.sessions() }.collectAsState(initial = null).value
+    val local = remember { statsRepo.sessions() }.collectAsState(initial = null).value
+    val remote = remember { statsRepo.serverSessions() }.collectAsState(initial = null).value
     val contents = remember { contentRepo.flow() }.collectAsState(initial = null).value
     val books = remember { bookRepo.flow() }.collectAsState(initial = null).value
     val supporter = remember { supporterStatusStore.data }.collectAsState(initial = null).value
     val today = remember { weekListening.days() }.collectAsState(initial = null).value
     if (
-      sessions == null || contents == null || books == null || supporter == null || today == null
+      local == null ||
+        remote == null ||
+        contents == null ||
+        books == null ||
+        supporter == null ||
+        today == null
     ) {
       return null
     }
 
     val zone = zone()
+    val imported = remember(remote, zone) { remote.mapNotNull { it.toListeningSession(zone) } }
+    val sessions = remember(local, imported) { local + imported }
     val firstDay = remember(sessions) { sessions.minOfOrNull { it.day() } }
-    val finishes = remember(sessions, contents, zone) { finishes(sessions, contents, zone) }
+    val finishes =
+      remember(local, contents, zone, remote) { finishes(local, contents, zone, remote) }
     val weekStart = weekListening.weekStart()
     val period = kind.period(today, back, weekStart)
     val stats = remember(period, sessions, finishes) { period.stats(sessions, finishes) }
     val booksById = remember(books) { books.associateBy { it.id } }
     val contentsById = remember(contents) { contents.associateBy { it.id } }
+    val serverTitles =
+      remember(remote) {
+        remote.filter { it.title.isNotBlank() }.associate { it.bookId to it.title }
+      }
     fun book(id: BookId): StatsBookViewState? =
       booksById[id]?.toStatsBook()
-        ?: contentsById[id]?.let {
-          StatsBookViewState(it.id, it.metadata.name, cover = null, inLibrary = false)
+        ?: (contentsById[id]?.metadata?.name ?: serverTitles[id])?.let {
+          StatsBookViewState(id, it, cover = null, inLibrary = false)
         }
     val listening = firstDay != null && stats.listened >= 1.minutes
     val current = back == 0

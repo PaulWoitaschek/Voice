@@ -390,7 +390,9 @@ class BookOverviewViewModelTest {
       }
       .test {
         assertEquals(expected = BookOverviewViewState.Loading, actual = awaitItem())
-        assertEquals(expected = 6.hours + 40.minutes, actual = awaitItem().listenedThisWeek)
+        val library = awaitItem()
+        val listened = library.listenedThisWeek ?: awaitItem().listenedThisWeek
+        assertEquals(expected = 6.hours + 40.minutes, actual = listened)
       }
   }
 
@@ -2153,6 +2155,7 @@ class BookOverviewViewModelTest {
       repo =
         mockk<ListeningStatsRepo> {
           every { listened(any(), any()) } returns listenedThisWeek
+          every { serverListened(any(), any()) } returns flowOf(null)
         },
       clock =
         object : Clock {

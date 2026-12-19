@@ -54,6 +54,7 @@ internal constructor(
   private val bookmarkSync: BookmarkSync,
   private val downloads: AudiobookshelfDownloads,
   private val listeningSessionReporter: ListeningSessionReporter,
+  private val listeningSessionSync: ListeningSessionSync,
   private val bookRepository: BookRepository,
   private val contentRepo: BookContentRepo,
   private val playStateManager: PlayStateManager,
@@ -159,6 +160,11 @@ internal constructor(
       progressSync.syncAll(account, user.mediaProgress)
       bookmarkSync.sync(account, user.bookmarks, books)
       lastSyncAt = SystemClock.elapsedRealtime()
+      try {
+        listeningSessionSync.sync(account, api, user.mediaProgress)
+      } catch (_: IOException) {
+        Logger.d("Could not load listening history")
+      }
     } catch (e: IOException) {
       Logger.d("Could not reach the server: ${e::class.simpleName}")
       reachability.value = ServerReachability.Unreachable

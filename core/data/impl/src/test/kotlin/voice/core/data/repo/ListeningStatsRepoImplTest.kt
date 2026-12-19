@@ -17,6 +17,7 @@ import org.junit.runner.RunWith
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
 import voice.core.data.ListeningTally
+import voice.core.data.ServerListeningSession
 import voice.core.data.repo.internals.AppDb
 
 @RunWith(AndroidJUnit4::class)
@@ -30,6 +31,16 @@ class ListeningStatsRepoImplTest {
   private val dune = BookId("dune")
   private val hyperion = BookId("hyperion")
   private val day = LocalDate.parse("2026-10-07")
+  private val serverSession =
+    ServerListeningSession(
+      source = "account",
+      sessionId = "session",
+      bookId = dune,
+      title = "Dune",
+      startedAtMillis = Instant.parse("2026-10-07T10:00:00Z").toEpochMilliseconds(),
+      listenedMillis = 10.minutes.inWholeMilliseconds,
+      finishedAtMillis = null,
+    )
 
   @After
   fun tearDown() {
@@ -57,6 +68,50 @@ class ListeningStatsRepoImplTest {
       utcOffsetSeconds = utcOffset.inWholeSeconds.toInt(),
       reachedEnd = reachedEnd,
     )
+  }
+
+  @Test
+  fun `a sync updates only the matching source and session`() = runTest {
+    val otherSource = serverSession.copy(source = "another")
+    val otherSession = serverSession.copy(sessionId = "another")
+    repo.saveServerSessions(otherSource.source, listOf(otherSource))
+    repo.saveServerSessions(serverSession.source, listOf(serverSession, otherSession))
+    val updated = serverSession.copy(listenedMillis = 20.minutes.inWholeMilliseconds)
+    repo.saveServerSessions(serverSession.source, listOf(updated))
+
+    assertEquals(setOf(updated, otherSource, otherSession), repo.serverSessions().first().toSet())
+    assertEquals(ListeningSummary(Duration.ZERO, 0, emptyList()), repo.summary())
+    assertEquals(emptyList(), repo.sessions().first())
+    assertEquals(null, repo.listened(day, day.plusDays(1)).first())
+  }
+
+  @Test
+  fun `a sync replaces finished books for one source and keeps all listening`() = runTest {
+    val finish =
+      serverSession.copy(
+        sessionId = "finish:dune",
+        listenedMillis = 0,
+        finishedAtMillis = serverSession.startedAtMillis + 10.minutes.inWholeMilliseconds,
+      )
+    val other = finish.copy(source = "another")
+    repo.saveServerSessions(other.source, listOf(other))
+    repo.saveServerSessions(finish.source, listOf(serverSession, finish))
+    assertEquals(setOf(serverSession, finish, other), repo.serverSessions().first().toSet())
+
+    repo.saveServerSessions(finish.source, emptyList())
+    assertEquals(setOf(serverSession, other), repo.serverSessions().first().toSet())
+    assertEquals(emptyList(), repo.summary().finishedBooks)
+  }
+
+  @Test
+  fun `server totals count positive sessions that start in the range`() = runTest {
+    val start = serverSession.startedAtMillis
+    repo.saveServerSessions(serverSession.source, listOf(serverSession.copy(listenedMillis = 0)))
+    assertEquals(null, repo.serverListened(start, start + 1).first())
+
+    repo.saveServerSessions(serverSession.source, listOf(serverSession))
+    assertEquals(10.minutes, repo.serverListened(start, start + 1).first())
+    assertEquals(Duration.ZERO, repo.serverListened(start - 1, start).first())
   }
 
   @Test

@@ -139,6 +139,7 @@ internal data class AbsMediaProgress(
   val duration: Double = 0.0,
   val currentTime: Double = 0.0,
   val isFinished: Boolean = false,
+  val finishedAt: Long? = null,
   val lastUpdate: Long = 0,
 )
 
@@ -195,3 +196,24 @@ internal data class SessionSyncRequest(
   val timeListened: Double,
   val duration: Double,
 )
+
+@Serializable
+internal data class ListeningSessionsResponse(
+  val sessions: List<AbsListeningSession>,
+  val numPages: Int,
+)
+
+@Serializable
+internal data class AbsListeningSession(
+  val id: String,
+  val libraryItemId: String? = null,
+  val bookId: String? = null,
+  val mediaType: String,
+  val episodeId: String? = null,
+  val displayTitle: String = "",
+  val startedAt: Long = 0,
+  val timeListening: Double = 0.0,
+  val deviceInfo: SessionDevice? = null,
+)
+
+@Serializable internal data class SessionDevice(val deviceId: String? = null)

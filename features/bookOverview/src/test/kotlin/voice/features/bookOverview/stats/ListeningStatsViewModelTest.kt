@@ -24,6 +24,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -36,6 +37,7 @@ import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
+import voice.core.data.ServerListeningSession
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningStatsRepo
@@ -56,6 +58,7 @@ class ListeningStatsViewModelTest {
   private val today = LocalDate.of(2026, 11, 20)
 
   private val sessions = MutableStateFlow<List<ListeningSession>>(emptyList())
+  private val imported = MutableStateFlow<List<ServerListeningSession>>(emptyList())
   private val books = MutableStateFlow<List<Book>>(emptyList())
   private val contents = MutableStateFlow<List<BookContent>>(emptyList())
   private val supporterStatus = MemoryDataStore(SupporterStatus())
@@ -66,6 +69,7 @@ class ListeningStatsViewModelTest {
     val statsRepo =
       mockk<ListeningStatsRepo> {
         every { sessions() } returns sessions
+        every { serverSessions() } returns imported
       }
     ListeningStatsViewModel(
       statsRepo = statsRepo,
@@ -1368,6 +1372,139 @@ class ListeningStatsViewModelTest {
       }
       verify(exactly = 1) { analytics.event(any(), any()) }
     }
+
+  private fun web(day: LocalDate = today) =
+    ServerListeningSession(
+      source = "server",
+      sessionId = "session",
+      bookId = BookId("remote"),
+      title = "Other library",
+      startedAtMillis = day.atHour(8).toEpochMilliseconds(),
+      listenedMillis = 1.hours.inWholeMilliseconds,
+      finishedAtMillis = null,
+    )
+
+  @Test
+  fun `one hour in the web app counts on that day and stays out of analytics`() = runTest {
+    imported.value = listOf(web(monday))
+    val state = state()
+    assertEquals(1.hours, state.listened)
+    assertEquals(1.hours, state.bars.first())
+    verify(exactly = 1) { analytics.event("listening_stats_period", mapOf("period" to "week")) }
+    verify(exactly = 1) { analytics.event(any(), any()) }
+  }
+
+  @Test
+  fun `all time starts with the first server session in 2024`() = runTest {
+    val first = LocalDate.of(2024, 1, 1)
+    imported.value = listOf(web(first))
+    sessions.value = listOf(session(today.atHour(9), 1.hours))
+    viewModel.onKindClick(PeriodKind.AllTime)
+    val state = state()
+    assertEquals(first, state.countsSince)
+    assertEquals(2.hours, state.listened)
+  }
+
+  @Test
+  fun `Voice yesterday and the web app today give a two day streak`() = runTest {
+    sessions.value = listOf(session(today.minusDays(1).atHour(9), 30.minutes))
+    imported.value = listOf(web().copy(listenedMillis = 30.minutes.inWholeMilliseconds))
+    val state = state()
+    assertEquals(2, state.days)
+    assertContains(state.smallFacts, SmallFact.Streak(2, 2))
+  }
+
+  @Test
+  fun `two early web hours count toward the listener name`() = runTest {
+    imported.value = listOf(web(monday), web(today).copy(sessionId = "second"))
+    assertEquals(ListenerName.EarlyBird(100), state().name)
+  }
+
+  @Test
+  fun `unknown speed on the web leaves measured speed and savings unchanged`() = runTest {
+    sessions.value = listOf(session(today.atHour(9), 1.hours, audio = 2.hours))
+    imported.value = listOf(web())
+    assertContains(state().smallFacts, SmallFact.Saved(1.hours, speed = 2F))
+  }
+
+  @Test
+  fun `another account cannot supply listening for a server finish`() = runTest {
+    val mark =
+      web().copy(source = "other", listenedMillis = 0, finishedAtMillis = now.toEpochMilliseconds())
+    imported.value = listOf(web(), mark)
+    assertTrue(state().finished.isEmpty())
+  }
+
+  @Test
+  fun `a tablet hour sets the pace for the finish forecast`() = runTest {
+    val book = inLibrary(bookWith9HoursLeft())
+    imported.value = listOf(web().copy(bookId = book.id))
+    assertEquals(
+      WideFact.Forecast(book.toStatsBook(), 9.hours, today.plusDays(8), today),
+      state().wideFact,
+    )
+  }
+
+  @Test
+  fun `signing out hides the library book but keeps the web hour`() = runTest {
+    val book = inLibrary(bookWith9HoursLeft())
+    imported.value =
+      listOf(web().copy(bookId = book.id, finishedAtMillis = now.toEpochMilliseconds()))
+    states {
+      assertTrue(awaitItem().finished.single().book.inLibrary)
+      books.value = emptyList()
+      val signedOut = awaitItem()
+      assertEquals(1.hours, signedOut.listened)
+      assertFalse(signedOut.finished.single().book.inLibrary)
+    }
+  }
+
+  @Test
+  fun `a book finished on Monday outside the selected library keeps its title`() = runTest {
+    val remote = web(monday)
+    imported.value =
+      listOf(
+        remote,
+        remote.copy(
+          sessionId = "finish",
+          title = "",
+          listenedMillis = 0,
+          finishedAtMillis = monday.atHour(10).toEpochMilliseconds(),
+        ),
+      )
+    val finished = state().finished.single()
+    assertEquals(monday, finished.day)
+    assertEquals(StatsBookViewState(remote.bookId, remote.title, null, false), finished.book)
+  }
+
+  @Test
+  fun `a server timestamp near epoch uses the previous evening west of UTC`() {
+    val session = web().copy(startedAtMillis = 1).toListeningSession(ZoneOffset.ofHours(-5))!!
+    val period = PeriodKind.AllTime.period(today, 0, DayOfWeek.MONDAY)
+    assertEquals(1.hours - 1.milliseconds, period.stats(listOf(session), emptyList()).hours[19])
+  }
+
+  @Test
+  fun `a server session uses the phone zone at its start even if it runs past midnight`() {
+    val session =
+      web(monday)
+        .copy(
+          startedAtMillis = monday.atHour(22).toEpochMilliseconds(),
+          listenedMillis = 3.hours.inWholeMilliseconds,
+        )
+    assertEquals(monday, session.toListeningSession(ZoneOffset.ofHours(1))?.day())
+    assertEquals(monday.plusDays(1), session.toListeningSession(ZoneOffset.ofHours(2))?.day())
+  }
+
+  @Test
+  fun `a server finish needs listening but local listening suffices`() = runTest {
+    val mark =
+      web().copy(listenedMillis = 0, finishedAtMillis = today.atHour(9).toEpochMilliseconds())
+    imported.value = listOf(mark)
+    assertTrue(state().finished.isEmpty())
+    sessions.value = listOf(session(monday.atHour(8), 1.hours, bookId = mark.bookId))
+    assertEquals(today, state().finished.single().day)
+  }
 
   private fun nightOwlAndJuggler() {
     sessions.value =

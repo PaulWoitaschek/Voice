@@ -14,6 +14,7 @@ import kotlin.time.toJavaInstant
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
+import voice.core.data.ServerListeningSession
 
 enum class PeriodKind(internal val analyticsName: String) {
   Week("week"),
@@ -62,6 +63,7 @@ internal data class Finish(
 internal data class PeriodStats(
   val listened: Duration,
   val audio: Duration,
+  val measured: Duration,
   val days: Int,
   val bars: List<Duration>,
   val finished: List<Finish>,
@@ -74,15 +76,30 @@ internal data class PeriodStats(
 ) {
   // ux: the player counts both times apart, so a steady 1.5× can come out as 1.499
   val speed: Float
-    get() = if (listened > Duration.ZERO) (audio / listened * 100).roundToInt() / 100F else 1F
+    get() = if (measured > Duration.ZERO) (audio / measured * 100).roundToInt() / 100F else 1F
 }
 
 internal fun ListeningSession.day(): LocalDate = localDate(startedAtMillis, utcOffsetSeconds)
+
+internal fun ServerListeningSession.toListeningSession(zone: ZoneId): ListeningSession? {
+  if (listenedMillis <= 0) return null
+  return ListeningSession(
+    bookId = bookId,
+    startedAtMillis = startedAtMillis,
+    endedAtMillis = startedAtMillis + listenedMillis,
+    listenedMillis = listenedMillis,
+    // format: Audiobookshelf reports elapsed listening time without the amount of audio played.
+    audioMillis = 0,
+    utcOffsetSeconds = zone.rules.getOffset(Instant.ofEpochMilli(startedAtMillis)).totalSeconds,
+    reachedEnd = false,
+  )
+}
 
 internal fun finishes(
   sessions: List<ListeningSession>,
   contents: List<BookContent>,
   zone: ZoneId,
+  remote: List<ServerListeningSession>,
 ): List<Finish> {
   val played =
     sessions
@@ -96,7 +113,16 @@ internal fun finishes(
         val at = content.markedCompletedAt?.takeIf { content.startedBeforeMark }
         at?.let { Finish(content.id, it.toJavaInstant().atZone(zone).toLocalDate()) }
       }
-  return played + marked
+  val listened = sessions.filter { it.listenedMillis > 0 }.mapTo(mutableSetOf()) { it.bookId }
+  val imported =
+    remote.filter { it.listenedMillis > 0 }.mapTo(mutableSetOf()) { it.source to it.bookId }
+  val server = remote.mapNotNull { session ->
+    val at = session.finishedAtMillis ?: return@mapNotNull null
+    if (session.bookId !in listened && (session.source to session.bookId) !in imported)
+      return@mapNotNull null
+    Finish(session.bookId, Instant.ofEpochMilli(at).atZone(zone).toLocalDate())
+  }
+  return played + marked + server
 }
 
 internal fun Period.stats(
@@ -120,6 +146,7 @@ internal fun Period.stats(
   return PeriodStats(
     listened = inPeriod.listened(),
     audio = inPeriod.sumOf { it.audioMillis }.milliseconds,
+    measured = inPeriod.filter { it.audioMillis > 0 }.listened(),
     days = listenedDays.size,
     bars = bars,
     finished =
@@ -167,8 +194,10 @@ private fun List<ListeningSession>.hours(): List<Duration> {
     val end = maxOf(start + 1, session.endedAtMillis + session.utcOffsetSeconds * 1000L)
     var at = start
     while (at < end) {
-      val next = minOf(end, (at / HOUR_MILLIS + 1) * HOUR_MILLIS)
-      hours[(at / HOUR_MILLIS % 24).toInt()] += session.listenedMillis * (next - at) / (end - start)
+      val hour = Math.floorDiv(at, HOUR_MILLIS)
+      val next = minOf(end, (hour + 1) * HOUR_MILLIS)
+      hours[Math.floorMod(hour, 24L).toInt()] +=
+        session.listenedMillis * (next - at) / (end - start)
       at = next
     }
   }

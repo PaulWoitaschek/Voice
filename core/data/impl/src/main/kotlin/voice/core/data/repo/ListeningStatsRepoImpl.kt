@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
 import voice.core.data.ListeningTally
+import voice.core.data.ServerListeningSession
 import voice.core.data.repo.internals.dao.ListeningSessionDao
 import voice.core.data.repo.internals.dao.ListeningTallyDao
 
@@ -44,6 +45,20 @@ internal constructor(
   }
 
   override fun sessions(): Flow<List<ListeningSession>> = dao.all()
+
+  override suspend fun saveServerSessions(
+    source: String,
+    sessions: List<ServerListeningSession>,
+  ) {
+    dao.saveServerSessions(source, sessions)
+  }
+
+  override fun serverSessions(): Flow<List<ServerListeningSession>> = dao.serverSessions()
+
+  override fun serverListened(
+    fromMillis: Long,
+    toMillis: Long,
+  ): Flow<Duration?> = dao.serverListenedMillis(fromMillis, toMillis).map { it?.milliseconds }
 
   override fun listened(
     from: LocalDate,
