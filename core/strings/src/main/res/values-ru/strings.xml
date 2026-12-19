@@ -56,6 +56,8 @@
     <string name="audiobookshelf.settings.mobile_data">Скачивать через мобильный интернет</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Иначе скачивание ждёт Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Войти</string>
+    <string name="audiobookshelf.sync_paused">Синхронизация с Audiobookshelf приостановлена</string>
+    <string name="audiobookshelf.sign_in_to_sync">Войти для синхронизации</string>
     <string name="audiobookshelf.settings.sign_out">Выйти</string>
     <string name="audiobookshelf.settings.signed_in_as">Вы вошли как %s</string>
     <string name="audiobookshelf.settings.storage">Место для загрузок</string>

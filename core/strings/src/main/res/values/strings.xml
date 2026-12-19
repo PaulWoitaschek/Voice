@@ -93,6 +93,10 @@
     <string name="audiobookshelf.settings.mobile_data.summary">Otherwise downloads wait for Wi-Fi</string>
     <!-- Button next to the status when the server declined the stored login and the listener has to sign in again. -->
     <string name="audiobookshelf.settings.sign_in_again">Sign in</string>
+    <!-- Library status when the Audiobookshelf server requires the listener to sign in again. -->
+    <string name="audiobookshelf.sync_paused">Audiobookshelf sync paused</string>
+    <!-- Button that opens sign-in for the saved server so Voice can resume syncing. -->
+    <string name="audiobookshelf.sign_in_to_sync">Sign in to sync</string>
     <!-- Action that signs out of the Audiobookshelf server and removes its books from Voice. -->
     <string name="audiobookshelf.settings.sign_out">Sign out</string>
     <!-- Shown under the server address. %s is the username. -->

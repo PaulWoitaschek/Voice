@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import voice.core.audiobookshelf.ServerAccount
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.ServerLibrary
 import voice.core.audiobookshelf.download.BookDownloadState
@@ -92,6 +93,7 @@ class BookOverviewViewModel(
   private val deviceHasStoragePermissionBug: DeviceHasStoragePermissionBug,
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
   private val dispatcherProvider: DispatcherProvider,
+  private val serverAccount: ServerAccount,
   private val serverLibrary: ServerLibrary,
   private val serverDownloads: ServerDownloads,
   private val audiobookFolders: AudiobookFolders,
@@ -158,6 +160,7 @@ class BookOverviewViewModel(
       .collectAsState(initial = null)
       .value
     val scanning = remember { mediaScanner.scannerActive }.collectAsState(initial = false).value
+    val connection = remember { serverAccount.connection }.collectAsState(initial = null).value
     val syncing = remember { serverLibrary.syncing }.collectAsState(initial = false).value
     val scannerActive = scanning || syncing
     val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
@@ -364,6 +367,7 @@ class BookOverviewViewModel(
       showSearchIcon = library.books.isNotEmpty(),
       showFilterIcon = library.books.isNotEmpty(),
       isLoading = scannerActive,
+      showSignInToSync = connection?.needsLogin == true,
       showStoragePermissionBugCard = hasStoragePermissionBug,
       showSurveyCard = showSurveyCard,
       showFolderAccessBadge = hasFoldersWithoutAccess,
@@ -456,6 +460,10 @@ class BookOverviewViewModel(
 
   fun onSettingsClick() {
     navigator.goTo(Destination.Settings)
+  }
+
+  fun onSignInToSync() {
+    navigator.goTo(Destination.AudiobookshelfLogin(Origin.Default, renew = true))
   }
 
   fun onListeningClick() {

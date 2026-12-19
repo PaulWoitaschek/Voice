@@ -47,6 +47,8 @@
     <string name="audiobookshelf.settings.mobile_data">モバイルデータでダウンロード</string>
     <string name="audiobookshelf.settings.mobile_data.summary">オフのときは Wi-Fi に接続するまでダウンロードを待ちます</string>
     <string name="audiobookshelf.settings.sign_in_again">ログイン</string>
+    <string name="audiobookshelf.sync_paused">Audiobookshelf との同期を一時停止中</string>
+    <string name="audiobookshelf.sign_in_to_sync">ログインして同期</string>
     <string name="audiobookshelf.settings.sign_out">ログアウト</string>
     <string name="audiobookshelf.settings.signed_in_as">%s としてログイン中</string>
     <string name="audiobookshelf.settings.storage">ダウンロードの保存先</string>

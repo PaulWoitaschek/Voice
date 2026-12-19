@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">Last ned over mobildata</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Ellers venter nedlastinger på Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Logg på</string>
+    <string name="audiobookshelf.sync_paused">Synkronisering med Audiobookshelf er satt på pause</string>
+    <string name="audiobookshelf.sign_in_to_sync">Logg på for å synkronisere</string>
     <string name="audiobookshelf.settings.sign_out">Logg av</string>
     <string name="audiobookshelf.settings.signed_in_as">Logget på som %s</string>
     <string name="audiobookshelf.settings.storage">Lagre nedlastinger på</string>

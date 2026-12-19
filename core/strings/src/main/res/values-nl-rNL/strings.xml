@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">Downloaden via mobiele data</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Anders wachten downloads op wifi</string>
     <string name="audiobookshelf.settings.sign_in_again">Inloggen</string>
+    <string name="audiobookshelf.sync_paused">Synchronisatie met Audiobookshelf gepauzeerd</string>
+    <string name="audiobookshelf.sign_in_to_sync">Inloggen om te synchroniseren</string>
     <string name="audiobookshelf.settings.sign_out">Uitloggen</string>
     <string name="audiobookshelf.settings.signed_in_as">Ingelogd als %s</string>
     <string name="audiobookshelf.settings.storage">Downloads opslaan op</string>

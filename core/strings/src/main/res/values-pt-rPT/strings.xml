@@ -53,6 +53,8 @@
     <string name="audiobookshelf.settings.mobile_data">Transferir com dados móveis</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Caso contrário, as transferências esperam pelo Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Iniciar sessão</string>
+    <string name="audiobookshelf.sync_paused">Sincronização com o Audiobookshelf em pausa</string>
+    <string name="audiobookshelf.sign_in_to_sync">Iniciar sessão para sincronizar</string>
     <string name="audiobookshelf.settings.sign_out">Terminar sessão</string>
     <string name="audiobookshelf.settings.signed_in_as">Sessão iniciada como %s</string>
     <string name="audiobookshelf.settings.storage">Guardar transferências em</string>

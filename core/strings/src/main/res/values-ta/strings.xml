@@ -50,6 +50,8 @@
     <string name="audiobookshelf.settings.mobile_data">மொபைல் டேட்டாவில் பதிவிறக்கு</string>
     <string name="audiobookshelf.settings.mobile_data.summary">இல்லையெனில் பதிவிறக்கங்கள் வைஃபைக்காகக் காத்திருக்கும்</string>
     <string name="audiobookshelf.settings.sign_in_again">உள்நுழை</string>
+    <string name="audiobookshelf.sync_paused">Audiobookshelf உடனான ஒத்திசைவு இடைநிறுத்தப்பட்டுள்ளது</string>
+    <string name="audiobookshelf.sign_in_to_sync">ஒத்திசைக்க உள்நுழையவும்</string>
     <string name="audiobookshelf.settings.sign_out">வெளியேறு</string>
     <string name="audiobookshelf.settings.signed_in_as">%s ஆக உள்நுழைந்துள்ளீர்கள்</string>
     <string name="audiobookshelf.settings.storage">பதிவிறக்கங்களைச் சேமிக்கும் இடம்</string>

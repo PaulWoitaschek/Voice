@@ -22,6 +22,7 @@ data class BookOverviewViewState(
   val showStoragePermissionBugCard: Boolean,
   val showSurveyCard: Boolean,
   val showFolderAccessBadge: Boolean,
+  val showSignInToSync: Boolean = false,
   val hiddenBookCount: Int = 0,
   val showHiddenBooks: Boolean = false,
   val notDownloadedBookCount: Int = 0,

@@ -27,6 +27,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -77,6 +78,7 @@ internal fun Library(
   onAuthorClick: (String?) -> Unit,
   onAuthorLongClick: (AuthorEntryViewState) -> Unit,
   onPlayClick: (BookId) -> Unit,
+  onSignInToSync: () -> Unit,
   onPermissionBugCardClick: () -> Unit,
   onListeningClick: () -> Unit,
   onSurveyClick: () -> Unit,
@@ -137,14 +139,19 @@ internal fun Library(
       }
       val greetingIndex = entranceIndex()
       item(key = "greeting", span = { GridItemSpan(maxLineSpan) }, contentType = "greeting") {
-        LibraryGreeting(
-          inProgressCount = viewState.inProgressCount,
-          listenedThisWeek = viewState.listenedThisWeek,
-          onListeningClick = onListeningClick,
-          modifier =
-            Modifier.entrance(entrance, greetingIndex)
-              .padding(top = 16.dp, bottom = 20.dp, start = 4.dp),
-        )
+        Column {
+          if (viewState.showSignInToSync) {
+            SignInToSync(onSignInToSync, cardWidth)
+          }
+          LibraryGreeting(
+            inProgressCount = viewState.inProgressCount,
+            listenedThisWeek = viewState.listenedThisWeek,
+            onListeningClick = onListeningClick,
+            modifier =
+              Modifier.entrance(entrance, greetingIndex)
+                .padding(top = 16.dp, bottom = 20.dp, start = 4.dp),
+          )
+        }
       }
       if (viewState.showEmptyLibrary) {
         val index = entranceIndex()
@@ -471,5 +478,34 @@ private fun HiddenBooksButton(
     )
     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
     Text(pluralStringResource(R.plurals.library_hidden_books, count, count))
+  }
+}
+
+@Composable
+private fun SignInToSync(onClick: () -> Unit, modifier: Modifier = Modifier) {
+  Surface(
+    onClick = onClick,
+    modifier = modifier,
+    shape = MaterialTheme.shapes.largeIncreased,
+    color = MaterialTheme.colorScheme.secondaryContainer,
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Icon(painterResource(UiR.drawable.ic_sync), contentDescription = null)
+      Column(Modifier.weight(1f)) {
+        Text(
+          stringResource(R.string.audiobookshelf_sync_paused),
+          style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+          stringResource(R.string.audiobookshelf_sign_in_to_sync),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+      Icon(painterResource(UiR.drawable.ic_chevron_right), contentDescription = null)
+    }
   }
 }

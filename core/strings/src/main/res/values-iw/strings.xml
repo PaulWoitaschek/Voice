@@ -53,6 +53,8 @@
     <string name="audiobookshelf.settings.mobile_data">הורדה בחבילת גלישה</string>
     <string name="audiobookshelf.settings.mobile_data.summary">אחרת ההורדות ימתינו ל-Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">כניסה</string>
+    <string name="audiobookshelf.sync_paused">הסנכרון עם Audiobookshelf מושהה</string>
+    <string name="audiobookshelf.sign_in_to_sync">כניסה לצורך סנכרון</string>
     <string name="audiobookshelf.settings.sign_out">יציאה</string>
     <string name="audiobookshelf.settings.signed_in_as">מחוברים בתור %s</string>
     <string name="audiobookshelf.settings.storage">מיקום ההורדות</string>

@@ -56,6 +56,8 @@
     <string name="audiobookshelf.settings.mobile_data">Sťahovať cez mobilné dáta</string>
     <string name="audiobookshelf.settings.mobile_data.summary">Inak sťahovanie počká na Wi-Fi</string>
     <string name="audiobookshelf.settings.sign_in_again">Prihlásiť sa</string>
+    <string name="audiobookshelf.sync_paused">Synchronizácia s Audiobookshelf je pozastavená</string>
+    <string name="audiobookshelf.sign_in_to_sync">Prihlásiť sa na synchronizáciu</string>
     <string name="audiobookshelf.settings.sign_out">Odhlásiť sa</string>
     <string name="audiobookshelf.settings.signed_in_as">Ste prihlásení ako %s</string>
     <string name="audiobookshelf.settings.storage">Miesto pre sťahovanie</string>
