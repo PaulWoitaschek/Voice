@@ -32,7 +32,6 @@ import voice.core.audiobookshelf.api.AbsMediaProgress
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.Book
 import voice.core.data.BookId
-import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
 import voice.core.playback.LivePlaybackState
@@ -74,13 +73,11 @@ class ProgressSyncTest {
   }
 
   @Test
-  fun `progress from another device is taken over`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 0))
+  fun `a loaded book that stays paused takes the position from the server`() = runTest {
+    val stored = syncRemotePosition { true }
 
-    progressSync(repo).syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
-
-    assertEquals(80_000, repo.get(bookId)!!.position)
-    assertEquals(chapters[1].id, repo.get(bookId)!!.content.currentChapter)
+    assertEquals(80_000, stored.position)
+    assertEquals(chapters[1].id, stored.content.currentChapter)
     assertEquals(0, server.requestCount)
   }
 
@@ -289,125 +286,56 @@ class ProgressSyncTest {
   }
 
   @Test
-  fun `a loaded book keeps a seek during sync`() = runTest {
-    val positions = syncLoadedBook { repo, live ->
-      repo.updateBook(bookId) {
-        it.copy(positionInChapter = 25_000, lastPlayedAt = Instant.fromEpochMilliseconds(20_000))
-      }
-      live.copy(positionMs = 25_000)
-    }
-
-    assertEquals(Positions(player = 25_000, stored = 25_000), positions)
-  }
-
-  @Test
-  fun `a loaded book keeps a seek after the player reports its position`() = runTest {
-    val positions =
-      syncLoadedBook(
-        afterRead = { repo, live ->
-          repo.updateBook(bookId) { it.copy(positionInChapter = 25_000) }
-          live.copy(positionMs = 25_000)
-        },
-      )
-
-    assertEquals(Positions(player = 25_000, stored = 25_000), positions)
-  }
-
-  @Test
-  fun `a loaded chapter replaced on the server does not block the new book position`() = runTest {
-    val positions = syncLoadedBook { _, live -> live.copy(chapterId = ChapterId("old")) }
-
-    assertEquals(Positions(player = null, stored = 80_000), positions)
-  }
-
-  @Test
-  fun `a loaded book keeps a seek to the same time in another chapter`() = runTest {
-    val positions = syncLoadedBook { _, live -> live.copy(chapterId = chapters[1].id) }
-
-    assertEquals(Positions(player = 60_000, stored = 0), positions)
+  fun `a position the player rejects is neither saved nor marked as synced`() = runTest {
+    assertEquals(0, syncRemotePosition { false }.position)
+    assertNull(syncedProgress.data.first()[bookId.value])
   }
 
   @Test
   fun `a loaded book keeps playing when playback starts during sync`() = runTest {
-    val playStateManager = PlayStateManager()
-
-    val positions =
-      syncLoadedBook(playStateManager) { _, live ->
-        playStateManager.playState = PlayStateManager.PlayState.Playing(bookId)
-        live.copy(positionMs = 1_000, isPlaying = true)
+    val manager = PlayStateManager()
+    val stored =
+      syncRemotePosition(manager) {
+        manager.playState = PlayStateManager.PlayState.Playing(bookId)
+        true
       }
 
-    assertEquals(Positions(player = 1_000, stored = 0), positions)
+    assertEquals(0, stored.position)
   }
 
   @Test
-  fun `the player starts before the position advances`() = runTest {
-    val positions = syncLoadedBook { _, live -> live.copy(isPlaying = true) }
+  fun `a loaded book keeps a seek during sync`() = runTest {
+    val stored = syncRemotePosition { repo ->
+      repo.updateBook(bookId) { it.copy(positionInChapter = 25_000) }
+      true
+    }
 
-    assertEquals(Positions(player = 0, stored = 0), positions)
-  }
-
-  @Test
-  fun `playback starts after the player reports a paused position`() = runTest {
-    val playStateManager = PlayStateManager()
-    val positions =
-      syncLoadedBook(playStateManager) { _, live ->
-        playStateManager.playState = PlayStateManager.PlayState.Playing(bookId)
-        live
-      }
-
-    assertEquals(Positions(player = 0, stored = 0), positions)
-  }
-
-  @Test
-  fun `a loaded book at the last millisecond takes the new position from the server`() = runTest {
-    val positions =
-      syncLoadedBook(storedPosition = 120_000) { _, live ->
-        live.copy(chapterId = chapters.last().id, positionMs = 59_999)
-      }
-
-    assertEquals(Positions(player = 80_000, stored = 80_000), positions)
-  }
-
-  @Test
-  fun `a loaded book that stays paused takes the position from the server`() = runTest {
-    assertEquals(Positions(player = 80_000, stored = 80_000), syncLoadedBook())
-  }
-
-  @Test
-  fun `a seek during the sync keeps its place`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 0))
-    val playerController =
-      mockk<PlayerController> {
-        coEvery { livePlaybackState(any()) } coAnswers
-          {
-            repo.updateBook(bookId) { it.copy(positionInChapter = 20_000) }
-            null
-          }
-      }
-
-    progressSync(repo, playerController)
-      .syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
-
-    assertEquals(20_000, repo.get(bookId)!!.position)
+    assertEquals(25_000, stored.position)
   }
 
   @Test
   fun `a play at the same place during the sync keeps its place`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 0))
-    val playerController =
+    val stored = syncRemotePosition { repo ->
+      repo.updateBook(bookId) { it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(5)) }
+      true
+    }
+
+    assertEquals(0, stored.position)
+  }
+
+  private suspend fun syncRemotePosition(
+    manager: PlayStateManager = PlayStateManager(),
+    apply: suspend (BookRepository) -> Boolean,
+  ): Book {
+    val book = book(positionMs = 0)
+    val repo = MemoryBookRepository(book)
+    val controller =
       mockk<PlayerController> {
-        coEvery { livePlaybackState(any()) } coAnswers
-          {
-            repo.updateBook(bookId) { it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(5)) }
-            null
-          }
+        coEvery { applyRemotePosition(book, 20_000, chapters[1].id) } coAnswers { apply(repo) }
       }
-
-    progressSync(repo, playerController)
+    progressSync(repo, controller, manager)
       .syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
-
-    assertEquals(0, repo.get(bookId)!!.position)
+    return repo.get(bookId)!!
   }
 
   @Test
@@ -509,43 +437,6 @@ class ProgressSyncTest {
     assertEquals(80_000, repo.get(bookId)!!.position)
   }
 
-  private data class Positions(val player: Long?, val stored: Long)
-
-  private suspend fun syncLoadedBook(
-    playStateManager: PlayStateManager = PlayStateManager(),
-    storedPosition: Long = 0,
-    afterRead: suspend (BookRepository, LivePlaybackState) -> LivePlaybackState = { _, live ->
-      live
-    },
-    onRead: suspend (BookRepository, LivePlaybackState) -> LivePlaybackState = { _, live -> live },
-  ): Positions {
-    val repo = MemoryBookRepository(book(positionMs = storedPosition))
-    var live = LivePlaybackState(bookId, chapters[0].id, 0, false, 1F)
-    val controller =
-      mockk<PlayerController> {
-        coEvery { livePlaybackState(bookId) } coAnswers
-          {
-            val snapshot = onRead(repo, live)
-            live = afterRead(repo, snapshot)
-            snapshot
-          }
-        coEvery { seekIfUnchanged(any(), any(), any()) } answers
-          {
-            if (live != firstArg<LivePlaybackState>()) return@answers false
-            live = live.copy(positionMs = secondArg(), chapterId = thirdArg())
-            true
-          }
-      }
-
-    progressSync(repo, controller, playStateManager)
-      .syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10_000)))
-
-    return Positions(
-      player = chapters.positionInBook(live.chapterId, live.positionMs),
-      stored = repo.get(bookId)!!.position,
-    )
-  }
-
   private fun player(
     positionMs: Long,
     isPlaying: Boolean,
@@ -564,6 +455,7 @@ class ProgressSyncTest {
     repo: BookRepository,
     playerController: PlayerController = mockk {
       coEvery { livePlaybackState(any()) } returns null
+      coEvery { applyRemotePosition(any(), any(), any()) } returns true
     },
     playStateManager: PlayStateManager = PlayStateManager(),
   ): ProgressSync {

@@ -10,6 +10,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -42,6 +43,7 @@ import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
+import voice.core.playback.player.VoicePlayer
 import voice.core.playback.player.seekBackBy
 import voice.core.playback.session.CustomCommand
 import voice.core.playback.session.MediaId
@@ -66,13 +68,17 @@ class PlayerControllerImpl(
   private val historyRecorder: ListeningHistoryRecorder,
 ) : PlayerController {
 
-  private val connection = MediaControllerConnection {
-    MediaController.Builder(
-        context,
-        SessionToken(context, ComponentName(context, PlaybackService::class.java)),
-      )
-      .buildAsync()
-      .asDeferred()
+  internal var servicePlayer: VoicePlayer? = null
+
+  private val connection by lazy {
+    MediaControllerConnection {
+      MediaController.Builder(
+          context,
+          SessionToken(context, ComponentName(context, PlaybackService::class.java)),
+        )
+        .buildAsync()
+        .asDeferred()
+    }
   }
   private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
@@ -86,32 +92,46 @@ class PlayerControllerImpl(
   override fun jumpFromHistory(time: Long, id: ChapterId) =
     seek(time, id, type = null, source = ListeningEvent.Source.App)
 
-  override suspend fun seekIfUnchanged(
-    from: LivePlaybackState,
+  override suspend fun applyRemotePosition(
+    book: Book,
     time: Long,
     id: ChapterId,
   ): Boolean =
     withContext(Dispatchers.Main.immediate) {
-      val controller = awaitConnect() ?: return@withContext false
-      val book = bookRepository.get(from.bookId) ?: return@withContext false
-      val target = book.playbackItemForPosition(id, time) ?: return@withContext false
-      val expected = PlaybackPosition(from.bookId, from.chapterId, from.positionMs)
-      if (!controller.showsPlayButton() || controller.playbackPosition() != expected)
-        return@withContext false
+      val controller = awaitConnect()
+      val player = servicePlayer ?: return@withContext true
+      val from = player.playbackPosition()
+      if (from == null || from.bookId != book.id || from.chapterId !in book.content.chapters)
+        return@withContext true
+      // order: A local command can reach the player or the controller first.
       if (
-        controller.playbackState == Player.STATE_ENDED ||
-          controller.playbackState == Player.STATE_IDLE
-      ) {
-        controller.pause()
-        controller.load(book)
-      }
-      controller.recordAndSeek(
-        target,
-        time,
+        controller != null &&
+          (!controller.showsPlayButton() || controller.playbackPosition() != from)
+      )
+        return@withContext false
+      // mirror: The last mark in [Chapter.chapterMarks] ends 1 ms before the file ends.
+      if (
+        !player.showsPlayButton() ||
+          from.chapterId != book.content.currentChapter ||
+          abs(from.time - book.content.positionInChapter) > 1
+      )
+        return@withContext false
+
+      val target = book.playbackItemForPosition(id, time) ?: return@withContext false
+      val offset = target.positionInMediaItem(time)
+      historyRecorder.record(
         ListeningEvent.Type.Seek,
         ListeningEvent.Source.OtherDevice,
-        expected,
+        from,
+        PlaybackPosition(book.id, id, time),
       )
+      if (player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE) {
+        player.pause()
+        player.setMediaItems(mediaItemProvider.playbackItems(book), target.index, offset)
+        player.prepare()
+      } else {
+        player.seekTo(target.index, offset)
+      }
       true
     }
 
@@ -126,26 +146,16 @@ class PlayerControllerImpl(
       val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
       val target = book.playbackItemForPosition(id, time) ?: return@executeAfterPrepare
       val from = controller.playbackPosition() ?: storedPosition()
-      controller.recordAndSeek(target, time, type, source, from)
+      if (from != null) {
+        historyRecorder.record(
+          type = type ?: target.historyJumpType(from, time),
+          source = source,
+          position = from,
+          to = PlaybackPosition(bookId, id, time),
+        )
+      }
+      controller.seekTo(target.index, target.positionInMediaItem(time))
     }
-
-  private fun MediaController.recordAndSeek(
-    target: PlaybackItem,
-    time: Long,
-    type: ListeningEvent.Type?,
-    source: ListeningEvent.Source,
-    from: PlaybackPosition?,
-  ) {
-    if (from != null) {
-      historyRecorder.record(
-        type = type ?: target.historyJumpType(from, time),
-        source = source,
-        position = from,
-        to = PlaybackPosition(target.bookId, target.chapter.id, time),
-      )
-    }
-    seekTo(target.index, target.positionInMediaItem(time))
-  }
 
   override fun pauseIfCurrentBookDifferentFrom(
     id: BookId,
@@ -313,17 +323,13 @@ class PlayerControllerImpl(
       return Preparation.AlreadyLoaded
     }
     val book = bookRepository.get(bookId) ?: return Preparation.NoBook
-    controller.load(book)
-    return Preparation.Loaded
-  }
-
-  private fun MediaController.load(book: Book) {
     // platform: Not the book as one item: the player replaces it with the chapter marks, and
     // commands sent in between, like from dragging the speed slider, crash the controller with
     // "Invalid PlayerInfo update".
     val items = mediaItemProvider.mediaItemsWithStartPosition(book)
-    setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-    prepare()
+    controller.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+    controller.prepare()
+    return Preparation.Loaded
   }
 
   override fun pauseWithRewind(rewind: Duration) = executeAfterPrepare { controller ->
