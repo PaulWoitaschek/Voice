@@ -583,9 +583,9 @@
     <string name="playback.chapter.unnamed">Розділ %1$d</string>
     <string name="playback.chapters.title">Розділи</string>
     <string name="playback.error.format">Цей формат аудіо не підтримується.</string>
-    <string name="playback.error.generic">Не вдалося відтворити цю книгу.</string>
-    <string name="playback.error.local_file">Не вдалося відкрити аудіофайл.</string>
-    <string name="playback.error.network">Не вдалося підключитися до сервера.</string>
+    <string name="playback.error.generic">Не вдалося почати відтворення.</string>
+    <string name="playback.error.local_file">Voice не може відкрити аудіофайл. Перевірте, чи він на місці.</string>
+    <string name="playback.error.network">Не вдається підключитися до сервера. Перевірте підключення до інтернету.</string>
     <string name="playback.jump_back">Повернутися до %1$s</string>
     <string name="playback.jump_back.chapter">Повернутися до розд. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Пропускати тишу</string>

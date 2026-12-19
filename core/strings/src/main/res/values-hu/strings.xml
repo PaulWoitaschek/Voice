@@ -517,9 +517,9 @@
     <string name="playback.chapter.unnamed">%1$d. fejezet</string>
     <string name="playback.chapters.title">Fejezetek</string>
     <string name="playback.error.format">A Voice nem támogatja ezt a hangformátumot.</string>
-    <string name="playback.error.generic">A Voice nem tudta lejátszani ezt a könyvet.</string>
-    <string name="playback.error.local_file">A Voice nem tudta megnyitni a hangfájlt.</string>
-    <string name="playback.error.network">A Voice nem tudott csatlakozni a szerverhez.</string>
+    <string name="playback.error.generic">A Voice nem tudta elindítani a lejátszást.</string>
+    <string name="playback.error.local_file">A Voice nem tudja megnyitni a hangfájlt. Ellenőrizze, hogy megvan-e még.</string>
+    <string name="playback.error.network">Nem sikerült csatlakozni a szerverhez. Ellenőrizze az internetkapcsolatot.</string>
     <string name="playback.jump_back">Vissza ide: %1$s</string>
     <string name="playback.jump_back.chapter">Vissza ide: %1$d. fej. · %2$s</string>
     <string name="playback.option.skip_silence">Csend kihagyása</string>

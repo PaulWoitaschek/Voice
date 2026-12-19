@@ -799,17 +799,6 @@ class BookPlayViewModelTest {
   }
 
   @Test
-  fun `retry starts playback without toggling pause`() = scope.runTest {
-    val player = mockk<PlayerController> { every { play() } just Runs }
-    val viewModel = viewModel(player = player)
-
-    viewModel.retryPlayback()
-    runCurrent()
-
-    verify { player.play() }
-  }
-
-  @Test
   fun `playing the opened book stops the other book`() = scope.runTest {
     val currentBookStore = MemoryDataStore<BookId?>(BookId("other"))
     val player = mockk<PlayerController> { every { play() } just Runs }

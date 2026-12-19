@@ -517,9 +517,9 @@
     <string name="playback.chapter.unnamed">فصل %1$d</string>
     <string name="playback.chapters.title">فصل‌ها</string>
     <string name="playback.error.format">این قالب صوتی پشتیبانی نمی‌شود.</string>
-    <string name="playback.error.generic">Voice نتوانست این کتاب را پخش کند.</string>
-    <string name="playback.error.local_file">Voice نتوانست فایل صوتی را باز کند.</string>
-    <string name="playback.error.network">Voice نتوانست به سرور وصل شود.</string>
+    <string name="playback.error.generic">Voice نتوانست پخش را شروع کند.</string>
+    <string name="playback.error.local_file">Voice نمی‌تواند فایل صوتی را باز کند. ببینید فایل هنوز هست یا نه.</string>
+    <string name="playback.error.network">اتصال به سرور ممکن نیست. اتصال اینترنتتان را بررسی کنید.</string>
     <string name="playback.jump_back">بازگشت به %1$s</string>
     <string name="playback.jump_back.chapter">بازگشت به فصل %1$d · %2$s</string>
     <string name="playback.option.skip_silence">رد کردن بخش های حاوی سکوت</string>

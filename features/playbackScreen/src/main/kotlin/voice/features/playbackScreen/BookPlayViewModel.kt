@@ -362,10 +362,6 @@ class BookPlayViewModel(
     withSelectedBook { player.rewind() }
   }
 
-  fun retryPlayback() {
-    withSelectedBook { player.play() }
-  }
-
   fun onUpNextClick(id: BookId) {
     inOrder {
       player.pauseIfCurrentBookDifferentFrom(id)

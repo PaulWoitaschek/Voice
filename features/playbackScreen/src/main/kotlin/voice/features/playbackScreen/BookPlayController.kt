@@ -45,15 +45,8 @@ fun BookPlayScreen(bookId: BookId) {
           PlaybackError.Other -> StringsR.string.playback_error_generic
         },
       )
-    val retry = stringResource(StringsR.string.common_error_generic_retry)
     LaunchedEffect(viewModel, failure) {
-      val result =
-        snackbarHostState.showSnackbar(
-          message = message,
-          actionLabel = retry,
-          duration = SnackbarDuration.Long,
-        )
-      if (result == SnackbarResult.ActionPerformed) viewModel.retryPlayback()
+      val _ = snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Long)
     }
   }
   val bookmarkAddedMessage = stringResource(StringsR.string.bookmark_added_snackbar)
