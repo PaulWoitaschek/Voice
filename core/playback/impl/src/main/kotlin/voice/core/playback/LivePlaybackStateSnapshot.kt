@@ -5,6 +5,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
 import voice.core.data.BookId
+import voice.core.data.isStreamed
 import voice.core.playback.session.bookId
 import voice.core.playback.session.positionInChapter
 import voice.core.playback.session.realChapterId
@@ -25,15 +26,20 @@ internal fun Player.livePlaybackStateSnapshot(bookId: BookId? = null): LivePlayb
     positionMs = positionInChapter,
     isPlaying = !showsPlayButton(),
     playbackSpeed = playbackParameters.speed,
-    error = playerError?.toPlaybackError(),
+    failure =
+      playerError?.let { PlaybackFailure(it.toPlaybackError(mediaItemBookId), it.timestampMs) },
   )
 }
 
-private fun PlaybackException.toPlaybackError(): PlaybackError =
+private fun PlaybackException.toPlaybackError(bookId: BookId): PlaybackError =
   when (errorCode) {
     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> PlaybackError.Network
-    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> PlaybackError.MissingFile
+    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> PlaybackError.FileAccess
+    // platform: Android can report a missing document as an unspecified I/O error.
+    PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+    PlaybackException.ERROR_CODE_IO_NO_PERMISSION ->
+      if (bookId.isStreamed) PlaybackError.Other else PlaybackError.FileAccess
     PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
     PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
     PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> PlaybackError.UnsupportedFormat

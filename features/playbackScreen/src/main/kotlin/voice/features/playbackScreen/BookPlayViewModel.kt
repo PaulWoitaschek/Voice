@@ -184,7 +184,7 @@ class BookPlayViewModel(
     return BookPlayViewState(
       sleepTimerState = sleepTime.toViewState(),
       playing = isPlaying,
-      playbackError = livePlaybackState?.error,
+      playbackFailure = livePlaybackState?.failure,
       title = book.name,
       author = book.author,
       showPreviousNextButtons = hasMoreThanOneChapter,

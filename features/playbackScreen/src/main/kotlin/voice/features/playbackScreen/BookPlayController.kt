@@ -35,18 +35,18 @@ fun BookPlayScreen(bookId: BookId) {
   val viewState = viewModel.viewState()
   HoldSplashScreenWhile(loading = viewState == null)
   if (viewState == null) return
-  viewState.playbackError?.let { error ->
+  viewState.playbackFailure?.let { failure ->
     val message =
       stringResource(
-        when (error) {
+        when (failure.error) {
           PlaybackError.Network -> StringsR.string.playback_error_network
-          PlaybackError.MissingFile -> StringsR.string.playback_error_missing
+          PlaybackError.FileAccess -> StringsR.string.playback_error_local_file
           PlaybackError.UnsupportedFormat -> StringsR.string.playback_error_format
           PlaybackError.Other -> StringsR.string.playback_error_generic
         },
       )
     val retry = stringResource(StringsR.string.common_error_generic_retry)
-    LaunchedEffect(viewModel, error) {
+    LaunchedEffect(viewModel, failure) {
       val result =
         snackbarHostState.showSnackbar(
           message = message,

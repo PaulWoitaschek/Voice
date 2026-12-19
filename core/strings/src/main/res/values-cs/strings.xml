@@ -584,7 +584,7 @@
     <string name="playback.chapters.title">Kapitoly</string>
     <string name="playback.error.format">Tento formát zvuku není podporován.</string>
     <string name="playback.error.generic">Tuto knihu se nepodařilo přehrát.</string>
-    <string name="playback.error.missing">Zvukový soubor se nepodařilo najít.</string>
+    <string name="playback.error.local_file">Zvukový soubor se nepodařilo otevřít.</string>
     <string name="playback.error.network">K serveru se nepodařilo připojit.</string>
     <string name="playback.jump_back">Zpět na %1$s</string>
     <string name="playback.jump_back.chapter">Zpět na kap. %1$d · %2$s</string>

@@ -518,7 +518,7 @@
     <string name="playback.chapters.title">Κεφάλαια</string>
     <string name="playback.error.format">Αυτή η μορφή ήχου δεν υποστηρίζεται.</string>
     <string name="playback.error.generic">Το Voice δεν μπόρεσε να παίξει αυτό το βιβλίο.</string>
-    <string name="playback.error.missing">Το Voice δεν μπόρεσε να βρει το αρχείο ήχου.</string>
+    <string name="playback.error.local_file">Το Voice δεν μπόρεσε να ανοίξει το αρχείο ήχου.</string>
     <string name="playback.error.network">Το Voice δεν μπόρεσε να συνδεθεί στον διακομιστή.</string>
     <string name="playback.jump_back">Πίσω στο %1$s</string>
     <string name="playback.jump_back.chapter">Πίσω στο κεφ. %1$d · %2$s</string>

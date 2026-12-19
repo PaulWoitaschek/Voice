@@ -551,7 +551,7 @@
     <string name="playback.chapters.title">Capítulos</string>
     <string name="playback.error.format">O Voice não suporta este formato de áudio.</string>
     <string name="playback.error.generic">O Voice não conseguiu reproduzir este livro.</string>
-    <string name="playback.error.missing">O Voice não encontrou o ficheiro de áudio.</string>
+    <string name="playback.error.local_file">O Voice não conseguiu abrir o ficheiro de áudio.</string>
     <string name="playback.error.network">O Voice não conseguiu ligar-se ao servidor.</string>
     <string name="playback.jump_back">Voltar a %1$s</string>
     <string name="playback.jump_back.chapter">Voltar ao cap. %1$d · %2$s</string>

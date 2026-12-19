@@ -22,21 +22,35 @@ class LivePlaybackStateSnapshotTest {
       mapOf(
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED to PlaybackError.Network,
         PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT to PlaybackError.Network,
-        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND to PlaybackError.MissingFile,
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND to PlaybackError.FileAccess,
+        PlaybackException.ERROR_CODE_IO_UNSPECIFIED to PlaybackError.FileAccess,
+        PlaybackException.ERROR_CODE_IO_NO_PERMISSION to PlaybackError.FileAccess,
         PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED to
           PlaybackError.UnsupportedFormat,
         PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED to PlaybackError.UnsupportedFormat,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES to
+          PlaybackError.UnsupportedFormat,
         PlaybackException.ERROR_CODE_UNSPECIFIED to PlaybackError.Other,
       )
     for ((code, expected) in failures) {
-      player.update {
-        it.setPlaybackState(Player.STATE_IDLE).setPlayerError(PlaybackException(null, null, code))
-      }
-      assertEquals(expected, player.livePlaybackStateSnapshot(bookId)?.error)
+      val error = PlaybackException(null, null, code)
+      player.update { it.setPlaybackState(Player.STATE_IDLE).setPlayerError(error) }
+      assertEquals(
+        PlaybackFailure(expected, error.timestampMs),
+        player.livePlaybackStateSnapshot(bookId)?.failure,
+      )
       assertNull(player.livePlaybackStateSnapshot(BookId("other")))
       player.update { it.setPlayerError(null).setPlaybackState(Player.STATE_BUFFERING) }
-      assertNull(player.livePlaybackStateSnapshot(bookId)?.error)
+      assertNull(player.livePlaybackStateSnapshot(bookId)?.failure)
     }
+  }
+
+  @Test
+  fun `an unspecified stream failure does not blame a local file`() {
+    val stream = FakePlayer(BookId("abs://book"))
+    val error = PlaybackException(null, null, PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
+    stream.update { it.setPlaybackState(Player.STATE_IDLE).setPlayerError(error) }
+    assertEquals(PlaybackError.Other, stream.livePlaybackStateSnapshot()?.failure?.error)
   }
 
   @Test

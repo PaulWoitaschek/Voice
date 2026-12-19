@@ -518,7 +518,7 @@
     <string name="playback.chapters.title">Peatükid</string>
     <string name="playback.error.format">Seda helivormingut ei toetata.</string>
     <string name="playback.error.generic">Voice ei saanud seda raamatut esitada.</string>
-    <string name="playback.error.missing">Voice ei leidnud helifaili.</string>
+    <string name="playback.error.local_file">Voice ei saanud helifaili avada.</string>
     <string name="playback.error.network">Voice ei saanud serveriga ühendust.</string>
     <string name="playback.jump_back">Tagasi: %1$s</string>
     <string name="playback.jump_back.chapter">Tagasi: ptk %1$d · %2$s</string>

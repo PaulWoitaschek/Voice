@@ -584,7 +584,7 @@
     <string name="playback.chapters.title">Розділи</string>
     <string name="playback.error.format">Цей формат аудіо не підтримується.</string>
     <string name="playback.error.generic">Не вдалося відтворити цю книгу.</string>
-    <string name="playback.error.missing">Не вдалося знайти аудіофайл.</string>
+    <string name="playback.error.local_file">Не вдалося відкрити аудіофайл.</string>
     <string name="playback.error.network">Не вдалося підключитися до сервера.</string>
     <string name="playback.jump_back">Повернутися до %1$s</string>
     <string name="playback.jump_back.chapter">Повернутися до розд. %1$d · %2$s</string>

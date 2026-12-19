@@ -485,7 +485,7 @@
     <string name="playback.chapters.title">チャプター</string>
     <string name="playback.error.format">この音声形式には対応していません。</string>
     <string name="playback.error.generic">この本を再生できませんでした。</string>
-    <string name="playback.error.missing">音声ファイルが見つかりませんでした。</string>
+    <string name="playback.error.local_file">音声ファイルを開けませんでした。</string>
     <string name="playback.error.network">サーバーに接続できませんでした。</string>
     <string name="playback.jump_back">%1$s に戻る</string>
     <string name="playback.jump_back.chapter">第%1$d章 · %2$s に戻る</string>

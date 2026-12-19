@@ -518,7 +518,7 @@
     <string name="playback.chapters.title">Luvut</string>
     <string name="playback.error.format">Tätä äänimuotoa ei tueta.</string>
     <string name="playback.error.generic">Voice ei voinut toistaa tätä kirjaa.</string>
-    <string name="playback.error.missing">Voice ei löytänyt äänitiedostoa.</string>
+    <string name="playback.error.local_file">Voice ei voinut avata äänitiedostoa.</string>
     <string name="playback.error.network">Voice ei saanut yhteyttä palvelimeen.</string>
     <string name="playback.jump_back">Takaisin kohtaan %1$s</string>
     <string name="playback.jump_back.chapter">Takaisin: luku %1$d · %2$s</string>

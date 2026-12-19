@@ -518,7 +518,7 @@
     <string name="playback.chapters.title">அத்தியாயங்கள்</string>
     <string name="playback.error.format">இந்த ஆடியோ வடிவம் ஆதரிக்கப்படவில்லை.</string>
     <string name="playback.error.generic">Voice-ஆல் இந்தப் புத்தகத்தை இயக்க முடியவில்லை.</string>
-    <string name="playback.error.missing">Voice-ஆல் ஆடியோ கோப்பைக் கண்டறிய முடியவில்லை.</string>
+    <string name="playback.error.local_file">Voice-ஆல் ஆடியோ கோப்பைத் திறக்க முடியவில்லை.</string>
     <string name="playback.error.network">Voice-ஆல் சர்வருடன் இணைக்க முடியவில்லை.</string>
     <string name="playback.jump_back">%1$s-க்குத் திரும்பு</string>
     <string name="playback.jump_back.chapter">அத். %1$d · %2$s-க்குத் திரும்பு</string>

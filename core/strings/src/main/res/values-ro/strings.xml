@@ -551,7 +551,7 @@
     <string name="playback.chapters.title">Capitole</string>
     <string name="playback.error.format">Voice nu acceptă acest format audio.</string>
     <string name="playback.error.generic">Voice nu a putut reda această carte.</string>
-    <string name="playback.error.missing">Voice nu a găsit fișierul audio.</string>
+    <string name="playback.error.local_file">Voice nu a putut deschide fișierul audio.</string>
     <string name="playback.error.network">Voice nu s-a putut conecta la server.</string>
     <string name="playback.jump_back">Înapoi la %1$s</string>
     <string name="playback.jump_back.chapter">Înapoi la cap. %1$d · %2$s</string>

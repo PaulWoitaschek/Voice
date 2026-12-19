@@ -518,7 +518,7 @@
     <string name="playback.chapters.title">فصل‌ها</string>
     <string name="playback.error.format">این قالب صوتی پشتیبانی نمی‌شود.</string>
     <string name="playback.error.generic">Voice نتوانست این کتاب را پخش کند.</string>
-    <string name="playback.error.missing">Voice نتوانست فایل صوتی را پیدا کند.</string>
+    <string name="playback.error.local_file">Voice نتوانست فایل صوتی را باز کند.</string>
     <string name="playback.error.network">Voice نتوانست به سرور وصل شود.</string>
     <string name="playback.jump_back">بازگشت به %1$s</string>
     <string name="playback.jump_back.chapter">بازگشت به فصل %1$d · %2$s</string>

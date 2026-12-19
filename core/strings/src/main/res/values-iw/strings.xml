@@ -551,7 +551,7 @@
     <string name="playback.chapters.title">פרקים</string>
     <string name="playback.error.format">פורמט השמע הזה לא נתמך.</string>
     <string name="playback.error.generic">לא ניתן היה להשמיע את הספר הזה ב-Voice.</string>
-    <string name="playback.error.missing">לא ניתן היה למצוא את קובץ השמע.</string>
+    <string name="playback.error.local_file">לא ניתן היה לפתוח את קובץ השמע.</string>
     <string name="playback.error.network">לא ניתן היה להתחבר לשרת.</string>
     <string name="playback.jump_back">חזרה ל-%1$s</string>
     <string name="playback.jump_back.chapter">חזרה לפרק %1$d · %2$s</string>

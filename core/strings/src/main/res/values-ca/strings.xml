@@ -551,7 +551,7 @@
     <string name="playback.chapters.title">Capítols</string>
     <string name="playback.error.format">Voice no admet aquest format d\'àudio.</string>
     <string name="playback.error.generic">Voice no ha pogut reproduir aquest llibre.</string>
-    <string name="playback.error.missing">Voice no ha trobat el fitxer d\'àudio.</string>
+    <string name="playback.error.local_file">Voice no ha pogut obrir el fitxer d\'àudio.</string>
     <string name="playback.error.network">Voice no s\'ha pogut connectar al servidor.</string>
     <string name="playback.jump_back">Torna a %1$s</string>
     <string name="playback.jump_back.chapter">Torna al cap. %1$d · %2$s</string>

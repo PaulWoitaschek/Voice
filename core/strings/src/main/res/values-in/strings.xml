@@ -485,7 +485,7 @@
     <string name="playback.chapters.title">Bab</string>
     <string name="playback.error.format">Format audio ini tidak didukung.</string>
     <string name="playback.error.generic">Voice tidak dapat memutar buku ini.</string>
-    <string name="playback.error.missing">Voice tidak dapat menemukan file audio.</string>
+    <string name="playback.error.local_file">Voice tidak dapat membuka file audio.</string>
     <string name="playback.error.network">Voice tidak dapat terhubung ke server.</string>
     <string name="playback.jump_back">Kembali ke %1$s</string>
     <string name="playback.jump_back.chapter">Kembali ke Bab %1$d · %2$s</string>

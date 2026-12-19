@@ -518,7 +518,7 @@
     <string name="playback.chapters.title">Поглавја</string>
     <string name="playback.error.format">Овој аудио формат не е поддржан.</string>
     <string name="playback.error.generic">Voice не успеа да ја пушти оваа книга.</string>
-    <string name="playback.error.missing">Voice не успеа да ја најде аудио датотеката.</string>
+    <string name="playback.error.local_file">Voice не успеа да ја отвори аудио датотеката.</string>
     <string name="playback.error.network">Voice не успеа да се поврзе со серверот.</string>
     <string name="playback.jump_back">Назад на %1$s</string>
     <string name="playback.jump_back.chapter">Назад на погл. %1$d · %2$s</string>

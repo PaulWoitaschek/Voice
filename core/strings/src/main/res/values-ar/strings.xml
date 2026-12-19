@@ -650,7 +650,7 @@
     <string name="playback.chapters.title">الفصول</string>
     <string name="playback.error.format">تنسيق الصوت هذا غير مدعوم.</string>
     <string name="playback.error.generic">تعذّر على Voice تشغيل هذا الكتاب.</string>
-    <string name="playback.error.missing">تعذّر على Voice العثور على الملف الصوتي.</string>
+    <string name="playback.error.local_file">تعذّر على Voice فتح الملف الصوتي.</string>
     <string name="playback.error.network">تعذّر على Voice الاتصال بالخادم.</string>
     <string name="playback.jump_back">العودة إلى %1$s</string>
     <string name="playback.jump_back.chapter">العودة إلى الفصل %1$d · %2$s</string>

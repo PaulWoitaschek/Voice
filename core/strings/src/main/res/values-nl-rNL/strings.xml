@@ -518,7 +518,7 @@
     <string name="playback.chapters.title">Hoofdstukken</string>
     <string name="playback.error.format">Dit audioformaat wordt niet ondersteund.</string>
     <string name="playback.error.generic">Voice kon dit boek niet afspelen.</string>
-    <string name="playback.error.missing">Voice kon het audiobestand niet vinden.</string>
+    <string name="playback.error.local_file">Voice kon het audiobestand niet openen.</string>
     <string name="playback.error.network">Voice kon geen verbinding maken met de server.</string>
     <string name="playback.jump_back">Terug naar %1$s</string>
     <string name="playback.jump_back.chapter">Terug naar hfst. %1$d · %2$s</string>

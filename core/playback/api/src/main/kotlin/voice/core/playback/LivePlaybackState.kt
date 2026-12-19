@@ -10,12 +10,14 @@ data class LivePlaybackState(
   val positionMs: Long,
   val isPlaying: Boolean,
   val playbackSpeed: Float,
-  val error: PlaybackError? = null,
+  val failure: PlaybackFailure? = null,
 )
+
+data class PlaybackFailure(val error: PlaybackError, val timestampMs: Long)
 
 enum class PlaybackError {
   Network,
-  MissingFile,
+  FileAccess,
   UnsupportedFormat,
   Other,
 }

@@ -518,7 +518,7 @@
     <string name="playback.chapters.title">Kapitler</string>
     <string name="playback.error.format">Dette lydformat understøttes ikke.</string>
     <string name="playback.error.generic">Voice kunne ikke afspille bogen.</string>
-    <string name="playback.error.missing">Voice kunne ikke finde lydfilen.</string>
+    <string name="playback.error.local_file">Voice kunne ikke åbne lydfilen.</string>
     <string name="playback.error.network">Voice kunne ikke oprette forbindelse til serveren.</string>
     <string name="playback.jump_back">Tilbage til %1$s</string>
     <string name="playback.jump_back.chapter">Tilbage til kap. %1$d · %2$s</string>
