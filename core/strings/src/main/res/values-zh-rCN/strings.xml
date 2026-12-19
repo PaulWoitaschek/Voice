@@ -483,6 +483,10 @@
     <string name="playback.chapter.previous">上一节</string>
     <string name="playback.chapter.unnamed">第 %1$d 章</string>
     <string name="playback.chapters.title">章节</string>
+    <string name="playback.error.format">不支持此音频格式。</string>
+    <string name="playback.error.generic">Voice 无法播放这本书。</string>
+    <string name="playback.error.missing">Voice 找不到音频文件。</string>
+    <string name="playback.error.network">Voice 无法连接到服务器。</string>
     <string name="playback.jump_back">返回 %1$s</string>
     <string name="playback.jump_back.chapter">返回第 %1$d 章 · %2$s</string>
     <string name="playback.option.skip_silence">跳过空白部分</string>

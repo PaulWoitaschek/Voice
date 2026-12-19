@@ -516,6 +516,10 @@
     <string name="playback.chapter.previous">Föregående spår</string>
     <string name="playback.chapter.unnamed">Kapitel %1$d</string>
     <string name="playback.chapters.title">Kapitel</string>
+    <string name="playback.error.format">Det här ljudformatet stöds inte.</string>
+    <string name="playback.error.generic">Voice kunde inte spela upp boken.</string>
+    <string name="playback.error.missing">Voice hittade inte ljudfilen.</string>
+    <string name="playback.error.network">Voice kunde inte ansluta till servern.</string>
     <string name="playback.jump_back">Tillbaka till %1$s</string>
     <string name="playback.jump_back.chapter">Tillbaka till kap. %1$d · %2$s</string>
     <string name="playback.option.skip_silence">Hoppa över tystnad</string>

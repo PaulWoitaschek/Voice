@@ -346,6 +346,7 @@ class PlayerControllerImpl(
           if (
             events.containsAny(
               Player.EVENT_POSITION_DISCONTINUITY,
+              Player.EVENT_PLAYER_ERROR,
               Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
             )
           ) {

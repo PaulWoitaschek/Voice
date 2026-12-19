@@ -516,6 +516,10 @@
     <string name="playback.chapter.previous">पिछला ट्रैक</string>
     <string name="playback.chapter.unnamed">अध्याय %1$d</string>
     <string name="playback.chapters.title">अध्याय</string>
+    <string name="playback.error.format">यह ऑडियो फ़ॉर्मैट समर्थित नहीं है।</string>
+    <string name="playback.error.generic">Voice इस पुस्तक को चला नहीं सका।</string>
+    <string name="playback.error.missing">Voice को ऑडियो फ़ाइल नहीं मिली।</string>
+    <string name="playback.error.network">Voice सर्वर से कनेक्ट नहीं हो सका।</string>
     <string name="playback.jump_back">%1$s पर वापस जाएँ</string>
     <string name="playback.jump_back.chapter">अध्याय %1$d · %2$s पर वापस जाएँ</string>
     <string name="playback.option.skip_silence">मौन भाग छोड़ें</string>

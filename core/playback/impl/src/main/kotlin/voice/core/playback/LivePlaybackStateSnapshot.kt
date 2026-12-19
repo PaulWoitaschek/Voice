@@ -1,6 +1,7 @@
 package voice.core.playback
 
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
 import voice.core.data.BookId
@@ -24,8 +25,20 @@ internal fun Player.livePlaybackStateSnapshot(bookId: BookId? = null): LivePlayb
     positionMs = positionInChapter,
     isPlaying = !showsPlayButton(),
     playbackSpeed = playbackParameters.speed,
+    error = playerError?.toPlaybackError(),
   )
 }
+
+private fun PlaybackException.toPlaybackError(): PlaybackError =
+  when (errorCode) {
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> PlaybackError.Network
+    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> PlaybackError.MissingFile
+    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> PlaybackError.UnsupportedFormat
+    else -> PlaybackError.Other
+  }
 
 // a11y: TalkBack's speech holds the book back, so a play button here makes TalkBack talk in a loop.
 internal fun Player.showsPlayButton(): Boolean =

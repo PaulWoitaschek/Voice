@@ -184,6 +184,7 @@ class BookPlayViewModel(
     return BookPlayViewState(
       sleepTimerState = sleepTime.toViewState(),
       playing = isPlaying,
+      playbackError = livePlaybackState?.error,
       title = book.name,
       author = book.author,
       showPreviousNextButtons = hasMoreThanOneChapter,
@@ -359,6 +360,10 @@ class BookPlayViewModel(
 
   fun rewind() {
     withSelectedBook { player.rewind() }
+  }
+
+  fun retryPlayback() {
+    withSelectedBook { player.play() }
   }
 
   fun onUpNextClick(id: BookId) {

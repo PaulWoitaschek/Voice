@@ -890,6 +890,14 @@
     <string name="playback.chapter.unnamed">Chapter %1$d</string>
     <!-- Title of the sheet that lists all chapters of a book. -->
     <string name="playback.chapters.title">Chapters</string>
+    <!-- Playback screen with a Retry action when the audio format is unsupported. -->
+    <string name="playback.error.format">This audio format isn\'t supported.</string>
+    <!-- Playback screen with a Retry action when playback fails for an unknown reason. -->
+    <string name="playback.error.generic">Voice couldn\'t play this book.</string>
+    <!-- Playback screen with a Retry action when the audio file is missing. -->
+    <string name="playback.error.missing">Voice couldn\'t find the audio file.</string>
+    <!-- Playback screen with a Retry action when the connection fails. -->
+    <string name="playback.error.network">Voice couldn\'t connect to the server.</string>
     <string name="playback.jump_back">Back to %1$s</string>
     <string name="playback.jump_back.chapter">Back to Ch. %1$d · %2$s</string>
     <!-- Menu label for toggling silence skipping during playback. -->
