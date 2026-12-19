@@ -12,11 +12,17 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import voice.core.data.BookId
+import voice.core.data.isStreamed
 import voice.core.data.toUri
 import voice.core.logging.api.Logger
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.session.ChapterMarkPlaylist
 import voice.core.playback.session.MediaId
+import voice.core.playback.session.MediaItemProvider
 import voice.core.playback.session.durationMs
 import voice.core.playback.session.encode
 import voice.core.playback.session.toMediaIdOrNull
@@ -30,12 +36,17 @@ import voice.core.playback.session.toMediaIdOrNull
  */
 @Inject
 @SingleIn(PlaybackScope::class)
-class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePlayer(player) {
+class ChapterMarkPlayer(
+  private val player: ExoPlayer,
+  private val mediaItemProvider: MediaItemProvider,
+  private val scope: CoroutineScope,
+) : ForwardingSimpleBasePlayer(player) {
 
   private var playlist: ChapterMarkPlaylist? = null
   private var markItems: List<MediaItemData> = emptyList()
   private var reportedItemIndex: Int? = null
   private val boundaryMessages = mutableListOf<PlayerMessage>()
+  private var coverJob: Job? = null
 
   var onChapterEnding: () -> Unit = {}
 
@@ -85,7 +96,24 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
       mark.startMs + positionInItemMs.coerceIn(0L, mark.durationMs),
     )
     registerBoundaryMessages(playlist)
+    observeCover(mark.bookId)
     return Futures.immediateVoidFuture()
+  }
+
+  private fun observeCover(bookId: BookId) {
+    coverJob?.cancel()
+    if (bookId.isStreamed) return
+    coverJob = scope.launch {
+      mediaItemProvider.coverUris(bookId).collect { uri ->
+        if (markItems.first().mediaItem.mediaMetadata.artworkUri == uri) return@collect
+        markItems = markItems.map { item ->
+          val metadata = item.mediaItem.mediaMetadata.buildUpon().setArtworkUri(uri).build()
+          val mediaItem = item.mediaItem.buildUpon().setMediaMetadata(metadata).build()
+          item.buildUpon().setMediaItem(mediaItem).build()
+        }
+        invalidateState()
+      }
+    }
   }
 
   private fun applyChapterMarks(mediaItems: List<MediaItem>): ChapterMarkPlaylist? {
@@ -344,6 +372,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     toIndex: Int,
   ): ListenableFuture<*> {
     if (fromIndex > 0 || toIndex < markItems.size) return ignoreChapterEdit("remove")
+    coverJob?.cancel()
     clearBoundaryMessages()
     playlist = null
     markItems = emptyList()
@@ -358,6 +387,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
   }
 
   override fun handleRelease(): ListenableFuture<*> {
+    coverJob?.cancel()
     clearBoundaryMessages()
     return super.handleRelease()
   }

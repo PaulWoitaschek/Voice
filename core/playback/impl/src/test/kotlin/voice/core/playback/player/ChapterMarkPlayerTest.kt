@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.every
 import io.mockk.mockk
+import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,6 +20,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import voice.core.data.Book
 import voice.core.data.BookId
@@ -36,6 +42,8 @@ class ChapterMarkPlayerTest {
   private lateinit var book: Book
 
   private val resolvedDurations = mutableMapOf<ChapterId, Long>()
+  private val scope = TestScope()
+  private val storedBook = MutableStateFlow<Book?>(null)
 
   private val exoPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -69,12 +77,77 @@ class ChapterMarkPlayerTest {
 
   private val mediaItemProvider =
     MediaItemProvider(
-      mockk(),
+      mockk {
+        every { flow(any()) } answers
+          {
+            val id = firstArg<BookId>()
+            storedBook.filter { it?.id == id }
+          }
+      },
       ApplicationProvider.getApplicationContext(),
-      mockk { every { uri(any<String>()) } returns Uri.EMPTY },
+      mockk {
+        every { uri(any<String>()) } returns Uri.EMPTY
+        every { uri(any<File>()) } answers { Uri.fromFile(firstArg()) }
+      },
       mockk(),
     )
-  private val player = ChapterMarkPlayer(exoPlayer)
+  private val player = ChapterMarkPlayer(exoPlayer, mediaItemProvider, scope.backgroundScope)
+
+  @Test
+  fun `adding a cover while playing updates the current and next chapter without restarting`() =
+    scope.runTest {
+      setBook(listOf(singleFileWithThreeMarks()), positionInItemMs = 2_000)
+      player.play()
+      runCurrent()
+      assertNull(player.mediaMetadata.artworkUri)
+
+      val cover = File("cover.webp")
+      storedBook.value = book.withCover(cover)
+      runCurrent()
+
+      assertEquals(Uri.fromFile(cover), player.mediaMetadata.artworkUri)
+      assertTrue(player.isPlaying)
+      assertEquals(2_000L, player.currentPosition)
+      TestPlayerRunHelper.play(exoPlayer).untilPositionAtLeast(0, 6_000)
+      assertEquals(1, player.currentMediaItemIndex)
+      assertEquals(Uri.fromFile(cover), player.mediaMetadata.artworkUri)
+    }
+
+  @Test
+  fun `replacing a cover while paused keeps the position and stays paused`() = scope.runTest {
+    setBook(listOf(chapter(15_000)), positionInItemMs = 5_000)
+    val original = File("original.webp")
+    storedBook.value = book.withCover(original)
+    runCurrent()
+    assertEquals(Uri.fromFile(original), player.mediaMetadata.artworkUri)
+
+    val replacement = File("replacement.webp")
+    storedBook.value = book.withCover(replacement)
+    runCurrent()
+
+    assertEquals(Uri.fromFile(replacement), player.mediaMetadata.artworkUri)
+    assertEquals(5_000L, player.currentPosition)
+    assertEquals(Player.STATE_READY, player.playbackState)
+    assertFalse(player.playWhenReady)
+  }
+
+  @Test
+  fun `adding a cover to the previous book leaves the stream's cover in place`() = scope.runTest {
+    setBook(listOf(chapter(15_000)))
+    runCurrent()
+    val previous = book
+    book = book(listOf(chapter(20_000)), BookId("abs://book"))
+    player.setMediaItems(mediaItemProvider.playbackItems(book), 0, 0)
+    runCurrent()
+    assertEquals(Uri.EMPTY, player.mediaMetadata.artworkUri)
+
+    storedBook.value = previous.withCover(File("cover.webp"))
+    runCurrent()
+
+    assertEquals(Uri.EMPTY, player.mediaMetadata.artworkUri)
+  }
+
+  private fun Book.withCover(cover: File) = copy(custom = custom.copy(cover = cover))
 
   @Test
   fun `a new episode joins the queue without restarting the current episode`() {
@@ -336,6 +409,7 @@ class ChapterMarkPlayerTest {
     positionInItemMs: Long = 0,
   ) {
     book = book(chapters)
+    storedBook.value = book
     player.setMediaItems(mediaItemProvider.playbackItems(book), startItemIndex, positionInItemMs)
     player.prepare()
     TestPlayerRunHelper.runUntilPlaybackState(exoPlayer, Player.STATE_READY)

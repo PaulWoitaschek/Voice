@@ -34,6 +34,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -116,7 +117,7 @@ class VoicePlayerTest {
   private val scope = TestScope()
   private val mediaItemProvider =
     MediaItemProvider(
-      mockk(),
+      mockk { every { flow(any()) } returns emptyFlow() },
       ApplicationProvider.getApplicationContext(),
       mockk(relaxed = true),
       mockk(),
@@ -135,7 +136,8 @@ class VoicePlayerTest {
     mockk<Analytics>(relaxUnitFun = true) {
       every { event("play", capture(plays)) } just Runs
     }
-  private val chapterMarkPlayer = ChapterMarkPlayer(internalPlayer)
+  private val chapterMarkPlayer =
+    ChapterMarkPlayer(internalPlayer, mediaItemProvider, scope.backgroundScope)
   private val commandSourceResolver =
     mockk<CommandSourceResolver> { every { current() } returns null }
   private val clock =

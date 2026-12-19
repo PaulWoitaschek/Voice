@@ -12,7 +12,11 @@ import androidx.media3.session.MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_NOT
 import androidx.media3.session.MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_PARTIALLY_PLAYED
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -227,6 +231,13 @@ class MediaItemProvider(
       mediaType = MediaType.AudioBookChapter,
     )
   }
+
+  internal fun coverUris(bookId: BookId): Flow<Uri?> =
+    bookRepository
+      .flow(bookId)
+      .filterNotNull()
+      .distinctUntilChangedBy { it.cover }
+      .map { it.imageUri() }
 
   private fun Book.imageUri(): Uri? =
     cover?.let(imageFileProvider::uri) ?: serverCoverUrl?.let(imageFileProvider::uri)
