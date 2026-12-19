@@ -310,8 +310,8 @@
     <string name="folder.add.help.computer">Audiobooks still on your computer? Copy them to your phone first, for example into the Audiobooks folder.</string>
     <!-- Tip on the add content screen after the listener answered that they can't find their audiobooks. Android 11 and newer don't allow picking the Download folder itself, only folders inside it. Download is the name of the folder on the phone, which is always in English, so keep it untranslated. -->
     <string name="folder.add.help.download">Android doesn\'t let apps open the Download folder itself. Pick a folder inside it.</string>
-    <!-- Tip on the add content screen after the listener answered that they have no audiobooks yet. MP3 and M4B are file formats. -->
-    <string name="folder.add.help.no_files">Voice plays audiobook files from your phone, like MP3 or M4B.</string>
+    <!-- Tip on the add content screen after the listener answered that they have no audiobooks yet. LibriVox is a website with free public domain audiobooks. The name opens it, so keep it written as LibriVox. -->
+    <string name="folder.add.help.no_files">Voice plays audiobook files from your phone. LibriVox has thousands of free ones to download.</string>
     <!-- Tip on the add content screen after the listener answered that their audiobooks are in another app. Audible and Spotify are app names, keep them. MP3 and M4B are file formats. -->
     <string name="folder.add.help.other_app">Books from apps like Audible or Spotify only play in those apps. Voice plays audiobook files, like MP3 or M4B.</string>
     <!-- Text button on the card that asks "Didn't find your audiobooks?" on the add content screen. Opens a short survey in the browser about what kept the listener from adding audiobooks. -->

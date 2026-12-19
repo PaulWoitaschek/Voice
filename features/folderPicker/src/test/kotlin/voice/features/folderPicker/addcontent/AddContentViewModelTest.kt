@@ -88,6 +88,13 @@ class AddContentViewModelTest {
   }
 
   @Test
+  fun `LibriVox opens its website`() = runTest {
+    viewModel().openLibriVox()
+
+    verify { navigator.goTo(Destination.Website("https://librivox.org")) }
+  }
+
+  @Test
   fun `a single file is added as one book, and the group stays from then on`() = runTest {
     viewModel().add(uri, FileTypeSelection.File)
     runCurrent()

@@ -183,7 +183,7 @@
     <string name="folder.add.help.answer.other_app">Estão noutra aplicação</string>
     <string name="folder.add.help.computer">Ainda tem audiolivros no computador? Copie-os primeiro para o telemóvel, por exemplo para a pasta Audiobooks.</string>
     <string name="folder.add.help.download">O Android não permite que as aplicações abram a pasta Download diretamente. Escolha uma pasta dentro dela.</string>
-    <string name="folder.add.help.no_files">O Voice reproduz ficheiros de audiolivros do seu telemóvel, como MP3 ou M4B.</string>
+    <string name="folder.add.help.no_files">O Voice reproduz ficheiros de audiolivros do seu telemóvel. O LibriVox tem milhares que pode transferir gratuitamente.</string>
     <string name="folder.add.help.other_app">Os livros de aplicações como o Audible ou o Spotify só podem ser ouvidos nessas aplicações. O Voice reproduz ficheiros de audiolivros, como MP3 ou M4B.</string>
     <string name="folder.add.help.survey">Contar mais</string>
     <string name="folder.add.help.title">Não encontrou os seus audiolivros?</string>

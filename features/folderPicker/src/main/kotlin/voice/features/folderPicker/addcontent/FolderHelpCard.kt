@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -35,6 +36,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -61,6 +67,7 @@ internal fun FolderHelpCard(
   help: FolderHelp,
   answer: FolderHelpAnswer?,
   onAnswer: (FolderHelpAnswer) -> Unit,
+  onLibriVox: () -> Unit,
   onSurvey: () -> Unit,
   onFindFreeBooks: (() -> Unit)?,
   modifier: Modifier = Modifier,
@@ -101,7 +108,7 @@ internal fun FolderHelpCard(
           when (answer) {
             FolderHelpAnswer.NoFiles -> {
               Spacer(Modifier.height(12.dp))
-              HelpText(StringsR.string.folder_add_help_no_files)
+              NoFilesText(onLibriVox = onLibriVox)
               if (onFindFreeBooks != null) {
                 Spacer(Modifier.height(12.dp))
                 FilledTonalButton(onClick = onFindFreeBooks, shapes = ButtonDefaults.shapes()) {
@@ -214,6 +221,42 @@ private fun Answers(
 }
 
 @Composable
+private fun NoFilesText(onLibriVox: () -> Unit) {
+  val text = stringResource(StringsR.string.folder_add_help_no_files)
+  val linkColor = MaterialTheme.colorScheme.primary
+  val linkedText =
+    remember(text, linkColor, onLibriVox) {
+      buildAnnotatedString {
+        append(text)
+        // guard: the translations keep the name, some with an ending, like LibriVoxista
+        val start = text.indexOf(LIBRIVOX)
+        if (start >= 0) {
+          addLink(
+            LinkAnnotation.Clickable(
+              tag = LIBRIVOX,
+              styles =
+                TextLinkStyles(
+                  SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
+                ),
+            ) {
+              onLibriVox()
+            },
+            start = start,
+            end = start + LIBRIVOX.length,
+          )
+        }
+      }
+    }
+  Text(
+    text = linkedText,
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+}
+
+private const val LIBRIVOX = "LibriVox"
+
+@Composable
 private fun HelpText(@StringRes text: Int) {
   Text(
     text = stringResource(text),
@@ -233,6 +276,7 @@ private fun FolderHelpCardPreview(
       help = state.first,
       answer = state.second,
       onAnswer = {},
+      onLibriVox = {},
       onSurvey = {},
       onFindFreeBooks = null,
     )
@@ -247,6 +291,7 @@ private fun FolderHelpCardFreeBooksPreview() {
       help = FolderHelp.PickerClosed,
       answer = FolderHelpAnswer.NoFiles,
       onAnswer = {},
+      onLibriVox = {},
       onSurvey = {},
       onFindFreeBooks = {},
     )

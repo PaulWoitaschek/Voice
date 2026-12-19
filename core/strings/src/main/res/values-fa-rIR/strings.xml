@@ -177,7 +177,7 @@
     <string name="folder.add.help.answer.other_app">در برنامهٔ دیگری هستند</string>
     <string name="folder.add.help.computer">کتاب‌های صوتی هنوز روی کامپیوترتان هستند؟ ابتدا آن‌ها را به گوشی‌تان کپی کنید، مثلاً به پوشه‌ی Audiobooks.</string>
     <string name="folder.add.help.download">در Android، برنامه‌ها نمی‌توانند خود پوشه‌ی Download را باز کنند. پوشه‌ای داخل آن انتخاب کنید.</string>
-    <string name="folder.add.help.no_files">با Voice می‌توانید فایل‌های کتاب صوتی روی گوشی‌تان را با فرمت‌هایی مثل MP3 یا M4B پخش کنید.</string>
+    <string name="folder.add.help.no_files">کار Voice پخش فایل‌های کتاب صوتی روی گوشی شماست. سایت LibriVox هزاران کتاب صوتی رایگان برای دانلود دارد.</string>
     <string name="folder.add.help.other_app">کتاب‌های برنامه‌هایی مثل Audible یا Spotify فقط در همان برنامه‌ها پخش می‌شوند. اما Voice فایل‌های کتاب صوتی مثل MP3 یا M4B را پخش می‌کند.</string>
     <string name="folder.add.help.survey">بیشتر بگویید</string>
     <string name="folder.add.help.title">کتاب‌های صوتی خود را پیدا نکردید؟</string>

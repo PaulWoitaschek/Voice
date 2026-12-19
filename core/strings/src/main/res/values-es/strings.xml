@@ -183,7 +183,7 @@
     <string name="folder.add.help.answer.other_app">Están en otra aplicación</string>
     <string name="folder.add.help.computer">¿Todavía tienes audiolibros en tu computadora? Cópialos primero en tu teléfono, por ejemplo en la carpeta Audiobooks.</string>
     <string name="folder.add.help.download">Android no permite que las aplicaciones abran la carpeta Download directamente. Elige una carpeta dentro de ella.</string>
-    <string name="folder.add.help.no_files">Voice reproduce archivos de audiolibros de tu teléfono, como MP3 o M4B.</string>
+    <string name="folder.add.help.no_files">Voice reproduce archivos de audiolibros de tu teléfono. LibriVox tiene miles que puedes descargar gratis.</string>
     <string name="folder.add.help.other_app">Los libros de aplicaciones como Audible o Spotify solo se pueden escuchar en esas aplicaciones. Voice reproduce archivos de audiolibros, como MP3 o M4B.</string>
     <string name="folder.add.help.survey">Dar más detalles</string>
     <string name="folder.add.help.title">¿No encontraste tus audiolibros?</string>

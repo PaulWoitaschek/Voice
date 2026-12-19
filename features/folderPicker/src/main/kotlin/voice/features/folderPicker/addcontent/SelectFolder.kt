@@ -27,6 +27,7 @@ internal fun SelectFolder(
   onConnectAudiobookshelf: () -> Unit,
   onFolderPickerCancel: () -> Unit,
   onHelpAnswer: (FolderHelpAnswer) -> Unit,
+  onOpenLibriVox: () -> Unit,
   onHelpSurvey: () -> Unit,
   onFindFreeBooks: () -> Unit,
   showFreeBooks: Boolean,
@@ -66,6 +67,7 @@ internal fun SelectFolder(
               onHelpAnswer(answer)
             }
           },
+          onLibriVox = onOpenLibriVox,
           onSurvey = onHelpSurvey,
           onFindFreeBooks = onFindFreeBooks.takeIf { showFreeBooks },
         )
@@ -96,6 +98,7 @@ private fun SelectFolderPreview() {
       onConnectAudiobookshelf = {},
       onFolderPickerCancel = {},
       onHelpAnswer = {},
+      onOpenLibriVox = {},
       onHelpSurvey = {},
       onFindFreeBooks = {},
       showFreeBooks = false,
@@ -115,6 +118,7 @@ private fun SelectFolderFreeBooksPreview() {
       onConnectAudiobookshelf = {},
       onFolderPickerCancel = {},
       onHelpAnswer = {},
+      onOpenLibriVox = {},
       onHelpSurvey = {},
       onFindFreeBooks = {},
       showFreeBooks = true,

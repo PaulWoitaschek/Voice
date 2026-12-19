@@ -183,7 +183,7 @@
     <string name="folder.add.help.answer.other_app">Estão em outro app</string>
     <string name="folder.add.help.computer">Ainda tem audiolivros no computador? Copie-os primeiro para o celular, por exemplo para a pasta Audiobooks.</string>
     <string name="folder.add.help.download">O Android não deixa os apps abrirem a pasta Download diretamente. Escolha uma pasta dentro dela.</string>
-    <string name="folder.add.help.no_files">O Voice toca arquivos de audiolivros do seu celular, como MP3 ou M4B.</string>
+    <string name="folder.add.help.no_files">O Voice toca arquivos de audiolivros do seu celular. O LibriVox tem milhares para baixar de graça.</string>
     <string name="folder.add.help.other_app">Livros de apps como Audible ou Spotify só tocam nesses apps. O Voice toca arquivos de audiolivros, como MP3 ou M4B.</string>
     <string name="folder.add.help.survey">Contar mais</string>
     <string name="folder.add.help.title">Não encontrou seus audiolivros?</string>

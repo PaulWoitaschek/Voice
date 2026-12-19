@@ -177,7 +177,7 @@
     <string name="folder.add.help.answer.other_app">De er i en annen app</string>
     <string name="folder.add.help.computer">Har du fortsatt lydbøker på datamaskinen? Kopier dem til telefonen først, for eksempel til mappen Audiobooks.</string>
     <string name="folder.add.help.download">Android lar ikke apper åpne selve Download-mappen. Velg en mappe inni den.</string>
-    <string name="folder.add.help.no_files">Voice spiller av lydbokfiler på telefonen din, for eksempel MP3 eller M4B.</string>
+    <string name="folder.add.help.no_files">Voice spiller av lydbokfiler på telefonen din. LibriVox har tusenvis av gratis lydbøker du kan laste ned.</string>
     <string name="folder.add.help.other_app">Bøker fra apper som Audible eller Spotify kan bare spilles av i de appene. Voice spiller av lydbokfiler, for eksempel MP3 eller M4B.</string>
     <string name="folder.add.help.survey">Fortell oss mer</string>
     <string name="folder.add.help.title">Fant du ikke lydbøkene dine?</string>

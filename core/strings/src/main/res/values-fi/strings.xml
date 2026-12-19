@@ -177,7 +177,7 @@
     <string name="folder.add.help.answer.other_app">Toisessa sovelluksessa</string>
     <string name="folder.add.help.computer">Ovatko äänikirjasi vielä tietokoneella? Kopioi ne ensin puhelimeesi, esimerkiksi Audiobooks-kansioon.</string>
     <string name="folder.add.help.download">Android ei salli sovellusten avata suoraan Download-kansiota. Valitse jokin sen sisällä oleva kansio.</string>
-    <string name="folder.add.help.no_files">Voice toistaa puhelimesi äänikirjatiedostoja, kuten MP3- ja M4B-tiedostoja.</string>
+    <string name="folder.add.help.no_files">Voice toistaa puhelimesi äänikirjatiedostoja. LibriVoxista voit ladata tuhansia ilmaisia äänikirjoja.</string>
     <string name="folder.add.help.other_app">Audiblen tai Spotifyn kaltaisten sovellusten kirjoja voi kuunnella vain niissä sovelluksissa. Voice toistaa äänikirjatiedostoja, kuten MP3- ja M4B-tiedostoja.</string>
     <string name="folder.add.help.survey">Kerro lisää</string>
     <string name="folder.add.help.title">Etkö löytänyt äänikirjojasi?</string>
