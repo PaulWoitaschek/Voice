@@ -893,7 +893,7 @@
     <!-- Message on the playback screen when the audio format is unsupported. -->
     <string name="playback.error.format">This audio format isn\'t supported.</string>
     <!-- Message on the playback screen when playback fails for an unknown reason. -->
-    <string name="playback.error.generic">Voice couldn\'t start playback.</string>
+    <string name="playback.error.generic">Voice couldn\'t play this book.</string>
     <!-- Message on the playback screen when Voice cannot open the audio file. -->
     <string name="playback.error.local_file">Voice can\'t open the audio file. Check if it\'s still there.</string>
     <!-- Message on the playback screen when the connection fails. -->

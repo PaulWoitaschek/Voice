@@ -517,7 +517,7 @@
     <string name="playback.chapter.unnamed">Luku %1$d</string>
     <string name="playback.chapters.title">Luvut</string>
     <string name="playback.error.format">Tätä äänimuotoa ei tueta.</string>
-    <string name="playback.error.generic">Voice ei voinut aloittaa toistoa.</string>
+    <string name="playback.error.generic">Voice ei voinut toistaa tätä kirjaa.</string>
     <string name="playback.error.local_file">Voice ei voi avata äänitiedostoa. Tarkista, onko se yhä tallessa.</string>
     <string name="playback.error.network">Palvelimeen ei saada yhteyttä. Tarkista internetyhteytesi.</string>
     <string name="playback.jump_back">Takaisin kohtaan %1$s</string>

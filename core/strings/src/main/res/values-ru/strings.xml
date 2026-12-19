@@ -583,7 +583,7 @@
     <string name="playback.chapter.unnamed">Глава %1$d</string>
     <string name="playback.chapters.title">Главы</string>
     <string name="playback.error.format">Этот формат аудио не поддерживается.</string>
-    <string name="playback.error.generic">Не удалось начать воспроизведение.</string>
+    <string name="playback.error.generic">Не удалось воспроизвести эту книгу.</string>
     <string name="playback.error.local_file">Voice не может открыть аудиофайл. Проверьте, на месте ли он.</string>
     <string name="playback.error.network">Не удаётся подключиться к серверу. Проверьте подключение к интернету.</string>
     <string name="playback.jump_back">Вернуться к %1$s</string>

@@ -517,7 +517,7 @@
     <string name="playback.chapter.unnamed">அத்தியாயம் %1$d</string>
     <string name="playback.chapters.title">அத்தியாயங்கள்</string>
     <string name="playback.error.format">இந்த ஆடியோ வடிவம் ஆதரிக்கப்படவில்லை.</string>
-    <string name="playback.error.generic">Voice-ஆல் இயக்கத்தைத் தொடங்க முடியவில்லை.</string>
+    <string name="playback.error.generic">Voice-ஆல் இந்தப் புத்தகத்தை இயக்க முடியவில்லை.</string>
     <string name="playback.error.local_file">Voice-ஆல் ஆடியோ கோப்பைத் திறக்க முடியவில்லை. கோப்பு இன்னும் உள்ளதா எனப் பாருங்கள்.</string>
     <string name="playback.error.network">சர்வருடன் இணைக்க முடியவில்லை. உங்கள் இணைய இணைப்பைச் சரிபாருங்கள்.</string>
     <string name="playback.jump_back">%1$s-க்குத் திரும்பு</string>

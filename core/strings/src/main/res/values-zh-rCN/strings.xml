@@ -484,7 +484,7 @@
     <string name="playback.chapter.unnamed">第 %1$d 章</string>
     <string name="playback.chapters.title">章节</string>
     <string name="playback.error.format">不支持此音频格式。</string>
-    <string name="playback.error.generic">Voice 未能开始播放。</string>
+    <string name="playback.error.generic">Voice 无法播放这本书。</string>
     <string name="playback.error.local_file">Voice 无法打开音频文件。请检查文件是否还在。</string>
     <string name="playback.error.network">无法连接到服务器。请检查您的网络连接。</string>
     <string name="playback.jump_back">返回 %1$s</string>

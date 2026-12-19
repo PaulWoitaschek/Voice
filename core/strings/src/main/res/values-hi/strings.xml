@@ -517,7 +517,7 @@
     <string name="playback.chapter.unnamed">अध्याय %1$d</string>
     <string name="playback.chapters.title">अध्याय</string>
     <string name="playback.error.format">यह ऑडियो फ़ॉर्मैट समर्थित नहीं है।</string>
-    <string name="playback.error.generic">Voice प्लेबैक शुरू नहीं कर सका।</string>
+    <string name="playback.error.generic">Voice इस पुस्तक को चला नहीं सका।</string>
     <string name="playback.error.local_file">Voice ऑडियो फ़ाइल नहीं खोल पा रहा है। देखें कि फ़ाइल अभी भी वहाँ है या नहीं।</string>
     <string name="playback.error.network">सर्वर से कनेक्ट नहीं हो पा रहा है। अपना इंटरनेट कनेक्शन जाँचें।</string>
     <string name="playback.jump_back">%1$s पर वापस जाएँ</string>

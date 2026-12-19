@@ -517,7 +517,7 @@
     <string name="playback.chapter.unnamed">Поглавје %1$d</string>
     <string name="playback.chapters.title">Поглавја</string>
     <string name="playback.error.format">Овој аудио формат не е поддржан.</string>
-    <string name="playback.error.generic">Voice не успеа да ја започне репродукцијата.</string>
+    <string name="playback.error.generic">Voice не успеа да ја пушти оваа книга.</string>
     <string name="playback.error.local_file">Voice не може да ја отвори аудио датотеката. Проверете дали сè уште е таму.</string>
     <string name="playback.error.network">Нема врска со серверот. Проверете ја врската со интернет.</string>
     <string name="playback.jump_back">Назад на %1$s</string>

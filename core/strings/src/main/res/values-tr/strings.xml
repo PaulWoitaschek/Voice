@@ -517,7 +517,7 @@
     <string name="playback.chapter.unnamed">Bölüm %1$d</string>
     <string name="playback.chapters.title">Bölümler</string>
     <string name="playback.error.format">Bu ses biçimi desteklenmiyor.</string>
-    <string name="playback.error.generic">Voice oynatmayı başlatamadı.</string>
+    <string name="playback.error.generic">Voice bu kitabı oynatamadı.</string>
     <string name="playback.error.local_file">Voice ses dosyasını açamıyor. Dosya hâlâ yerinde mi diye kontrol edin.</string>
     <string name="playback.error.network">Sunucuya bağlanılamıyor. İnternet bağlantınızı kontrol edin.</string>
     <string name="playback.jump_back">%1$s konumuna dön</string>
