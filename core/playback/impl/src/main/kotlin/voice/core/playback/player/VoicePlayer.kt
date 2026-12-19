@@ -172,6 +172,7 @@ class VoicePlayer(
     scope.launch {
       val skipAmount = seekTimeStore.data.first()
       recordExternalCommand(source, ListeningEvent.Type.SkipBack, position)
+      if (player.playbackState == STATE_ENDED) player.pause()
       player.seekBackBy(skipAmount, crossMediaItems = true)
     }
   }

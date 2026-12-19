@@ -258,6 +258,53 @@ class VoicePlayerTest {
     }
 
   @Test
+  fun `after the book ends, rewind from any control goes back 20 seconds and stays paused`() =
+    scope.runTest {
+      setMediaItems(twoChaptersOfAMinute())
+      seekTimeStore.updateData { 20.seconds }
+      player.prepare()
+      awaitReady()
+
+      listOf(
+          ListeningEvent.Source.Headset to player::seekToPrevious,
+          ListeningEvent.Source.Car to player::seekToPreviousMediaItem,
+          ListeningEvent.Source.Watch to player::seekToPrevious,
+          ListeningEvent.Source.Notification to player::seekBack,
+        )
+        .forEach { (source, rewind) ->
+          player.seekTo(1, 58_000)
+          TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+          shadowOf(Looper.getMainLooper()).idle()
+          assertFalse(player.isPlaying)
+          every { commandSourceResolver.current() } returns CommandSource(source)
+
+          rewind()
+
+          player.shouldHavePosition(1, player.duration - 20_000)
+          awaitReady()
+          shadowOf(Looper.getMainLooper()).idle()
+          assertFalse(player.isPlaying)
+        }
+    }
+
+  @Test
+  fun `while playing at 0_50, rewind on headphones keeps playing from 0_30`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    seekTimeStore.updateData { 20.seconds }
+    player.seekTo(1, 50_000)
+    player.prepare()
+    awaitReady()
+    player.play()
+    every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+
+    player.seekToPrevious()
+
+    player.shouldHavePosition(1, 30_000)
+    TestPlayerRunHelper.advance(internalPlayer).untilPosition(1, 31_000)
+    assertTrue(player.isPlaying)
+  }
+
+  @Test
   fun `seekToPrevious carries over into the previous chapter mark`() = scope.runTest {
     setMediaItems(
       listOf(
