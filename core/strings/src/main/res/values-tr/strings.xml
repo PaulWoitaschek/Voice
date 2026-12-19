@@ -241,7 +241,7 @@
         <item quantity="other">%d ses dosyası</item>
     </plurals>
     <string name="free_books.add">Kitaplığa ekle</string>
-    <string name="free_books.error.message">Diziler yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="free_books.error.message">Dizi yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="free_books.error.retry">Tekrar dene</string>
     <string name="free_books.find">Ücretsiz sesli dizi bul</string>
     <string name="free_books.find_more">Daha fazla ücretsiz sesli dizi bul</string>

@@ -241,7 +241,7 @@
         <item quantity="other">%d hangfájl</item>
     </plurals>
     <string name="free_books.add">Hozzáadás a könyvtárhoz</string>
-    <string name="free_books.error.message">Nem sikerült betölteni a sorozatokat. Ellenőrizze az internetkapcsolatot, és próbálja újra.</string>
+    <string name="free_books.error.message">Nem sikerült betölteni a sorozatot. Ellenőrizze az internetkapcsolatot, és próbálja újra.</string>
     <string name="free_books.error.retry">Újra</string>
     <string name="free_books.find">Ingyenes hangsorozatok keresése</string>
     <string name="free_books.find_more">További ingyenes hangsorozatok</string>

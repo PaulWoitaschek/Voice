@@ -166,9 +166,7 @@ class FreeBooksScreenTest {
     var retries = 0
     setContent(FreeBooksContent.Error, onRetry = { retries++ })
 
-    compose
-      .onNodeWithText("Couldn't load the series. Check your connection and try again.")
-      .assertExists()
+    compose.onNodeWithText("Something went wrong 😢").assertExists()
     compose.onNodeWithText("Try again").performScrollTo().performClick()
 
     assertEquals(expected = 1, actual = retries)

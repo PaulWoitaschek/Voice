@@ -256,7 +256,7 @@
         <item quantity="other">%d קבצי שמע</item>
     </plurals>
     <string name="free_books.add">הוספה לספרייה</string>
-    <string name="free_books.error.message">לא ניתן היה לטעון את הסדרות. בדקו את החיבור ונסו שוב.</string>
+    <string name="free_books.error.message">לא ניתן היה לטעון את הסדרה. בדקו את החיבור ונסו שוב.</string>
     <string name="free_books.error.retry">ניסיון חוזר</string>
     <string name="free_books.find">חיפוש סדרות שמע בחינם</string>
     <string name="free_books.find_more">עוד סדרות שמע בחינם</string>

@@ -91,11 +91,11 @@ internal fun FreeBooksContent(
         }
       FreeBooksContent.Error ->
         Message(
-          icon = UiR.drawable.ic_cloud_off,
+          icon = UiR.drawable.ic_error,
           shape = MaterialShapes.SoftBurst,
           containerColor = MaterialTheme.colorScheme.errorContainer,
           contentColor = MaterialTheme.colorScheme.onErrorContainer,
-          text = stringResource(StringsR.string.free_books_error_message),
+          text = stringResource(StringsR.string.common_error_generic_message),
           modifier = Modifier.padding(bottom = bottomInset),
         ) {
           RetryButton(onRetry)

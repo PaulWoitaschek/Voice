@@ -301,7 +301,7 @@
         <item quantity="other">%d ملف صوتي</item>
     </plurals>
     <string name="free_books.add">إضافة إلى المكتبة</string>
-    <string name="free_books.error.message">تعذّر تحميل المسلسلات. يمكنك التحقّق من الاتصال ثم إعادة المحاولة.</string>
+    <string name="free_books.error.message">تعذّر تحميل المسلسل. يمكنك التحقّق من الاتصال ثم إعادة المحاولة.</string>
     <string name="free_books.error.retry">إعادة المحاولة</string>
     <string name="free_books.find">البحث عن مسلسلات صوتية مجانية</string>
     <string name="free_books.find_more">المزيد من المسلسلات الصوتية المجانية</string>

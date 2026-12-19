@@ -256,7 +256,7 @@
         <item quantity="other">%d arquivos de áudio</item>
     </plurals>
     <string name="free_books.add">Adicionar à biblioteca</string>
-    <string name="free_books.error.message">Não foi possível carregar as séries. Confira sua conexão e tente novamente.</string>
+    <string name="free_books.error.message">Não foi possível carregar a série. Confira sua conexão e tente novamente.</string>
     <string name="free_books.error.retry">Tentar novamente</string>
     <string name="free_books.find">Encontrar séries em áudio gratuitas</string>
     <string name="free_books.find_more">Encontrar mais séries em áudio gratuitas</string>

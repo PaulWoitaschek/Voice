@@ -241,7 +241,7 @@
         <item quantity="other">%d αρχεία ήχου</item>
     </plurals>
     <string name="free_books.add">Προσθήκη στη βιβλιοθήκη</string>
-    <string name="free_books.error.message">Δεν ήταν δυνατή η φόρτωση των σειρών. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
+    <string name="free_books.error.message">Δεν ήταν δυνατή η φόρτωση της σειράς. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <string name="free_books.error.retry">Επανάληψη</string>
     <string name="free_books.find">Εύρεση δωρεάν ηχητικών σειρών</string>
     <string name="free_books.find_more">Περισσότερες δωρεάν ηχητικές σειρές</string>

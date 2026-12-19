@@ -241,7 +241,7 @@
         <item quantity="other">%d فایل صوتی</item>
     </plurals>
     <string name="free_books.add">افزودن به کتابخانه</string>
-    <string name="free_books.error.message">بارگذاری سریال‌ها ممکن نشد. اتصال خود را بررسی کنید و دوباره امتحان کنید.</string>
+    <string name="free_books.error.message">بارگذاری سریال ممکن نشد. اتصال خود را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="free_books.error.retry">تلاش مجدد</string>
     <string name="free_books.find">پیدا کردن سریال‌های صوتی رایگان</string>
     <string name="free_books.find_more">سریال‌های صوتی رایگان بیشتر</string>

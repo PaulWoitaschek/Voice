@@ -241,7 +241,7 @@
         <item quantity="other">%d lydfiler</item>
     </plurals>
     <string name="free_books.add">Legg til i biblioteket</string>
-    <string name="free_books.error.message">Kunne ikke laste inn seriene. Sjekk tilkoblingen din, og prøv igjen.</string>
+    <string name="free_books.error.message">Kunne ikke laste inn serien. Sjekk tilkoblingen din, og prøv igjen.</string>
     <string name="free_books.error.retry">Prøv igjen</string>
     <string name="free_books.find">Finn gratis lydserier</string>
     <string name="free_books.find_more">Finn flere gratis lydserier</string>

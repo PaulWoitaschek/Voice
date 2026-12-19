@@ -411,9 +411,9 @@
     </plurals>
     <!-- Button in the sheet of a free audio series. Puts the series into the listener's library, where it plays right away as a stream. -->
     <string name="free_books.add">Add to library</string>
-    <!-- Message on the free audio series screen when the list can't load, mostly because the phone is offline. A "Try again" button follows. -->
+    <!-- Message when Voice cannot load the episodes of one audio series from the podcast provider. -->
     <string name="free_books.error.message">Couldn\'t load the series. Check your connection and try again.</string>
-    <!-- Button under the message that the free audio series couldn't load. Loads them again. -->
+    <!-- Button to try loading the list or the episodes again. -->
     <string name="free_books.error.retry">Try again</string>
     <!-- Button that opens a list of free audio series to add to the library. On the add content screen, in its tips, and in a library with no books. -->
     <string name="free_books.find">Find free audio series</string>
