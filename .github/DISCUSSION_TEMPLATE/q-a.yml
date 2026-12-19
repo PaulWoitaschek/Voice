@@ -1,0 +1,12 @@
+body:
+  - type: textarea
+    attributes:
+      label: Question
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Code of Conduct
+      options:
+        - label: I agree to follow Voice’s [Code of Conduct](https://github.com/PaulWoitaschek/Voice/blob/main/CODE_OF_CONDUCT.md).
+          required: true

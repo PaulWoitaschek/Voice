@@ -19,11 +19,11 @@ class ContentTypeChoicesTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
-  fun `add books, test group, find free audiobooks comes after connect Audiobookshelf`() {
+  fun `add books, test group, find free audio series comes after connect Audiobookshelf`() {
     setContent(onFindFreeBooks = {})
 
     val server = compose.onNodeWithText("Connect Audiobookshelf").getUnclippedBoundsInRoot()
-    val freeBooks = compose.onNodeWithText("Find free audiobooks").getUnclippedBoundsInRoot()
+    val freeBooks = compose.onNodeWithText("Find free audio series").getUnclippedBoundsInRoot()
     assertTrue(freeBooks.top >= server.bottom)
   }
 
@@ -32,7 +32,7 @@ class ContentTypeChoicesTest {
     setContent(onFindFreeBooks = null)
 
     compose.onNodeWithText("Connect Audiobookshelf").assertExists()
-    compose.onAllNodesWithText("Find free audiobooks").assertCountEquals(0)
+    compose.onAllNodesWithText("Find free audio series").assertCountEquals(0)
   }
 
   private fun setContent(onFindFreeBooks: (() -> Unit)?) {

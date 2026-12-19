@@ -20,11 +20,11 @@ class FreeBookListeningTrackerTest {
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val sessions = MutableStateFlow(emptyList<ListeningSession>())
   private val repo = mockk<ListeningStatsRepo> { every { sessions() } returns sessions }
-  private val emma = BookId("librivox://item/emma")
+  private val emma = BookId("podcast://series/emma")
   private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(emma))
 
   @Test
-  fun `a free book, listened to for more than 30 minutes, counts one time`() = runTest {
+  fun `an audio series, listened to for more than 30 minutes, counts one time`() = runTest {
     start()
 
     listened(session(emma, 20.minutes))
@@ -32,12 +32,12 @@ class FreeBookListeningTrackerTest {
     listened(session(emma, 20.minutes), session(emma, 40.minutes))
 
     verify(exactly = 1) {
-      analytics.event("free_book_listened_30_min", mapOf("kind" to "audiobook"))
+      analytics.event("free_book_listened_30_min", mapOf("kind" to "series"))
     }
   }
 
   @Test
-  fun `a free book under 30 minutes doesn't count`() = runTest {
+  fun `an audio series under 30 minutes doesn't count`() = runTest {
     start()
 
     listened(session(emma, 29.minutes))
@@ -65,7 +65,7 @@ class FreeBookListeningTrackerTest {
   }
 
   @Test
-  fun `a free book that plays after a book from a folder counts`() = runTest {
+  fun `an audio series that plays after a book from a folder counts`() = runTest {
     currentBookStore.updateData { BookId("content://folder/book") }
     start()
 
@@ -74,7 +74,7 @@ class FreeBookListeningTrackerTest {
     listened(session(emma, 31.minutes))
 
     verify(exactly = 1) {
-      analytics.event("free_book_listened_30_min", mapOf("kind" to "audiobook"))
+      analytics.event("free_book_listened_30_min", mapOf("kind" to "series"))
     }
   }
 

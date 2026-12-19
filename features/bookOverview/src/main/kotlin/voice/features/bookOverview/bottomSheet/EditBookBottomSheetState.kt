@@ -27,8 +27,6 @@ internal sealed interface BookSource {
     val download: Download,
   ) : BookSource
 
-  data class LibriVox(val download: Download) : BookSource
-
   data class AudioSeries(val download: Download) : BookSource
 
   enum class Download {

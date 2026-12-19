@@ -19,9 +19,9 @@ class BookDownloadStateTest {
   private val second = chapter("abs://item/1/track/2/b", size = 300)
 
   @Test
-  fun `the downloads of the server are told apart from the downloads of free books`() {
+  fun `the downloads of the server are told apart from the downloads of audio series`() {
     assertTrue(isServerFile(first.id.value))
-    assertFalse(isServerFile("https://archive.org/download/emma/emma_01_64kb.mp3"))
+    assertFalse(isServerFile("https://host.test/emma/episode-1.mp3"))
   }
 
   @Test

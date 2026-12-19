@@ -90,21 +90,22 @@ class PlayerControllerImpl(
     id: ChapterId,
     type: ListeningEvent.Type?,
     source: ListeningEvent.Source,
-  ) = executeAfterPrepare { controller ->
-    val bookId = currentBookStoreId.data.first() ?: return@executeAfterPrepare
-    val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
-    val target = book.playbackItemForPosition(id, time) ?: return@executeAfterPrepare
-    val from = controller.playbackPosition() ?: storedPosition()
-    if (from != null) {
-      historyRecorder.record(
-        type = type ?: target.historyJumpType(from, time),
-        source = source,
-        position = from,
-        to = PlaybackPosition(bookId, id, time),
-      )
+  ) =
+    executeAfterPrepare(pauseIfEnded = type == ListeningEvent.Type.BookmarkJump) { controller ->
+      val bookId = currentBookStoreId.data.first() ?: return@executeAfterPrepare
+      val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
+      val target = book.playbackItemForPosition(id, time) ?: return@executeAfterPrepare
+      val from = controller.playbackPosition() ?: storedPosition()
+      if (from != null) {
+        historyRecorder.record(
+          type = type ?: target.historyJumpType(from, time),
+          source = source,
+          position = from,
+          to = PlaybackPosition(bookId, id, time),
+        )
+      }
+      controller.seekTo(target.index, target.positionInMediaItem(time))
     }
-    controller.seekTo(target.index, target.positionInMediaItem(time))
-  }
 
   override fun pauseIfCurrentBookDifferentFrom(
     id: BookId,
@@ -379,9 +380,14 @@ class PlayerControllerImpl(
     }
   }
 
-  private inline fun executeAfterPrepare(crossinline action: suspend (MediaController) -> Unit) {
+  private inline fun executeAfterPrepare(
+    pauseIfEnded: Boolean = false,
+    crossinline action: suspend (MediaController) -> Unit,
+  ) {
     scope.launch {
       val controller = awaitConnect() ?: return@launch
+      // platform: Media3 keeps playWhenReady at the end, so reloading the book can start playback.
+      if (pauseIfEnded && controller.playbackState == Player.STATE_ENDED) controller.pause()
       if (maybePrepare(controller) != Preparation.NoBook) {
         action(controller)
       }

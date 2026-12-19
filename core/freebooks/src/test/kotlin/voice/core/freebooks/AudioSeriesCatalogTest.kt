@@ -41,7 +41,8 @@ class AudioSeriesCatalogTest {
         identifier = "wolf-359",
         title = "Wolf 359",
         author = "Kinda Evil Genius",
-        series = AudioSeriesSource(feedUrl = feedUrl, coverUrl = "https://host.test/wolf.jpg"),
+        feedUrl = feedUrl,
+        coverUrl = "https://host.test/wolf.jpg",
       )
   }
 
@@ -51,17 +52,16 @@ class AudioSeriesCatalogTest {
   }
 
   @Test
-  fun `the free audiobooks, phone in English, the tab audio series, the English series of the list, in their order`() =
-    runTest {
-      assertEquals(
-        expected = listOf("wolf-359", "sherlock-and-co", "baker-street"),
-        actual = catalog.series(FreeBookLanguage.English)!!.map { it.identifier },
-      )
-      assertEquals(expected = wolf, actual = catalog.series(FreeBookLanguage.English)!!.first())
-    }
+  fun `the shelf shows English series in catalog order`() = runTest {
+    assertEquals(
+      expected = listOf("wolf-359", "sherlock-and-co", "baker-street"),
+      actual = catalog.series(FreeBookLanguage.English)!!.map { it.identifier },
+    )
+    assertEquals(expected = wolf, actual = catalog.series(FreeBookLanguage.English)!!.first())
+  }
 
   @Test
-  fun `the free audiobooks, phone in German, the tab audio series, the German series`() = runTest {
+  fun `the German shelf shows only German series`() = runTest {
     assertEquals(
       expected = listOf("erdsee"),
       actual = catalog.series(FreeBookLanguage.German)!!.map { it.identifier },
@@ -69,25 +69,54 @@ class AudioSeriesCatalogTest {
   }
 
   @Test
-  fun `the free audiobooks, language Spanish, the tab audio series, the English series`() =
-    runTest {
-      assertEquals(
-        expected = catalog.series(FreeBookLanguage.English),
-        actual = catalog.series(FreeBookLanguage.Spanish),
-      )
-    }
+  fun `the languages match the series in the app`() {
+    val file = java.io.File("src/main/assets/audio_series.tsv")
+    val languages = file.readLines().map { it.substringBefore('\t') }.toSet()
+    assertEquals(languages, FreeBookLanguage.entries.map { it.code }.toSet())
+  }
 
   @Test
-  fun `the tab audio series, search sherlock, only series with Sherlock in the title or the maker`() =
-    runTest {
-      assertEquals(
-        expected = listOf("sherlock-and-co", "baker-street"),
-        actual = catalog.series(FreeBookLanguage.English, "sherlock")!!.map { it.identifier },
-      )
-    }
+  fun `search finds word prefixes without accents across the title and creator`() = runTest {
+    val list = "de\tinsel\thttps://host.test/feed\tDie Insel\tLéon\tcover"
+    val catalog = AudioSeriesCatalog(OkHttpClient()) { list.byteInputStream() }
+    assertEquals(
+      listOf("insel"),
+      catalog.series(FreeBookLanguage.German, "leo, ins")!!.map { it.identifier },
+    )
+  }
 
   @Test
-  fun `the tab audio series, search for something that doesn't exist, no series`() = runTest {
+  fun `the full series description keeps paragraphs after a link to more information`() = runTest {
+    val body =
+      feed(*fullEpisodes(1))
+        .replace(
+          "Life aboard a space station.",
+          "Earth &amp; Mars.<br>For further information visit our site.",
+        )
+    server.enqueue(MockResponse(body = body))
+    assertEquals(
+      "Earth & Mars.\n\nFor further information visit our site.",
+      catalog.detail(wolf)!!.description,
+    )
+  }
+
+  @Test
+  fun `invalid episode lengths do not count toward the total`() = runTest {
+    val episodes = listOf("NaN", "Infinity", "-5", "soon").map { FeedEpisode(it, duration = it) }
+    server.enqueue(MockResponse(body = feed(*episodes.toTypedArray())))
+    assertEquals(kotlin.time.Duration.ZERO, catalog.detail(wolf)!!.duration)
+  }
+
+  @Test
+  fun `search sherlock, only series with Sherlock in the title or the maker`() = runTest {
+    assertEquals(
+      expected = listOf("sherlock-and-co", "baker-street"),
+      actual = catalog.series(FreeBookLanguage.English, "sherlock")!!.map { it.identifier },
+    )
+  }
+
+  @Test
+  fun `search for something that doesn't exist, no series`() = runTest {
     assertEquals(
       expected = emptyList(),
       actual = catalog.series(FreeBookLanguage.English, "qwertz"),
@@ -95,7 +124,7 @@ class AudioSeriesCatalogTest {
   }
 
   @Test
-  fun `the tab audio series shows its covers and titles without a request to a host`() = runTest {
+  fun `the shelf shows its covers and titles without a request to a host`() = runTest {
     val _ = catalog.series(FreeBookLanguage.English)
 
     assertEquals(expected = 0, actual = server.requestCount)
@@ -108,21 +137,20 @@ class AudioSeriesCatalogTest {
   }
 
   @Test
-  fun `the tab audio series, tap a cover, the sheet with the episodes, the length and the text`() =
-    runTest {
-      server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
+  fun `tap a cover, the sheet with the episodes, the length and the text`() = runTest {
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
 
-      val detail = catalog.detail(wolf)!!
+    val detail = catalog.detail(wolf)!!
 
-      assertEquals(expected = wolf, actual = detail.book)
-      assertEquals(expected = 3, actual = detail.chapters.size)
-      assertEquals(expected = 30.minutes, actual = detail.duration)
-      assertEquals(expected = "Life aboard a space station.", actual = detail.description)
-      assertEquals(
-        expected = FreeBookChapter(url("1"), "Episode 1", 10.minutes, 1000, guid = "1"),
-        actual = detail.chapters.first(),
-      )
-    }
+    assertEquals(expected = wolf, actual = detail.book)
+    assertEquals(expected = 3, actual = detail.chapters.size)
+    assertEquals(expected = 30.minutes, actual = detail.duration)
+    assertEquals(expected = "Life aboard a space station.", actual = detail.description)
+    assertEquals(
+      expected = FreeBookChapter(url("1"), "Episode 1", 10.minutes, 1000, guid = "1"),
+      actual = detail.chapters.first(),
+    )
+  }
 
   @Test
   fun `the sheet, a feed with the mark explicit, explicit`() = runTest {

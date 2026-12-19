@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
-import voice.core.data.isFreeBook
+import voice.core.data.isAudioSeries
 import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.initializer.AppInitializer
@@ -30,9 +30,9 @@ class FreeBookListeningTracker(
   override fun onAppStart(application: Application) {
     scope.launch {
       currentBookStore.data
-        .map { id -> id?.takeIf { it.isFreeBook } }
+        .map { id -> id?.takeIf { it.isAudioSeries } }
         .distinctUntilChanged()
-        // perf: the sessions change all the time during playback, so only a free book reads them
+        // perf: the sessions change all the time during playback, so only a series reads them
         .collectLatest { id ->
           if (id == null) return@collectLatest
           var before: Long? = null
@@ -41,7 +41,7 @@ class FreeBookListeningTracker(
             val passed = before?.let { it < MILESTONE && MILESTONE <= now } == true
             before = now
             if (passed) {
-              analytics.event("free_book_listened_30_min", mapOf("kind" to id.analyticsKind))
+              analytics.event("free_book_listened_30_min", mapOf("kind" to "series"))
             }
           }
         }

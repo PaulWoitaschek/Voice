@@ -96,7 +96,6 @@
     <string name="book.show">在書庫中顯示</string>
     <string name="book.source.audio_series">免費有聲系列</string>
     <string name="book.source.device">在這部裝置上</string>
-    <string name="book.source.librivox">來自 LibriVox</string>
     <string name="book.source.server_downloaded">%s · 已下載</string>
     <plurals name="book.split.action">
         <item quantity="other">分割成 %d 本書</item>
@@ -173,7 +172,6 @@
     <string name="folder.add.help.computer">有聲書還在電腦上？請先複製到手機，例如放進 Audiobooks 資料夾。</string>
     <string name="folder.add.help.download">Android 不允許應用程式直接開啟 Download 資料夾，請改選裡面的資料夾。</string>
     <string name="folder.add.help.no_files">Voice 播放的是你手機裡的有聲書檔案。LibriVox 上有數千本免費有聲書可以下載。</string>
-    <string name="folder.add.help.no_files_free">Voice 播放的是你手機裡的有聲書檔案。還沒有檔案嗎？不妨從一本免費的經典名著開始。</string>
     <string name="folder.add.help.other_app">Audible 或 Spotify 等應用程式裡的書，只能在這些應用程式中播放。Voice 播放的是有聲書檔案，例如 MP3 或 M4B。</string>
     <string name="folder.add.help.survey">告訴我們更多</string>
     <string name="folder.add.help.title">找不到你的有聲書？</string>
@@ -228,24 +226,15 @@
         <item quantity="other">%d 個音訊檔案</item>
     </plurals>
     <string name="free_books.add">加入書庫</string>
-    <string name="free_books.error.message">無法載入免費有聲書。請檢查網路連線後再試一次。</string>
+    <string name="free_books.error.message">無法載入有聲系列。請檢查網路連線後再試一次。</string>
     <string name="free_books.error.retry">重試</string>
-    <string name="free_books.find">尋找免費有聲書</string>
-    <string name="free_books.find_more">尋找更多免費有聲書</string>
-    <string name="free_books.genre.adventure">冒險</string>
-    <string name="free_books.genre.children">兒童</string>
-    <string name="free_books.genre.horror">恐怖</string>
-    <string name="free_books.genre.humor">幽默</string>
-    <string name="free_books.genre.mystery">懸疑</string>
-    <string name="free_books.genre.romance">愛情</string>
-    <string name="free_books.genre.science_fiction">科幻</string>
+    <string name="free_books.find">尋找免費有聲系列</string>
+    <string name="free_books.find_more">尋找更多免費有聲系列</string>
     <string name="free_books.in_library">已在你的書庫中</string>
-    <string name="free_books.language">書籍語言</string>
-    <string name="free_books.public_domain">免費，屬於公有領域。</string>
+    <string name="free_books.language">系列語言</string>
     <string name="free_books.sample.play">試聽</string>
     <string name="free_books.sample.stop">停止試聽</string>
-    <string name="free_books.search.empty">找不到與「%s」相關的免費有聲書。</string>
-    <string name="free_books.search.hint">搜尋書名或作者</string>
+    <string name="free_books.search.hint">搜尋標題或創作者</string>
     <plurals name="free_books.series.episodes">
         <item quantity="other">%d 集</item>
     </plurals>
@@ -253,10 +242,7 @@
     <string name="free_books.series.podcast">免費 Podcast。各集可能含有廣告。</string>
     <string name="free_books.series.search.empty">找不到與「%s」相關的有聲系列。</string>
     <string name="free_books.series.subtitle">廣播劇和故事，一集接一集</string>
-    <string name="free_books.subtitle">志工朗讀的經典名著，來自 LibriVox</string>
-    <string name="free_books.tab.audiobooks">有聲書</string>
-    <string name="free_books.tab.series">有聲系列</string>
-    <string name="free_books.title">免費有聲書</string>
+    <string name="free_books.title">免費有聲系列</string>
     <string name="history.empty.message">播放、暫停和跳轉都會記錄在這裡，讓你隨時都能找回原本的位置。</string>
     <string name="history.empty.title">這裡還沒有東西</string>
     <string name="history.event.bookmark_jump">跳到書籤</string>
@@ -302,7 +288,7 @@
     <string name="library.empty.title">找不到有聲書</string>
     <string name="library.empty.message">Voice 在你的資料夾中找不到任何有聲書。請確認檔案還在，或新增資料夾。</string>
     <string name="library.empty.action">查看資料夾</string>
-    <string name="library.empty.start.message">從一本免費的經典名著開始，或選擇存放有聲書的資料夾。</string>
+    <string name="library.empty.start.message">從一部免費有聲系列開始，或選擇存放有聲書的資料夾。</string>
     <string name="library.empty.start.title">這裡還沒有東西</string>
     <string name="library.filter">篩選</string>
     <string name="library.filter.group_by">分組方式</string>

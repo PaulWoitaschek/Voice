@@ -5,32 +5,34 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.util.Locale
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 import voice.core.datastore.VoiceDataStoreFactory
 
-// mirror: the codes of scripts/build_free_books_catalog.ts
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 enum class FreeBookLanguage(val code: String) {
+  // compat: the shelf used to offer more languages, with English series for all of them
+  @JsonNames(
+    "Spanish",
+    "French",
+    "Dutch",
+    "Portuguese",
+    "Italian",
+    "Greek",
+    "Russian",
+    "Japanese",
+    "Polish",
+    "Chinese",
+    "Hebrew",
+  )
   English("en"),
-  German("de"),
-  Spanish("es"),
-  French("fr"),
-  Dutch("nl"),
-  Portuguese("pt"),
-  Italian("it"),
-  Greek("el"),
-  Russian("ru"),
-  Japanese("ja"),
-  Polish("pl"),
-  Chinese("zh"),
-  Hebrew("he");
+  German("de");
 
   companion object {
-
     fun of(locale: Locale): FreeBookLanguage =
-      // platform: Java reads some codes as their old form, like "iw" for Hebrew, so both sides go
-      // through it
-      entries.find { Locale.forLanguageTag(it.code).language == locale.language } ?: English
+      entries.find { it.code == locale.language } ?: English
   }
 }
 

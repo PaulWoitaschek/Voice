@@ -108,10 +108,8 @@ internal fun FolderHelpCard(
           when (answer) {
             FolderHelpAnswer.NoFiles -> {
               Spacer(Modifier.height(12.dp))
-              if (onFindFreeBooks == null) {
-                NoFilesText(onLibriVox = onLibriVox)
-              } else {
-                HelpText(StringsR.string.folder_add_help_no_files_free)
+              NoFilesText(onLibriVox = onLibriVox)
+              if (onFindFreeBooks != null) {
                 Spacer(Modifier.height(12.dp))
                 FilledTonalButton(onClick = onFindFreeBooks, shapes = ButtonDefaults.shapes()) {
                   Icon(

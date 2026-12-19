@@ -16,10 +16,9 @@ These are the services:
 - Audiobookshelf: only the server you connect Voice to.
 - Authors: Wikipedia and Wikidata, from the Wikimedia Foundation.
 - Cover search: DuckDuckGo, and the website of the cover you pick.
-- Free audiobooks and audio series: Voice searches the lists on your device. When you browse, it requests covers
-  from the Internet Archive for LibriVox books and from the providers of the series for podcasts.
-  When you open a title, Voice asks its provider for details and chapters. Voice checks for new episodes when you
-  open a series in your library. If you play a sample, stream or download, the audio host receives the request.
+- Free audio series. Voice searches the list on your device. When you browse, it requests covers from the podcast
+  providers. When you open a series, Voice asks its provider for details and episodes. Voice checks for new episodes
+  when you open a series in your library. If you play a sample, stream or download, the audio host receives the request.
   Podcast providers can include ads in the audio.
 - Links: the website that opens in your browser.
 
@@ -83,4 +82,4 @@ Paul Woitaschek, [woitaschek@gmail.com](mailto:woitaschek@gmail.com)
 
 When Voice starts sending a new kind of data, this page changes with that release.
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
