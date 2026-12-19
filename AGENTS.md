@@ -13,11 +13,18 @@ Voice is a modular Android audiobook player.
 - Keep complexity low, as every line of code is maintained for years. Build the simplest version that solves the problem listeners actually have. If an edge case would add a lot of code, stored data or a migration, leave it out and name it in the pull request, or ask first.
 - In the Play build, logs from `Logger.d` up go to Crashlytics. Never log names, titles, URIs, ids, server addresses, what the listener typed or whole objects. Log counts, positions and types instead. Pass exceptions as the throwable, don't put them in the message. Use `Logger.nonFatal` only for what should never happen.
 
-## Implementation for the maintainer
+## Ownership
+
+If you know the next step and have permission, take it.
+Verify your work under realistic conditions whenever possible.
+
+## Work for the maintainer
+
+Start with the `voice` skill, even if the maintainer does not name it.
+For edits to an existing pull request's title or description alone, use `voice-pr` directly.
 
 Use `voice-ship` when the maintainer asks you to implement a change, fix a bug or open a pull request.
 This includes direct requests without a ticket. Use the conversation as the brief.
-For edits to an existing pull request's title or description alone, use `voice-pr` directly.
 
 Before opening each pull request, follow the checklist in `voice-pr`.
 If the maintainer skills are unavailable, run `council` and resolve all open high and medium findings.
