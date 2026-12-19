@@ -32,6 +32,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
+import voice.core.data.isBigJump
+import voice.core.data.markForPosition
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
@@ -43,6 +45,7 @@ import voice.core.playback.player.seekBackBy
 import voice.core.playback.session.CustomCommand
 import voice.core.playback.session.MediaId
 import voice.core.playback.session.MediaItemProvider
+import voice.core.playback.session.PlaybackItem
 import voice.core.playback.session.PlaybackService
 import voice.core.playback.session.currentBookId
 import voice.core.playback.session.durationMs
@@ -77,19 +80,31 @@ class PlayerControllerImpl(
     id: ChapterId,
     type: ListeningEvent.Type,
     source: ListeningEvent.Source,
+  ) = seek(time, id, type, source)
+
+  override fun jumpFromHistory(time: Long, id: ChapterId) =
+    seek(time, id, type = null, source = ListeningEvent.Source.App)
+
+  private fun seek(
+    time: Long,
+    id: ChapterId,
+    type: ListeningEvent.Type?,
+    source: ListeningEvent.Source,
   ) =
     executeAfterPrepare(pauseIfEnded = type == ListeningEvent.Type.BookmarkJump) { controller ->
       val bookId = currentBookStoreId.data.first() ?: return@executeAfterPrepare
       val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
-      val playbackItem =
-        book.playbackItemForPosition(
-          chapterId = id,
-          positionInChapterMs = time,
+      val target = book.playbackItemForPosition(id, time) ?: return@executeAfterPrepare
+      val from = controller.playbackPosition() ?: storedPosition()
+      if (from != null) {
+        historyRecorder.record(
+          type = type ?: target.historyJumpType(from, time),
+          source = source,
+          position = from,
+          to = PlaybackPosition(bookId, id, time),
         )
-      if (playbackItem != null) {
-        controller.record(type, source, to = PlaybackPosition(bookId, id, time))
-        controller.seekTo(playbackItem.index, playbackItem.positionInMediaItem(time))
       }
+      controller.seekTo(target.index, target.positionInMediaItem(time))
     }
 
   override fun pauseIfCurrentBookDifferentFrom(
@@ -390,6 +405,16 @@ class PlayerControllerImpl(
     }
   }
 }
+
+internal fun PlaybackItem.historyJumpType(
+  from: PlaybackPosition,
+  time: Long,
+): ListeningEvent.Type =
+  when {
+    isBigJump(from.chapterId, from.time, chapter.id, time) -> ListeningEvent.Type.Seek
+    chapter.markForPosition(from.time) != mark -> ListeningEvent.Type.ChapterChange
+    else -> ListeningEvent.Type.Seek
+  }
 
 // platform: A book that Voice just loaded can't seek before it is ready, and the session drops a
 // skip until then. The controller can still show the seek commands of the book it held before.

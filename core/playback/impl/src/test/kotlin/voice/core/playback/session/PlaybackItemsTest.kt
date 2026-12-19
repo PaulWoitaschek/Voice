@@ -6,10 +6,30 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.ListeningEvent.Type
 import voice.core.data.MarkData
+import voice.core.playback.history.PlaybackPosition
+import voice.core.playback.historyJumpType
 import voice.core.playback.session.search.book
 
 class PlaybackItemsTest {
+
+  @Test
+  fun `a short jump from history across a chapter mark is a chapter change`() {
+    val chapter = chapter(90_000, MarkData(0, "One"), MarkData(60_000, "Two"))
+    val book = book(listOf(chapter))
+    val target = book.playbackItems().last()
+    val from = PlaybackPosition(book.id, chapter.id, 40_000)
+
+    assertEquals(Type.ChapterChange, target.historyJumpType(from, 60_000))
+    assertEquals(Type.ChapterChange, target.historyJumpType(from.copy(time = 30_001), 60_000))
+    assertEquals(Type.Seek, target.historyJumpType(from.copy(time = 30_000), 60_000))
+    assertEquals(Type.Seek, target.historyJumpType(from.copy(time = 80_000), 60_000))
+    assertEquals(
+      Type.Seek,
+      target.historyJumpType(from.copy(chapterId = ChapterId("other")), 60_000),
+    )
+  }
 
   @Test
   fun `maps file chapter position to clipped playback item`() {
@@ -80,7 +100,7 @@ class PlaybackItemsTest {
   }
 
   private fun chapter(
-    @Suppress("SameParameterValue") duration: Long,
+    duration: Long,
     vararg marks: MarkData,
   ): Chapter {
     return Chapter(
