@@ -13,6 +13,17 @@ Voice is a modular Android audiobook player.
 - Keep complexity low, as every line of code is maintained for years. Build the simplest version that solves the problem listeners actually have. If an edge case would add a lot of code, stored data or a migration, leave it out and name it in the pull request, or ask first.
 - In the Play build, logs from `Logger.d` up go to Crashlytics. Never log names, titles, URIs, ids, server addresses, what the listener typed or whole objects. Log counts, positions and types instead. Pass exceptions as the throwable, don't put them in the message. Use `Logger.nonFatal` only for what should never happen.
 
+## Implementation for the maintainer
+
+Use `voice-ship` when the maintainer asks you to implement a change, fix a bug or open a pull request.
+This includes direct requests without a ticket. Use the conversation as the brief.
+For edits to an existing pull request's title or description alone, use `voice-pr` directly.
+
+Before opening each pull request, follow the checklist in `voice-pr`.
+If the maintainer skills are unavailable, run `council` and resolve all open high and medium findings.
+Make sure the applicable tests pass. Include before and after screenshots for visible changes.
+If a check is blocked, report the reason and wait to publish.
+
 ## Writing style
 
 Write replies to the user, comments, commit messages, pull requests, issues and docs in ASD-STE100 Simplified Technical English: active voice, simple tenses, one word per meaning, noun clusters of three words or fewer, and sentences of 20 words or fewer. UI strings and the store listing follow the translate-strings skill instead.
