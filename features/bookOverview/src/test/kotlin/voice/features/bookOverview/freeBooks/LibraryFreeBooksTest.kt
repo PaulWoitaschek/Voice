@@ -21,7 +21,7 @@ import voice.navigation.Origin
 
 class LibraryFreeBooksTest {
 
-  private val emma = book(time = 0, id = BookId("librivox://item/emma"), name = "Emma")
+  private val emma = book(time = 0, id = BookId("podcast://series/emma"), name = "Emma")
   private val library =
     mockk<FreeBookLibrary>(relaxUnitFun = true) {
       coEvery { isFirstFreeBook(emma.id) } returns true
@@ -41,13 +41,13 @@ class LibraryFreeBooksTest {
     )
 
   @Test
-  fun `library, a free book, remove from library, the book and its download are gone and undo comes`() =
+  fun `library, an audio series, remove from library, the book and its download are gone and undo comes`() =
     runTest {
       freeBooks.remove(emma.id)
 
       coVerify { library.remove(emma.id) }
       verify {
-        analytics.event("free_book_remove", mapOf("kind" to "audiobook", "first" to "true"))
+        analytics.event("free_book_remove", mapOf("kind" to "series", "first" to "true"))
       }
       freeBooks.removed.test {
         assertEquals(expected = RemovedFreeBook(emma.id, "Emma"), actual = awaitItem())
@@ -79,11 +79,11 @@ class LibraryFreeBooksTest {
 
     freeBooks.restore(emma.id)
 
-    verify { analytics.event("free_book_restore", mapOf("kind" to "audiobook")) }
+    verify { analytics.event("free_book_restore", mapOf("kind" to "series")) }
   }
 
   @Test
-  fun `the book menu of a free book has remove from library`() = runTest {
+  fun `the book menu of an audio series has remove from library`() = runTest {
     val viewModel = RemoveFreeBookViewModel(freeBooks)
 
     assertEquals(
@@ -106,7 +106,7 @@ class LibraryFreeBooksTest {
   }
 
   @Test
-  fun `the library opens the free audiobooks`() {
+  fun `the library opens the free audio series`() {
     freeBooks.open()
 
     verify { navigator.goTo(Destination.FreeBooks(Origin.Default)) }

@@ -102,7 +102,6 @@
     <string name="book.show">Afficher dans la bibliothèque</string>
     <string name="book.source.audio_series">Série audio gratuite</string>
     <string name="book.source.device">Sur cet appareil</string>
-    <string name="book.source.librivox">De LibriVox</string>
     <string name="book.source.server_downloaded">%s · téléchargé</string>
     <plurals name="book.split.action">
         <item quantity="one">Diviser en %d livre</item>
@@ -185,7 +184,6 @@
     <string name="folder.add.help.computer">Vos livres audio sont encore sur votre ordinateur ? Copiez-les d\'abord sur votre téléphone, par exemple dans le dossier Audiobooks.</string>
     <string name="folder.add.help.download">Android ne permet pas aux applications d\'ouvrir directement le dossier Download. Choisissez un dossier à l\'intérieur.</string>
     <string name="folder.add.help.no_files">Voice lit les fichiers de livres audio de votre téléphone. LibriVox en propose des milliers à télécharger gratuitement.</string>
-    <string name="folder.add.help.no_files_free">Voice lit les fichiers de livres audio de votre téléphone. Pas encore de fichiers ? Commencez par un classique gratuit.</string>
     <string name="folder.add.help.other_app">Les livres d\'applications comme Audible ou Spotify ne s\'écoutent que dans ces applications. Voice lit les fichiers de livres audio, comme les MP3 ou les M4B.</string>
     <string name="folder.add.help.survey">Nous en dire plus</string>
     <string name="folder.add.help.title">Vous n\'avez pas trouvé vos livres audio ?</string>
@@ -258,24 +256,15 @@
         <item quantity="other">%d fichiers audio</item>
     </plurals>
     <string name="free_books.add">Ajouter à la bibliothèque</string>
-    <string name="free_books.error.message">Impossible de charger les livres audio gratuits. Vérifiez votre connexion et réessayez.</string>
+    <string name="free_books.error.message">Impossible de charger la série. Vérifiez votre connexion et réessayez.</string>
     <string name="free_books.error.retry">Réessayer</string>
-    <string name="free_books.find">Trouver des livres audio gratuits</string>
-    <string name="free_books.find_more">Trouver d\'autres livres audio gratuits</string>
-    <string name="free_books.genre.adventure">Aventure</string>
-    <string name="free_books.genre.children">Jeunesse</string>
-    <string name="free_books.genre.horror">Horreur</string>
-    <string name="free_books.genre.humor">Humour</string>
-    <string name="free_books.genre.mystery">Policier</string>
-    <string name="free_books.genre.romance">Romance</string>
-    <string name="free_books.genre.science_fiction">Science-fiction</string>
+    <string name="free_books.find">Trouver des séries audio gratuites</string>
+    <string name="free_books.find_more">Trouver d\'autres séries audio gratuites</string>
     <string name="free_books.in_library">Dans votre bibliothèque</string>
-    <string name="free_books.language">Langue des livres</string>
-    <string name="free_books.public_domain">Gratuit et dans le domaine public.</string>
+    <string name="free_books.language">Langue des séries</string>
     <string name="free_books.sample.play">Écouter un extrait</string>
     <string name="free_books.sample.stop">Arrêter l\'extrait</string>
-    <string name="free_books.search.empty">Aucun livre audio gratuit trouvé pour « %s ».</string>
-    <string name="free_books.search.hint">Titre ou auteur</string>
+    <string name="free_books.search.hint">Titre ou créateur</string>
     <plurals name="free_books.series.episodes">
         <item quantity="one">%d épisode</item>
         <item quantity="many">%d épisodes</item>
@@ -285,10 +274,7 @@
     <string name="free_books.series.podcast">Un podcast gratuit. Les épisodes peuvent contenir de la publicité.</string>
     <string name="free_books.series.search.empty">Aucune série audio trouvée pour « %s ».</string>
     <string name="free_books.series.subtitle">Fictions sonores et récits, épisode par épisode</string>
-    <string name="free_books.subtitle">Des classiques lus par des bénévoles de LibriVox</string>
-    <string name="free_books.tab.audiobooks">Livres audio</string>
-    <string name="free_books.tab.series">Séries audio</string>
-    <string name="free_books.title">Livres audio gratuits</string>
+    <string name="free_books.title">Séries audio gratuites</string>
     <string name="history.empty.message">Les lectures, pauses et sauts s\'affichent ici, pour que vous retrouviez toujours où vous en étiez.</string>
     <string name="history.empty.title">Rien pour l\'instant</string>
     <string name="history.event.bookmark_jump">Saut vers un marque-page</string>
@@ -340,7 +326,7 @@
     <string name="library.empty.title">Aucun livre audio trouvé</string>
     <string name="library.empty.message">Voice ne trouve aucun livre audio dans vos dossiers. Vérifiez que les fichiers sont toujours là ou ajoutez un dossier.</string>
     <string name="library.empty.action">Afficher les dossiers</string>
-    <string name="library.empty.start.message">Commencez par un classique gratuit ou choisissez le dossier de vos livres audio.</string>
+    <string name="library.empty.start.message">Commencez par une série audio gratuite ou choisissez le dossier de vos livres audio.</string>
     <string name="library.empty.start.title">Rien pour l\'instant</string>
     <string name="library.filter">Filtrer</string>
     <string name="library.filter.group_by">Regrouper par</string>

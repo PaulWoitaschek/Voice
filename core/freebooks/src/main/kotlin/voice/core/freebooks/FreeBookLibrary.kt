@@ -13,7 +13,7 @@ import voice.core.data.BookId
 import voice.core.data.BookMetadata
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
-import voice.core.data.isFreeBook
+import voice.core.data.isAudioSeries
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
@@ -37,36 +37,34 @@ class FreeBookLibrary(
   val ids: Flow<Set<BookId>> =
     contentRepo
       .flow()
-      .map { contents -> contents.filter { it.isActive && it.id.isFreeBook }.map { it.id }.toSet() }
+      .map { contents ->
+        contents.filter { it.isActive && it.id.isAudioSeries }.map { it.id }.toSet()
+      }
       .distinctUntilChanged()
 
   val hasBooks: Flow<Boolean> = ids.map { it.isNotEmpty() }.distinctUntilChanged()
 
   suspend fun add(detail: FreeBookDetail): BookId {
     val id = detail.book.id
-    val series = detail.book.series
+    val series = detail.book
     val removed = contentRepo.get(id)
-    val previous =
-      if (series != null && removed != null) seriesStore.data.first()[detail.book.identifier]
-      else null
+    val previous = if (removed != null) seriesStore.data.first()[series.identifier] else null
     val guids = detail.chapters.guidByUrl()
     val moved = previous?.movedEpisodes(guids).orEmpty()
-    if (series != null) {
-      val stored =
-        StoredAudioSeries(
-          feedUrl = series.feedUrl,
-          coverUrl = series.coverUrl,
-          feedReadAt = clock.now().toEpochMilliseconds(),
-          guidByUrl = guids,
-        )
-      seriesStore.updateData { it + (detail.book.identifier to stored) }
-    }
+    val stored =
+      StoredAudioSeries(
+        feedUrl = series.feedUrl,
+        coverUrl = series.coverUrl,
+        feedReadAt = clock.now().toEpochMilliseconds(),
+        guidByUrl = guids,
+      )
+    seriesStore.updateData { it + (series.identifier to stored) }
     val chapters = detail.chapters.map { it.toChapter() }
     val chapterIds = chapters.map { it.id }
     val metadata =
       BookMetadata(
-        name = detail.book.title,
-        author = detail.book.author,
+        name = series.title,
+        author = series.author,
         album = null,
         title = null,
         genre = null,
@@ -102,7 +100,7 @@ class FreeBookLibrary(
   }
 
   suspend fun isFirstFreeBook(id: BookId): Boolean =
-    contentRepo.all().filter { it.id.isFreeBook }.minByOrNull { it.addedAt }?.id == id
+    contentRepo.all().filter { it.id.isAudioSeries }.minByOrNull { it.addedAt }?.id == id
 
   suspend fun remove(bookId: BookId) {
     // order: first, so that the player cannot load the book again before it unloads it

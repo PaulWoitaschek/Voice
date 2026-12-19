@@ -96,7 +96,6 @@
     <string name="book.show">Tampilkan di pustaka</string>
     <string name="book.source.audio_series">Serial audio gratis</string>
     <string name="book.source.device">Di perangkat ini</string>
-    <string name="book.source.librivox">Dari LibriVox</string>
     <string name="book.source.server_downloaded">%s · sudah diunduh</string>
     <plurals name="book.split.action">
         <item quantity="other">Pisahkan menjadi %d buku</item>
@@ -173,7 +172,6 @@
     <string name="folder.add.help.computer">Buku audio masih ada di komputer Anda? Salin dulu ke ponsel Anda, misalnya ke folder Audiobooks.</string>
     <string name="folder.add.help.download">Android tidak mengizinkan aplikasi membuka folder Download secara langsung. Pilih folder di dalamnya.</string>
     <string name="folder.add.help.no_files">Voice memutar berkas buku audio dari ponsel Anda. LibriVox menyediakan ribuan buku audio gratis yang bisa diunduh.</string>
-    <string name="folder.add.help.no_files_free">Voice memutar berkas buku audio dari ponsel Anda. Belum punya berkas? Mulailah dengan buku klasik gratis.</string>
     <string name="folder.add.help.other_app">Buku dari aplikasi seperti Audible atau Spotify hanya bisa diputar di aplikasi tersebut. Voice memutar berkas buku audio, seperti MP3 atau M4B.</string>
     <string name="folder.add.help.survey">Ceritakan lebih lanjut</string>
     <string name="folder.add.help.title">Buku audio Anda tidak ditemukan?</string>
@@ -228,24 +226,15 @@
         <item quantity="other">%d file audio</item>
     </plurals>
     <string name="free_books.add">Tambahkan ke pustaka</string>
-    <string name="free_books.error.message">Buku audio gratis tidak dapat dimuat. Periksa koneksi Anda, lalu coba lagi.</string>
+    <string name="free_books.error.message">Serial tidak dapat dimuat. Periksa koneksi Anda, lalu coba lagi.</string>
     <string name="free_books.error.retry">Coba lagi</string>
-    <string name="free_books.find">Cari buku audio gratis</string>
-    <string name="free_books.find_more">Cari buku audio gratis lainnya</string>
-    <string name="free_books.genre.adventure">Petualangan</string>
-    <string name="free_books.genre.children">Anak-anak</string>
-    <string name="free_books.genre.horror">Horor</string>
-    <string name="free_books.genre.humor">Humor</string>
-    <string name="free_books.genre.mystery">Misteri</string>
-    <string name="free_books.genre.romance">Romansa</string>
-    <string name="free_books.genre.science_fiction">Fiksi ilmiah</string>
+    <string name="free_books.find">Cari serial audio gratis</string>
+    <string name="free_books.find_more">Cari serial audio gratis lainnya</string>
     <string name="free_books.in_library">Di pustaka Anda</string>
-    <string name="free_books.language">Bahasa buku</string>
-    <string name="free_books.public_domain">Gratis dan termasuk domain publik.</string>
+    <string name="free_books.language">Bahasa serial</string>
     <string name="free_books.sample.play">Putar cuplikan</string>
     <string name="free_books.sample.stop">Hentikan cuplikan</string>
-    <string name="free_books.search.empty">Tidak ada buku audio gratis untuk “%s”.</string>
-    <string name="free_books.search.hint">Cari judul atau penulis</string>
+    <string name="free_books.search.hint">Cari judul atau kreator</string>
     <plurals name="free_books.series.episodes">
         <item quantity="other">%d episode</item>
     </plurals>
@@ -253,10 +242,7 @@
     <string name="free_books.series.podcast">Podcast gratis. Tiap episode mungkin berisi iklan.</string>
     <string name="free_books.series.search.empty">Tidak ada serial audio untuk “%s”.</string>
     <string name="free_books.series.subtitle">Drama audio dan cerita, episode demi episode</string>
-    <string name="free_books.subtitle">Karya klasik yang dibacakan relawan, dari LibriVox</string>
-    <string name="free_books.tab.audiobooks">Buku audio</string>
-    <string name="free_books.tab.series">Serial audio</string>
-    <string name="free_books.title">Buku audio gratis</string>
+    <string name="free_books.title">Serial audio gratis</string>
     <string name="history.empty.message">Pemutaran, jeda, dan lompatan muncul di sini, jadi Anda selalu bisa kembali ke posisi semula.</string>
     <string name="history.empty.title">Belum ada apa-apa</string>
     <string name="history.event.bookmark_jump">Pindah ke markah</string>
@@ -302,7 +288,7 @@
     <string name="library.empty.title">Buku audio tidak ditemukan</string>
     <string name="library.empty.message">Voice tidak dapat menemukan buku audio apa pun di folder Anda. Pastikan berkasnya masih ada, atau tambahkan folder.</string>
     <string name="library.empty.action">Tampilkan folder</string>
-    <string name="library.empty.start.message">Mulailah dengan buku klasik gratis, atau pilih folder berisi buku audio Anda.</string>
+    <string name="library.empty.start.message">Mulailah dengan serial audio gratis, atau pilih folder berisi buku audio Anda.</string>
     <string name="library.empty.start.title">Belum ada apa-apa</string>
     <string name="library.filter">Filter</string>
     <string name="library.filter.group_by">Kelompokkan menurut</string>

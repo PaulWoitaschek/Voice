@@ -99,7 +99,6 @@
     <string name="book.show">Vis i biblioteket</string>
     <string name="book.source.audio_series">Gratis lydserie</string>
     <string name="book.source.device">På denne enhed</string>
-    <string name="book.source.librivox">Fra LibriVox</string>
     <string name="book.source.server_downloaded">%s · downloadet</string>
     <plurals name="book.split.action">
         <item quantity="one">Opdel i %d bog</item>
@@ -179,7 +178,6 @@
     <string name="folder.add.help.computer">Har du stadig lydbøger på computeren? Kopiér dem først over på telefonen, for eksempel til mappen Audiobooks.</string>
     <string name="folder.add.help.download">Android lader ikke apps åbne selve mappen Download. Vælg en mappe inde i den.</string>
     <string name="folder.add.help.no_files">Voice afspiller lydbogsfiler på din telefon. LibriVox har tusindvis af gratis lydbøger, du kan downloade.</string>
-    <string name="folder.add.help.no_files_free">Voice afspiller lydbogsfiler på din telefon. Har du ingen filer endnu? Start med en gratis klassiker.</string>
     <string name="folder.add.help.other_app">Bøger fra apps som Audible eller Spotify kan kun afspilles i de apps. Voice afspiller lydbogsfiler, for eksempel MP3 eller M4B.</string>
     <string name="folder.add.help.survey">Fortæl os mere</string>
     <string name="folder.add.help.title">Fandt du ikke dine lydbøger?</string>
@@ -243,24 +241,15 @@
         <item quantity="other">%d lydfiler</item>
     </plurals>
     <string name="free_books.add">Tilføj til biblioteket</string>
-    <string name="free_books.error.message">Kunne ikke hente de gratis lydbøger. Tjek din forbindelse, og prøv igen.</string>
+    <string name="free_books.error.message">Kunne ikke hente serien. Tjek din forbindelse, og prøv igen.</string>
     <string name="free_books.error.retry">Prøv igen</string>
-    <string name="free_books.find">Find gratis lydbøger</string>
-    <string name="free_books.find_more">Find flere gratis lydbøger</string>
-    <string name="free_books.genre.adventure">Eventyr og spænding</string>
-    <string name="free_books.genre.children">Børn</string>
-    <string name="free_books.genre.horror">Gys</string>
-    <string name="free_books.genre.humor">Humor</string>
-    <string name="free_books.genre.mystery">Krimi</string>
-    <string name="free_books.genre.romance">Romantik</string>
-    <string name="free_books.genre.science_fiction">Science fiction</string>
+    <string name="free_books.find">Find gratis lydserier</string>
+    <string name="free_books.find_more">Find flere gratis lydserier</string>
     <string name="free_books.in_library">I dit bibliotek</string>
-    <string name="free_books.language">Bøgernes sprog</string>
-    <string name="free_books.public_domain">Gratis og fri af ophavsret.</string>
+    <string name="free_books.language">Seriernes sprog</string>
     <string name="free_books.sample.play">Afspil en prøve</string>
     <string name="free_books.sample.stop">Stop prøven</string>
-    <string name="free_books.search.empty">Ingen gratis lydbøger fundet for »%s«.</string>
-    <string name="free_books.search.hint">Søg på titel eller forfatter</string>
+    <string name="free_books.search.hint">Søg på titel eller skaber</string>
     <plurals name="free_books.series.episodes">
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episoder</item>
@@ -269,10 +258,7 @@
     <string name="free_books.series.podcast">En gratis podcast. Episoderne kan indeholde reklamer.</string>
     <string name="free_books.series.search.empty">Ingen lydserier fundet for »%s«.</string>
     <string name="free_books.series.subtitle">Hørespil og fortællinger, episode for episode</string>
-    <string name="free_books.subtitle">Klassikere læst op af frivillige, fra LibriVox</string>
-    <string name="free_books.tab.audiobooks">Lydbøger</string>
-    <string name="free_books.tab.series">Lydserier</string>
-    <string name="free_books.title">Gratis lydbøger</string>
+    <string name="free_books.title">Gratis lydserier</string>
     <string name="history.empty.message">Afspilninger, pauser og spring vises her, så du altid kan finde tilbage.</string>
     <string name="history.empty.title">Intet her endnu</string>
     <string name="history.event.bookmark_jump">Gik til et bogmærke</string>
@@ -321,7 +307,7 @@
     <string name="library.empty.title">Ingen lydbøger fundet</string>
     <string name="library.empty.message">Voice kan ikke finde nogen lydbøger i dine mapper. Tjek, at filerne stadig er der, eller tilføj en mappe.</string>
     <string name="library.empty.action">Vis mapper</string>
-    <string name="library.empty.start.message">Start med en gratis klassiker, eller vælg mappen med dine lydbøger.</string>
+    <string name="library.empty.start.message">Start med en gratis lydserie, eller vælg mappen med dine lydbøger.</string>
     <string name="library.empty.start.title">Intet her endnu</string>
     <string name="library.filter">Filter</string>
     <string name="library.filter.group_by">Gruppér efter</string>

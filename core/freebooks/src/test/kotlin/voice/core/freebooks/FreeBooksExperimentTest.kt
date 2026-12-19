@@ -58,7 +58,7 @@ class FreeBooksExperimentTest {
   }
 
   @Test
-  fun `a new listener in the control group sees no free audiobooks`() = runTest {
+  fun `a new listener in the control group sees no free audio series`() = runTest {
     flag.value = false
 
     experiment.settle()
@@ -140,7 +140,7 @@ class FreeBooksExperimentTest {
   }
 
   @Test
-  fun `the F-Droid build has no remote answer and shows no free audiobooks`() = runTest {
+  fun `the F-Droid build has no remote answer and shows no free audio series`() = runTest {
     val factory =
       mockk<FeatureFlagFactory> {
         every { boolean("free_audiobooks", any(), any()) } answers
@@ -204,9 +204,9 @@ class FreeBooksExperimentTest {
   }
 
   private fun content(isActive: Boolean): BookContent {
-    val chapter = ChapterId("https://archive.org/download/emma/1.mp3")
+    val chapter = ChapterId("https://host.test/emma/1.mp3")
     return BookContent(
-      id = BookId("librivox://item/emma"),
+      id = BookId("podcast://series/emma"),
       playbackSpeed = 1F,
       skipSilence = false,
       isActive = isActive,

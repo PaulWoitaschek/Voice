@@ -132,7 +132,7 @@ class HistoryViewModelTest {
       viewModel.onGoTo(pausedAt())
       scope.testScheduler.advanceUntilIdle()
       verify {
-        playerController.setPosition(2.minutes.inWholeMilliseconds, signal.id, Type.Seek)
+        playerController.jumpFromHistory(2.minutes.inWholeMilliseconds, signal.id)
         playerController.play()
         navigator.goBack()
       }
@@ -145,7 +145,7 @@ class HistoryViewModelTest {
     test { viewModel ->
       viewModel.onGoTo(pausedAt())
       scope.testScheduler.advanceUntilIdle()
-      verify { playerController.setPosition(2.minutes.inWholeMilliseconds, signal.id, Type.Seek) }
+      verify { playerController.jumpFromHistory(2.minutes.inWholeMilliseconds, signal.id) }
       verify(exactly = 0) { playerController.play() }
     }
   }
@@ -161,7 +161,7 @@ class HistoryViewModelTest {
       assertEquals(expected = bookId, actual = currentBookStore.data.first())
       verifyOrder {
         playerController.pauseIfCurrentBookDifferentFrom(bookId)
-        playerController.setPosition(2.minutes.inWholeMilliseconds, signal.id, Type.Seek)
+        playerController.jumpFromHistory(2.minutes.inWholeMilliseconds, signal.id)
       }
       verify(exactly = 0) { playerController.play() }
     }
@@ -176,7 +176,7 @@ class HistoryViewModelTest {
       viewModel.onGoTo(spot)
       scope.testScheduler.advanceUntilIdle()
       verify(exactly = 1) {
-        playerController.setPosition(2.minutes.inWholeMilliseconds, signal.id, Type.Seek)
+        playerController.jumpFromHistory(2.minutes.inWholeMilliseconds, signal.id)
         navigator.goBack()
       }
     }
@@ -199,7 +199,7 @@ class HistoryViewModelTest {
       viewModel.onGoTo(jump.place.spot)
       scope.testScheduler.advanceUntilIdle()
       verify {
-        playerController.setPosition(4.minutes.inWholeMilliseconds, arrival.id, Type.Seek)
+        playerController.jumpFromHistory(4.minutes.inWholeMilliseconds, arrival.id)
         navigator.goBack()
       }
     }

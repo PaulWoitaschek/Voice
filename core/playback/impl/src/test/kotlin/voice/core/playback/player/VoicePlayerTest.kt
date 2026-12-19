@@ -1,7 +1,10 @@
 package voice.core.playback.player
 
+import android.app.Application
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
@@ -11,6 +14,9 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.media3.session.MediaController
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
 import androidx.media3.test.utils.FakeMediaSource
 import androidx.media3.test.utils.FakeTimeline
 import androidx.media3.test.utils.TestExoPlayerBuilder
@@ -22,6 +28,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
 import java.io.FileNotFoundException
 import java.time.LocalDate
@@ -38,6 +45,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -59,6 +67,7 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.MemoryDataStore
+import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.AutomaticPauseRecorder
 import voice.core.playback.history.CommandSource
@@ -72,6 +81,7 @@ import voice.core.playback.nextChapterTarget
 import voice.core.playback.pauseBeforeSkip
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.MediaItemProvider
+import voice.core.playback.session.PlaybackService
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.search.book
 import voice.core.playback.session.toMediaIdOrNull
@@ -280,6 +290,53 @@ class VoicePlayerTest {
       player.seekForward()
       player.shouldHavePosition(1, 7_000)
     }
+
+  @Test
+  fun `after the book ends, rewind from any control goes back 20 seconds and stays paused`() =
+    scope.runTest {
+      setMediaItems(twoChaptersOfAMinute())
+      seekTimeStore.updateData { 20.seconds }
+      player.prepare()
+      awaitReady()
+
+      listOf(
+          ListeningEvent.Source.Headset to player::seekToPrevious,
+          ListeningEvent.Source.Car to player::seekToPreviousMediaItem,
+          ListeningEvent.Source.Watch to player::seekToPrevious,
+          ListeningEvent.Source.Notification to player::seekBack,
+        )
+        .forEach { (source, rewind) ->
+          player.seekTo(1, 58_000)
+          TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+          shadowOf(Looper.getMainLooper()).idle()
+          assertFalse(player.isPlaying)
+          every { commandSourceResolver.current() } returns CommandSource(source)
+
+          rewind()
+
+          player.shouldHavePosition(1, player.duration - 20_000)
+          awaitReady()
+          shadowOf(Looper.getMainLooper()).idle()
+          assertFalse(player.isPlaying)
+        }
+    }
+
+  @Test
+  fun `while playing at 0_50, rewind on headphones keeps playing from 0_30`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    seekTimeStore.updateData { 20.seconds }
+    player.seekTo(1, 50_000)
+    player.prepare()
+    awaitReady()
+    player.play()
+    every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+
+    player.seekToPrevious()
+
+    player.shouldHavePosition(1, 30_000)
+    TestPlayerRunHelper.advance(internalPlayer).untilPosition(1, 31_000)
+    assertTrue(player.isPlaying)
+  }
 
   @Test
   fun `seekToPrevious carries over into the previous chapter mark`() = scope.runTest {
@@ -843,6 +900,59 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `after the book ends, tapping a bookmark jumps there and stays paused`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+    player.prepare()
+    awaitReady()
+    player.play()
+    player.next()
+    TestPlayerRunHelper.advance(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+    assertTrue(player.playWhenReady)
+
+    val context = ApplicationProvider.getApplicationContext<Application>()
+    val session = MediaSession.Builder(context, player).build()
+    val connection = MediaController.Builder(context, session.token).buildAsync()
+    try {
+      shadowOf(Looper.getMainLooper()).idle()
+      val controller = connection.await()
+      // platform: The app resolves the service during construction, but this test uses its own
+      // session.
+      val service = ComponentName(context, PlaybackService::class.java)
+      val packages = shadowOf(context.packageManager)
+      val _ = packages.addServiceIfNotPresent(service)
+      packages.addIntentFilterForService(
+        service,
+        IntentFilter(MediaSessionService.SERVICE_INTERFACE),
+      )
+      shadowOf(context).declareComponentUnbindable(service)
+      val app =
+        spyk(
+          PlayerControllerImpl(
+            context = context,
+            currentBookStoreId = CurrentBookStore(currentBookStore),
+            bookRepository = mockk { coEvery { get(bookId) } returns currentBook },
+            mediaItemProvider = mediaItemProvider,
+            historyRecorder = historyRecorder,
+          ),
+        ) {
+          coEvery { awaitConnect() } returns controller
+        }
+
+      app.setPosition(20_000, chapters.first().id, ListeningEvent.Type.BookmarkJump)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      player.shouldHavePosition(0, 20_000)
+      assertFalse(player.playWhenReady)
+    } finally {
+      MediaController.releaseFuture(connection)
+      session.release()
+    }
+  }
+
+  @Test
   fun `the book ended, a seek plays on, tap a bookmark while it plays, no second play`() =
     scope.runTest {
       setMediaItems(oneChapter())
@@ -1075,15 +1185,6 @@ class VoicePlayerTest {
     playFromTheApp(ListeningEvent.Source.App)
 
     assertEquals(expected = "series", actual = plays.single()["book_from"])
-  }
-
-  @Test
-  fun `a free book, press play, play from librivox`() = scope.runTest {
-    setMediaItems(oneChapter(), bookId = BookId("librivox://item/an-item"))
-
-    playFromTheApp(ListeningEvent.Source.App)
-
-    assertEquals(expected = "librivox", actual = plays.single()["book_from"])
   }
 
   @Test

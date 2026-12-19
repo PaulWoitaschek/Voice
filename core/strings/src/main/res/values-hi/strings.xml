@@ -99,7 +99,6 @@
     <string name="book.show">लाइब्रेरी में दिखाएँ</string>
     <string name="book.source.audio_series">मुफ़्त ऑडियो सीरीज़</string>
     <string name="book.source.device">इस डिवाइस पर</string>
-    <string name="book.source.librivox">LibriVox से</string>
     <string name="book.source.server_downloaded">%s · डाउनलोड की गई</string>
     <plurals name="book.split.action">
         <item quantity="one">%d पुस्तक में विभाजित करें</item>
@@ -179,7 +178,6 @@
     <string name="folder.add.help.computer">ऑडियोबुक अब भी आपके कंप्यूटर पर हैं? पहले उन्हें अपने फ़ोन में कॉपी करें, जैसे Audiobooks फ़ोल्डर में।</string>
     <string name="folder.add.help.download">Android ऐप्स को सीधे Download फ़ोल्डर खोलने नहीं देता। इसके अंदर का कोई फ़ोल्डर चुनें।</string>
     <string name="folder.add.help.no_files">Voice आपके फ़ोन पर मौजूद ऑडियोबुक फ़ाइलें चलाती है। LibriVox पर हज़ारों मुफ़्त ऑडियोबुक डाउनलोड के लिए उपलब्ध हैं।</string>
-    <string name="folder.add.help.no_files_free">Voice आपके फ़ोन पर मौजूद ऑडियोबुक फ़ाइलें चलाती है। अभी कोई फ़ाइल नहीं है? किसी मुफ़्त क्लासिक से शुरुआत करें।</string>
     <string name="folder.add.help.other_app">Audible या Spotify जैसे ऐप्स की पुस्तकें सिर्फ़ उन्हीं ऐप्स में चलती हैं। Voice MP3 या M4B जैसी ऑडियोबुक फ़ाइलें चलाती है।</string>
     <string name="folder.add.help.survey">हमें और बताएँ</string>
     <string name="folder.add.help.title">आपकी ऑडियोबुक नहीं मिलीं?</string>
@@ -243,24 +241,15 @@
         <item quantity="other">%d ऑडियो फ़ाइलें</item>
     </plurals>
     <string name="free_books.add">लाइब्रेरी में जोड़ें</string>
-    <string name="free_books.error.message">मुफ़्त ऑडियोबुक लोड नहीं हो सकीं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।</string>
+    <string name="free_books.error.message">सीरीज़ लोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।</string>
     <string name="free_books.error.retry">फिर से कोशिश करें</string>
-    <string name="free_books.find">मुफ़्त ऑडियोबुक खोजें</string>
-    <string name="free_books.find_more">और मुफ़्त ऑडियोबुक खोजें</string>
-    <string name="free_books.genre.adventure">रोमांच</string>
-    <string name="free_books.genre.children">बच्चों के लिए</string>
-    <string name="free_books.genre.horror">डरावनी</string>
-    <string name="free_books.genre.humor">हास्य</string>
-    <string name="free_books.genre.mystery">रहस्य</string>
-    <string name="free_books.genre.romance">प्रेम कथा</string>
-    <string name="free_books.genre.science_fiction">विज्ञान कथा</string>
+    <string name="free_books.find">मुफ़्त ऑडियो सीरीज़ खोजें</string>
+    <string name="free_books.find_more">और मुफ़्त ऑडियो सीरीज़ खोजें</string>
     <string name="free_books.in_library">आपकी लाइब्रेरी में</string>
-    <string name="free_books.language">पुस्तकों की भाषा</string>
-    <string name="free_books.public_domain">मुफ़्त और सार्वजनिक डोमेन में।</string>
+    <string name="free_books.language">सीरीज़ की भाषा</string>
     <string name="free_books.sample.play">नमूना चलाएँ</string>
     <string name="free_books.sample.stop">नमूना रोकें</string>
-    <string name="free_books.search.empty">“%s” के लिए कोई मुफ़्त ऑडियोबुक नहीं मिली।</string>
-    <string name="free_books.search.hint">शीर्षक या लेखक खोजें</string>
+    <string name="free_books.search.hint">शीर्षक या क्रिएटर खोजें</string>
     <plurals name="free_books.series.episodes">
         <item quantity="one">%d एपिसोड</item>
         <item quantity="other">%d एपिसोड</item>
@@ -269,10 +258,7 @@
     <string name="free_books.series.podcast">मुफ़्त पॉडकास्ट। एपिसोड में विज्ञापन हो सकते हैं।</string>
     <string name="free_books.series.search.empty">“%s” के लिए कोई ऑडियो सीरीज़ नहीं मिली।</string>
     <string name="free_books.series.subtitle">रेडियो नाटक और कहानियाँ, एक के बाद एक एपिसोड</string>
-    <string name="free_books.subtitle">LibriVox के स्वयंसेवकों की आवाज़ में क्लासिक पुस्तकें</string>
-    <string name="free_books.tab.audiobooks">ऑडियोबुक</string>
-    <string name="free_books.tab.series">ऑडियो सीरीज़</string>
-    <string name="free_books.title">मुफ़्त ऑडियोबुक</string>
+    <string name="free_books.title">मुफ़्त ऑडियो सीरीज़</string>
     <string name="history.empty.message">चलाने, रोकने और जंप का रिकॉर्ड यहाँ दिखता है, ताकि आप हमेशा अपनी जगह पर वापस पहुँच सकें।</string>
     <string name="history.empty.title">अभी यहाँ कुछ नहीं है</string>
     <string name="history.event.bookmark_jump">बुकमार्क पर जंप</string>
@@ -321,7 +307,7 @@
     <string name="library.empty.title">कोई ऑडियोबुक नहीं मिली</string>
     <string name="library.empty.message">Voice को आपके फ़ोल्डरों में कोई ऑडियोबुक नहीं मिल रही है। देख लें कि फ़ाइलें अभी भी वहीं हैं, या कोई फ़ोल्डर जोड़ें।</string>
     <string name="library.empty.action">फ़ोल्डर दिखाएँ</string>
-    <string name="library.empty.start.message">किसी मुफ़्त क्लासिक से शुरुआत करें, या अपनी ऑडियोबुक वाला फ़ोल्डर चुनें।</string>
+    <string name="library.empty.start.message">किसी मुफ़्त ऑडियो सीरीज़ से शुरुआत करें, या अपनी ऑडियोबुक वाला फ़ोल्डर चुनें।</string>
     <string name="library.empty.start.title">अभी यहाँ कुछ नहीं है</string>
     <string name="library.filter">फ़िल्टर</string>
     <string name="library.filter.group_by">इसके अनुसार समूह बनाएँ</string>

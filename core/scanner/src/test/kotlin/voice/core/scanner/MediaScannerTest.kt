@@ -258,9 +258,8 @@ class MediaScannerTest {
   }
 
   @Test
-  fun `free books stay active when the scan doesn't find them`() = test {
-    val freeBook =
-      streamedBook("librivox://item/emma", chapter = "https://archive.org/download/emma/1.mp3")
+  fun `audio series stay active when the scan doesn't find them`() = test {
+    val freeBook = streamedBook("podcast://series/emma", chapter = "https://host.test/emma/1.mp3")
     val audiobookFolder = folder("audiobooks")
     audioFile(File(audiobookFolder, "book"), "1.mp3")
     bookContentRepo.put(freeBook)

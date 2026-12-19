@@ -6,4 +6,3 @@ fastlane/metadata/android/** linguist-generated=true
 fastlane/metadata/android/en-US/** -linguist-generated
 fastlane/metadata/android/de-DE/** -linguist-generated
 app/src/main/generated/baselineProfiles/** linguist-generated=true
-core/freebooks/src/main/assets/free_books.tsv linguist-generated=true

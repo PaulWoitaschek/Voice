@@ -151,7 +151,7 @@ internal fun FreeBookSheetContent(
       }
       is FreeBookSheetViewState.Detail.Loaded -> {
         Text(
-          text = facts(detail, viewState.rating),
+          text = facts(detail),
           style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           textAlign = TextAlign.Center,
@@ -164,11 +164,7 @@ internal fun FreeBookSheetContent(
         AddButton(inLibrary = book.inLibrary, onAdd = onAdd)
         Spacer(Modifier.height(12.dp))
         Text(
-          text =
-            stringResource(
-              if (detail.series) StringsR.string.free_books_series_podcast
-              else StringsR.string.free_books_public_domain,
-            ),
+          text = stringResource(StringsR.string.free_books_series_podcast),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           textAlign = TextAlign.Center,
@@ -266,14 +262,10 @@ private fun Description(description: String) {
 private const val DESCRIPTION_LINES = 4
 
 @Composable
-private fun facts(
-  detail: FreeBookSheetViewState.Detail.Loaded,
-  rating: Double?,
-): String {
-  val chapters =
+private fun facts(detail: FreeBookSheetViewState.Detail.Loaded): String {
+  val episodes =
     pluralStringResource(
-      if (detail.series) StringsR.plurals.free_books_series_episodes
-      else StringsR.plurals.folder_review_chapter_count,
+      StringsR.plurals.free_books_series_episodes,
       detail.chapterCount,
       detail.chapterCount,
     )
@@ -281,11 +273,9 @@ private fun facts(
     if (detail.explicit) stringResource(StringsR.string.free_books_series_explicit) else null
   val locale = LocalConfiguration.current.locales[0]
   val length = remember(detail.duration, locale) { lengthText(detail.duration, locale) }
-  val stars = rating?.let { "★ " + String.format(locale, "%.1f", it) }
-  return listOfNotNull(chapters, explicit, length, stars).joinToString(" · ")
+  return listOfNotNull(episodes, explicit, length).joinToString(" · ")
 }
 
-// format: some files of the archive have no length, so a book can have none
 internal fun lengthText(
   duration: Duration,
   locale: Locale,
@@ -304,9 +294,9 @@ internal fun lengthText(
 
 private val previewBook =
   FreeBookViewState(
-    identifier = "adventures_holmes",
-    title = "The Adventures of Sherlock Holmes",
-    author = "Arthur Conan Doyle",
+    identifier = "blackout",
+    title = "Blackout",
+    author = "QCODE & Endeavor Content",
     cover = "",
     inLibrary = false,
   )
@@ -319,8 +309,7 @@ private fun SheetPreview(
   VoiceTheme {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
       FreeBookSheetContent(
-        viewState =
-          FreeBookSheetViewState(previewBook.copy(inLibrary = inLibrary), detail, rating = 4.8),
+        viewState = FreeBookSheetViewState(previewBook.copy(inLibrary = inLibrary), detail),
         onAdd = {},
         onSampleClick = {},
         onRetry = {},
@@ -338,10 +327,10 @@ private fun FreeBookSheetPreview() {
     FreeBookSheetViewState.Detail.Loaded(
       chapterCount = 12,
       duration = 11.hours,
+      explicit = true,
       description =
-        "Twelve stories by Arthur Conan Doyle, featuring his famous detective. They were " +
-          "originally published in the Strand Magazine from July 1891 to June 1892. The title " +
-          "character was named after the poet Oliver Wendell Holmes.",
+        "A radio host tries to keep his town together after a power outage. As the days pass " +
+          "without a word from the outside world, he begins to wonder who is still listening.",
     ),
   )
 }

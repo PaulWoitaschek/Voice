@@ -105,7 +105,6 @@
     <string name="book.show">Показати в бібліотеці</string>
     <string name="book.source.audio_series">Безкоштовний аудіосеріал</string>
     <string name="book.source.device">На цьому пристрої</string>
-    <string name="book.source.librivox">З LibriVox</string>
     <string name="book.source.server_downloaded">%s · завантажено</string>
     <plurals name="book.split.action">
         <item quantity="one">Розділити на %d книгу</item>
@@ -191,7 +190,6 @@
     <string name="folder.add.help.computer">Аудіокниги ще на комп\'ютері? Спершу скопіюйте їх на телефон, наприклад у папку Audiobooks.</string>
     <string name="folder.add.help.download">Android не дозволяє додаткам відкривати саму папку Download. Виберіть папку всередині неї.</string>
     <string name="folder.add.help.no_files">Voice відтворює файли аудіокниг з вашого телефону. На LibriVox можна безкоштовно завантажити тисячі книг.</string>
-    <string name="folder.add.help.no_files_free">Voice відтворює файли аудіокниг з вашого телефону. Файлів ще немає? Почніть із безкоштовної класики.</string>
     <string name="folder.add.help.other_app">Книги з додатків на кшталт Audible чи Spotify можна слухати лише в цих додатках. Voice відтворює файли аудіокниг, наприклад MP3 чи M4B.</string>
     <string name="folder.add.help.survey">Розповісти докладніше</string>
     <string name="folder.add.help.title">Не знайшли свої аудіокниги?</string>
@@ -273,24 +271,15 @@
         <item quantity="other">%d аудіофайлів</item>
     </plurals>
     <string name="free_books.add">Додати до бібліотеки</string>
-    <string name="free_books.error.message">Не вдалося завантажити безкоштовні аудіокниги. Перевірте підключення та спробуйте ще раз.</string>
+    <string name="free_books.error.message">Не вдалося завантажити серіал. Перевірте підключення та спробуйте ще раз.</string>
     <string name="free_books.error.retry">Повторити</string>
-    <string name="free_books.find">Знайти безкоштовні аудіокниги</string>
-    <string name="free_books.find_more">Знайти ще безкоштовні аудіокниги</string>
-    <string name="free_books.genre.adventure">Пригоди</string>
-    <string name="free_books.genre.children">Дітям</string>
-    <string name="free_books.genre.horror">Жахи</string>
-    <string name="free_books.genre.humor">Гумор</string>
-    <string name="free_books.genre.mystery">Детективи</string>
-    <string name="free_books.genre.romance">Романтика</string>
-    <string name="free_books.genre.science_fiction">Фантастика</string>
+    <string name="free_books.find">Знайти безкоштовні аудіосеріали</string>
+    <string name="free_books.find_more">Знайти ще безкоштовні аудіосеріали</string>
     <string name="free_books.in_library">У вашій бібліотеці</string>
-    <string name="free_books.language">Мова книг</string>
-    <string name="free_books.public_domain">Безкоштовно й у суспільному надбанні.</string>
+    <string name="free_books.language">Мова серіалів</string>
     <string name="free_books.sample.play">Прослухати уривок</string>
     <string name="free_books.sample.stop">Зупинити уривок</string>
-    <string name="free_books.search.empty">Безкоштовних аудіокниг за запитом «%s» не знайдено.</string>
-    <string name="free_books.search.hint">Пошук за назвою чи автором</string>
+    <string name="free_books.search.hint">Пошук за назвою чи творцем</string>
     <plurals name="free_books.series.episodes">
         <item quantity="one">%d епізод</item>
         <item quantity="few">%d епізоди</item>
@@ -301,10 +290,7 @@
     <string name="free_books.series.podcast">Безкоштовний подкаст. В епізодах може бути реклама.</string>
     <string name="free_books.series.search.empty">Аудіосеріалів за запитом «%s» не знайдено.</string>
     <string name="free_books.series.subtitle">Радіовистави й історії, епізод за епізодом</string>
-    <string name="free_books.subtitle">Класика, яку читають волонтери LibriVox</string>
-    <string name="free_books.tab.audiobooks">Аудіокниги</string>
-    <string name="free_books.tab.series">Аудіосеріали</string>
-    <string name="free_books.title">Безкоштовні аудіокниги</string>
+    <string name="free_books.title">Безкоштовні аудіосеріали</string>
     <string name="history.empty.message">Відтворення, паузи й переходи зберігаються тут, тож ви завжди знайдете, де зупинилися.</string>
     <string name="history.empty.title">Тут поки порожньо</string>
     <string name="history.event.bookmark_jump">Перехід до закладки</string>
@@ -359,7 +345,7 @@
     <string name="library.empty.title">Аудіокниг не знайдено</string>
     <string name="library.empty.message">Voice не знаходить аудіокниг у ваших папках. Перевірте, чи файли досі на місці, або додайте папку.</string>
     <string name="library.empty.action">Показати папки</string>
-    <string name="library.empty.start.message">Почніть із безкоштовної класики або виберіть папку зі своїми аудіокнигами.</string>
+    <string name="library.empty.start.message">Почніть із безкоштовного аудіосеріалу або виберіть папку зі своїми аудіокнигами.</string>
     <string name="library.empty.start.title">Тут поки порожньо</string>
     <string name="library.filter">Фільтр</string>
     <string name="library.filter.group_by">Групування</string>

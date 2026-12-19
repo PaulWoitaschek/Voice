@@ -39,7 +39,7 @@ class AddContentViewModelTest {
   private val uri = mockk<Uri>()
 
   @Test
-  fun `onboarding, add books, test group, the screen shows find free audiobooks`() = runTest {
+  fun `onboarding, add books, test group, the screen shows find free audio series`() = runTest {
     inTestGroup.value = true
 
     assertEquals(expected = true, actual = viewModel().showFreeBooks.first())
@@ -61,7 +61,7 @@ class AddContentViewModelTest {
   }
 
   @Test
-  fun `add books, test group, find free audiobooks opens the free audiobooks`() = runTest {
+  fun `add books, test group, find free audio series opens the free audio series`() = runTest {
     viewModel().findFreeBooks()
 
     verify { navigator.goTo(Destination.FreeBooks(Origin.Onboarding)) }

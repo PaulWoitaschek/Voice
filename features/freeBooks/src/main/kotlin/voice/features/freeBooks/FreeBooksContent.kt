@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -42,9 +41,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,10 +69,8 @@ internal val FreeBookCoverShape = RoundedCornerShape(percent = 12)
 @Composable
 internal fun FreeBooksContent(
   content: FreeBooksContent,
-  tab: FreeBooksTab,
   onBookClick: (String) -> Unit,
   onRetry: () -> Unit,
-  onLoadMore: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val bottomInset =
@@ -97,11 +91,11 @@ internal fun FreeBooksContent(
         }
       FreeBooksContent.Error ->
         Message(
-          icon = UiR.drawable.ic_cloud_off,
+          icon = UiR.drawable.ic_error,
           shape = MaterialShapes.SoftBurst,
           containerColor = MaterialTheme.colorScheme.errorContainer,
           contentColor = MaterialTheme.colorScheme.onErrorContainer,
-          text = stringResource(StringsR.string.free_books_error_message),
+          text = stringResource(StringsR.string.common_error_generic_message),
           modifier = Modifier.padding(bottom = bottomInset),
         ) {
           RetryButton(onRetry)
@@ -112,23 +106,15 @@ internal fun FreeBooksContent(
           shape = MaterialShapes.Flower,
           containerColor = MaterialTheme.colorScheme.tertiaryContainer,
           contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-          text =
-            stringResource(
-              when (tab) {
-                FreeBooksTab.Series -> StringsR.string.free_books_series_search_empty
-                FreeBooksTab.Audiobooks -> StringsR.string.free_books_search_empty
-              },
-              state.search.ifEmpty { state.genre?.displayName().orEmpty() },
-            ),
+          text = stringResource(StringsR.string.free_books_series_search_empty, state.search),
           modifier = Modifier.padding(bottom = bottomInset),
         )
       is FreeBooksContent.Books ->
         BookGrid(
-          state = state,
+          books = state.books,
           contentPadding =
             PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + bottomInset),
           onBookClick = onBookClick,
-          onLoadMore = onLoadMore,
         )
     }
   }
@@ -136,10 +122,9 @@ internal fun FreeBooksContent(
 
 @Composable
 private fun BookGrid(
-  state: FreeBooksContent.Books,
+  books: List<FreeBookViewState>,
   contentPadding: PaddingValues,
   onBookClick: (String) -> Unit,
-  onLoadMore: () -> Unit,
 ) {
   LazyVerticalGrid(
     columns = GridCells.Adaptive(minSize = 128.dp),
@@ -148,27 +133,8 @@ private fun BookGrid(
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    items(items = state.books, key = { it.identifier }, contentType = { "book" }) { book ->
+    items(items = books, key = { it.identifier }) { book ->
       FreeBookTile(book = book, onClick = { onBookClick(book.identifier) })
-    }
-    if (state.more != FreeBooksContent.More.None) {
-      item(key = "more", span = { GridItemSpan(maxLineSpan) }, contentType = "more") {
-        val currentOnLoadMore by rememberUpdatedState(onLoadMore)
-        // ux: the next books load when the listener reaches the end, and again after each page
-        LaunchedEffect(state.books.size, state.more) {
-          if (state.more == FreeBooksContent.More.Available) currentOnLoadMore()
-        }
-        Box(
-          modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-          contentAlignment = Alignment.Center,
-        ) {
-          if (state.more == FreeBooksContent.More.Failed) {
-            RetryButton(onLoadMore)
-          } else {
-            LoadingIndicator()
-          }
-        }
-      }
     }
   }
 }

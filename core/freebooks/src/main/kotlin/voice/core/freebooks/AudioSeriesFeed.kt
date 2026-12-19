@@ -6,6 +6,7 @@ import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.xmlpull.v1.XmlPullParser
 import voice.core.data.ChapterId
@@ -102,7 +103,7 @@ internal fun parseAudioSeriesFeed(input: InputStream): AudioSeriesFeed? {
   if (episodes.isEmpty() || !episodes.map { ChapterId(it.url) }.fitIntoOneBook()) return null
   return AudioSeriesFeed(
     episodes = episodes,
-    description = listOfNotNull(description).toDescription(),
+    description = description?.toDescription(),
     explicit = explicit,
   )
 }
@@ -136,4 +137,43 @@ private fun parsePublished(text: String): Long? {
   } catch (_: ParseException) {
     null
   }
+}
+
+// format: seconds like "3906.74", or a clock like "1:05:06" and "65:06"
+private fun parseLength(length: String): Duration? {
+  val parts = length.split(':').map { it.toDoubleOrNull() ?: return null }
+  val seconds = parts.fold(0.0) { sum, part -> sum * 60 + part }
+  // guard: "NaN" and "Infinity" are numbers that are no duration
+  return seconds.takeIf { it.isFinite() && it >= 0 }?.seconds
+}
+
+private val lineBreak = Regex("""<br\s*/?>|</?p[^>]*>|</?div[^>]*>""", RegexOption.IGNORE_CASE)
+private val tag = Regex("""<[^>]*>""")
+private val numericEntity = Regex("""&#(x?)([0-9a-fA-F]+);""")
+private val entities =
+  mapOf(
+    "&amp;" to "&",
+    "&quot;" to "\"",
+    "&apos;" to "'",
+    "&nbsp;" to " ",
+    "&lt;" to "<",
+    "&gt;" to ">",
+  )
+
+private fun String.toDescription(): String? {
+  val text =
+    replace(lineBreak, "\n")
+      .replace(tag, "")
+      .replace(numericEntity) { match ->
+        val (hex, digits) = match.destructured
+        digits.toIntOrNull(if (hex.isEmpty()) 10 else 16)?.let { String(Character.toChars(it)) }
+          ?: ""
+      }
+      .let { entities.entries.fold(it) { text, (entity, char) -> text.replace(entity, char) } }
+  return text
+    .lines()
+    .map { it.trim() }
+    .filter { it.isNotEmpty() }
+    .joinToString("\n\n")
+    .takeIf { it.isNotEmpty() }
 }

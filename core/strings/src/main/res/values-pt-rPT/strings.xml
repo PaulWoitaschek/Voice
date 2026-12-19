@@ -102,7 +102,6 @@
     <string name="book.show">Mostrar na biblioteca</string>
     <string name="book.source.audio_series">Série áudio gratuita</string>
     <string name="book.source.device">Neste dispositivo</string>
-    <string name="book.source.librivox">Do LibriVox</string>
     <string name="book.source.server_downloaded">%s · transferido</string>
     <plurals name="book.split.action">
         <item quantity="one">Dividir em %d livro</item>
@@ -185,7 +184,6 @@
     <string name="folder.add.help.computer">Ainda tem audiolivros no computador? Copie-os primeiro para o telemóvel, por exemplo para a pasta Audiobooks.</string>
     <string name="folder.add.help.download">O Android não permite que as aplicações abram a pasta Download diretamente. Escolha uma pasta dentro dela.</string>
     <string name="folder.add.help.no_files">O Voice reproduz ficheiros de audiolivros do seu telemóvel. O LibriVox tem milhares que pode transferir gratuitamente.</string>
-    <string name="folder.add.help.no_files_free">O Voice reproduz ficheiros de audiolivros do seu telemóvel. Ainda não tem nenhum? Comece por um clássico gratuito.</string>
     <string name="folder.add.help.other_app">Os livros de aplicações como o Audible ou o Spotify só podem ser ouvidos nessas aplicações. O Voice reproduz ficheiros de audiolivros, como MP3 ou M4B.</string>
     <string name="folder.add.help.survey">Contar mais</string>
     <string name="folder.add.help.title">Não encontrou os seus audiolivros?</string>
@@ -258,24 +256,15 @@
         <item quantity="other">%d ficheiros de áudio</item>
     </plurals>
     <string name="free_books.add">Adicionar à biblioteca</string>
-    <string name="free_books.error.message">Não foi possível carregar os audiolivros gratuitos. Verifique a ligação e tente novamente.</string>
+    <string name="free_books.error.message">Não foi possível carregar a série. Verifique a ligação e tente novamente.</string>
     <string name="free_books.error.retry">Tentar novamente</string>
-    <string name="free_books.find">Encontrar audiolivros gratuitos</string>
-    <string name="free_books.find_more">Encontrar mais audiolivros gratuitos</string>
-    <string name="free_books.genre.adventure">Aventura</string>
-    <string name="free_books.genre.children">Infantil</string>
-    <string name="free_books.genre.horror">Terror</string>
-    <string name="free_books.genre.humor">Humor</string>
-    <string name="free_books.genre.mystery">Mistério</string>
-    <string name="free_books.genre.romance">Romance</string>
-    <string name="free_books.genre.science_fiction">Ficção científica</string>
+    <string name="free_books.find">Encontrar séries áudio gratuitas</string>
+    <string name="free_books.find_more">Encontrar mais séries áudio gratuitas</string>
     <string name="free_books.in_library">Na sua biblioteca</string>
-    <string name="free_books.language">Idioma dos livros</string>
-    <string name="free_books.public_domain">Gratuito e no domínio público.</string>
+    <string name="free_books.language">Idioma das séries</string>
     <string name="free_books.sample.play">Reproduzir uma amostra</string>
     <string name="free_books.sample.stop">Parar a amostra</string>
-    <string name="free_books.search.empty">Nenhum audiolivro gratuito encontrado para «%s».</string>
-    <string name="free_books.search.hint">Pesquisar título ou autor</string>
+    <string name="free_books.search.hint">Pesquisar por título ou criador</string>
     <plurals name="free_books.series.episodes">
         <item quantity="one">%d episódio</item>
         <item quantity="many">%d episódios</item>
@@ -285,10 +274,7 @@
     <string name="free_books.series.podcast">Um podcast gratuito. Os episódios podem incluir publicidade.</string>
     <string name="free_books.series.search.empty">Nenhuma série áudio encontrada para «%s».</string>
     <string name="free_books.series.subtitle">Teatro radiofónico e histórias, episódio a episódio</string>
-    <string name="free_books.subtitle">Clássicos lidos por voluntários do LibriVox</string>
-    <string name="free_books.tab.audiobooks">Audiolivros</string>
-    <string name="free_books.tab.series">Séries áudio</string>
-    <string name="free_books.title">Audiolivros gratuitos</string>
+    <string name="free_books.title">Séries áudio gratuitas</string>
     <string name="history.empty.message">As reproduções, pausas e saltos aparecem aqui, para encontrar sempre o caminho de volta.</string>
     <string name="history.empty.title">Ainda não há nada aqui</string>
     <string name="history.event.bookmark_jump">Foi para um marcador</string>
@@ -340,7 +326,7 @@
     <string name="library.empty.title">Nenhum audiolivro encontrado</string>
     <string name="library.empty.message">O Voice não encontra nenhum audiolivro nas suas pastas. Verifique se os ficheiros ainda lá estão ou adicione uma pasta.</string>
     <string name="library.empty.action">Mostrar pastas</string>
-    <string name="library.empty.start.message">Comece por um clássico gratuito ou escolha a pasta com os seus audiolivros.</string>
+    <string name="library.empty.start.message">Comece por uma série áudio gratuita ou escolha a pasta com os seus audiolivros.</string>
     <string name="library.empty.start.title">Ainda não há nada aqui</string>
     <string name="library.filter">Filtrar</string>
     <string name="library.filter.group_by">Agrupar por</string>
