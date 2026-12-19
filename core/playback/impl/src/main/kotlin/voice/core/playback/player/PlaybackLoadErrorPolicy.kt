@@ -16,6 +16,8 @@ internal class PlaybackLoadErrorPolicy : DefaultLoadErrorHandlingPolicy(NETWORK_
       when {
         error is InvalidResponseCodeException ->
           when (error.responseCode) {
+            501,
+            505 -> 0
             408,
             429,
             in 500..599 -> NETWORK_RETRIES

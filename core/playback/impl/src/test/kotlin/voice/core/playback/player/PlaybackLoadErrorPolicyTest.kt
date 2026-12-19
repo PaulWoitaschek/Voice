@@ -11,6 +11,7 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,11 +38,24 @@ class PlaybackLoadErrorPolicyTest {
   }
 
   @Test
+  fun `a dropped connection gets six retries during playback`() {
+    val error =
+      HttpDataSourceException.createForIOException(
+        SocketException("Connection reset"),
+        spec,
+        HttpDataSourceException.TYPE_READ,
+      )
+    assertEquals(5000L, delay(error, 6))
+    assertEquals(C.TIME_UNSET, delay(error, 7))
+  }
+
+  @Test
   fun `only temporary HTTP failures get extra retries`() {
-    for (code in listOf(408, 429, 503)) {
+    for (code in listOf(408, 429, 500, 502, 503, 504)) {
       assertEquals(5000L, delay(response(code), 6))
+      assertEquals(C.TIME_UNSET, delay(response(code), 7))
     }
-    for (code in listOf(401, 403, 404, 410)) {
+    for (code in listOf(401, 403, 404, 410, 501, 505)) {
       assertEquals(C.TIME_UNSET, delay(response(code), 1))
     }
   }
