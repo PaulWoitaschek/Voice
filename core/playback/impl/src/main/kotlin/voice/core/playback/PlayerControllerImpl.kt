@@ -150,9 +150,7 @@ class PlayerControllerImpl(
   ) {
     scope.launch {
       val controller = awaitConnect() ?: return@launch
-      // platform: At the end of the book the player still wants to play, so a seek out of it would
-      // start playback.
-      if (controller.playbackState == Player.STATE_ENDED) controller.pause()
+      controller.pauseBeforeSkip()
       val canSeek =
         when (maybePrepare(controller)) {
           Preparation.NoBook -> false
@@ -383,6 +381,11 @@ class PlayerControllerImpl(
       null
     }
   }
+}
+
+internal fun Player.pauseBeforeSkip() {
+  // platform: Media3 can keep playWhenReady after an error or at the end.
+  if (playbackState == Player.STATE_ENDED || playerError != null) pause()
 }
 
 // platform: A book that Voice just loaded can't seek before it is ready, and the session drops a

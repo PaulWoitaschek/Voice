@@ -7,8 +7,10 @@ import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.test.utils.FakeMediaSource
 import androidx.media3.test.utils.FakeTimeline
 import androidx.media3.test.utils.TestExoPlayerBuilder
@@ -21,6 +23,7 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.FileNotFoundException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
@@ -66,6 +69,7 @@ import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
 import voice.core.playback.misc.VolumeGainSetter
 import voice.core.playback.nextChapterTarget
+import voice.core.playback.pauseBeforeSkip
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.MediaItemProvider
 import voice.core.playback.session.realChapterId
@@ -194,6 +198,36 @@ class VoicePlayerTest {
 
     player.seekForward()
     player.shouldHavePosition(0, 50_000)
+  }
+
+  @Test
+  fun `skipping forward after a playback error leaves the book paused`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
+    seekTimeStore.updateData { 20.seconds }
+    player.prepare()
+    player.play()
+    val _ =
+      internalPlayer
+        .createMessage { _, _ ->
+          throw ExoPlaybackException.createForSource(
+            FileNotFoundException(),
+            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+          )
+        }
+        .send()
+    val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
+    assertEquals(Player.STATE_IDLE, player.playbackState)
+    assertTrue(player.playWhenReady)
+
+    player.pauseBeforeSkip()
+    val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
+    player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+    player.prepare()
+    awaitReady()
+    player.seekForward()
+
+    player.shouldHavePosition(0, 40_000)
+    assertFalse(player.playWhenReady)
   }
 
   @Test
