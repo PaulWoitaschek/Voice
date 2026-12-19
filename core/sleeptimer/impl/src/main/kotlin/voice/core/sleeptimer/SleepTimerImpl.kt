@@ -8,6 +8,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import kotlin.time.measureTime
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -141,22 +142,24 @@ internal constructor(
     shake: Deferred<Unit>,
   ): RestartTrigger? {
     var left = duration
-    var interval = 500.milliseconds
-    val isPlaying = playStateManager.isPlaying
     while (left > Duration.ZERO) {
-      if (!isPlaying.value) isPlaying.first { it }
-      if (left < fadeOutDuration) {
+      playStateManager.isAudioPlaying.first { it }
+      val fading = left < fadeOutDuration
+      if (fading) {
         shake.start()
-        interval = 200.milliseconds
         updateVolume(left, fadeOutDuration)
       }
-      val start = timeSource.markNow()
-      withTimeoutOrNull(minOf(left, interval)) { isPlaying.first { !it } }
+      val interval = if (fading) 200.milliseconds else 500.milliseconds
+      val played = measurePlayback(minOf(left, interval))
       if (shake.isCompleted) return RestartTrigger.ShakeWhileFading
-      left = (left - start.elapsedNow()).coerceAtLeast(Duration.ZERO)
+      left = (left - played).coerceAtLeast(Duration.ZERO)
       state.value = SleepTimerState.Enabled.WithDuration(left)
     }
     return null
+  }
+
+  private suspend fun measurePlayback(interval: Duration): Duration = timeSource.measureTime {
+    withTimeoutOrNull(interval) { playStateManager.isAudioPlaying.first { !it } }
   }
 
   private suspend fun awaitRestart(shake: Deferred<Unit>): RestartTrigger? {

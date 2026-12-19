@@ -1,12 +1,13 @@
 package voice.core.playback.playstate
 
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.playstate.PlayStateManager.PlayState
 import voice.core.playback.session.currentBookId
+import voice.core.playback.showsPlayButton
 
 @Inject
 class PlayStateDelegatingListener(
@@ -14,54 +15,44 @@ class PlayStateDelegatingListener(
   private val currentBookStore: CurrentBookStore,
   private val scope: CoroutineScope,
 ) : Player.Listener {
-  private lateinit var player: Player
-
   fun attachTo(player: Player) {
-    this.player = player
     player.addListener(this)
-    updatePlayState()
+    updatePlayState(player)
   }
 
-  override fun onPlaybackStateChanged(playbackState: Int) {
-    updatePlayState()
-  }
-
-  override fun onIsPlayingChanged(isPlaying: Boolean) {
-    updatePlayState()
-  }
-
-  override fun onPlayWhenReadyChanged(
-    playWhenReady: Boolean,
-    reason: Int,
+  override fun onEvents(
+    player: Player,
+    events: Player.Events,
   ) {
-    updatePlayState()
-  }
-
-  override fun onMediaItemTransition(
-    mediaItem: MediaItem?,
-    reason: Int,
-  ) {
-    updatePlayState()
-  }
-
-  private fun updatePlayState() {
-    val playbackState = player.playbackState
-    val bookId = player.currentBookId()
-    val playState =
-      when {
-        playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE ->
-          PlayStateManager.PlayState.Paused
-        // a11y: TalkBack can interrupt playback while the controls must still show Pause.
-        player.playWhenReady && bookId != null -> PlayStateManager.PlayState.Playing(bookId)
-        else -> PlayStateManager.PlayState.Paused
-      }
     if (
-      playState is PlayStateManager.PlayState.Playing && playState != playStateManager.playState
+      events.containsAny(
+        Player.EVENT_PLAYBACK_STATE_CHANGED,
+        Player.EVENT_PLAY_WHEN_READY_CHANGED,
+        Player.EVENT_IS_PLAYING_CHANGED,
+        Player.EVENT_MEDIA_ITEM_TRANSITION,
+      )
     ) {
+      updatePlayState(player)
+    }
+  }
+
+  private fun updatePlayState(player: Player) {
+    val bookId = player.currentBookId()
+    if (bookId == null || player.showsPlayButton()) {
+      playStateManager.playState = PlayState.Paused
+      return
+    }
+
+    val playing = PlayState.Playing(bookId)
+    if (playing != playStateManager.playState) {
       // platform: a headset or the notification resumes the book in the player, which can be
       // another one
-      scope.launch { currentBookStore.updateData { playState.bookId } }
+      scope.launch { currentBookStore.updateData { bookId } }
     }
-    playStateManager.updatePlayback(playState, player.isPlaying && bookId != null)
+    if (player.isPlaying) {
+      playStateManager.playState = playing
+    } else {
+      playStateManager.onPlaybackInterrupted(bookId)
+    }
   }
 }

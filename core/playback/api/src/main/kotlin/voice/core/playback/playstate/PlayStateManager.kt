@@ -11,22 +11,23 @@ import voice.core.data.BookId
 @Inject
 class PlayStateManager {
 
-  val isPlaying: StateFlow<Boolean>
-    field = MutableStateFlow(false)
-
-  fun updatePlayback(playState: PlayState, isPlaying: Boolean) {
-    this.isPlaying.value = isPlaying
-    this.playState = playState
-  }
-
   val playStateFlow: StateFlow<PlayState>
     field = MutableStateFlow<PlayState>(PlayState.Paused)
 
+  val isAudioPlaying: StateFlow<Boolean>
+    field = MutableStateFlow(false)
+
   var playState: PlayState
     set(value) {
+      isAudioPlaying.value = value is PlayState.Playing
       playStateFlow.value = value
     }
     get() = playStateFlow.value
+
+  fun onPlaybackInterrupted(bookId: BookId) {
+    isAudioPlaying.value = false
+    playStateFlow.value = PlayState.Playing(bookId)
+  }
 
   sealed interface PlayState {
     data class Playing(val bookId: BookId) : PlayState

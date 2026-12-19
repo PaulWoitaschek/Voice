@@ -40,18 +40,18 @@ class PlayStateDelegatingListenerTest {
   @Test
   fun `a playing player names its book`() {
     assertEquals(expected = PlayState.Playing(dune), actual = playStateManager.playState)
-    assertTrue(playStateManager.isPlaying.value)
+    assertTrue(playStateManager.isAudioPlaying.value)
   }
 
   @Test
   fun `buffering interrupts playback and keeps the pause button`() {
     player.update { it.setPlaybackState(Player.STATE_BUFFERING) }
 
-    assertFalse(playStateManager.isPlaying.value)
+    assertFalse(playStateManager.isAudioPlaying.value)
     assertEquals(PlayState.Playing(dune), playStateManager.playState)
 
     player.update { it.setPlaybackState(Player.STATE_READY) }
-    assertTrue(playStateManager.isPlaying.value)
+    assertTrue(playStateManager.isAudioPlaying.value)
   }
 
   @Test
@@ -60,18 +60,18 @@ class PlayStateDelegatingListenerTest {
       it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS)
     }
 
-    assertFalse(playStateManager.isPlaying.value)
+    assertFalse(playStateManager.isAudioPlaying.value)
     assertEquals(PlayState.Playing(dune), playStateManager.playState)
 
     player.update { it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_NONE) }
-    assertTrue(playStateManager.isPlaying.value)
+    assertTrue(playStateManager.isAudioPlaying.value)
   }
 
   @Test
   fun `double speed keeps playback active`() {
     player.update { it.setPlaybackParameters(PlaybackParameters(2f)) }
 
-    assertTrue(playStateManager.isPlaying.value)
+    assertTrue(playStateManager.isAudioPlaying.value)
   }
 
   @Test
@@ -86,7 +86,19 @@ class PlayStateDelegatingListenerTest {
     player.update { it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
 
     assertEquals(expected = PlayState.Paused, actual = playStateManager.playState)
-    assertFalse(playStateManager.isPlaying.value)
+    assertFalse(playStateManager.isAudioPlaying.value)
+  }
+
+  @Test
+  fun `a stopped player stays paused even when it still wants to play`() {
+    for (state in listOf(Player.STATE_ENDED, Player.STATE_IDLE)) {
+      player.update { it.setPlaybackState(Player.STATE_READY) }
+      player.update { it.setPlaybackState(state) }
+
+      assertTrue(player.playWhenReady)
+      assertEquals(PlayState.Paused, playStateManager.playState)
+      assertFalse(playStateManager.isAudioPlaying.value)
+    }
   }
 
   @Test
