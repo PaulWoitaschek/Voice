@@ -351,6 +351,7 @@ class PlayerControllerImpl(
         ) {
           if (
             events.containsAny(
+              Player.EVENT_IS_PLAYING_CHANGED,
               Player.EVENT_PLAY_WHEN_READY_CHANGED,
               Player.EVENT_MEDIA_ITEM_TRANSITION,
               Player.EVENT_PLAYBACK_STATE_CHANGED,
