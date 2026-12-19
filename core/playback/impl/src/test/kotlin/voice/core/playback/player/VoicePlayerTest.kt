@@ -1,7 +1,10 @@
 package voice.core.playback.player
 
+import android.app.Application
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
@@ -9,6 +12,9 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
+import androidx.media3.session.MediaController
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
 import androidx.media3.test.utils.FakeMediaSource
 import androidx.media3.test.utils.FakeTimeline
 import androidx.media3.test.utils.TestExoPlayerBuilder
@@ -20,6 +26,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
 import java.time.LocalDate
 import java.time.ZoneId
@@ -35,6 +42,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -56,6 +64,7 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.MemoryDataStore
+import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.AutomaticPauseRecorder
 import voice.core.playback.history.CommandSource
@@ -68,6 +77,7 @@ import voice.core.playback.misc.VolumeGainSetter
 import voice.core.playback.nextChapterTarget
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.MediaItemProvider
+import voice.core.playback.session.PlaybackService
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.search.book
 import voice.core.playback.session.toMediaIdOrNull
@@ -806,6 +816,59 @@ class VoicePlayerTest {
     Util.handlePlayButtonAction(player)
 
     assertEquals(expected = 2, actual = plays.size)
+  }
+
+  @Test
+  fun `after the book ends, tapping a bookmark jumps there and stays paused`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+    player.prepare()
+    awaitReady()
+    player.play()
+    player.next()
+    TestPlayerRunHelper.advance(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+    assertTrue(player.playWhenReady)
+
+    val context = ApplicationProvider.getApplicationContext<Application>()
+    val session = MediaSession.Builder(context, player).build()
+    val connection = MediaController.Builder(context, session.token).buildAsync()
+    try {
+      shadowOf(Looper.getMainLooper()).idle()
+      val controller = connection.await()
+      // platform: The app resolves the service during construction, but this test uses its own
+      // session.
+      val service = ComponentName(context, PlaybackService::class.java)
+      val packages = shadowOf(context.packageManager)
+      val _ = packages.addServiceIfNotPresent(service)
+      packages.addIntentFilterForService(
+        service,
+        IntentFilter(MediaSessionService.SERVICE_INTERFACE),
+      )
+      shadowOf(context).declareComponentUnbindable(service)
+      val app =
+        spyk(
+          PlayerControllerImpl(
+            context = context,
+            currentBookStoreId = CurrentBookStore(currentBookStore),
+            bookRepository = mockk { coEvery { get(bookId) } returns currentBook },
+            mediaItemProvider = mediaItemProvider,
+            historyRecorder = historyRecorder,
+          ),
+        ) {
+          coEvery { awaitConnect() } returns controller
+        }
+
+      app.setPosition(20_000, chapters.first().id, ListeningEvent.Type.BookmarkJump)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      player.shouldHavePosition(0, 20_000)
+      assertFalse(player.playWhenReady)
+    } finally {
+      MediaController.releaseFuture(connection)
+      session.release()
+    }
   }
 
   @Test
