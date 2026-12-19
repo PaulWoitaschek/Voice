@@ -183,7 +183,7 @@
     <string name="book.edit.title.label">Title</string>
     <!-- Action in the book actions sheet. Takes the book out of the library, Continue listening, the widgets and Android Auto, without deleting its files. Search still finds it. Also in the sheet of a series, where it hides all of its books. -->
     <string name="book.hide">Hide from library</string>
-    <!-- Action in the book actions sheet of a free audiobook from LibriVox. Takes the book and its download out of the library. A message with an undo follows. -->
+    <!-- Action in the book actions sheet of a free audio series. Takes the series and its download out of the library. A message with an undo follows. -->
     <string name="book.remove_from_library">Remove from library</string>
     <!-- Action in the sheet of a book, a series or an author in the library. Starts selecting books to change several at once. The book, or all books of the series or author, start selected. -->
     <string name="book.select">Select</string>
@@ -193,9 +193,7 @@
     <string name="book.source.audio_series">Free audio series</string>
     <!-- Shown under the title in the book actions sheet for a book whose files are on the phone, once a server is connected too. -->
     <string name="book.source.device">On this device</string>
-    <!-- Shown under the title in the book actions sheet for a free audiobook. LibriVox is the name of the project that records them, keep it written as LibriVox. -->
-    <string name="book.source.librivox">From LibriVox</string>
-    <!-- Shown under the title in the book actions sheet for a downloaded book that streams. %s is where the book comes from: the address of the server, like audiobooks.example.com, or the text "From LibriVox". -->
+    <!-- Shown under the title in the book actions sheet for a downloaded book that streams. %s is where the book comes from: the address of the server, like audiobooks.example.com, or the text "Free audio series". -->
     <string name="book.source.server_downloaded">%s · downloaded</string>
     <!-- Button in a sheet for a book that is a folder. Each folder or audio file in it becomes a book. %d is how many, always 2 or more. -->
     <plurals name="book.split.action">
@@ -312,10 +310,8 @@
     <string name="folder.add.help.computer">Audiobooks still on your computer? Copy them to your phone first, for example into the Audiobooks folder.</string>
     <!-- Tip on the add content screen after the listener answered that they can't find their audiobooks. Android 11 and newer don't allow picking the Download folder itself, only folders inside it. Download is the name of the folder on the phone, which is always in English, so keep it untranslated. -->
     <string name="folder.add.help.download">Android doesn\'t let apps open the Download folder itself. Pick a folder inside it.</string>
-    <!-- Tip on the add content screen after the listener answered that they have no audiobooks yet. LibriVox is a website with free public domain audiobooks. The name opens it, so keep it written as LibriVox. -->
-    <string name="folder.add.help.no_files">Voice plays audiobook files from your phone. LibriVox has thousands of free ones to download.</string>
-    <!-- Tip on the add content screen after the listener answered that they have no audiobooks yet. A button below it opens a list of free public domain audiobooks inside Voice. A classic is a well-known old book, like Dracula. -->
-    <string name="folder.add.help.no_files_free">Voice plays audiobook files from your phone. No files yet? Start with a free classic.</string>
+    <!-- Tip on the add content screen after the listener answered that they have no audiobooks yet. MP3 and M4B are file formats. -->
+    <string name="folder.add.help.no_files">Voice plays audiobook files from your phone, like MP3 or M4B.</string>
     <!-- Tip on the add content screen after the listener answered that their audiobooks are in another app. Audible and Spotify are app names, keep them. MP3 and M4B are file formats. -->
     <string name="folder.add.help.other_app">Books from apps like Audible or Spotify only play in those apps. Voice plays audiobook files, like MP3 or M4B.</string>
     <!-- Text button on the card that asks "Didn't find your audiobooks?" on the add content screen. Opens a short survey in the browser about what kept the listener from adding audiobooks. -->
@@ -413,44 +409,26 @@
         <item quantity="one">%d audio file</item>
         <item quantity="other">%d audio files</item>
     </plurals>
-    <!-- Button in the sheet of a free audiobook. Puts the book into the listener's library, where it plays right away as a stream. -->
+    <!-- Button in the sheet of a free audio series. Puts the series into the listener's library, where it plays right away as a stream. -->
     <string name="free_books.add">Add to library</string>
-    <!-- Message on the free audiobooks screen when the list can't load, mostly because the phone is offline. A "Try again" button follows. -->
-    <string name="free_books.error.message">Couldn\'t load the free audiobooks. Check your connection and try again.</string>
-    <!-- Button under the message that the free audiobooks couldn't load. Loads them again. -->
+    <!-- Message on the free audio series screen when the list can't load, mostly because the phone is offline. A "Try again" button follows. -->
+    <string name="free_books.error.message">Couldn\'t load the series. Check your connection and try again.</string>
+    <!-- Button under the message that the free audio series couldn't load. Loads them again. -->
     <string name="free_books.error.retry">Try again</string>
-    <!-- Button that opens a list of free public domain audiobooks to add to the library. On the add content screen, in its tips, and in a library with no books. -->
-    <string name="free_books.find">Find free audiobooks</string>
-    <!-- Text button under the books in the library. Opens the list of free audiobooks. -->
-    <string name="free_books.find_more">Find more free audiobooks</string>
-    <!-- Filter chip on the free audiobooks screen. Shows only adventure stories. -->
-    <string name="free_books.genre.adventure">Adventure</string>
-    <!-- Filter chip on the free audiobooks screen. Shows only books for children, like fairy tales. -->
-    <string name="free_books.genre.children">Children</string>
-    <!-- Filter chip on the free audiobooks screen. Shows only horror and ghost stories. -->
-    <string name="free_books.genre.horror">Horror</string>
-    <!-- Filter chip on the free audiobooks screen. Shows only funny books: comedy and satire. -->
-    <string name="free_books.genre.humor">Humor</string>
-    <!-- Filter chip on the free audiobooks screen. Shows only mystery, detective and crime stories. -->
-    <string name="free_books.genre.mystery">Mystery</string>
-    <!-- Filter chip on the free audiobooks screen. Shows only love stories. -->
-    <string name="free_books.genre.romance">Romance</string>
-    <!-- Filter chip on the free audiobooks screen. Shows only science fiction. -->
-    <string name="free_books.genre.science_fiction">Science fiction</string>
-    <!-- Label on a free audiobook that is already in the listener's library: read out for the check mark on its cover, and shown in its sheet instead of the Add to library button. -->
+    <!-- Button that opens a list of free audio series to add to the library. On the add content screen, in its tips, and in a library with no books. -->
+    <string name="free_books.find">Find free audio series</string>
+    <!-- Text button under the books in the library. Opens the list of free audio series. -->
+    <string name="free_books.find_more">Find more free audio series</string>
+    <!-- Label on a free audio series that is already in the listener's library: read out for the check mark on its cover, and shown in its sheet instead of the Add to library button. -->
     <string name="free_books.in_library">In your library</string>
-    <!-- Title of the sheet that lists the languages of the free audiobooks, and what a screen reader says for the chip that opens it. The chip shows the chosen language, like English. -->
-    <string name="free_books.language">Language of the books</string>
-    <!-- Line under the Add to library button in the sheet of a free audiobook. The book costs nothing and its copyright has run out, so everyone may listen to it. -->
-    <string name="free_books.public_domain">Free and in the public domain.</string>
-    <!-- Read out for the play button on the cover in the sheet of a free audiobook. Plays the start of the book before the listener adds it to the library. -->
+    <!-- Title of the sheet that lists the languages of the free audio series, and what a screen reader says for the chip that opens it. The chip shows the chosen language, like English. -->
+    <string name="free_books.language">Series language</string>
+    <!-- Read out for the button that plays a sample of the first episode. -->
     <string name="free_books.sample.play">Play a sample</string>
-    <!-- Read out for the button on the cover in the sheet of a free audiobook while the sample plays. Stops the sample. -->
+    <!-- Read out for the button on the cover in the sheet of a free audio series while the sample plays. Stops the sample. -->
     <string name="free_books.sample.stop">Stop the sample</string>
-    <!-- Message on the free audiobooks screen when a search finds nothing. %s is what the listener typed. Use the quotation marks of the language. -->
-    <string name="free_books.search.empty">No free audiobooks found for “%s”.</string>
-    <!-- Placeholder in the search field on the free audiobooks screen. Keep it short. -->
-    <string name="free_books.search.hint">Search title or author</string>
+    <!-- Placeholder in the search field on the free audio series screen. Keep it short. -->
+    <string name="free_books.search.hint">Search title or creator</string>
     <!-- Number of episodes in the sheet of an audio series, a podcast that tells one story. Stands where a book shows its number of chapters. -->
     <plurals name="free_books.series.episodes">
         <item quantity="one">%d episode</item>
@@ -460,18 +438,12 @@
     <string name="free_books.series.explicit">Explicit</string>
     <!-- Line under the Add to library button in the sheet of an audio series. The series costs nothing, and its makers may put ads into the episodes. -->
     <string name="free_books.series.podcast">A free podcast. Episodes may contain ads.</string>
-    <!-- Message on the Audio series tab of the free audiobooks screen when a search finds nothing. %s is what the listener typed. Use the quotation marks of the language. -->
+    <!-- Message on the audio series screen when a search finds nothing. %s is what the listener typed. Use the quotation marks of the language. -->
     <string name="free_books.series.search.empty">No audio series found for “%s”.</string>
-    <!-- Line under the Audio series tab of the free audiobooks screen. The tab lists audio dramas and narrated stories that come out as podcasts, one episode after the other. -->
+    <!-- Subtitle on the screen that lists audio dramas and narrated stories that come out as podcasts, one episode after the other. -->
     <string name="free_books.series.subtitle">Audio dramas and stories, episode by episode</string>
-    <!-- Line under the Audiobooks tab of the free audiobooks screen. The books are old, well-known books, read aloud by volunteers of the LibriVox project. Keep LibriVox written as LibriVox. -->
-    <string name="free_books.subtitle">Classics read by volunteers, from LibriVox</string>
-    <!-- Tab on the free audiobooks screen. Lists the free audiobooks from LibriVox. Keep it short. -->
-    <string name="free_books.tab.audiobooks">Audiobooks</string>
-    <!-- Tab on the free audiobooks screen. Lists audio series: audio dramas and narrated stories that come out as podcasts, episode by episode. Keep it short. -->
-    <string name="free_books.tab.series">Audio series</string>
-    <!-- Title of the screen that lists free public domain audiobooks to add to the library. -->
-    <string name="free_books.title">Free audiobooks</string>
+    <!-- Title of the screen that lists free audio series to add to the library. -->
+    <string name="free_books.title">Free audio series</string>
     <string name="history.empty.message">Plays, pauses and jumps show up here, so you can always find your way back.</string>
     <string name="history.empty.title">Nothing here yet</string>
     <string name="history.event.bookmark_jump">Went to a bookmark</string>
@@ -524,7 +496,7 @@
     <string name="library.book.hidden.message">%1$s is hidden</string>
     <!-- Shown for a server book that isn't downloaded while the server can't be reached: on the icon on its cover, and as a small label in the player. Keep it short. -->
     <string name="library.book.offline">Not available offline</string>
-    <!-- Snackbar message after a free audiobook was removed from the library, with a button to undo it. %1$s is the title of the book. -->
+    <!-- Snackbar message after a free audio series was removed from the library, with a button to undo it. %1$s is the title of the book. -->
     <string name="library.book.removed.message">%1$s was removed</string>
     <!-- Library category header for completed books. -->
     <string name="library.category.completed.title">Completed</string>
@@ -542,8 +514,8 @@
     <string name="library.empty.message">Voice can\'t find any audiobooks in your folders. Check that the files are still there, or add a folder.</string>
     <!-- Button on the library card shown when no audiobooks were found. Opens the audiobook folders screen. -->
     <string name="library.empty.action">Show folders</string>
-    <!-- Message on the library screen when it has no books and no folders yet. Two buttons follow: Find free audiobooks and Choose a folder. A classic is a well-known old book. -->
-    <string name="library.empty.start.message">Start with a free classic, or choose the folder with your audiobooks.</string>
+    <!-- Message on the library screen when it has no books and no folders yet. Two buttons follow: Find free audio series and Choose a folder. -->
+    <string name="library.empty.start.message">Start with a free audio series, or choose the folder with your audiobooks.</string>
     <!-- Title on the library screen when it has no books and no folders yet. -->
     <string name="library.empty.start.title">Nothing here yet</string>
     <!-- Read out by screen readers for the button in the library's top bar that opens how the library groups its books and which ones it shows. -->

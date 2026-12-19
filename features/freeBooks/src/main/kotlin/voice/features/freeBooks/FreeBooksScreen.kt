@@ -2,8 +2,6 @@
 
 package voice.features.freeBooks
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,11 +21,9 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSearchBarState
@@ -40,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -59,7 +53,6 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
-import voice.core.freebooks.FreeBookGenre
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
@@ -94,11 +87,8 @@ fun FreeBooksScreen(origin: Origin) {
     query = viewModel.query,
     onBack = viewModel::onBack,
     onLanguageSelect = viewModel::onLanguageSelect,
-    onTabSelect = viewModel::onTabSelect,
-    onGenreSelect = viewModel::onGenreSelect,
     onBookClick = viewModel::onBookClick,
     onRetry = viewModel::onRetry,
-    onLoadMore = viewModel::onLoadMore,
     onDetailRetry = viewModel::onDetailRetry,
     onAdd = viewModel::onAdd,
     onSampleClick = viewModel::onSampleClick,
@@ -112,11 +102,8 @@ internal fun FreeBooks(
   query: TextFieldState,
   onBack: () -> Unit,
   onLanguageSelect: (FreeBookLanguage) -> Unit,
-  onTabSelect: (FreeBooksTab) -> Unit,
-  onGenreSelect: (FreeBookGenre?) -> Unit,
   onBookClick: (String) -> Unit,
   onRetry: () -> Unit,
-  onLoadMore: () -> Unit,
   onDetailRetry: () -> Unit,
   onAdd: () -> Unit,
   onSampleClick: () -> Unit,
@@ -166,31 +153,19 @@ internal fun FreeBooks(
           LanguageChip(language = language, onClick = { showLanguages = true })
         }
       }
-      Tabs(selected = viewState.tab, onSelect = onTabSelect)
       Text(
-        text =
-          stringResource(
-            when (viewState.tab) {
-              FreeBooksTab.Series -> StringsR.string.free_books_series_subtitle
-              FreeBooksTab.Audiobooks -> StringsR.string.free_books_subtitle
-            },
-          ),
+        text = stringResource(StringsR.string.free_books_series_subtitle),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
       )
-      if (viewState.tab == FreeBooksTab.Audiobooks) {
-        GenreChips(selected = viewState.genre, onSelect = onGenreSelect)
-      }
       FreeBooksContent(
         content = viewState.content,
-        tab = viewState.tab,
         onBookClick = { identifier ->
           keyboard?.hide()
           onBookClick(identifier)
         },
         onRetry = onRetry,
-        onLoadMore = onLoadMore,
       )
     }
   }
@@ -260,73 +235,6 @@ private fun FreeBooksSearchField(
 }
 
 @Composable
-private fun Tabs(
-  selected: FreeBooksTab,
-  onSelect: (FreeBooksTab) -> Unit,
-) {
-  PrimaryTabRow(
-    selectedTabIndex = selected.ordinal,
-    containerColor = Color.Transparent,
-  ) {
-    FreeBooksTab.entries.forEach { tab ->
-      Tab(
-        selected = tab == selected,
-        onClick = { onSelect(tab) },
-        text = {
-          Text(
-            text =
-              stringResource(
-                when (tab) {
-                  FreeBooksTab.Series -> StringsR.string.free_books_tab_series
-                  FreeBooksTab.Audiobooks -> StringsR.string.free_books_tab_audiobooks
-                },
-              ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-        },
-      )
-    }
-  }
-}
-
-@Composable
-private fun GenreChips(
-  selected: FreeBookGenre?,
-  onSelect: (FreeBookGenre?) -> Unit,
-) {
-  Row(
-    modifier =
-      Modifier.horizontalScroll(rememberScrollState())
-        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    FreeBookGenre.entries.forEach { genre ->
-      FilterChip(
-        selected = genre == selected,
-        // ux: a second tap on the genre shows all books again
-        onClick = { onSelect(genre.takeUnless { it == selected }) },
-        label = { Text(genre.displayName()) },
-      )
-    }
-  }
-}
-
-@Composable
-internal fun FreeBookGenre.displayName(): String =
-  stringResource(
-    when (this) {
-      FreeBookGenre.Mystery -> StringsR.string.free_books_genre_mystery
-      FreeBookGenre.Adventure -> StringsR.string.free_books_genre_adventure
-      FreeBookGenre.Romance -> StringsR.string.free_books_genre_romance
-      FreeBookGenre.Children -> StringsR.string.free_books_genre_children
-      FreeBookGenre.ScienceFiction -> StringsR.string.free_books_genre_science_fiction
-      FreeBookGenre.Horror -> StringsR.string.free_books_genre_horror
-      FreeBookGenre.Humor -> StringsR.string.free_books_genre_humor
-    },
-  )
-
-@Composable
 private fun LanguageChip(
   language: FreeBookLanguage,
   onClick: () -> Unit,
@@ -350,12 +258,12 @@ private fun LanguageChip(
 
 private val previewBooks =
   listOf(
-      "Alice's Adventures in Wonderland" to "Lewis Carroll",
-      "The Adventures of Sherlock Holmes" to "Arthur Conan Doyle",
-      "The Adventures of Tom Sawyer" to "Mark Twain",
-      "Moby Dick" to "Herman Melville",
-      "Dracula" to "Bram Stoker",
-      "Pride and Prejudice" to "Jane Austen",
+      "Blackout" to "QCODE & Endeavor Content",
+      "Deadly Manners" to "The Paragon Collective",
+      "ars PARADOXICA" to "ars PARADOXICA",
+      "Honeymoon for One" to "RomComPods",
+      "Bridgewater" to "iHeartPodcasts and Grim & Mild",
+      "Mina and Lucy's Guide to Slaying Dracula" to "GZM Shows",
     )
     .mapIndexed { index, (title, author) ->
       FreeBookViewState(
@@ -368,10 +276,7 @@ private val previewBooks =
     }
 
 @Composable
-private fun FreeBooksPreview(
-  content: FreeBooksContent,
-  tab: FreeBooksTab = FreeBooksTab.Audiobooks,
-) {
+private fun FreeBooksPreview(content: FreeBooksContent) {
   VoiceTheme {
     FreeBooks(
       viewState =
@@ -379,16 +284,12 @@ private fun FreeBooksPreview(
           language = FreeBookLanguage.English,
           content = content,
           sheet = null,
-          tab = tab,
         ),
       query = TextFieldState(),
       onBack = {},
       onLanguageSelect = {},
-      onTabSelect = {},
-      onGenreSelect = {},
       onBookClick = {},
       onRetry = {},
-      onLoadMore = {},
       onDetailRetry = {},
       onAdd = {},
       onSampleClick = {},
@@ -401,18 +302,8 @@ private fun FreeBooksPreview(
 @PreviewLightDark
 @Preview(fontScale = 2F, name = "large text")
 @Preview(device = "spec:width=891dp,height=411dp", name = "landscape")
-private fun FreeBooksBooksPreview() {
-  FreeBooksPreview(FreeBooksContent.Books(previewBooks, FreeBooksContent.More.Loading))
-}
-
-@Composable
-@PreviewLightDark
-@Preview(fontScale = 2F, name = "large text")
 private fun FreeBooksSeriesPreview() {
-  FreeBooksPreview(
-    content = FreeBooksContent.Books(previewBooks, FreeBooksContent.More.None),
-    tab = FreeBooksTab.Series,
-  )
+  FreeBooksPreview(FreeBooksContent.Books(previewBooks))
 }
 
 @Composable

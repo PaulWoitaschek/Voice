@@ -96,7 +96,6 @@
     <string name="book.show">ライブラリに表示</string>
     <string name="book.source.audio_series">無料の音声シリーズ</string>
     <string name="book.source.device">この端末</string>
-    <string name="book.source.librivox">LibriVox 提供</string>
     <string name="book.source.server_downloaded">%s · ダウンロード済み</string>
     <plurals name="book.split.action">
         <item quantity="other">%d 冊に分割</item>
@@ -172,8 +171,7 @@
     <string name="folder.add.help.answer.other_app">他のアプリにある</string>
     <string name="folder.add.help.computer">オーディオブックがまだパソコンに入っていますか？ 先にスマートフォンの Audiobooks フォルダーなどにコピーしてください。</string>
     <string name="folder.add.help.download">Android では、アプリが Download フォルダー自体を開くことはできません。その中のフォルダーを選んでください。</string>
-    <string name="folder.add.help.no_files">Voice はスマートフォン内のオーディオブックのファイルを再生します。LibriVox では、無料のオーディオブックを何千冊もダウンロードできます。</string>
-    <string name="folder.add.help.no_files_free">Voice はスマートフォン内のオーディオブックのファイルを再生します。まだファイルがありませんか？無料の名作から始めてみましょう。</string>
+    <string name="folder.add.help.no_files">Voice では、スマートフォンに保存した MP3 や M4B などのオーディオブックのファイルを再生できます。</string>
     <string name="folder.add.help.other_app">Audible や Spotify などのアプリの本は、そのアプリでしか再生できません。Voice で再生できるのは、MP3 や M4B などのオーディオブックのファイルです。</string>
     <string name="folder.add.help.survey">詳しく伝える</string>
     <string name="folder.add.help.title">オーディオブックが見つかりませんか？</string>
@@ -228,24 +226,15 @@
         <item quantity="other">%d 個の音声ファイル</item>
     </plurals>
     <string name="free_books.add">ライブラリに追加</string>
-    <string name="free_books.error.message">無料のオーディオブックを読み込めませんでした。接続を確認して、もう一度お試しください。</string>
+    <string name="free_books.error.message">シリーズを読み込めませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="free_books.error.retry">再試行</string>
-    <string name="free_books.find">無料のオーディオブックを探す</string>
-    <string name="free_books.find_more">無料のオーディオブックをもっと探す</string>
-    <string name="free_books.genre.adventure">冒険</string>
-    <string name="free_books.genre.children">児童書</string>
-    <string name="free_books.genre.horror">ホラー</string>
-    <string name="free_books.genre.humor">ユーモア</string>
-    <string name="free_books.genre.mystery">ミステリー</string>
-    <string name="free_books.genre.romance">恋愛</string>
-    <string name="free_books.genre.science_fiction">SF</string>
+    <string name="free_books.find">無料の音声シリーズを探す</string>
+    <string name="free_books.find_more">無料の音声シリーズをもっと探す</string>
     <string name="free_books.in_library">ライブラリに追加済み</string>
-    <string name="free_books.language">本の言語</string>
-    <string name="free_books.public_domain">無料のパブリックドメイン作品です。</string>
+    <string name="free_books.language">シリーズの言語</string>
     <string name="free_books.sample.play">試聴する</string>
     <string name="free_books.sample.stop">試聴を停止</string>
-    <string name="free_books.search.empty">「%s」に一致する無料のオーディオブックは見つかりませんでした。</string>
-    <string name="free_books.search.hint">タイトルや著者で検索</string>
+    <string name="free_books.search.hint">タイトルや制作者で検索</string>
     <plurals name="free_books.series.episodes">
         <item quantity="other">全%d話</item>
     </plurals>
@@ -253,10 +242,7 @@
     <string name="free_books.series.podcast">無料のポッドキャストです。広告が入ることがあります。</string>
     <string name="free_books.series.search.empty">「%s」に一致する音声シリーズは見つかりませんでした。</string>
     <string name="free_books.series.subtitle">オーディオドラマや物語を一話ずつ</string>
-    <string name="free_books.subtitle">ボランティアが朗読した名作を LibriVox から</string>
-    <string name="free_books.tab.audiobooks">オーディオブック</string>
-    <string name="free_books.tab.series">音声シリーズ</string>
-    <string name="free_books.title">無料のオーディオブック</string>
+    <string name="free_books.title">無料の音声シリーズ</string>
     <string name="history.empty.message">再生・一時停止・ジャンプの記録がここに表示されるので、いつでも元の位置に戻れます。</string>
     <string name="history.empty.title">まだ何もありません</string>
     <string name="history.event.bookmark_jump">ブックマークへ移動</string>
@@ -302,7 +288,7 @@
     <string name="library.empty.title">オーディオブックが見つかりません</string>
     <string name="library.empty.message">追加したフォルダー内に、Voice で聴けるオーディオブックが見つかりません。ファイルが移動・削除されていないか確認するか、フォルダーを追加してください。</string>
     <string name="library.empty.action">フォルダーを表示</string>
-    <string name="library.empty.start.message">無料の名作から始めるか、オーディオブックの入ったフォルダーを選んでください。</string>
+    <string name="library.empty.start.message">無料の音声シリーズから始めるか、オーディオブックの入ったフォルダーを選んでください。</string>
     <string name="library.empty.start.title">まだ何もありません</string>
     <string name="library.filter">フィルター</string>
     <string name="library.filter.group_by">グループ化</string>

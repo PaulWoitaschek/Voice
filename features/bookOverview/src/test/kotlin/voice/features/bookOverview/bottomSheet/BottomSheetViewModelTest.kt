@@ -58,7 +58,7 @@ class BottomSheetViewModelTest {
     book(chapters = listOf(chapter(duration = 10_000), chapter(duration = 10_000)), time = 0)
   private val storedBook = MutableStateFlow<Book?>(book)
   private val serverBook = book(time = 0, id = BookId("abs://item/1"))
-  private val freeBook = book(time = 0, id = BookId("librivox://item/emma"))
+  private val freeBook = book(time = 0, id = BookId("podcast://series/emma"))
   private val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
   private val storage =
     MutableStateFlow(DownloadStorageState(DownloadStorage.Phone, sdCardPresent = false))
@@ -216,7 +216,7 @@ class BottomSheetViewModelTest {
     }
 
   @Test
-  fun `a free book offers the download that fits its state`() =
+  fun `an audio series offers the download that fits its state`() =
     runTest(dispatcher) {
       viewModel(bookId = freeBook.id).test {
         val state = awaitLoaded()
@@ -234,24 +234,24 @@ class BottomSheetViewModelTest {
     }
 
   @Test
-  fun `library, a free book, open the book menu, from LibriVox`() =
+  fun `library, an audio series, open the book menu, free audio series`() =
     runTest(dispatcher) {
       viewModel(bookId = freeBook.id).test {
-        assertEquals(BookSource.LibriVox(BookSource.Download.None), awaitLoaded().source)
+        assertEquals(BookSource.AudioSeries(BookSource.Download.None), awaitLoaded().source)
 
         downloadStates.value = mapOf(freeBook.id to BookDownloadState.Downloaded(bytes = 10))
 
-        assertEquals(BookSource.LibriVox(BookSource.Download.Done), awaitItem()!!.source)
+        assertEquals(BookSource.AudioSeries(BookSource.Download.Done), awaitItem()!!.source)
       }
     }
 
   @Test
-  fun `a free book says where it comes from without a server`() =
+  fun `an audio series says where it comes from without a server`() =
     runTest(dispatcher) {
       every { serverAccount.serverName } returns flowOf(null)
 
       viewModel(bookId = freeBook.id).test {
-        assertEquals(BookSource.LibriVox(BookSource.Download.None), awaitLoaded().source)
+        assertEquals(BookSource.AudioSeries(BookSource.Download.None), awaitLoaded().source)
       }
     }
 

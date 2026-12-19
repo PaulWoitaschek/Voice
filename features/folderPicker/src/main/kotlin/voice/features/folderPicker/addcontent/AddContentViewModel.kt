@@ -79,10 +79,6 @@ class AddContentViewModel(
     analytics.event("folder_help_answer", mapOf("answer" to answer.value()))
   }
 
-  internal fun openLibriVox() {
-    navigator.goTo(Destination.Website("https://librivox.org"))
-  }
-
   internal fun openHelpSurvey() {
     navigator.goTo(Destination.Website(HELP_SURVEY_URL))
   }

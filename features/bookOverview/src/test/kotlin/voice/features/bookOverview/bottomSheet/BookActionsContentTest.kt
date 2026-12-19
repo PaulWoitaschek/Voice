@@ -21,36 +21,6 @@ class BookActionsContentTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
-  fun `library, a free book, open the book menu, from LibriVox, download and remove from library`() {
-    val clicked = mutableListOf<BottomSheetItem>()
-    setContent(
-      source = BookSource.LibriVox(BookSource.Download.None),
-      download = BookDownloadState.NotDownloaded,
-      items =
-        listOf(BottomSheetItem.Download, BottomSheetItem.Hide, BottomSheetItem.RemoveFromLibrary),
-      onItemClick = clicked::add,
-    )
-
-    compose.onNodeWithText("From LibriVox").assertExists()
-    compose.onNodeWithText("Download").assertExists()
-    compose.onNodeWithText("Hide from library").assertExists()
-    compose.onNodeWithText("Remove from library").performScrollTo().performClick()
-
-    assertEquals(expected = listOf(BottomSheetItem.RemoveFromLibrary), actual = clicked)
-  }
-
-  @Test
-  fun `a downloaded free book says from LibriVox and downloaded`() {
-    setContent(
-      source = BookSource.LibriVox(BookSource.Download.Done),
-      download = BookDownloadState.Downloaded(bytes = 10),
-      items = listOf(BottomSheetItem.RemoveDownload, BottomSheetItem.RemoveFromLibrary),
-    )
-
-    compose.onNodeWithText("From LibriVox · downloaded").assertExists()
-  }
-
-  @Test
   fun `library, an audio series, open the book menu, free audio series, download and remove from library`() {
     val clicked = mutableListOf<BottomSheetItem>()
     setContent(
@@ -120,9 +90,7 @@ class BookActionsContentTest {
               author = "Jane Austen",
               cover = null,
               progress = 0F,
-              id =
-                if (source is BookSource.AudioSeries) BookId("podcast://series/emma")
-                else BookId("librivox://item/emma"),
+              id = BookId("podcast://series/emma"),
               remainingTime = "10:00:00",
             ),
           source = source,

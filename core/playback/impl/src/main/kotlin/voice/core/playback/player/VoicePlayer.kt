@@ -17,7 +17,6 @@ import voice.core.analytics.api.Analytics
 import voice.core.data.BookContent
 import voice.core.data.ListeningEvent
 import voice.core.data.isAudioSeries
-import voice.core.data.isFreeBook
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
@@ -341,7 +340,6 @@ class VoicePlayer(
           when {
             bookId.isRemote -> "audiobookshelf"
             bookId.isAudioSeries -> "series"
-            bookId.isFreeBook -> "librivox"
             else -> "folder"
           },
       ),

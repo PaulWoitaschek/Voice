@@ -50,7 +50,6 @@ fun AddContent(origin: Origin) {
     },
     onFolderPickerCancel = viewModel::onFolderPickerCancel,
     onHelpAnswer = viewModel::onHelpAnswer,
-    onOpenLibriVox = viewModel::openLibriVox,
     onHelpSurvey = viewModel::openHelpSurvey,
     onConnectAudiobookshelf = viewModel::connectAudiobookshelf,
     onFindFreeBooks = viewModel::findFreeBooks,

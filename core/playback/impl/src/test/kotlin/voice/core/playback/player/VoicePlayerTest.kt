@@ -1044,15 +1044,6 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `a free book, press play, play from librivox`() = scope.runTest {
-    setMediaItems(oneChapter(), bookId = BookId("librivox://item/an-item"))
-
-    playFromTheApp(ListeningEvent.Source.App)
-
-    assertEquals(expected = "librivox", actual = plays.single()["book_from"])
-  }
-
-  @Test
   fun `bookmarks screen, playing, tap a bookmark, no second play`() = scope.runTest {
     setMediaItems(oneChapter())
     player.prepare()
