@@ -322,9 +322,9 @@ class PlayerControllerImpl(
   override fun livePlaybackStateFlow(bookId: BookId?): Flow<LivePlaybackState?> =
     livePlayback.observe(bookId)
 
-  private inline fun executeAfterPrepare(
+  private fun executeAfterPrepare(
     type: ListeningEvent.Type? = null,
-    crossinline action: suspend (MediaController) -> Unit,
+    action: suspend (MediaController) -> Unit,
   ) {
     launchCommand { controller ->
       if (maybePrepare(controller, type) != Preparation.NoBook) {
