@@ -40,9 +40,17 @@ Read the facts again after waiting for a connection or a load.
 | Error | Play | Retry at the live position if the file still matches. |
 | Interrupted | Pause | Stay paused when audio focus returns. |
 
+## Controller lifetime
+
+App and widget commands share one [controller connection](../core/playback/impl/src/main/kotlin/voice/core/playback/MediaControllerConnection.kt) on Main.
+The first command opens it. Overlapping commands keep it until they all finish.
+Voice waits five seconds after the last command so rapid taps can reuse the connection.
+The next command cancels that wait or opens a new connection.
+Releasing the controller leaves playback under the control of the service.
+
 ## Reading live progress
 
-The playback service supplies the live position while it runs.
+The playback service supplies the [live position](../core/playback/impl/src/main/kotlin/voice/core/playback/LivePlayback.kt) while it runs.
 Opening the library or reading progress for a widget or sync does not start the service.
 These reads do not need a MediaController.
 
@@ -77,11 +85,11 @@ Only playback converts these coordinates to a Media3 item and an offset.
 ### Loaded book
 
 `PlaybackService` registers [`RemotePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/RemotePlayback.kt) when it starts. It detaches the handler before the final save.
-The handler checks that the same service still owns the player after the controller connects.
+The handler reads the controller only when one already exists. Sync cannot open or prolong a connection.
 
 1. Check the original chapter list, position and timestamp. Check the original speed if the proposal includes speed.
-2. Check the controller and player on Main. A command can reach either one first.
-   Count local commands while the controller connects. Play followed by Pause can leave the position unchanged.
+2. Reject a proposal while a local command is in progress, including the connection attempt.
+   Check the player and any connected controller on Main. A command can reach either one first.
 3. Check the target against the playlist. Seek while paused and apply the optional speed to the same book.
 4. Read the actual position. The final chapter mark can end one millisecond before the file ends.
    Keep the requested file time and the timestamp from the proposal.
@@ -125,6 +133,7 @@ Run `./gradlew voiceUnitTest` for both sync sources and the screens.
 
 - `PlaybackFactsTest` checks the rules without Android.
 - `VoicePlayerTest` sends commands through a media session. It also delays writes and injects errors.
-- `LivePlaybackStateFlowTest` checks interruptions and progress updates.
+- `LivePlaybackStateFlowTest` checks interruptions, service restarts and progress updates.
+- `MediaControllerConnectionTest` checks connection reuse, cancellation and release after the last command.
 - `LibrarySessionCallbackTest` covers loads during imports.
 - `ProgressSyncTest` and `FolderSyncTest` check acknowledgments and local changes.

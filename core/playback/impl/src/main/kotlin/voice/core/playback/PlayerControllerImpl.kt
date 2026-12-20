@@ -12,12 +12,9 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
@@ -32,7 +29,6 @@ import voice.core.data.isBigJump
 import voice.core.data.markForPosition
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
-import voice.core.logging.api.Logger
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
@@ -67,8 +63,9 @@ class PlayerControllerImpl(
   internal val livePlayback = LivePlayback()
   internal var remoteSeek: (suspend (RemotePosition) -> RemoteSeek)? = null
 
-  private val connection by lazy {
-    MediaControllerConnection {
+  private val scope = CoroutineScope(Dispatchers.Main.immediate)
+  internal val connection by lazy {
+    MediaControllerConnection(scope) {
       MediaController.Builder(
           context,
           SessionToken(context, ComponentName(context, PlaybackService::class.java)),
@@ -77,7 +74,6 @@ class PlayerControllerImpl(
         .asDeferred()
     }
   }
-  private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
   override fun setPosition(
     time: Long,
@@ -120,8 +116,7 @@ class PlayerControllerImpl(
     id: BookId,
     source: ListeningEvent.Source,
   ) {
-    scope.launch {
-      val controller = awaitConnect() ?: return@launch
+    launchCommand { controller ->
       val currentBookId = controller.currentBookId()
       if (currentBookId != null && currentBookId != id) {
         if (controller.playWhenReady) {
@@ -133,23 +128,19 @@ class PlayerControllerImpl(
   }
 
   override fun pause() {
-    scope.launch {
-      awaitConnect()?.pause()
-    }
+    launchCommand { it.pause() }
   }
 
   override fun refreshSeries(id: BookId) {
-    scope.launch {
-      val controller = awaitConnect() ?: return@launch
+    launchCommand { controller ->
       if (controller.currentBookId() == id)
         controller.sendCustomCommand(CustomCommand.RefreshSeries(id))
     }
   }
 
   override fun unload(id: BookId) {
-    scope.launch {
-      val controller = awaitConnect() ?: return@launch
-      if (controller.currentBookId() != id) return@launch
+    launchCommand { controller ->
+      if (controller.currentBookId() != id) return@launchCommand
       controller.stop()
       controller.clearMediaItems()
       // platform: stop keeps playWhenReady, so the next book would start on its own
@@ -173,8 +164,7 @@ class PlayerControllerImpl(
     source: ListeningEvent.Source,
     seek: (MediaController) -> Unit,
   ) {
-    scope.launch {
-      val controller = awaitConnect() ?: return@launch
+    launchCommand { controller ->
       val canSeek =
         when (maybePrepare(controller, type)) {
           Preparation.NoBook -> false
@@ -219,14 +209,13 @@ class PlayerControllerImpl(
   override fun playPause(source: ListeningEvent.Source) = play(source, toggle = true)
 
   private fun play(source: ListeningEvent.Source?, toggle: Boolean) {
-    scope.launch {
-      val controller = awaitConnect() ?: return@launch
+    launchCommand { controller ->
       // order: Loading a finished book again makes it look as if it plays.
       val type =
         if (toggle && !controller.showsPlayButton()) ListeningEvent.Type.Pause
         else ListeningEvent.Type.Play
       val preparation = maybePrepare(controller, type)
-      if (preparation == Preparation.NoBook) return@launch
+      if (preparation == Preparation.NoBook) return@launchCommand
       val action =
         controller.playbackFacts().actionFor(type, stopped = preparation == Preparation.Loaded)
       if (source != null && action != PlaybackAction.Keep) controller.record(type, source)
@@ -238,9 +227,7 @@ class PlayerControllerImpl(
     type: ListeningEvent.Type,
     source: ListeningEvent.Source,
   ) {
-    scope.launch {
-      awaitConnect()?.record(type, source)
-    }
+    launchCommand { it.record(type, source) }
   }
 
   private suspend fun MediaController.record(
@@ -336,23 +323,15 @@ class PlayerControllerImpl(
     type: ListeningEvent.Type? = null,
     crossinline action: suspend (MediaController) -> Unit,
   ) {
-    scope.launch {
-      val controller = awaitConnect() ?: return@launch
+    launchCommand { controller ->
       if (maybePrepare(controller, type) != Preparation.NoBook) {
         action(controller)
       }
     }
   }
 
-  @IgnorableReturnValue
-  internal suspend fun awaitConnect(): MediaController? {
-    return try {
-      connection.get().await()
-    } catch (e: Exception) {
-      if (e is CancellationException) currentCoroutineContext().ensureActive()
-      Logger.w(e, "Error while connecting to media controller")
-      null
-    }
+  private fun launchCommand(action: suspend (MediaController) -> Unit) {
+    scope.launch { connection.withController(action) }
   }
 }
 

@@ -42,12 +42,14 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -71,6 +73,7 @@ import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.playback.MediaControllerConnection
 import voice.core.playback.MemoryDataStore
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
@@ -195,6 +198,7 @@ class VoicePlayerTest {
     }
   private val playState = PlayStateManager()
   private val updater = PositionUpdater(repository, scope.backgroundScope, playState)
+  private lateinit var sessionController: MediaController
   private lateinit var remotePlayback: RemotePlayback
   private val player =
     VoicePlayer(
@@ -249,7 +253,7 @@ class VoicePlayerTest {
         app.playPause()
       } else {
         every { commandSourceResolver.current() } returns CommandSource(source)
-        Util.handlePlayButtonAction(app.awaitConnect()!!)
+        Util.handlePlayButtonAction(sessionController)
       }
       shadowOf(Looper.getMainLooper()).idle()
       player.shouldHavePosition(0, 20_000)
@@ -286,7 +290,7 @@ class VoicePlayerTest {
         app.fastForward()
       } else {
         every { commandSourceResolver.current() } returns CommandSource(source)
-        app.awaitConnect()!!.seekToNext()
+        sessionController.seekToNext()
       }
       awaitSkip()
       player.shouldHavePosition(0, 40_000)
@@ -1004,7 +1008,7 @@ class VoicePlayerTest {
         app.rewind()
       } else {
         every { commandSourceResolver.current() } returns CommandSource(source)
-        app.awaitConnect()!!.seekToPrevious()
+        sessionController.seekToPrevious()
       }
       awaitSkip()
       player.shouldHavePosition(1, player.duration - 20_000)
@@ -1060,7 +1064,7 @@ class VoicePlayerTest {
         app.play(source)
       } else {
         every { commandSourceResolver.current() } returns CommandSource(source)
-        Util.handlePlayButtonAction(app.awaitConnect()!!)
+        Util.handlePlayButtonAction(sessionController)
       }
       shadowOf(Looper.getMainLooper()).idle()
       player.shouldHavePosition(0, 0)
@@ -1116,9 +1120,33 @@ class VoicePlayerTest {
       remotePlayback.detach()
       runCurrent()
       assertNull(state.value)
-      coVerify(exactly = 0) { app.awaitConnect() }
+      verify(exactly = 0) {
+        val _ = app.connection
+      }
     }
   }
+
+  @Test
+  fun `playback and live progress continue after the widget controller disconnects`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        val state = app.livePlaybackStateFlow(book.id).stateIn(backgroundScope)
+        app.play(ListeningEvent.Source.Widget)
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+        advanceTimeBy(5.seconds)
+        runCurrent()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(sessionController.isConnected)
+        assertTrue(player.playWhenReady)
+        val before = requireNotNull(state.value).positionMs
+        TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+        advanceTimeBy(250)
+        runCurrent()
+        assertTrue(requireNotNull(state.value).positionMs > before)
+        assertEquals(player.currentPosition, state.value?.positionMs)
+      }
+    }
 
   @Test
   fun `sync does not connect to a stopped service`() = scope.runTest {
@@ -1128,24 +1156,20 @@ class VoicePlayerTest {
         RemoteSeek.StoreOnly,
         app.applyRemotePosition(book.remoteJump()),
       )
-      coVerify(exactly = 0) { app.awaitConnect() }
+      verify(exactly = 0) {
+        val _ = app.connection
+      }
     }
   }
 
   @Test
-  fun `the service stops while sync waits for the controller`() = scope.runTest {
+  fun `sync moves a paused book without connecting a controller`() = scope.runTest {
     withPausedBook { app, book ->
-      val controller = app.awaitConnect()
-      coEvery { app.awaitConnect() } coAnswers
-        {
-          remotePlayback.detach()
-          controller
-        }
-
-      assertEquals(RemoteSeek.Rejected, app.applyRemotePosition(book.remoteJump()))
-      player.shouldHavePosition(0, 0)
-      assertEquals(1F, player.playbackParameters.speed)
-      assertTrue(historyEvents.isEmpty())
+      every { app.connection } returns
+        MediaControllerConnection(backgroundScope) { error("Unexpected connection") }
+      assertEquals(RemoteSeek.Applied, app.applyRemotePosition(book.remoteJump()))
+      player.shouldHavePosition(1, 20_000)
+      assertFalse(player.playWhenReady)
     }
   }
 
@@ -1216,12 +1240,16 @@ class VoicePlayerTest {
   fun `a buffering controller protects the position before the player starts`() = scope.runTest {
     withPausedBook { app, book ->
       val controller =
-        spyk(requireNotNull(app.awaitConnect())) {
+        spyk(sessionController) {
           every { playbackState } returns Player.STATE_BUFFERING
           every { playWhenReady } returns true
           every { isPlaying } returns false
         }
-      coEvery { app.awaitConnect() } returns controller
+      every { app.connection } returns
+        mockk {
+          every { inUse } returns false
+          every { connected } returns controller
+        }
 
       assertEquals(RemoteSeek.Rejected, app.applyRemotePosition(book.remoteJump()))
       player.shouldHavePosition(0, 0)
@@ -1368,21 +1396,23 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `play and pause while connecting reject the jump even at the same position`() =
-    scope.runTest {
-      withPausedBook { app, book ->
-        coEvery { app.awaitConnect() } answers
-          {
-            player.play()
-            player.pause()
-            null
-          }
-        assertEquals(RemoteSeek.Rejected, app.applyRemotePosition(book.remoteJump()))
-        player.shouldHavePosition(0, 0)
-        assertEquals(1F, player.playbackParameters.speed)
-        assertTrue(historyEvents.isEmpty())
-      }
+  fun `a pending widget command blocks sync before the controller connects`() = scope.runTest {
+    withPausedBook { app, book ->
+      val pending = CompletableDeferred<MediaController>()
+      every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+      app.play(ListeningEvent.Source.Widget)
+      runCurrent()
+      assertEquals(RemoteSeek.Rejected, app.applyRemotePosition(book.remoteJump()))
+      player.shouldHavePosition(0, 0)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
+      pending.complete(sessionController)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      assertTrue(player.playWhenReady)
     }
+  }
 
   @Test
   fun `a local speed change while saving keeps the jump and the new speed`() = scope.runTest {
@@ -1487,7 +1517,7 @@ class VoicePlayerTest {
     val connection = MediaController.Builder(context, session.token).buildAsync()
     try {
       shadowOf(Looper.getMainLooper()).idle()
-      val controller = connection.await()
+      sessionController = connection.await()
       val app =
         spyk(
           PlayerControllerImpl(
@@ -1498,9 +1528,9 @@ class VoicePlayerTest {
             mediaItemProvider = mediaItemProvider,
             historyRecorder = historyRecorder,
           ),
-        ) {
-          coEvery { awaitConnect() } returns controller
-        }
+        )
+      every { app.connection } returns
+        MediaControllerConnection(scope.backgroundScope) { CompletableDeferred(sessionController) }
 
       updater.attachTo(internalPlayer)
       remotePlayback =

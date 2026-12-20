@@ -41,10 +41,8 @@ class RemotePlayback(
     val book = position.book
     val speed = position.speed
     if (player.currentBookId() != book.id) return RemoteSeek.StoreOnly
-    val commands = positionUpdater.localCommands
-    val controller = app.awaitConnect()
-    if (app.remoteSeek !== handler || commands != positionUpdater.localCommands)
-      return RemoteSeek.Rejected
+    if (app.connection.inUse) return RemoteSeek.Rejected
+    val controller = app.connection.connected
     val from = player.playbackPosition()
     if (from == null || from.bookId != book.id || from.chapterId !in book.content.chapters)
       return RemoteSeek.StoreOnly

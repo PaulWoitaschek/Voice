@@ -43,19 +43,20 @@ class WidgetButtonReceiver : BroadcastReceiver() {
     scope.launch {
       try {
         withTimeout(20.seconds) {
-          player.awaitConnect()
-          when (action) {
-            Action.PlayPause -> player.playPause(ListeningEvent.Source.Widget)
-            Action.Play -> player.play(ListeningEvent.Source.Widget)
-            Action.FastForward -> player.fastForward(ListeningEvent.Source.Widget)
-            Action.Rewind -> player.rewind(ListeningEvent.Source.Widget)
-            Action.PlayBook -> {
-              val bookId = intent?.getStringExtra(BOOK_ID_KEY)?.let(::BookId)
-              if (bookId != null) {
-                playBook(bookId)
+          player.connection.withController {
+            when (action) {
+              Action.PlayPause -> player.playPause(ListeningEvent.Source.Widget)
+              Action.Play -> player.play(ListeningEvent.Source.Widget)
+              Action.FastForward -> player.fastForward(ListeningEvent.Source.Widget)
+              Action.Rewind -> player.rewind(ListeningEvent.Source.Widget)
+              Action.PlayBook -> {
+                val bookId = intent?.getStringExtra(BOOK_ID_KEY)?.let(::BookId)
+                if (bookId != null) {
+                  playBook(bookId)
+                }
               }
+              Action.StartOver -> startOver()
             }
-            Action.StartOver -> startOver()
           }
         }
       } finally {

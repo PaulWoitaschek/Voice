@@ -39,8 +39,6 @@ class PositionUpdater(
   private var updateJob: Job? = null
   private var seeking = false
   @Volatile private var remote: RemoteJump? = null
-  internal var localCommands = 0L
-    private set
 
   private class RemoteJump(val proposal: RemotePosition, val actual: PlaybackPosition) {
     var saved = false
@@ -49,12 +47,10 @@ class PositionUpdater(
 
   internal fun localCommand() {
     if (seeking) return
-    localCommands++
     remote = null
   }
 
   internal fun speedChanged() {
-    localCommands++
     remote?.speedChanged = true
   }
 

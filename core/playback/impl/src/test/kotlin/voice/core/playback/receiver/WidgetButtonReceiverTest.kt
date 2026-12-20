@@ -4,9 +4,11 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Looper
+import androidx.media3.session.MediaController
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
@@ -48,7 +50,13 @@ class WidgetButtonReceiverTest {
   private var currentBookId: BookId? = book.id
   private val player =
     mockk<PlayerControllerImpl>(relaxUnitFun = true) {
-      coEvery { awaitConnect() } returns null
+      every { connection } returns
+        mockk {
+          coEvery { withController(any()) } coAnswers
+            {
+              firstArg<suspend (MediaController) -> Unit>()(mockk())
+            }
+        }
     }
   private val bookRepository =
     mockk<BookRepository> {

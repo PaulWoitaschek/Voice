@@ -3,8 +3,6 @@ package voice.core.playback
 import androidx.media3.common.Player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
-import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -41,9 +39,7 @@ class LivePlaybackStateFlowTest {
       update { it.setContentPositionMs { positionMs } }
     }
   private val controller =
-    spyk(PlayerControllerImpl(mockk(), mockk(), mockk(), mockk(), mockk(), mockk())) {
-      coEvery { awaitConnect() } returns null
-    }
+    spyk(PlayerControllerImpl(mockk(), mockk(), mockk(), mockk(), mockk(), mockk()))
 
   @BeforeTest
   fun setUp() {
@@ -59,7 +55,9 @@ class LivePlaybackStateFlowTest {
   fun `reading progress without playback does not connect to the service`() = scope.runTest {
     assertNull(controller.livePlaybackState(bookId))
     assertNull(controller.livePlaybackStateFlow(bookId).stateIn(backgroundScope).value)
-    coVerify(exactly = 0) { controller.awaitConnect() }
+    verify(exactly = 0) {
+      val _ = controller.connection
+    }
   }
 
   @Test
@@ -70,7 +68,9 @@ class LivePlaybackStateFlowTest {
       positionMs = 1_125L
       assertEquals(1_125L, controller.livePlaybackState()?.positionMs)
       assertNull(controller.livePlaybackState(BookId("other")))
-      coVerify(exactly = 0) { controller.awaitConnect() }
+      verify(exactly = 0) {
+        val _ = controller.connection
+      }
     }
 
   @Test
@@ -93,7 +93,9 @@ class LivePlaybackStateFlowTest {
       controller.livePlayback.attach(FakePlayer(bookId, 5_000))
       assertEquals(5_000L, awaitItem()?.positionMs)
     }
-    coVerify(exactly = 0) { controller.awaitConnect() }
+    verify(exactly = 0) {
+      val _ = controller.connection
+    }
   }
 
   @Test
