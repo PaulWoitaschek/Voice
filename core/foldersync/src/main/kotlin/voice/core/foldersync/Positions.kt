@@ -4,9 +4,9 @@ import android.net.Uri
 import kotlin.math.abs
 import kotlin.time.Instant
 import voice.core.data.Book
-import voice.core.data.ChapterId
 import voice.core.data.isIn
 import voice.core.data.syncKey
+import voice.core.playback.RemotePosition
 
 internal data class KeyedBook(
   val key: String,
@@ -20,26 +20,21 @@ internal fun List<Book>.keyedIn(folder: Uri): List<KeyedBook> {
   }
 }
 
-internal data class TakenOverPosition(
-  val chapterId: ChapterId,
-  val positionInChapter: Long,
-  val playedAt: Instant,
-)
-
-internal fun Book.positionFrom(remote: SyncedPlace): TakenOverPosition? {
+internal fun Book.positionFrom(remote: SyncedPlace): RemotePosition? {
   if (remote.playedAt <= content.lastPlayedAt.toEpochMilliseconds()) return null
   val chapter = chapters.getOrNull(remote.file) ?: return null
   val position = remote.position.coerceIn(0, chapter.duration)
-  // guard: taking over a place seeks, which makes it newer here, so a small difference would go
-  // back and forth
   val samePlace =
     chapter.id == content.currentChapter &&
       abs(position - content.positionInChapter) <= SAME_PLACE_MS
   if (samePlace) return null
-  return TakenOverPosition(
+  return RemotePosition(
+    book = this,
     chapterId = chapter.id,
     positionInChapter = position,
     playedAt = Instant.fromEpochMilliseconds(remote.playedAt),
+    // guard: a speed of zero or less would prevent the player from loading the book
+    speed = remote.speed.takeIf { it > 0 },
   )
 }
 

@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -37,16 +38,30 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import voice.core.analytics.api.Analytics
@@ -59,25 +74,37 @@ import voice.core.data.ChapterMark
 import voice.core.data.ListeningEvent
 import voice.core.data.ListeningTally
 import voice.core.data.MarkData
+import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.playback.LoadedBookProgress
+import voice.core.playback.MediaControllerConnection
 import voice.core.playback.MemoryDataStore
+import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
+import voice.core.playback.RemotePosition
+import voice.core.playback.RemotePositionResult
+import voice.core.playback.RemoteProgress
+import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.AutomaticPauseRecorder
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
+import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
 import voice.core.playback.misc.VolumeGainSetter
 import voice.core.playback.nextChapterTarget
-import voice.core.playback.pauseBeforeSkip
+import voice.core.playback.playstate.PlayStateManager
+import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.previousChapterIndex
+import voice.core.playback.session.ActivePlayback
 import voice.core.playback.session.MediaItemProvider
+import voice.core.playback.session.currentBookId
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.search.book
 import voice.core.playback.session.toMediaIdOrNull
@@ -91,8 +118,8 @@ import voice.core.sleeptimer.SleepTimerState
 @RunWith(AndroidJUnit4::class)
 class VoicePlayerTest {
 
-  private val seekTimeStore = MemoryDataStore(2.seconds)
-  private val autoRewindAmountStore = MemoryDataStore(2.seconds)
+  private val seekTimeStore = spyk(MemoryDataStore(2.seconds))
+  private val autoRewindAmountStore = spyk(MemoryDataStore(2.seconds))
   private val lastPlaybackSpeedStore = MemoryDataStore(1F)
 
   private val internalPlayer =
@@ -171,17 +198,27 @@ class VoicePlayerTest {
     mockk<ListeningSessionRecorder> {
       every { playPressed(captureNullable(playPlaces)) } just Runs
     }
+  private val repository =
+    mockk<BookRepository> {
+      coEvery { get(bookId) } answers { currentBook }
+      coEvery { updateBook(any(), any()) } answers
+        {
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        }
+    }
+  private val playState = PlayStateManager()
+  private val coordinator = PlaybackCoordinator(playState)
+  private val loadedProgress = LoadedBookProgress(repository, coordinator)
+  private val remoteProgress = RemoteProgressImpl(repository, coordinator, loadedProgress)
+  private val updater = PositionUpdater(repository, scope.backgroundScope, playState, coordinator)
+  private lateinit var sessionController: MediaController
+  private lateinit var activePlayback: ActivePlayback
   private val player =
     VoicePlayer(
       player = chapterMarkPlayer,
-      repo =
-        mockk {
-          coEvery { updateBook(any(), any()) } answers
-            {
-              currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
-            }
-        },
-      currentBookStoreId = CurrentBookStore(currentBookStore),
+      mediaItemProvider = mediaItemProvider,
+      repo = repository,
+      positionUpdater = updater,
       seekTimeStore = SeekTimeStore(seekTimeStore),
       autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
@@ -207,7 +244,69 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `skipping forward after a playback error leaves the book paused`() = scope.runTest {
+  fun `skipping forward after a playback error leaves the book paused`() =
+    skipAfterError(ListeningEvent.Source.App)
+
+  @Test
+  fun `next on a headset after a playback error leaves the book paused`() =
+    skipAfterError(ListeningEvent.Source.Headset)
+
+  @Test
+  fun `next after a playback error leaves the next chapter paused`() = scope.runTest {
+    failAtTwentySeconds()
+    withAppController { app ->
+      app.next()
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 0)
+    }
+  }
+
+  @Test
+  fun `restoring timer volume after an error waits for play to retry`() = scope.runTest {
+    failAtTwentySeconds()
+    player.volume = 0.5F
+    withAppController { app ->
+      app.setVolume(1F)
+      shadowOf(Looper.getMainLooper()).idle()
+      assertEquals(1F, player.volume)
+      assertEquals(Player.STATE_IDLE, player.playbackState)
+      player.shouldHavePosition(0, 20_000)
+      app.playPause()
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertTrue(player.playWhenReady)
+      player.shouldHavePosition(0, 20_000)
+    }
+  }
+
+  @Test
+  fun `play in the app retries at the live position after an error`() =
+    retryAfterError(ListeningEvent.Source.App)
+
+  @Test
+  fun `play on a headset retries at the live position after an error`() =
+    retryAfterError(ListeningEvent.Source.Headset)
+
+  private fun retryAfterError(source: ListeningEvent.Source) = scope.runTest {
+    failAtTwentySeconds()
+    withAppController { app ->
+      if (source == ListeningEvent.Source.App) {
+        app.playPause()
+      } else {
+        every { commandSourceResolver.current() } returns CommandSource(source)
+        Util.handlePlayButtonAction(sessionController)
+      }
+      shadowOf(Looper.getMainLooper()).idle()
+      player.shouldHavePosition(0, 20_000)
+      assertTrue(player.playWhenReady)
+      assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
+      assertEquals(source, historyEvents.single().source)
+    }
+  }
+
+  private suspend fun TestScope.failAtTwentySeconds() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
     seekTimeStore.updateData { 20.seconds }
     player.prepare()
@@ -224,16 +323,24 @@ class VoicePlayerTest {
     val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
     assertEquals(Player.STATE_IDLE, player.playbackState)
     assertTrue(player.playWhenReady)
+    currentBook = currentBook.update { it.copy(positionInChapter = 12_000) }
+  }
 
-    player.pauseBeforeSkip()
-    val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
-    player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-    player.prepare()
-    awaitReady()
-    player.seekForward()
-
-    player.shouldHavePosition(0, 40_000)
-    assertFalse(player.playWhenReady)
+  private fun skipAfterError(source: ListeningEvent.Source) = scope.runTest {
+    failAtTwentySeconds()
+    withAppController { app ->
+      if (source == ListeningEvent.Source.App) {
+        app.fastForward()
+      } else {
+        every { commandSourceResolver.current() } returns CommandSource(source)
+        sessionController.seekToNext()
+      }
+      awaitSkip()
+      player.shouldHavePosition(0, 40_000)
+      assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
+      assertEquals(source, historyEvents.single().source)
+    }
   }
 
   @Test
@@ -914,17 +1021,982 @@ class VoicePlayerTest {
 
       player.shouldHavePosition(0, 20_000)
       assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Type.BookmarkJump, historyEvents.single().type)
+      assertEquals(ListeningEvent.Source.App, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `a seek from the notification after the book ends leaves it paused`() = scope.runTest {
+    finishBook()
+    withAppController {
+      every { commandSourceResolver.current() } returns
+        CommandSource(ListeningEvent.Source.Notification)
+      sessionController.seekTo(5_000)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 5_000)
+      assertEquals(ListeningEvent.Type.Seek, historyEvents.single().type)
+    }
+  }
+
+  @Test
+  fun `previous after the book ends starts the last chapter paused`() = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      app.previous()
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 0)
+    }
+  }
+
+  @Test
+  fun `choosing a chapter after the book ends leaves it paused`() = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      app.setPosition(0, currentBook.chapters.first().id, ListeningEvent.Type.ChapterChange)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(0, 0)
+    }
+  }
+
+  @Test
+  fun `jumping back after the book ends leaves it paused`() = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      app.setPosition(22_000, currentBook.chapters.last().id, ListeningEvent.Type.JumpBack)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 22_000)
+    }
+  }
+
+  @Test
+  fun `rewind in the app uses the live end while a save is pending`() =
+    rewindFinishedBook(ListeningEvent.Source.App)
+
+  @Test
+  fun `rewind on a headset uses the live end while a save is pending`() =
+    rewindFinishedBook(ListeningEvent.Source.Headset)
+
+  @Test
+  fun `a pending headset restart cannot replace a newly loaded playlist`() = scope.runTest {
+    finishBook()
+    val old = currentBook
+    val read = CompletableDeferred<Book>()
+    coEvery { repository.get(bookId) } coAnswers { read.await() }
+    every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+    player.play()
+    runCurrent()
+    assertEquals(1, player.pendingSeeks)
+    player.pause()
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000)
+    player.prepare()
+    awaitReady()
+    read.complete(old)
+    runCurrent()
+    player.shouldHavePosition(0, 30_000)
+    assertFalse(player.playWhenReady)
+    assertTrue(plays.isEmpty())
+  }
+
+  @Test
+  fun `settings follow the loaded book after another book is selected`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    currentBookStore.updateData { BookId("other") }
+    player.setPlaybackSpeed(1.25F)
+    player.setGain(Decibel(2F))
+    player.setSkipSilenceEnabled(true)
+    runCurrent()
+    assertEquals(1.25F, currentBook.content.playbackSpeed)
+    assertEquals(2F, currentBook.content.gain)
+    assertTrue(currentBook.content.skipSilence)
+  }
+
+  @Test
+  fun `the player and history wait until the position is saved`() = scope.runTest {
+    withPausedBook { _, book ->
+      val commit = CompletableDeferred<Unit>()
+      var writing = false
+      coEvery { repository.updateBook(book.id, any()) } coAnswers
+        {
+          val updated = currentBook.update(secondArg<(BookContent) -> BookContent>())
+          writing = true
+          commit.await()
+          currentBook = updated
+        }
+      val result = async { remoteProgress.apply(book.remoteJump()) }
+      runCurrent()
+      try {
+        assertTrue(writing)
+        assertFalse(result.isCompleted)
+        assertEquals(0, internalPlayer.currentMediaItemIndex)
+        assertEquals(0L, internalPlayer.currentPosition)
+        assertEquals(1F, internalPlayer.playbackParameters.speed)
+        assertTrue(historyEvents.isEmpty())
+      } finally {
+        commit.complete(Unit)
+      }
+
+      assertEquals(RemotePositionResult.Applied, result.await())
+      runCurrent()
+      awaitReady()
+      player.shouldHavePosition(1, 20_000)
+      assertEquals(80_000L, currentBook.position)
+      assertEquals(1.5F, internalPlayer.playbackParameters.speed)
+      assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `a disk error after validation leaves the player and history untouched`() = scope.runTest {
+    withPausedBook { _, book ->
+      coEvery { repository.updateBook(book.id, any()) } answers
+        {
+          val candidate = currentBook.update(secondArg<(BookContent) -> BookContent>())
+          assertEquals(80_000L, candidate.position)
+          throw android.database.sqlite.SQLiteFullException()
+        }
+      assertEquals(RemotePositionResult.Retry, remoteProgress.apply(book.remoteJump()))
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      player.shouldHavePosition(0, 0)
+      assertEquals(1F, internalPlayer.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
+      assertEquals(book, currentBook)
+      updater.saveAndRelease()
+      coVerify(exactly = 1) { repository.updateBook(book.id, any()) }
+    }
+  }
+
+  @Test
+  fun `cancelling sync before validation leaves the book and player untouched`() = scope.runTest {
+    withPausedBook { _, book ->
+      val lock = CompletableDeferred<Unit>()
+      coEvery { repository.updateBook(book.id, any()) } coAnswers
+        {
+          lock.await()
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        }
+      val sync = async { remoteProgress.apply(book.remoteJump()) }
+      runCurrent()
+      sync.cancel()
+      lock.complete(Unit)
+      sync.join()
+      assertEquals(book, currentBook)
+      player.shouldHavePosition(0, 0)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `pause during a commit keeps the visible position even without a player callback`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        afterPositionWrite(book) { player.pause() }
+        assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
+        runCurrent()
+        player.shouldHavePosition(0, 0)
+        assertEquals(0L, currentBook.position)
+        assertTrue(historyEvents.isEmpty())
+      }
+    }
+
+  @Test
+  fun `cancelling sync after a commit cannot leave the player at the old position`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        val finish = CompletableDeferred<Unit>()
+        afterPositionWrite(book) { finish.await() }
+        val sync = async { remoteProgress.apply(book.remoteJump()) }
+        runCurrent()
+        assertEquals(80_000L, currentBook.position)
+        sync.cancel()
+        finish.complete(Unit)
+        sync.join()
+        assertTrue(sync.isCancelled)
+        awaitReady()
+        player.shouldHavePosition(1, 20_000)
+        assertEquals(1.5F, internalPlayer.playbackParameters.speed)
+        assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
+      }
+    }
+
+  @Test
+  fun `play on the controller during a commit keeps the visible position`() = scope.runTest {
+    withPausedBook { app, book ->
+      val finish = CompletableDeferred<Unit>()
+      afterPositionWrite(book) { finish.await() }
+      val sync = async { remoteProgress.apply(book.remoteJump()) }
+      runCurrent()
+      try {
+        assertEquals(80_000L, currentBook.position)
+        app.play()
+        runCurrent()
+        assertTrue(sessionController.playWhenReady)
+      } finally {
+        finish.complete(Unit)
+      }
+      assertEquals(RemotePositionResult.Applied, sync.await())
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertTrue(player.playWhenReady)
+      assertEquals(0, internalPlayer.currentMediaItemIndex)
+      assertEquals(book.chapters.first().id, currentBook.content.currentChapter)
+      assertTrue(historyEvents.none { it.source == ListeningEvent.Source.OtherDevice })
+    }
+  }
+
+  @Test
+  fun `a different book loaded after a commit receives neither the jump nor its speed`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        afterPositionWrite(book) {
+          setMediaItems(
+            twoChaptersOfAMinute(),
+            positionInChapter = 30_000,
+            bookId = BookId("other"),
+          )
+          player.prepare()
+        }
+        assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
+        awaitReady()
+        player.shouldHavePosition(0, 30_000)
+        assertEquals(1F, internalPlayer.playbackParameters.speed)
+        assertTrue(historyEvents.isEmpty())
+      }
+    }
+
+  @Test
+  fun `an impossible target never reaches storage`() = scope.runTest {
+    withPausedBook { _, book ->
+      val result = remoteProgress.apply(book.remoteJump().copy(positionInChapter = 70_000))
+      assertEquals(RemotePositionResult.LocalChange, result)
+      player.shouldHavePosition(0, 0)
+      assertEquals(book, currentBook)
+      assertTrue(historyEvents.isEmpty())
+      coVerify(exactly = 0) { repository.updateBook(book.id, any()) }
+    }
+  }
+
+  @Test
+  fun `a rejected write leaves the paused position and speed untouched`() = scope.runTest {
+    withPausedBook { _, book ->
+      beforePositionWrite(book) {
+        currentBook = currentBook.update { it.copy(lastPlayedAt = Clock.System.now()) }
+      }
+      assertEquals(RemotePositionResult.LocalChange, remoteProgress.apply(book.remoteJump()))
+      internalPlayer.shouldHavePosition(0, 0)
+      assertTrue(historyEvents.isEmpty())
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      runCurrent()
+      player.shouldHavePosition(0, 0)
+      assertEquals(1F, player.playbackParameters.speed)
+    }
+  }
+
+  @Test
+  fun `a delayed skip does not block sync or move the next book`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    val delay = CompletableDeferred<Duration>()
+    every { seekTimeStore.data } returns flow { emit(delay.await()) }
+    every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+    player.seekToNext()
+    runCurrent()
+    assertEquals(1, player.pendingSeeks)
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = BookId("second"))
+    player.prepare()
+    awaitReady()
+    player.shouldHavePosition(0, 30_000)
+    withAppController {
+      val result = loadedProgress.applyIfLoaded(currentBook.remoteJump())
+      delay.complete(20.seconds)
+      runCurrent()
+      assertEquals(RemotePositionResult.Applied, result)
+      assertEquals(0, player.pendingSeeks)
+      player.shouldHavePosition(1, 20_000)
+    }
+  }
+
+  @Test
+  fun `a delayed auto rewind stays with the original book`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    val delay = CompletableDeferred<Duration>()
+    every { autoRewindAmountStore.data } returns flow { emit(delay.await()) }
+    player.play()
+    player.pause()
+    runCurrent()
+    assertEquals(1, player.pendingSeeks)
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = BookId("second"))
+    player.prepare()
+    awaitReady()
+    player.shouldHavePosition(0, 30_000)
+    delay.complete(5.seconds)
+    runCurrent()
+    player.shouldHavePosition(0, 30_000)
+  }
+
+  @Test
+  fun `headset play keeps the old end after a scan adds a file`() = scope.runTest {
+    finishBook()
+    currentBook =
+      book(currentBook.chapters + twoChaptersOfAMinute().first(), bookId).update {
+        it.copy(currentChapter = currentBook.chapters.last().id, positionInChapter = 59_000)
+      }
+    withAppController {
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      Util.handlePlayButtonAction(sessionController)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertTrue(player.playWhenReady)
+      assertTrue(player.currentMediaItemIndex > 0)
+      assertEquals(3, player.mediaItemCount)
+    }
+  }
+
+  @Test
+  fun `a failed write for an unloaded book returns Retry`() = scope.runTest {
+    val book = book(twoChaptersOfAMinute(), bookId)
+    currentBook = book
+    coEvery { repository.updateBooks(any(), any()) } throws
+      android.database.sqlite.SQLiteFullException()
+    assertEquals(RemotePositionResult.Retry, remoteProgress.apply(book.remoteJump()))
+  }
+
+  @Test
+  fun `a failed batch leaves the loaded import applied`() = scope.runTest {
+    withPausedBook { _, loaded ->
+      val other = book(twoChaptersOfAMinute(), BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      coEvery { repository.updateBooks(setOf(other.id), any()) } answers
+        {
+          val changed = other.update(secondArg<(BookContent) -> BookContent>())
+          assertEquals(80_000L, changed.position)
+          throw android.database.sqlite.SQLiteFullException()
+        }
+      val results = remoteProgress.apply(listOf(loaded.remoteJump(), other.remoteJump()))
+      assertEquals(RemotePositionResult.Applied, results[loaded.id])
+      assertEquals(RemotePositionResult.Retry, results[other.id])
+      assertEquals(80_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a local seek during an import permits the next speed import`() = scope.runTest {
+    withPausedBook { _, book ->
+      beforePositionWrite(book) { player.seekTo(0, 25_000) }
+      assertEquals(RemotePositionResult.LocalChange, remoteProgress.apply(book.remoteJump()))
+      awaitReady()
+      runCurrent()
+      assertEquals(25_000L, currentBook.position)
+      val liveSpeed = player.playbackParameters.speed
+      val storedSpeed = currentBook.content.playbackSpeed
+      val fresh =
+        currentBook
+          .remoteJump()
+          .copy(playedAt = Clock.System.now() + 30.seconds, positionInChapter = 40_000)
+      val result = remoteProgress.apply(fresh)
+      assertEquals(
+        Triple(1F, 1F, RemotePositionResult.Applied),
+        Triple(liveSpeed, storedSpeed, result),
+      )
+    }
+  }
+
+  @Test
+  fun `app play loads the new file and keeps the old end`() = scope.runTest {
+    finishBook()
+    currentBook =
+      book(currentBook.chapters + twoChaptersOfAMinute().first(), bookId).update {
+        it.copy(currentChapter = currentBook.chapters.last().id, positionInChapter = 59_000)
+      }
+    withAppController { app ->
+      app.play()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertTrue(player.playWhenReady)
+      assertEquals(3, player.mediaItemCount)
+      assertTrue(player.currentMediaItemIndex > 0)
+    }
+  }
+
+  @Test
+  fun `a reset uses the chapters and speed at the time of the write`() = scope.runTest {
+    withPausedBook { app, book ->
+      val replacement =
+        book(oneChapter(), book.id).update {
+          it.copy(playbackSpeed = 1.5F, markedCompletedAt = clock.now(), startedBeforeMark = true)
+        }
+      beforePositionWrite(book) { currentBook = replacement }
+
+      app.resetBook(book.id, 1.25F)
+      awaitReady()
+
+      assertEquals(replacement.chapters.first().id, currentBook.content.currentChapter)
+      assertEquals(0L, currentBook.position)
+      assertEquals(1.5F, currentBook.content.playbackSpeed)
+      assertNull(currentBook.content.markedCompletedAt)
+      assertFalse(currentBook.content.startedBeforeMark)
+      assertEquals(startOfTheBook(), player.playbackPosition())
+    }
+  }
+
+  @Test
+  fun `stopping the service during a reset cannot restore chapter two`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+      runCurrent()
+      assertEquals(80_000L, currentBook.position)
+      beforePositionWrite(book) {
+        activePlayback.detach()
+        updater.saveAndRelease()
+      }
+
+      app.resetBook(book.id, 1F)
+      runCurrent()
+
+      assertEquals(0L, currentBook.position)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a failed reset still saves the last position on shutdown`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+      runCurrent()
+      currentBook = book
+      var fail = true
+      coEvery { repository.updateBook(book.id, any()) } answers
+        {
+          if (fail) {
+            fail = false
+            activePlayback.detach()
+            updater.saveAndRelease()
+            throw FileNotFoundException()
+          }
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        }
+
+      app.resetBook(book.id, 1F)
+      runCurrent()
+
+      assertEquals(80_000L, currentBook.position)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a prologue added after the reset write keeps the saved chapter at zero`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      val first = book.chapters.first().id
+      afterPositionWrite(book) {
+        val chapters = oneChapter() + book.chapters
+        currentBook =
+          book.copy(
+            chapters = chapters,
+            content = currentBook.content.copy(chapters = chapters.map { it.id }),
+          )
+      }
+
+      app.resetBook(book.id, 1F)
+      awaitReady()
+      runCurrent()
+
+      assertEquals(first, currentBook.content.currentChapter)
+      assertEquals(0L, currentBook.content.positionInChapter)
+      assertEquals(PlaybackPosition(book.id, first, 0), player.playbackPosition())
+
+      app.setPosition(5_000, first)
+      awaitSkip()
+      assertEquals(PlaybackPosition(book.id, first, 5_000), player.playbackPosition())
+    }
+  }
+
+  @Test
+  fun `a failed reset keeps the old position for the next command`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      beforePositionWrite(book) {
+        app.fastForward()
+        runControllerCommands()
+        throw FileNotFoundException()
+      }
+
+      app.resetBook(book.id, 1F)
+      awaitSkip()
+      player.shouldHavePosition(1, 20_000)
+      assertTrue(historyEvents.isEmpty())
+
+      app.fastForward()
+      awaitSkip()
+      player.shouldHavePosition(1, 22_000)
+      assertEquals(82_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a reset does not connect to a stopped service`() = scope.runTest {
+    withPausedBook { app, book ->
+      activePlayback.detach()
+      app.resetBook(book.id, 1.25F)
+      assertEquals(1.25F, currentBook.content.playbackSpeed)
+      verify(exactly = 0) {
+        val _ = app.connection
+      }
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a reset while sync saves a new position keeps the book at the start`() = scope.runTest {
+    withPausedBook { app, book ->
+      afterPositionWrite(book) { app.resetBook(book.id, 1F) }
+
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
+      runCurrent()
+
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertFalse(player.playWhenReady)
+      assertTrue(historyEvents.none { it.source == ListeningEvent.Source.OtherDevice })
+    }
+  }
+
+  @Test
+  fun `a reset cancels an earlier widget play waiting for a controller`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      val pending = delayConnection(app)
+      app.play(ListeningEvent.Source.Widget)
+      runCurrent()
+      assertTrue(app.connection.inUse)
+
+      app.resetBook(book.id, 1F)
+      pending.complete(sessionController)
+      runControllerCommands()
+
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `widget play and skip during a reset leave the book paused at the start`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      duringReset(app, book) {
+        app.play(ListeningEvent.Source.Widget)
+        app.fastForward()
+        runControllerCommands()
+        assertFalse(player.playWhenReady)
+      }
+      assertFalse(player.playWhenReady)
+      awaitSkip()
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertEquals(ListeningEvent.Type.Seek, historyEvents.single().type)
+    }
+  }
+
+  @Test
+  fun `widget play after a reset starts at chapter one`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      app.resetBook(book.id, 1F)
+
+      app.play(ListeningEvent.Source.Widget)
+      runControllerCommands()
+
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `an earlier skip that connects during a reset cannot move the reset book`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      val pending = delayConnection(app)
+      app.fastForward()
+      runCurrent()
+      duringReset(app, book) {
+        pending.complete(sessionController)
+        runCurrent()
+      }
+      awaitSkip()
+
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `next immediately after a reset starts chapter two and stays paused`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      app.connection.withController {}
+      val next = async {
+        app.resetBook(book.id, 1F)
+        app.next()
+      }
+      runControllerCommands()
+      next.await()
+      runControllerCommands()
+      awaitReady()
+      player.shouldHavePosition(1, 0)
+      assertEquals(60_000L, currentBook.position)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `play starts a different book while a reset saves`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      val other = book(loaded.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      coEvery { repository.updateBook(other.id, any()) } just Runs
+      currentBookStore.updateData { other.id }
+      duringReset(app, loaded) {
+        app.play()
+        runControllerCommands()
+        assertEquals(other.id, player.currentBookId())
+        assertTrue(player.playWhenReady)
+      }
+      assertEquals(other.id, player.currentBookId())
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a reset lets speed and volume changes reach the loaded book`() = scope.runTest {
+    withPausedBook { app, book ->
+      duringReset(app, book) {
+        app.setSpeed(1.25F)
+        app.setVolume(0.5F)
+        runControllerCommands()
+
+        assertEquals(1.25F, player.playbackParameters.speed)
+        assertEquals(0.5F, player.volume)
+      }
+    }
+  }
+
+  private fun TestScope.seekToChapterTwo() {
+    player.seekTo(1, 20_000)
+    awaitReady()
+    runCurrent()
+    assertEquals(80_000L, currentBook.position)
+  }
+
+  private fun TestScope.delayConnection(
+    app: PlayerControllerImpl,
+  ): CompletableDeferred<MediaController> {
+    val pending = CompletableDeferred<MediaController>()
+    every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+    return pending
+  }
+
+  private suspend fun TestScope.duringReset(
+    app: PlayerControllerImpl,
+    book: Book,
+    block: () -> Unit,
+  ) {
+    val finish = CompletableDeferred<Unit>()
+    afterPositionWrite(book) { finish.await() }
+    val reset = async { app.resetBook(book.id, 1F) }
+    runCurrent()
+    try {
+      assertFalse(reset.isCompleted)
+      assertEquals(0L, currentBook.position)
+      block()
+    } finally {
+      finish.complete(Unit)
+    }
+    runControllerCommands()
+    reset.await()
+  }
+
+  private fun TestScope.runControllerCommands() {
+    runCurrent()
+    shadowOf(Looper.getMainLooper()).idle()
+    runCurrent()
+  }
+
+  @Test
+  fun `a reset cancels an earlier skip waiting for a controller`() = scope.runTest {
+    withPausedBook { app, book ->
+      val pending = delayConnection(app)
+      app.fastForward()
+      runCurrent()
+
+      app.resetBook(book.id, 1F)
+      pending.complete(sessionController)
+      runControllerCommands()
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertFalse(player.playWhenReady)
+      assertTrue(historyEvents.none { it.type == ListeningEvent.Type.SkipForward })
+    }
+  }
+
+  @Test
+  fun `a reset cancels a headset skip that still waits for the skip interval`() = scope.runTest {
+    withPausedBook { app, book ->
+      val interval = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(interval.await()) }
+      player.seekToNext()
+      runCurrent()
+      assertEquals(1, player.pendingSeeks)
+
+      app.resetBook(book.id, 1F)
+      interval.complete(20.seconds)
+      runCurrent()
+      awaitReady()
+      player.shouldHavePosition(0, 0)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `resetting a paused book after opening another book keeps the other book selected`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        player.seekTo(1, 20_000)
+        awaitReady()
+        val other = BookId("other")
+        currentBookStore.updateData { other }
+
+        app.resetBook(book.id, 1F)
+
+        assertNull(app.connection.connected)
+        assertFalse(app.connection.inUse)
+        awaitReady()
+        player.shouldHavePosition(0, 0)
+        assertEquals(book.id, player.currentBookId())
+        assertFalse(player.playWhenReady)
+        assertEquals(other, currentBookStore.data.first())
+      }
+    }
+
+  @Test
+  fun `resetting a finished book uses the first chapter from the latest scan`() = scope.runTest {
+    val chapters = oneChapter()
+    setMediaItems(chapters, positionInChapter = 19_000)
+    player.prepare()
+    awaitReady()
+    TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+    currentBook = book(oneChapter() + chapters, bookId)
+    val other = BookId("other")
+    currentBookStore.updateData { other }
+
+    withAppController { app ->
+      app.resetBook(currentBook.id, 1F)
+
+      awaitReady()
+      assertEquals(startOfTheBook(), player.playbackPosition())
+      assertFalse(player.playWhenReady)
+      assertEquals(other, currentBookStore.data.first())
+    }
+  }
+
+  @Test
+  fun `resetting a paused book picks up a new first chapter`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      currentBook = book(oneChapter() + loaded.chapters, loaded.id)
+
+      app.resetBook(currentBook.id, 1F)
+
+      awaitReady()
+      assertEquals(startOfTheBook(), player.playbackPosition())
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `resetting the playing book pauses it at the start and records the seek`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+      player.play()
+
+      app.resetBook(book.id, 1F)
+
+      awaitReady()
+      player.shouldHavePosition(0, 0)
+      assertFalse(player.playWhenReady)
+      val jump = historyRecorder.lastJump.value
+      assertEquals(ListeningEvent.Type.Seek, jump?.type)
+      assertEquals(PlaybackPosition(book.id, book.chapters.last().id, 20_000), jump?.from)
+      assertEquals(PlaybackPosition(book.id, book.chapters.first().id, 0), jump?.to)
+    }
+  }
+
+  @Test
+  fun `resetting another book keeps the loaded book at its position`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+
+      val other = book(oneChapter())
+      coEvery { repository.updateBook(other.id, any()) } just Runs
+      app.resetBook(other.id, 1F)
+
+      player.shouldHavePosition(1, 20_000)
+      assertEquals(loaded.id, player.currentBookId())
+      assertFalse(player.playWhenReady)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a local seek to the same time blocks an import during the save`() = scope.runTest {
+    withPausedBook { _, book ->
+      val locked = CompletableDeferred<Unit>()
+      val finishLocalWrite = CompletableDeferred<Unit>()
+      val saved = CompletableDeferred<Unit>()
+      coEvery { repository.updateBook(book.id, any()) } coAnswers
+        {
+          val update = secondArg<(BookContent) -> BookContent>()
+          if (locked.complete(Unit)) {
+            val next = currentBook.update(update)
+            finishLocalWrite.await()
+            currentBook = next
+            saved.complete(Unit)
+          } else {
+            finishLocalWrite.complete(Unit)
+            saved.await()
+            currentBook = currentBook.update(update)
+          }
+        }
+      player.seekTo(0, 0)
+      runCurrent()
+      assertTrue(locked.isCompleted)
+      val result = remoteProgress.apply(book.remoteJump().copy(speed = null))
+      finishLocalWrite.complete(Unit)
+      runCurrent()
+      assertEquals(RemotePositionResult.LocalChange, result)
+      assertTrue(currentBook.content.lastPlayedAt > book.content.lastPlayedAt)
+      updater.flushPositionNow()
+      assertEquals(0L, currentBook.position)
+      assertEquals(0 to 0L, player.currentMediaItemIndex to player.currentPosition)
+    }
+  }
+
+  private fun TestScope.finishBook() {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+    player.prepare()
+    awaitReady()
+    TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+  }
+
+  private fun rewindFinishedBook(source: ListeningEvent.Source) = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      seekTimeStore.updateData { 20.seconds }
+      if (source == ListeningEvent.Source.App) {
+        app.rewind()
+      } else {
+        every { commandSourceResolver.current() } returns CommandSource(source)
+        sessionController.seekToPrevious()
+      }
+      awaitSkip()
+      player.shouldHavePosition(1, player.duration - 20_000)
+      assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Type.SkipBack, historyEvents.single().type)
+      assertEquals(source, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `play after a scan adds a file keeps the previous end`() = scope.runTest {
+    finishBook()
+    currentBook =
+      book(currentBook.chapters + twoChaptersOfAMinute().first(), bookId).update {
+        it.copy(currentChapter = currentBook.chapters.last().id, positionInChapter = 59_000)
+      }
+    withAppController { app ->
+      app.play()
+      shadowOf(Looper.getMainLooper()).idle()
+      assertTrue(player.currentMediaItemIndex > 0)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `two widget plays during one load record one start`() = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      coordinator.writeRemotePositions {
+        app.play(ListeningEvent.Source.Widget)
+        app.play(ListeningEvent.Source.Widget)
+        runCurrent()
+      }
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
+    }
+  }
+
+  @Test
+  fun `play from the widget restarts a finished book and counts once`() =
+    restartBook(ListeningEvent.Source.Widget)
+
+  @Test
+  fun `play from a headset restarts a finished book and counts once`() =
+    restartBook(ListeningEvent.Source.Headset)
+
+  private fun restartBook(source: ListeningEvent.Source) = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      if (source == ListeningEvent.Source.Widget) {
+        app.play(source)
+      } else {
+        every { commandSourceResolver.current() } returns CommandSource(source)
+        Util.handlePlayButtonAction(sessionController)
+      }
+      shadowOf(Looper.getMainLooper()).idle()
+      player.shouldHavePosition(0, 0)
+      assertTrue(player.playWhenReady)
+      assertEquals(source, playPlaces.single())
+      assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
+      assertEquals(source, historyEvents.single().source)
     }
   }
 
   @Test
   fun `a local seek after the sync reads the player keeps its place`() = scope.runTest {
-    withPausedBook { app, book ->
+    withPausedBook { _, book ->
       listOf(0 to 25_000L, 1 to 0L).forEach { (chapter, time) ->
         player.seekTo(chapter, time)
-        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+        assertEquals(
+          RemotePositionResult.LocalChange,
+          loadedProgress.applyIfLoaded(book.remoteJump()),
+        )
         awaitReady()
         player.shouldHavePosition(chapter, time)
+        assertEquals(1F, player.playbackParameters.speed)
+        assertTrue(historyEvents.isEmpty())
       }
     }
   }
@@ -933,28 +2005,217 @@ class VoicePlayerTest {
   fun `play from the app before the remote seek`() = scope.runTest {
     withPausedBook { app, book ->
       app.play(ListeningEvent.Source.App)
-      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      assertEquals(
+        RemotePositionResult.LocalChange,
+        loadedProgress.applyIfLoaded(book.remoteJump()),
+      )
       TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
       assertTrue(player.playWhenReady)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.none { it.source == ListeningEvent.Source.OtherDevice })
     }
   }
 
   @Test
+  fun `a screen follows a paused seek and service shutdown without connecting`() = scope.runTest {
+    withPausedBook { app, book ->
+      val state = app.livePlaybackStateFlow(book.id).stateIn(backgroundScope)
+      assertEquals(0L, state.value?.positionMs)
+      player.seekTo(0, 25_000)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertEquals(25_000L, state.value?.positionMs)
+      assertEquals(state.value, app.livePlaybackState(book.id))
+      activePlayback.detach()
+      runCurrent()
+      assertNull(state.value)
+      verify(exactly = 0) {
+        val _ = app.connection
+      }
+    }
+  }
+
+  @Test
+  fun `playback and live progress continue after the widget controller disconnects`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        val state = app.livePlaybackStateFlow(book.id).stateIn(backgroundScope)
+        app.play(ListeningEvent.Source.Widget)
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+        advanceTimeBy(5.seconds)
+        runCurrent()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(sessionController.isConnected)
+        assertTrue(player.playWhenReady)
+        val before = requireNotNull(state.value).positionMs
+        TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+        advanceTimeBy(250)
+        runCurrent()
+        assertTrue(requireNotNull(state.value).positionMs > before)
+        assertEquals(player.currentPosition, state.value?.positionMs)
+      }
+    }
+
+  @Test
+  fun `sleep timer history uses live or saved progress without a controller`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(0, 25_000)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      currentBook = book
+      app.record(ListeningEvent.Type.SleepTimerStarted, ListeningEvent.Source.App)
+      runCurrent()
+      activePlayback.detach()
+      app.record(ListeningEvent.Type.SleepTimerEnded, ListeningEvent.Source.SleepTimer)
+      runCurrent()
+      assertEquals(listOf(25_000L, 0L), historyEvents.map { it.time })
+      verify(exactly = 0) {
+        val _ = app.connection
+      }
+    }
+  }
+
+  @Test
+  fun `a sync during the idle period does not postpone controller release`() = scope.runTest {
+    withPausedBook { app, book ->
+      app.pause()
+      runCurrent()
+      advanceTimeBy(4.seconds)
+      assertTrue(sessionController.isConnected)
+      assertEquals(RemotePositionResult.Applied, loadedProgress.applyIfLoaded(book.remoteJump()))
+      advanceTimeBy(1.seconds)
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      assertFalse(sessionController.isConnected)
+    }
+  }
+
+  @Test
+  fun `sync does not connect to a stopped service`() = scope.runTest {
+    withPausedBook { app, book ->
+      activePlayback.detach()
+      assertEquals(
+        null,
+        loadedProgress.applyIfLoaded(book.remoteJump()),
+      )
+      verify(exactly = 0) {
+        val _ = app.connection
+      }
+    }
+  }
+
+  @Test
+  fun `sync moves a paused book without connecting a controller`() = scope.runTest {
+    withPausedBook { app, book ->
+      every { app.connection } returns
+        MediaControllerConnection(backgroundScope) { fail("Unexpected connection") }
+      assertEquals(RemotePositionResult.Applied, loadedProgress.applyIfLoaded(book.remoteJump()))
+      player.shouldHavePosition(1, 20_000)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a book loaded during sync keeps its position and speed`() = scope.runTest {
+    withPausedBook { _, book ->
+      setMediaItems(
+        book.chapters,
+        positionInChapter = 5_000,
+        playbackSpeed = 1.25F,
+        bookId = BookId("another book"),
+      )
+      awaitReady()
+      assertEquals(
+        null,
+        loadedProgress.applyIfLoaded(book.remoteJump()),
+      )
+      player.shouldHavePosition(0, 5_000)
+      assertEquals(1.25F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `changing speed in the app before the remote seek keeps the local position and speed`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        app.setSpeed(1.25F)
+        assertEquals(
+          RemotePositionResult.LocalChange,
+          loadedProgress.applyIfLoaded(book.remoteJump()),
+        )
+        shadowOf(Looper.getMainLooper()).idle()
+        player.shouldHavePosition(0, 0)
+        assertEquals(1.25F, player.playbackParameters.speed)
+        assertTrue(historyEvents.isEmpty())
+      }
+    }
+
+  @Test
+  fun `changing speed on the player before the remote seek keeps the local position and speed`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        player.setPlaybackSpeed(1.25F)
+        assertEquals(
+          RemotePositionResult.LocalChange,
+          loadedProgress.applyIfLoaded(book.remoteJump()),
+        )
+        player.shouldHavePosition(0, 0)
+        assertEquals(1.25F, player.playbackParameters.speed)
+        assertTrue(historyEvents.isEmpty())
+      }
+    }
+
+  @Test
   fun `the old chapter of a replaced book does not block a remote position`() = scope.runTest {
-    withPausedBook { app, loaded ->
+    withPausedBook { _, loaded ->
       val replacement = book(twoChaptersOfAMinute(), loaded.id)
-      assertTrue(app.applyRemotePosition(replacement, 20_000, replacement.chapters.last().id))
+      assertEquals(
+        null,
+        loadedProgress.applyIfLoaded(replacement.remoteJump()),
+      )
       player.shouldHavePosition(0, 0)
     }
   }
 
   @Test
-  fun `playback starts before a seek from another device`() = scope.runTest {
+  fun `a buffering controller protects the position before the player starts`() = scope.runTest {
     withPausedBook { app, book ->
+      val controller =
+        spyk(sessionController) {
+          every { playbackState } returns Player.STATE_BUFFERING
+          every { playWhenReady } returns true
+          every { isPlaying } returns false
+        }
+      every { app.connection } returns
+        mockk {
+          every { inUse } returns false
+          every { connected } returns controller
+        }
+
+      assertEquals(
+        RemotePositionResult.LocalChange,
+        loadedProgress.applyIfLoaded(book.remoteJump()),
+      )
+      player.shouldHavePosition(0, 0)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `playback starts before a seek from another device`() = scope.runTest {
+    withPausedBook { _, book ->
       player.play()
-      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      assertEquals(
+        RemotePositionResult.LocalChange,
+        loadedProgress.applyIfLoaded(book.remoteJump()),
+      )
       TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
       assertTrue(player.playWhenReady)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
     }
   }
 
@@ -974,8 +2235,12 @@ class VoicePlayerTest {
           it.copy(positionInChapter = changed.duration)
         }
 
-      withAppController { app ->
-        assertTrue(app.applyRemotePosition(finished, 20_000, changed.id))
+      withAppController { _ ->
+        currentBook = finished
+        assertEquals(
+          RemotePositionResult.Applied,
+          loadedProgress.applyIfLoaded(finished.remoteJump()),
+        )
         shadowOf(Looper.getMainLooper()).idle()
         awaitReady()
         internalPlayer.shouldHavePosition(1, 20_000)
@@ -985,16 +2250,640 @@ class VoicePlayerTest {
 
   @Test
   fun `a paused player takes a position from another device`() = scope.runTest {
-    withPausedBook { app, book ->
-      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+    withPausedBook { _, book ->
+      assertEquals(
+        RemotePositionResult.Applied,
+        loadedProgress.applyIfLoaded(book.remoteJump()),
+      )
+      currentBookStore.updateData { BookId("another book") }
       shadowOf(Looper.getMainLooper()).idle()
       awaitReady()
 
       player.shouldHavePosition(1, 20_000)
       assertFalse(player.playWhenReady)
-      assertEquals(ListeningEvent.Source.OtherDevice, historyRecorder.lastSource)
+      assertEquals(1.5F, player.playbackParameters.speed)
+      assertEquals(1.5F, currentBook.content.playbackSpeed)
+      assertEquals(1F, lastPlaybackSpeedStore.data.first())
+      assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
     }
   }
+
+  @Test
+  fun `a remote jump keeps its timestamp through duplicate callbacks and the next sync`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        val at = Instant.fromEpochSeconds(123)
+        val remote = RemotePosition(book, book.chapters.last().id, 20_000, at, 1.5F)
+        assertEquals(RemotePositionResult.Applied, remoteProgress.apply(remote))
+        awaitReady()
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+        updater.flushPositionNow()
+        assertEquals(80_000L, currentBook.position)
+        assertEquals(1.5F, currentBook.content.playbackSpeed)
+        assertEquals(at, currentBook.content.lastPlayedAt)
+        assertEquals(
+          RemotePositionResult.AlreadyCurrent,
+          remoteProgress.apply(remote.copy(book = currentBook)),
+        )
+        assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
+        coVerify(exactly = 1) { repository.updateBook(book.id, any()) }
+
+        player.seekTo(1, 20_000)
+        runCurrent()
+        assertTrue(currentBook.content.lastPlayedAt > at)
+      }
+    }
+
+  @Test
+  fun `a later speed import at the same position is a new request without a jump`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        val first = book.remoteJump()
+        assertEquals(RemotePositionResult.Applied, remoteProgress.apply(first))
+        awaitReady()
+        player.setPlaybackSpeed(1.25F)
+        runCurrent()
+        val next =
+          first.copy(book = currentBook, playedAt = first.playedAt + 30.seconds, speed = 1.75F)
+        assertEquals(RemotePositionResult.Applied, remoteProgress.apply(next))
+        assertEquals(1.75F, currentBook.content.playbackSpeed)
+        assertEquals(1.75F, internalPlayer.playbackParameters.speed)
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+        assertEquals(1.75F, player.playbackParameters.speed)
+        assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
+      }
+    }
+
+  @Test
+  fun `retrying a failed save imports the remote speed even after changing back locally`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        beforePositionWrite(book) { throw FileNotFoundException() }
+        val remote = book.remoteJump()
+        assertEquals(RemotePositionResult.Retry, remoteProgress.apply(remote))
+        assertEquals(book, currentBook)
+        shadowOf(Looper.getMainLooper()).idle()
+        player.shouldHavePosition(0, 0)
+        assertTrue(historyEvents.isEmpty())
+
+        for (speed in listOf(1.25F, 1F)) {
+          player.setPlaybackSpeed(speed)
+          runCurrent()
+          assertEquals(speed, currentBook.content.playbackSpeed)
+        }
+
+        assertEquals(
+          RemotePositionResult.Applied,
+          remoteProgress.apply(remote.copy(book = currentBook)),
+        )
+        awaitReady()
+        player.shouldHavePosition(1, 20_000)
+        assertEquals(80_000L, currentBook.position)
+        assertEquals(remote.playedAt, currentBook.content.lastPlayedAt)
+        assertEquals(1.5F, currentBook.content.playbackSpeed)
+        assertEquals(1.5F, player.playbackParameters.speed)
+        assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
+      }
+    }
+
+  @Test
+  fun `a newer jump can replace a failed save without a local echo`() = scope.runTest {
+    withPausedBook { _, book ->
+      val remote = book.remoteJump()
+      coEvery { repository.updateBook(book.id, any()) } throws FileNotFoundException()
+      assertEquals(RemotePositionResult.Retry, remoteProgress.apply(remote))
+      shadowOf(Looper.getMainLooper()).idle()
+      updater.flushPositionNow()
+      coVerify(exactly = 1) { repository.updateBook(book.id, any()) }
+      afterPositionWrite(book) { withContext(Dispatchers.Main) { updater.release() } }
+      assertEquals(
+        RemotePositionResult.Applied,
+        remoteProgress.apply(remote.copy(positionInChapter = 30_000)),
+      )
+      assertEquals(90_000L, currentBook.position)
+      runCurrent()
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a pending headset skip protects a paused book after the app disconnects`() = scope.runTest {
+    withPausedBook { _, book ->
+      val delay = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(delay.await()) }
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      player.seekToNext()
+      runCurrent()
+      assertEquals(
+        RemotePositionResult.LocalChange,
+        loadedProgress.applyIfLoaded(book.remoteJump()),
+      )
+      delay.complete(20.seconds)
+      runCurrent()
+      player.shouldHavePosition(0, 20_000)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertEquals(ListeningEvent.Source.Headset, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `a pause blocks sync only until automatic rewind finishes`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    withAppController { _ ->
+      val delay = CompletableDeferred<Duration>()
+      every { autoRewindAmountStore.data } returns flow { emit(delay.await()) }
+      player.play()
+      player.pause()
+      runCurrent()
+      assertEquals(
+        RemotePositionResult.LocalChange,
+        loadedProgress.applyIfLoaded(currentBook.remoteJump()),
+      )
+      delay.complete(5.seconds)
+      runCurrent()
+      player.shouldHavePosition(0, 10_000)
+      assertEquals(
+        RemotePositionResult.Applied,
+        loadedProgress.applyIfLoaded(currentBook.remoteJump()),
+      )
+      player.shouldHavePosition(1, 20_000)
+    }
+  }
+
+  @Test
+  fun `commands cannot follow the selection to another book while connecting`() = scope.runTest {
+    withPausedBook { app, _ ->
+      val pending = CompletableDeferred<MediaController>()
+      every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+      app.fastForward()
+      app.previous()
+      app.next()
+      app.setSpeed(1.25F)
+      runCurrent()
+      val other = BookId("other")
+      currentBookStore.updateData { other }
+      setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = other)
+      coEvery { repository.get(other) } returns currentBook
+      awaitReady()
+      shadowOf(Looper.getMainLooper()).idle()
+      pending.complete(sessionController)
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      player.shouldHavePosition(0, 30_000)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a pending widget command blocks sync before the controller connects`() = scope.runTest {
+    withPausedBook { app, book ->
+      val pending = CompletableDeferred<MediaController>()
+      every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+      app.play(ListeningEvent.Source.Widget)
+      runCurrent()
+      assertEquals(
+        RemotePositionResult.LocalChange,
+        loadedProgress.applyIfLoaded(book.remoteJump()),
+      )
+      player.shouldHavePosition(0, 0)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
+      pending.complete(sessionController)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a local skip starts at the original position while the write waits`() = scope.runTest {
+    withPausedBook { _, book ->
+      seekTimeStore.updateData { 20.seconds }
+      beforePositionWrite(book) { player.seekForward() }
+      val result = remoteProgress.apply(book.remoteJump())
+      assertEquals(RemotePositionResult.LocalChange, result)
+      runCurrent()
+      awaitReady()
+      player.shouldHavePosition(0, 20_000)
+      assertEquals(20_000L, currentBook.position)
+      assertTrue(historyEvents.none { it.source == ListeningEvent.Source.OtherDevice })
+      assertEquals(1F, player.playbackParameters.speed)
+    }
+  }
+
+  @Test
+  fun `a local speed change while saving keeps the jump and the new speed`() = scope.runTest {
+    withPausedBook { _, book ->
+      val committed = CompletableDeferred<Unit>()
+      var first = true
+      coEvery { repository.updateBook(book.id, any()) } coAnswers
+        {
+          val update = secondArg<(BookContent) -> BookContent>()
+          if (first) {
+            first = false
+            player.setPlaybackSpeed(1.25F)
+            currentBook = currentBook.update(update)
+            committed.complete(Unit)
+          } else {
+            committed.await()
+            currentBook = currentBook.update(update)
+          }
+        }
+      assertEquals(RemotePositionResult.Applied, loadedProgress.applyIfLoaded(book.remoteJump()))
+      runCurrent()
+      assertEquals(80_000L, currentBook.position)
+      assertEquals(1.25F, currentBook.content.playbackSpeed)
+    }
+  }
+
+  @Test
+  fun `returning to the original speed during a write keeps it for that import`() = scope.runTest {
+    withPausedBook { _, book ->
+      afterPositionWrite(book) {
+        player.setPlaybackSpeed(1.25F)
+        player.setPlaybackSpeed(1F)
+      }
+
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
+      runCurrent()
+      assertEquals(80_000L, currentBook.position)
+      assertEquals(1F, currentBook.content.playbackSpeed)
+      assertEquals(1F, player.playbackParameters.speed)
+    }
+  }
+
+  @Test
+  fun `replacing the target file while paused leaves the old playlist alone`() = scope.runTest {
+    withPausedBook { _, loaded ->
+      val replacement =
+        book(listOf(loaded.chapters.first(), twoChaptersOfAMinute().last()), loaded.id)
+      assertEquals(
+        RemotePositionResult.LocalChange,
+        loadedProgress.applyIfLoaded(replacement.remoteJump()),
+      )
+      player.shouldHavePosition(0, 0)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a remote jump to the end keeps the file duration and time at the last mark`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        val remote = book.remoteJump().copy(positionInChapter = 60_000)
+        assertEquals(RemotePositionResult.Applied, loadedProgress.applyIfLoaded(remote))
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+        updater.flushPositionNow()
+        player.shouldHavePosition(1, 59_999)
+        assertEquals(60_000L, currentBook.content.positionInChapter)
+        assertEquals(remote.playedAt, currentBook.content.lastPlayedAt)
+      }
+    }
+
+  @Test
+  fun `a new service waits until a loaded import commits`() = scope.runTest {
+    withPausedBook { _, book ->
+      lateinit var next: Deferred<Long>
+      coEvery { repository.updateBook(book.id, any()) } coAnswers
+        {
+          val updated = currentBook.update(secondArg<(BookContent) -> BookContent>())
+          activePlayback.detach()
+          updater.saveAndRelease()
+          next =
+            async(start = CoroutineStart.UNDISPATCHED) {
+              coordinator.loadBook(book.id) { currentBook.position }
+            }
+          assertFalse(next.isCompleted)
+          currentBook = updated
+        }
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
+      assertEquals(80_000L, next.await())
+      runCurrent()
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a seek and speed change during insertion keep the local speed`() = scope.runTest {
+    withPausedBook { _, book ->
+      afterPositionWrite(book) {
+        player.seekTo(0, 25_000)
+        player.setPlaybackSpeed(1.25F)
+      }
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      assertEquals(25_000L, currentBook.position)
+      assertEquals(1.25F, currentBook.content.playbackSpeed)
+      assertEquals(1.25F, internalPlayer.playbackParameters.speed)
+      assertEquals(1.25F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a new load waits for the last speed change when the service stops`() = scope.runTest {
+    withPausedBook { _, book ->
+      val gate = CompletableDeferred<Unit>()
+      coEvery { repository.updateBook(book.id, any()) } coAnswers
+        {
+          gate.await()
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        }
+      player.setPlaybackSpeed(1.25F)
+      runCurrent()
+      val next =
+        async(start = CoroutineStart.UNDISPATCHED) {
+          coordinator.loadBook(book.id) { currentBook.content.playbackSpeed }
+        }
+      val waiting = !next.isCompleted
+      gate.complete(Unit)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertTrue(waiting)
+      assertEquals(1.25F, next.await())
+    }
+  }
+
+  @Test
+  fun `closing the player during a remote jump does not confirm the write`() = scope.runTest {
+    withPausedBook { _, book ->
+      coEvery { repository.updateBook(book.id, any()) } coAnswers
+        {
+          withContext(Dispatchers.Main) { updater.release() }
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        }
+
+      val result = remoteProgress.apply(book.remoteJump())
+
+      assertEquals(RemotePositionResult.LocalChange, result)
+      assertEquals(book, currentBook)
+    }
+  }
+
+  @Test
+  fun `a local jump while saving a remote jump wins even after the player reports again`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        beforePositionWrite(book) { player.seekTo(0, 25_000) }
+        val remote =
+          RemotePosition(book, book.chapters.last().id, 20_000, Instant.fromEpochSeconds(123))
+        assertEquals(RemotePositionResult.LocalChange, remoteProgress.apply(remote))
+        awaitReady()
+        runCurrent()
+        assertEquals(25_000L, currentBook.position)
+        assertTrue(currentBook.content.lastPlayedAt > remote.playedAt)
+        assertTrue(historyEvents.none { it.source == ListeningEvent.Source.OtherDevice })
+      }
+    }
+
+  @Test fun `play B while saving A keeps the imported position of A`() = playOtherBook(true)
+
+  @Test fun `play B after saving A keeps the imported position of A`() = playOtherBook(false)
+
+  private fun playOtherBook(duringSave: Boolean) = scope.runTest {
+    withPausedBook { app, loaded ->
+      val other = book(loaded.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      coEvery { repository.updateBook(other.id, any()) } just Runs
+      val finish = CompletableDeferred<Unit>()
+      afterPositionWrite(loaded) { finish.await() }
+      val remote = loaded.remoteJump().copy(playedAt = Clock.System.now() - 10.seconds)
+      val sync = async { remoteProgress.apply(remote) }
+      runCurrent()
+      try {
+        assertEquals(80_000L, currentBook.position)
+        app.pauseIfCurrentBookDifferentFrom(other.id)
+        currentBookStore.updateData { other.id }
+        if (duringSave) {
+          app.play()
+          runCurrent()
+          assertTrue(app.connection.inUse)
+        }
+      } finally {
+        finish.complete(Unit)
+      }
+      assertEquals(RemotePositionResult.Applied, sync.await())
+      if (!duringSave) app.play()
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      coVerify {
+        val _ = repository.get(other.id)
+      }
+      assertEquals(loaded.id, currentBook.id)
+      assertEquals(
+        80_000L to remote.playedAt,
+        currentBook.position to currentBook.content.lastPlayedAt,
+      )
+    }
+  }
+
+  @Test
+  fun `changing volume while connecting keeps the remote position`() = volumeDuringImport(true)
+
+  @Test fun `changing volume when connected keeps the remote position`() = volumeDuringImport(false)
+
+  private fun volumeDuringImport(connecting: Boolean) = scope.runTest {
+    withPausedBook { app, book ->
+      val pending = CompletableDeferred<MediaController>()
+      if (!connecting) pending.complete(sessionController)
+      every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+      val finish = CompletableDeferred<Unit>()
+      afterPositionWrite(book) { finish.await() }
+      val remote = book.remoteJump().copy(playedAt = Clock.System.now() - 10.seconds)
+      val sync = async { remoteProgress.apply(remote) }
+      runCurrent()
+      try {
+        assertEquals(80_000L, currentBook.position)
+        app.setVolume(0.5F)
+        runCurrent()
+        assertEquals(connecting, app.connection.inUse)
+      } finally {
+        finish.complete(Unit)
+      }
+      assertEquals(RemotePositionResult.Applied, sync.await())
+      if (connecting) pending.complete(sessionController)
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertEquals(80_000L, currentBook.position)
+      player.shouldHavePosition(1, 20_000)
+    }
+  }
+
+  @Test
+  fun `play A while connecting protects the visible position of A`() = scope.runTest {
+    withPausedBook { app, book ->
+      val pending = CompletableDeferred<MediaController>()
+      every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+      val finish = CompletableDeferred<Unit>()
+      afterPositionWrite(book) { finish.await() }
+      val sync = async { remoteProgress.apply(book.remoteJump()) }
+      runCurrent()
+      try {
+        assertEquals(80_000L, currentBook.position)
+        app.play()
+        runCurrent()
+        assertTrue(app.connection.inUse)
+      } finally {
+        finish.complete(Unit)
+      }
+      assertEquals(RemotePositionResult.Applied, sync.await())
+      pending.complete(sessionController)
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertTrue(player.playWhenReady)
+      assertEquals(book.chapters.first().id, currentBook.content.currentChapter)
+      assertEquals(0, internalPlayer.currentMediaItemIndex)
+      assertTrue(historyEvents.none { it.source == ListeningEvent.Source.OtherDevice })
+    }
+  }
+
+  @Test
+  fun `a pending speed command keeps the position import and the requested speed`() =
+    pendingSpeed(true)
+
+  @Test
+  fun `a cancelled speed command cannot leave the player and saved speed apart`() =
+    pendingSpeed(false)
+
+  private fun pendingSpeed(connected: Boolean) = scope.runTest {
+    withPausedBook { app, book ->
+      val pending = CompletableDeferred<MediaController>()
+      every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+      val finish = CompletableDeferred<Unit>()
+      afterPositionWrite(book) { finish.await() }
+      val sync = async { remoteProgress.apply(book.remoteJump()) }
+      runCurrent()
+      try {
+        app.setSpeed(1.25F)
+        runCurrent()
+        assertTrue(app.connection.inUse)
+      } finally {
+        finish.complete(Unit)
+      }
+      assertEquals(RemotePositionResult.Applied, sync.await())
+      val speedWhileConnecting = internalPlayer.playbackParameters.speed
+      if (connected) pending.complete(sessionController) else pending.cancel()
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      awaitReady()
+      player.shouldHavePosition(1, 20_000)
+      val expected = if (connected) 1.25F else 1F
+      assertEquals(expected, currentBook.content.playbackSpeed)
+      assertEquals(expected, internalPlayer.playbackParameters.speed)
+      assertEquals(1F, speedWhileConnecting)
+    }
+  }
+
+  @Test
+  fun `changing speed in another book after playback ends leaves it paused`() = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      val other = book(currentBook.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      coEvery { repository.updateBook(other.id, any()) } just Runs
+      assertTrue(player.playWhenReady)
+      app.pauseIfCurrentBookDifferentFrom(other.id)
+      currentBookStore.updateData { other.id }
+      app.setSpeed(1.25F)
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      awaitReady()
+      assertEquals(other.id, activePlayback.position()?.bookId)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `switching books while saving a new position keeps the import for a finished book`() =
+    scope.runTest {
+      finishBook()
+      currentBook = currentBook.update { it.copy(positionInChapter = 60_000) }
+      withAppController { app ->
+        val book = currentBook
+        assertTrue(player.playWhenReady)
+        val finish = CompletableDeferred<Unit>()
+        afterPositionWrite(book) { finish.await() }
+        val sync = async { remoteProgress.apply(book.remoteJump()) }
+        runCurrent()
+        try {
+          assertEquals(80_000L, currentBook.position)
+          app.pauseIfCurrentBookDifferentFrom(BookId("other"))
+          runCurrent()
+          shadowOf(Looper.getMainLooper()).idle()
+          runCurrent()
+        } finally {
+          finish.complete(Unit)
+        }
+        assertEquals(RemotePositionResult.Applied, sync.await())
+        runCurrent()
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+        assertEquals(80_000L, currentBook.position)
+      }
+    }
+
+  @Test
+  fun `a pending gain write does not block a position import`() = scope.runTest {
+    withPausedBook { _, book ->
+      val finish = CompletableDeferred<Unit>()
+      afterPositionWrite(book) { finish.await() }
+      player.setGain(Decibel(2F))
+      runCurrent()
+      val sync = async { remoteProgress.apply(book.remoteJump()) }
+      runCurrent()
+      finish.complete(Unit)
+      assertEquals(RemotePositionResult.Applied, sync.await())
+      assertEquals(2F, currentBook.content.gain)
+      assertEquals(80_000L, currentBook.position)
+      assertEquals(1.5F, currentBook.content.playbackSpeed)
+    }
+  }
+
+  private fun afterPositionWrite(book: Book, command: suspend () -> Unit) {
+    var pending = true
+    coEvery { repository.updateBook(book.id, any()) } coAnswers
+      {
+        currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        if (pending) {
+          pending = false
+          command()
+        }
+      }
+  }
+
+  private fun beforePositionWrite(book: Book, command: suspend () -> Unit) {
+    var pending = true
+    coEvery { repository.updateBook(book.id, any()) } coAnswers
+      {
+        val update = secondArg<(BookContent) -> BookContent>()
+        withContext(Dispatchers.Main) {
+          if (pending) {
+            pending = false
+            command()
+          }
+          currentBook = currentBook.update(update)
+        }
+      }
+  }
+
+  private suspend fun RemoteProgress.apply(position: RemotePosition) =
+    apply(listOf(position)).getValue(position.book.id)
+
+  private fun Book.remoteJump() =
+    RemotePosition(this, chapters.last().id, 20_000, Instant.fromEpochSeconds(123), 1.5F)
 
   private suspend fun TestScope.withPausedBook(
     block: suspend (PlayerControllerImpl, Book) -> Unit,
@@ -1011,23 +2900,29 @@ class VoicePlayerTest {
     val connection = MediaController.Builder(context, session.token).buildAsync()
     try {
       shadowOf(Looper.getMainLooper()).idle()
-      val controller = connection.await()
+      sessionController = connection.await()
       val app =
         spyk(
           PlayerControllerImpl(
             context = context,
             currentBookStoreId = CurrentBookStore(currentBookStore),
-            bookRepository = mockk { coEvery { get(bookId) } returns currentBook },
+            bookRepository = repository,
+            coordinator = coordinator,
             mediaItemProvider = mediaItemProvider,
             historyRecorder = historyRecorder,
           ),
-        ) {
-          coEvery { awaitConnect() } returns controller
-        }
+        )
+      every { app.connection } returns
+        MediaControllerConnection(scope.backgroundScope) { CompletableDeferred(sessionController) }
 
-      app.servicePlayer = player
+      updater.attachTo(internalPlayer)
+      activePlayback =
+        ActivePlayback(app, player, updater, mediaItemProvider, historyRecorder, coordinator)
+      activePlayback.attach()
+      Dispatchers.setMain(StandardTestDispatcher(scope.testScheduler))
       block(app)
     } finally {
+      Dispatchers.resetMain()
       MediaController.releaseFuture(connection)
       session.release()
     }
@@ -1764,6 +3659,15 @@ class VoicePlayerTest {
         },
       fileSize = 0,
     )
+  }
+
+  private fun TestScope.awaitSkip() {
+    shadowOf(Looper.getMainLooper()).idle()
+    runCurrent()
+    awaitReady()
+    shadowOf(Looper.getMainLooper()).idle()
+    runCurrent()
+    shadowOf(Looper.getMainLooper()).idle()
   }
 
   private fun awaitReady() {

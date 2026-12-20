@@ -2,7 +2,6 @@ package voice.core.playback
 
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
-import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -19,7 +18,7 @@ interface PlayerController {
 
   fun jumpFromHistory(time: Long, id: ChapterId)
 
-  suspend fun applyRemotePosition(book: Book, time: Long, id: ChapterId): Boolean
+  suspend fun resetBook(bookId: BookId, defaultSpeed: Float)
 
   fun pauseIfCurrentBookDifferentFrom(
     id: BookId,

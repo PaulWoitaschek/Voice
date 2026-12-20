@@ -6,11 +6,12 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.playbackFacts
 import voice.core.playback.session.currentBookId
 
 @Inject
 class PlayStateDelegatingListener(
-  private val playStateManager: PlayStateManager,
+  private val source: PlayStateSource,
   private val currentBookStore: CurrentBookStore,
   private val scope: CoroutineScope,
 ) : Player.Listener {
@@ -41,22 +42,18 @@ class PlayStateDelegatingListener(
   }
 
   private fun updatePlayState() {
-    val playbackState = player.playbackState
     val bookId = player.currentBookId()
     val playState =
-      when {
-        playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE ->
-          PlayStateManager.PlayState.Paused
-        player.playWhenReady && bookId != null -> PlayStateManager.PlayState.Playing(bookId)
-        else -> PlayStateManager.PlayState.Paused
+      if (bookId != null && player.playbackFacts().wantsPlayback) {
+        PlayStateManager.PlayState.Playing(bookId)
+      } else {
+        PlayStateManager.PlayState.Paused
       }
-    if (
-      playState is PlayStateManager.PlayState.Playing && playState != playStateManager.playState
-    ) {
+    if (playState is PlayStateManager.PlayState.Playing && playState != source.state.value) {
       // platform: a headset or the notification resumes the book in the player, which can be
       // another one
       scope.launch { currentBookStore.updateData { playState.bookId } }
     }
-    playStateManager.playState = playState
+    source.state.value = playState
   }
 }

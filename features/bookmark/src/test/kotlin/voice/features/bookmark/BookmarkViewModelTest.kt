@@ -74,7 +74,8 @@ class BookmarkViewModelTest {
       override fun now(): Instant = today(10)
     }
   private val bookmarkRepo = FakeBookmarkRepo(clock)
-  private val playStateManager = PlayStateManager()
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val livePlaybackState = MutableStateFlow<LivePlaybackState?>(null)
   private val playerController =
     mockk<PlayerController>(relaxed = true) {
@@ -107,7 +108,7 @@ class BookmarkViewModelTest {
         mockk {
           coEvery { book(book.id) } returns book
         },
-      playStateManager = playStateManager,
+      playStateManager = PlayStateManager(playState),
       playerController = playerController,
       sleepTimer =
         mockk {
@@ -357,7 +358,9 @@ class BookmarkViewModelTest {
           bookId = book.id,
           chapterId = arrival.id,
           positionMs = 2.minutes.inWholeMilliseconds,
-          isPlaying = true,
+          isPlaying = false,
+          wantsPlayback = true,
+          showsPauseButton = true,
           playbackSpeed = 1F,
         )
       val state = awaitState { it.bookBar?.percent == 10 }
@@ -382,7 +385,7 @@ class BookmarkViewModelTest {
   fun `clicking a bookmark jumps there and keeps playing`() {
     val bookmark = testBookmark(arrival, 2.minutes)
     bookmarkRepo.bookmarks.value = listOf(bookmark)
-    playStateManager.playState = PlayStateManager.PlayState.Playing(book.id)
+    playState.value = PlayStateManager.PlayState.Playing(book.id)
     val viewModel = viewModel()
     viewModel.test {
       awaitState { it.totalCount == 1 }
@@ -404,7 +407,7 @@ class BookmarkViewModelTest {
   fun `clicking a bookmark while another book plays stops that book`() {
     val bookmark = testBookmark(arrival, 2.minutes)
     bookmarkRepo.bookmarks.value = listOf(bookmark)
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("other"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("other"))
     currentBookStore = MemoryDataStore(BookId("other"))
     val viewModel = viewModel()
     viewModel.test {
@@ -673,7 +676,7 @@ class BookmarkViewModelTest {
   fun `bookmarks screen, playing, tap a bookmark, jumped to a bookmark`() {
     val bookmark = testBookmark(arrival, 2.minutes)
     bookmarkRepo.bookmarks.value = listOf(bookmark)
-    playStateManager.playState = PlayStateManager.PlayState.Playing(book.id)
+    playState.value = PlayStateManager.PlayState.Playing(book.id)
     val viewModel = viewModel()
     viewModel.test {
       awaitState { it.totalCount == 1 }

@@ -250,7 +250,6 @@ class CoverScannerTest {
       folder.listFiles()!!.filter { it.extension == "mp3" }.sortedBy { it.name }.map { chapter(it) }
     val content =
       BookParser(
-          contentRepo = mockk(),
           customMetadataRepo = mockk(),
           mediaAnalyzer = mockk(),
           fileFactory = mockk(),

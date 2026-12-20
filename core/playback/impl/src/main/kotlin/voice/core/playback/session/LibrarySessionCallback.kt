@@ -29,15 +29,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import voice.core.data.Book
+import voice.core.data.BookId
 import voice.core.data.isAudioSeries
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LockScreenSliderStore
+import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.livePlaybackStateSnapshot
 import voice.core.playback.overlay
+import voice.core.playback.playbackFacts
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.session.search.BookSearchHandler
@@ -60,6 +63,7 @@ class LibrarySessionCallback(
   private val bookSearch: BookSearch,
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val positionUpdater: PositionUpdater,
+  private val coordinator: PlaybackCoordinator,
 ) : MediaLibrarySession.Callback {
 
   private var notificationCommandsJob: Job? = null
@@ -84,12 +88,8 @@ class LibrarySessionCallback(
       "onSetMediaItems(mediaItems.size=${mediaItems.size}, startIndex=$startIndex, startPosition=$startPositionMs)",
     )
     return scope.reportingFuture {
-      val items =
-        chapterMarks(controller, mediaItems, startIndex, startPositionMs)
-          ?: throw UnsupportedOperationException()
-      val bookId = items.mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()?.bookId
-      bookId?.let { bookRepository.get(it) }?.let { applySettings(it) }
-      items
+      chapterMarks(controller, mediaItems, startIndex, startPositionMs)
+        ?: throw UnsupportedOperationException()
     }
   }
 
@@ -101,28 +101,57 @@ class LibrarySessionCallback(
   ): MediaItemsWithStartPosition? {
     // guard: The app sends all chapter marks of the book. Other apps can send any part of a book,
     // and the player plays exactly what it gets, so their items are resolved from the book.
-    if (
-      controller.packageName == context.packageName &&
-        mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull() is MediaId.ChapterMark
-    ) {
-      return MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
+    val first = mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()
+    if (controller.packageName == context.packageName && first is MediaId.ChapterMark) {
+      return loadItems(first.bookId) { book ->
+        // order: A reset can move the player while the app's playlist waits in Media3.
+        val saved = mediaItemProvider.mediaItemsWithStartPosition(book)
+        val requested = mediaItems.getOrNull(startIndex)?.mediaId ?: return@loadItems saved
+        val resume =
+          player.currentMediaItem?.mediaId == requested && player.currentPosition == startPositionMs
+        val restart =
+          startIndex == 0 &&
+            startPositionMs == 0L &&
+            player.currentBookId() == book.id &&
+            player.playbackFacts().atBookEnd
+        if (!resume && !restart) return@loadItems saved
+        val index = saved.mediaItems.indexOfFirst { it.mediaId == requested }
+        if (index < 0) saved
+        else MediaItemsWithStartPosition(saved.mediaItems, index, startPositionMs)
+      }
     }
     val item = mediaItems.getOrNull(startIndex) ?: mediaItems.firstOrNull() ?: return null
     // guard: the book can play already, and while it plays the stored position lags behind
     if (player.playWhenReady) positionUpdater.flushPositionNow()
     val searchQuery = item.requestMetadata.searchQuery
-    return if (searchQuery != null) {
-      val search = bookSearchParser.parse(searchQuery, item.requestMetadata.extras)
-      val searchResult = bookSearchHandler.handle(search) ?: return null
-      currentBookStoreId.updateData { searchResult.id }
-      mediaItemProvider.mediaItemsWithStartPosition(searchResult)
-    } else {
-      item.mediaId.toMediaIdOrNull()?.bookId?.let { bookId ->
-        currentBookStoreId.updateData { bookId }
-      }
-      mediaItemProvider.mediaItemsWithStartPosition(item.mediaId)
+    val bookId =
+      if (searchQuery != null) {
+        val search = bookSearchParser.parse(searchQuery, item.requestMetadata.extras)
+        bookSearchHandler.handle(search)?.id
+      } else {
+        item.mediaId.toMediaIdOrNull()?.bookId
+      } ?: return null
+    return loadItems(bookId) { book ->
+      currentBookStoreId.updateData { bookId }
+      if (searchQuery != null) mediaItemProvider.mediaItemsWithStartPosition(book)
+      else mediaItemProvider.mediaItemsWithStartPosition(item.mediaId)
     }
   }
+
+  private suspend fun loadItems(
+    bookId: BookId,
+    resolve: suspend (Book) -> MediaItemsWithStartPosition?,
+  ): MediaItemsWithStartPosition? =
+    coordinator.loadBook(bookId) {
+      val book = bookRepository.get(bookId) ?: return@loadBook null
+      val items = resolve(book) ?: return@loadBook null
+      applySettings(book)
+      // order: Media3 sets the items after the callback returns.
+      coordinator.onMediaItemChanged(
+        items.mediaItems.getOrNull(items.startIndex) ?: items.mediaItems.firstOrNull(),
+      )
+      items
+    }
 
   private suspend fun applySettings(book: Book) {
     val content = book.withDefaultSpeed { lastPlaybackSpeedStore.data.first() }.content
@@ -211,11 +240,11 @@ class LibrarySessionCallback(
   ): ListenableFuture<MediaItemsWithStartPosition> {
     Logger.d("onPlaybackResumption")
     return scope.reportingFuture {
-      val currentBook = currentBook() ?: throw UnsupportedOperationException()
       if (isForPlayback) {
-        applySettings(currentBook)
-        mediaItemProvider.mediaItemsWithStartPosition(currentBook)
+        loadCurrentBook() ?: throw UnsupportedOperationException()
       } else {
+        val bookId = currentBookStoreId.data.first() ?: throw UnsupportedOperationException()
+        val currentBook = bookRepository.get(bookId) ?: throw UnsupportedOperationException()
         // platform: System UI shows this item on its resumption card, so it needs the book, not a
         // chapter.
         MediaItemsWithStartPosition(
@@ -227,9 +256,9 @@ class LibrarySessionCallback(
     }
   }
 
-  private suspend fun currentBook(): Book? {
+  private suspend fun loadCurrentBook(): MediaItemsWithStartPosition? {
     val bookId = currentBookStoreId.data.first() ?: return null
-    return bookRepository.get(bookId)
+    return loadItems(bookId) { mediaItemProvider.mediaItemsWithStartPosition(it) }
   }
 
   override fun onConnect(
@@ -308,9 +337,7 @@ class LibrarySessionCallback(
   }
 
   private suspend fun prepareCurrentBook() {
-    val book = currentBook() ?: return
-    val items = mediaItemProvider.mediaItemsWithStartPosition(book)
-    applySettings(book)
+    val items = loadCurrentBook() ?: return
     player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
     player.prepare()
   }

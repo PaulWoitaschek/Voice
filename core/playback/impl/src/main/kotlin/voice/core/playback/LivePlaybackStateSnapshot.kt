@@ -6,28 +6,34 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.Util
 import voice.core.data.BookId
 import voice.core.data.isStreamed
-import voice.core.playback.session.bookId
-import voice.core.playback.session.positionInChapter
-import voice.core.playback.session.realChapterId
-import voice.core.playback.session.toMediaIdOrNull
+import voice.core.playback.history.playbackPosition
+
+internal fun Player.playbackFacts(): PlaybackFacts {
+  val ended = playbackState == Player.STATE_ENDED
+  return PlaybackFacts(
+    idle = playbackState == Player.STATE_IDLE,
+    ended = ended,
+    failed = playerError != null,
+    playWhenReady = playWhenReady,
+    atBookEnd =
+      nextMediaItemIndex == C.INDEX_UNSET &&
+        (ended || (duration != C.TIME_UNSET && currentPosition >= duration)),
+  )
+}
 
 internal fun Player.livePlaybackStateSnapshot(bookId: BookId? = null): LivePlaybackState? {
-  val mediaId = currentMediaItem?.mediaId?.toMediaIdOrNull() ?: return null
-  val mediaItemBookId = mediaId.bookId ?: return null
-  if (bookId != null && mediaItemBookId != bookId) {
-    return null
-  }
-  val positionMs = currentPosition.takeUnless { it == C.TIME_UNSET || it < 0 } ?: return null
-  val chapterId = mediaId.realChapterId ?: return null
-  val positionInChapter = mediaId.positionInChapter(positionMs) ?: return null
+  val position = playbackPosition() ?: return null
+  if (bookId != null && position.bookId != bookId) return null
   return LivePlaybackState(
-    bookId = mediaItemBookId,
-    chapterId = chapterId,
-    positionMs = positionInChapter,
-    isPlaying = !showsPlayButton(),
+    bookId = position.bookId,
+    chapterId = position.chapterId,
+    positionMs = position.time,
+    isPlaying = isPlaying,
+    wantsPlayback = playbackFacts().wantsPlayback,
+    showsPauseButton = !showsPlayButton(),
     playbackSpeed = playbackParameters.speed,
     failure =
-      playerError?.let { PlaybackFailure(it.toPlaybackError(mediaItemBookId), it.timestampMs) },
+      playerError?.let { PlaybackFailure(it.toPlaybackError(position.bookId), it.timestampMs) },
   )
 }
 

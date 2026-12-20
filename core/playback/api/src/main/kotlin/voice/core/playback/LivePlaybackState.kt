@@ -11,6 +11,8 @@ data class LivePlaybackState(
   val isPlaying: Boolean,
   val playbackSpeed: Float,
   val failure: PlaybackFailure? = null,
+  val wantsPlayback: Boolean = isPlaying,
+  val showsPauseButton: Boolean = isPlaying,
 )
 
 data class PlaybackFailure(val error: PlaybackError, val timestampMs: Long)

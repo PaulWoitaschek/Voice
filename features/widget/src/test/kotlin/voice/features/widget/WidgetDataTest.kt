@@ -27,7 +27,8 @@ class WidgetDataTest {
   private val bookId = BookId("book")
   private val chapter = chapter(duration = 600_000)
   private val currentBook = MutableStateFlow<Book?>(null)
-  private val playStateManager = PlayStateManager()
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
 
   private val tenSecondsBeforeTheEnd = 589_999L
   private val theEnd = 599_999L
@@ -61,7 +62,7 @@ class WidgetDataTest {
   @Test
   fun `playing to the end, the widget shows finished only once playback stops`() = scope.runTest {
     currentBook.value = book(positionInChapter = tenSecondsBeforeTheEnd)
-    playStateManager.playState = PlayStateManager.PlayState.Playing(bookId)
+    playState.value = PlayStateManager.PlayState.Playing(bookId)
 
     widgetData().nowPlaying.test {
       assertFalse(awaitItem().book!!.finished)
@@ -70,7 +71,7 @@ class WidgetDataTest {
       runCurrent()
       expectNoEvents()
 
-      playStateManager.playState = PlayStateManager.PlayState.Paused
+      playState.value = PlayStateManager.PlayState.Paused
       assertTrue(awaitItem().book!!.finished)
     }
   }
@@ -86,7 +87,7 @@ class WidgetDataTest {
       currentBookResolver = lazy { mockk { coEvery { book(bookId) } returns null } },
       currentBookStore = CurrentBookStore(MemoryDataStore(bookId)),
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
-      playStateManager = playStateManager,
+      playStateManager = PlayStateManager(playState),
       sleepTimer = mockk { every { state } returns MutableStateFlow(SleepTimerState.Disabled) },
       themeColorSchemeStore =
         ThemeColorSchemeStore(MemoryDataStore(ThemeColorScheme.entries.first())),

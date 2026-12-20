@@ -59,7 +59,10 @@ class LivePlaybackStateSnapshotTest {
       it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS)
     }
 
-    assertEquals(expected = true, actual = player.livePlaybackStateSnapshot(bookId)?.isPlaying)
+    val state = requireNotNull(player.livePlaybackStateSnapshot(bookId))
+    assertFalse(state.isPlaying)
+    assertEquals(true, state.wantsPlayback)
+    assertEquals(true, state.showsPauseButton)
   }
 
   @Test
@@ -69,6 +72,32 @@ class LivePlaybackStateSnapshotTest {
     }
 
     assertFalse(player.showsPlayButton())
+  }
+
+  @Test
+  fun `buffering protects progress while the clock stands still`() {
+    player.update { it.setPlaybackState(Player.STATE_BUFFERING) }
+    val state = requireNotNull(player.livePlaybackStateSnapshot(bookId))
+    assertFalse(state.isPlaying)
+    assertEquals(true, state.wantsPlayback)
+    assertEquals(true, state.showsPauseButton)
+  }
+
+  @Test
+  fun `a retained play request at the end or after an error allows a new start`() {
+    for (state in listOf(Player.STATE_ENDED, Player.STATE_IDLE)) {
+      player.update {
+        val error =
+          if (state == Player.STATE_IDLE)
+            PlaybackException(null, null, PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)
+          else null
+        it.setPlaybackState(state).setPlayerError(error)
+      }
+      val snapshot = requireNotNull(player.livePlaybackStateSnapshot(bookId))
+      assertFalse(snapshot.isPlaying)
+      assertFalse(snapshot.wantsPlayback)
+      assertFalse(snapshot.showsPauseButton)
+    }
   }
 
   @Test

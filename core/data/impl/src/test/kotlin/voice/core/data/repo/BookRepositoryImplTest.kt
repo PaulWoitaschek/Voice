@@ -3,12 +3,20 @@ package voice.core.data.repo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.runner.RunWith
 import voice.core.data.BookContent
@@ -18,6 +26,7 @@ import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.internals.AppDb
+import voice.core.data.repo.internals.dao.BookContentDao
 
 @RunWith(AndroidJUnit4::class)
 class BookRepositoryImplTest {
@@ -34,6 +43,64 @@ class BookRepositoryImplTest {
   @After
   fun tearDown() {
     db.close()
+  }
+
+  @Test
+  fun `the final save can finish before the previous caller resumes`() = runTest {
+    val book = content(name = "Dune", author = "Herbert")
+    contentRepo.put(book)
+    val started = CompletableDeferred<Unit>()
+    val write =
+      launch(start = CoroutineStart.UNDISPATCHED) {
+        repo.updateBook(book.id) {
+          started.complete(Unit)
+          it.copy(positionInChapter = 5)
+        }
+      }
+
+    runBlocking {
+      withTimeout(5.seconds) {
+        started.await()
+        repo.updateBook(book.id) { it.copy(positionInChapter = 6) }
+      }
+    }
+    write.join()
+    assertEquals(6, db.bookContentDao().all().single().positionInChapter)
+  }
+
+  @Test
+  fun `a folder scan can hide a book while playback saves its position`() = runTest {
+    val book = content(name = "Dune", author = "Herbert")
+    contentRepo.put(book)
+    val writing = CompletableDeferred<Unit>()
+    val resume = CompletableDeferred<Unit>()
+    val dao =
+      mockk<BookContentDao> {
+        coEvery { all() } returns listOf(book)
+        coEvery { insertAll(any()) } coAnswers
+          {
+            val contents = firstArg<List<BookContent>>()
+            if (contents.single().isActive) {
+              writing.complete(Unit)
+              resume.await()
+            }
+            db.bookContentDao().insertAll(contents)
+          }
+      }
+    val content = BookContentRepoImpl(dao)
+    val books = BookRepositoryImpl(chapterRepo, content, customMetadataRepo)
+    val save = launch { books.updateBook(book.id) { it.copy(positionInChapter = 500) } }
+    writing.await()
+
+    val scan =
+      launch(start = CoroutineStart.UNDISPATCHED) { content.setAllInactiveExcept(emptyList()) }
+    resume.complete(Unit)
+    save.join()
+    scan.join()
+
+    val expected = book.copy(positionInChapter = 500, isActive = false)
+    assertEquals(expected, content.get(book.id))
+    assertEquals(expected, db.bookContentDao().all().single())
   }
 
   @Test

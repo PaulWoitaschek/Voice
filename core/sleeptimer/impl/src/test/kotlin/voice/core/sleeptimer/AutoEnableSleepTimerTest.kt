@@ -24,7 +24,8 @@ class AutoEnableSleepTimerMinimalTest {
   private val testDispatcher = StandardTestDispatcher()
   private val testScope = TestScope(testDispatcher)
   private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
-  private val playStateManager = PlayStateManager()
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val sleepTimer =
     mockk<SleepTimer>(relaxUnitFun = true) {
       every { state } returns MutableStateFlow(SleepTimerState.Disabled)
@@ -46,7 +47,7 @@ class AutoEnableSleepTimerMinimalTest {
   private val sut =
     AutoEnableSleepTimer(
       sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerPreferenceStore),
-      playStateManager = playStateManager,
+      playStateManager = PlayStateManager(playState),
       sleepTimer = sleepTimer,
       clock =
         object : Clock {
@@ -61,7 +62,7 @@ class AutoEnableSleepTimerMinimalTest {
     sleepTimerPreferenceStore.updateData { prefs(enabled = true) }
 
     sut.onAppStart(mockk())
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
     advanceUntilIdle()
     yield()
 
@@ -73,10 +74,10 @@ class AutoEnableSleepTimerMinimalTest {
     sleepTimerPreferenceStore.updateData { prefs(enabled = true) }
 
     sut.onAppStart(mockk())
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
     advanceUntilIdle()
     yield()
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("other"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("other"))
     advanceUntilIdle()
     yield()
 
@@ -88,7 +89,7 @@ class AutoEnableSleepTimerMinimalTest {
     sleepTimerPreferenceStore.updateData { prefs(enabled = false) }
 
     sut.onAppStart(mockk())
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
     advanceUntilIdle()
     yield()
 

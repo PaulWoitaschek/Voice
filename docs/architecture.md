@@ -24,6 +24,8 @@ At a high level:
 `:core:*` modules hold reusable services and abstractions: data and storage, playback, scanning, search, logging, analytics, remote config,
 feature flags, localized strings, and shared Compose UI and theming.
 
+See [Playback and sync](playback.md) for command rules, live state and progress from other devices.
+
 ### Features
 
 `:features:*` modules are screen- or flow-based. Each owns its UI (Compose) and presentation logic and delegates to `:core` modules for data

@@ -19,4 +19,6 @@ dependencies {
 
   testImplementation(libs.coil.network)
   testImplementation(libs.okhttp.mockwebserver)
+
+  testImplementation(projects.core.playback.impl)
 }

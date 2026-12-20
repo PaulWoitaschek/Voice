@@ -5,10 +5,8 @@ import androidx.media3.session.MediaSession
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
 import voice.core.common.rootGraphAs
 import voice.core.common.rootGraphIsReady
-import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.di.PlaybackGraph
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
@@ -22,7 +20,7 @@ class PlaybackService : MediaLibraryService() {
 
   @Inject lateinit var player: VoicePlayer
 
-  @Inject lateinit var controller: PlayerControllerImpl
+  @Inject lateinit var activePlayback: ActivePlayback
 
   @Inject lateinit var positionUpdater: PositionUpdater
 
@@ -39,16 +37,13 @@ class PlaybackService : MediaLibraryService() {
       return
     }
     rootGraphAs<PlaybackGraph.Provider>().playbackGraphFactory.create(this).inject(this)
-    controller.servicePlayer = player
+    activePlayback.attach()
     injected = true
   }
 
   private fun release() {
-    controller.servicePlayer = null
-    runBlocking {
-      positionUpdater.flushPositionNow()
-    }
-    positionUpdater.release()
+    activePlayback.detach()
+    positionUpdater.saveAndRelease()
     listeningSessionRecorder.stopped()
     player.release()
     session.release()

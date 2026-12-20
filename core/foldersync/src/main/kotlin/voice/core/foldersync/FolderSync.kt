@@ -21,19 +21,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
-import voice.core.data.BookId
 import voice.core.data.Bookmark
 import voice.core.data.CustomMetadata
-import voice.core.data.ListeningEvent
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.store.CurrentBookStore
-import voice.core.logging.api.Logger
-import voice.core.playback.PlayerController
-import voice.core.playback.playstate.PlayStateManager
+import voice.core.playback.RemotePosition
+import voice.core.playback.RemoteProgress
 import voice.core.scanner.MediaScanTrigger
 
 @SingleIn(AppScope::class)
@@ -45,8 +42,7 @@ internal constructor(
   private val audiobookFolders: AudiobookFolders,
   private val bookRepository: BookRepository,
   private val bookmarkRepo: BookmarkRepo,
-  private val playerController: PlayerController,
-  private val playStateManager: PlayStateManager,
+  private val remoteProgress: RemoteProgress,
   private val mediaScanTrigger: MediaScanTrigger,
   private val currentBookStore: CurrentBookStore,
   private val clock: Clock,
@@ -119,17 +115,32 @@ internal constructor(
     val own = ownFile?.books.orEmpty()
     val others = (files - ownFileName).values
     val now = clock.now().toEpochMilliseconds()
-    val synced =
-      books.groupBy(keySelector = { it.key }, valueTransform = { it.book }).mapValues {
-        (key, copies) ->
-        val mine =
-          copies.toSyncedBook(bookmarks, own[key], ownFileExists = ownFile != null, now = now)
-        val newest = others.mapNotNull { it.books[key] }.fold(mine, SyncedBook::with)
-        // order: before writing, so if Voice stops in between, the next sync sends back what it
-        // took, not what it replaced
-        takeOver(copies, mine, newest)
-        newest.withoutFilesNames(copies)
+    val synced = mutableMapOf<String, SyncedBook>()
+    val positions = mutableListOf<RemotePosition>()
+    val changed = mutableMapOf<String, List<Book>>()
+    for ((key, copies) in books.groupBy({ it.key }, { it.book })) {
+      val mine =
+        copies.toSyncedBook(bookmarks, own[key], ownFileExists = ownFile != null, now = now)
+      val newest = others.mapNotNull { it.books[key] }.fold(mine, SyncedBook::with)
+      takeOverMetadataAndBookmarks(copies, mine, newest)
+      val place = newest.place
+      if (place != null && place != mine.place) {
+        copies.mapNotNullTo(positions) { it.positionFrom(place) }
+        changed[key] = copies
       }
+      synced[key] = newest.withoutFilesNames(copies)
+    }
+    if (positions.isNotEmpty()) {
+      val _ = remoteProgress.apply(positions)
+    }
+    // guard: Other devices must not see a position that Voice failed to save.
+    for ((key, copies) in changed) {
+      val saved =
+        copies
+          .mapNotNull { bookRepository.get(it.id)?.content?.place() }
+          .maxByOrNull { it.playedAt }
+      synced[key] = synced.getValue(key).copy(place = saved)
+    }
     // guard: books that are missing for now, like on an SD card that's out, keep their entry
     val file = SyncFile((own + synced).filterValues { it != SyncedBook() })
     // product: a folder without a book that was played, edited, hidden or bookmarked gets no .voice
@@ -139,15 +150,11 @@ internal constructor(
     }
   }
 
-  private suspend fun takeOver(
+  private suspend fun takeOverMetadataAndBookmarks(
     copies: List<Book>,
     mine: SyncedBook,
     newest: SyncedBook,
   ) {
-    val place = newest.place
-    if (place != null && place != mine.place) {
-      copies.forEach { takeOver(it.id, place) }
-    }
     copies.takeOverText(mine.name, newest.name) { custom, name -> custom.copy(name = name) }
     copies.takeOverText(mine.author, newest.author) { custom, author ->
       custom.copy(author = author)
@@ -194,38 +201,6 @@ internal constructor(
       forEach { copy ->
         bookRepository.updateCustomMetadata(copy.id) { update(it, newest.value) }
       }
-    }
-  }
-
-  internal suspend fun takeOver(
-    bookId: BookId,
-    remote: SyncedPlace,
-  ) {
-    val book = bookRepository.get(bookId) ?: return
-    val position = book.positionFrom(remote) ?: return
-    if (playStateManager.playState == PlayStateManager.PlayState.Playing(bookId)) {
-      // guard: what plays here is newer than anything another device wrote
-      return
-    }
-    val isCurrent = currentBookStore.data.first() == bookId
-    Logger.d("Taking over a position from another device (current=$isCurrent)")
-    // guard: the player fails on a speed of 0 or less, and would again every time it loads the book
-    val speed = remote.speed.takeIf { it > 0 } ?: book.content.playbackSpeed
-    if (isCurrent && playerController.livePlaybackState(bookId) != null) {
-      playerController.setPosition(
-        time = position.positionInChapter,
-        id = position.chapterId,
-        source = ListeningEvent.Source.OtherDevice,
-      )
-      playerController.setSpeed(speed)
-    }
-    bookRepository.updateBook(bookId) {
-      it.copy(
-        currentChapter = position.chapterId,
-        positionInChapter = position.positionInChapter,
-        lastPlayedAt = position.playedAt,
-        playbackSpeed = speed,
-      )
     }
   }
 

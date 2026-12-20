@@ -15,6 +15,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -59,10 +60,8 @@ private class TestShakeDetector : ShakeDetector {
 
 class SleepTimerImplTest {
 
-  private val playStateManager =
-    PlayStateManager().apply {
-      playState = PlayStateManager.PlayState.Playing(BookId("book"))
-    }
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(BookId("book")))
   private val shakeDetector = TestShakeDetector()
   private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
   private val setVolumeSlots = mutableListOf<Float>()
@@ -71,14 +70,14 @@ class SleepTimerImplTest {
       every { setVolume(capture(setVolumeSlots)) } just Runs
       every { pauseWithRewind(any()) } answers
         {
-          playStateManager.playState = PlayStateManager.PlayState.Paused
+          playState.value = PlayStateManager.PlayState.Paused
         }
       every { record(any(), any()) } just Runs
       every {
         play(any())
       } answers
         {
-          playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+          playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
         }
     }
 
@@ -93,7 +92,7 @@ class SleepTimerImplTest {
     val dispatcherProvider = DispatcherProvider(testDispatcher, testDispatcher, testDispatcher)
     sleepTimer =
       SleepTimerImpl(
-        playStateManager,
+        PlayStateManager(playState),
         shakeDetector,
         SleepTimerPreferenceStore(sleepTimerPreferenceStore),
         playerController,
@@ -308,7 +307,7 @@ class SleepTimerImplTest {
     runCurrent()
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
     runCurrent()
 
     assertEquals(
@@ -333,11 +332,11 @@ class SleepTimerImplTest {
     runCurrent()
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
-    playStateManager.playState = PlayStateManager.PlayState.Paused
+    playState.value = PlayStateManager.PlayState.Paused
     runCurrent()
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
     runCurrent()
     assertEquals(
       expected = SleepTimerState.Enabled.WithDuration(5.seconds),
@@ -351,7 +350,7 @@ class SleepTimerImplTest {
     advanceTimeBy(6.seconds + SleepTimerImpl.SHAKE_TO_RESET_TIME)
     runCurrent()
 
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
     runCurrent()
 
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)

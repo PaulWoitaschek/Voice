@@ -6,6 +6,8 @@ import androidx.media3.common.SimpleBasePlayer.MediaItemData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -24,14 +26,19 @@ import voice.core.playback.session.encode
 class PlayStateDelegatingListenerTest {
 
   private val scope = TestScope()
-  private val playStateManager = PlayStateManager()
+  private val source = PlayStateSource()
+  private val playStateManager = PlayStateModule.playStateManager(source)
   private val currentBookStore = MemoryDataStore<BookId?>(BookId("opened"))
   private val dune = BookId("dune")
   private val player = FakePlayer(dune)
 
   init {
-    PlayStateDelegatingListener(playStateManager, CurrentBookStore(currentBookStore), scope)
-      .attachTo(player)
+    PlayStateDelegatingListener(source, CurrentBookStore(currentBookStore), scope).attachTo(player)
+  }
+
+  @Test
+  fun `readers cannot change playback state through the flow`() {
+    assertFalse(playStateManager.playStateFlow is MutableStateFlow<*>)
   }
 
   @Test
@@ -51,6 +58,17 @@ class PlayStateDelegatingListenerTest {
     player.update { it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
 
     assertEquals(expected = PlayState.Paused, actual = playStateManager.playState)
+  }
+
+  @Test
+  fun `a call keeps the play request until the listener pauses`() {
+    player.update {
+      it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS)
+    }
+    assertEquals(PlayState.Playing(dune), playStateManager.playState)
+    player.update { it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
+    player.update { it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_NONE) }
+    assertEquals(PlayState.Paused, playStateManager.playState)
   }
 
   @Test

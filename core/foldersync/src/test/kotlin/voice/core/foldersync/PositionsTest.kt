@@ -12,6 +12,7 @@ import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.Bookmark
 import voice.core.data.CustomMetadata
+import voice.core.playback.RemotePosition
 
 @RunWith(AndroidJUnit4::class)
 class PositionsTest {
@@ -43,10 +44,12 @@ class PositionsTest {
 
     assertEquals(
       expected =
-        TakenOverPosition(
-          book.chapters[1].id,
+        RemotePosition(
+          book = book,
+          chapterId = book.chapters[1].id,
           positionInChapter = 3000,
           playedAt = Instant.fromEpochMilliseconds(2000),
+          speed = 1F,
         ),
       actual = book.positionFrom(place(file = 1, position = 3000, playedAt = 2000)),
     )

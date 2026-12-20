@@ -6,8 +6,6 @@ import dev.zacsweers.metro.SingleIn
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -18,19 +16,18 @@ import voice.core.logging.api.Logger
 @ContributesBinding(AppScope::class)
 public class BookRepositoryImpl(
   private val chapterRepo: ChapterRepoImpl,
-  private val contentRepo: BookContentRepo,
+  private val contentRepo: BookContentRepoImpl,
   private val customMetadataRepo: CustomMetadataRepo,
 ) : BookRepository {
 
   private var warmedUp = false
   private val built = ConcurrentHashMap<BookId, BuiltBook>()
-  private val mutex = Mutex()
 
   private suspend fun warmUp() {
     if (warmedUp) return
-    mutex.withLock {
-      if (warmedUp) return@withLock
-      val chapters = contentRepo.all().filter { it.isActive }.flatMap { it.chapters }
+    contentRepo.withBooksLocked { books ->
+      if (warmedUp) return@withBooksLocked
+      val chapters = books.filter { it.isActive }.flatMap { it.chapters }
       chapterRepo.warmup(chapters)
       warmedUp = true
     }
@@ -74,12 +71,8 @@ public class BookRepositoryImpl(
     ids: Set<BookId>,
     update: (BookContent) -> BookContent,
   ) {
-    mutex.withLock {
-      val updated = ids.mapNotNull { id ->
-        val content = contentRepo.get(id) ?: return@mapNotNull null
-        update(content).takeIf { it != content }
-      }
-      contentRepo.put(updated)
+    contentRepo.updateBooks { content ->
+      if (content.id in ids) update(content) else content
     }
   }
 
@@ -87,8 +80,8 @@ public class BookRepositoryImpl(
     id: BookId,
     update: (CustomMetadata) -> CustomMetadata,
   ) {
-    mutex.withLock {
-      val content = contentRepo.get(id) ?: return
+    contentRepo.withBooksLocked { books ->
+      val content = books.find { it.id == id } ?: return@withBooksLocked
       val custom = customMetadataRepo.get(id)
       val updated = update(custom).followingFiles(content.metadata)
       if (updated != custom) {

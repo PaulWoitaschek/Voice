@@ -14,6 +14,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -37,7 +38,8 @@ class ReviewPromptControllerTest {
 
   private val now = Instant.parse("2026-10-07T18:00:00Z")
   private val store = MemoryDataStore(ReviewPromptState())
-  private val playStateManager = PlayStateManager()
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val enabled = MemoryFeatureFlag(true)
   private val force = MemoryFeatureFlag(false)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
@@ -82,7 +84,7 @@ class ReviewPromptControllerTest {
       store = ReviewPromptStateStore(store),
       listeningStatsRepo = statsRepo,
       bookRepository = bookRepository,
-      playStateManager = playStateManager,
+      playStateManager = PlayStateManager(playState),
       appInfoProvider =
         mockk {
           every { installTime } returns Instant.parse("2026-06-01T00:00:00Z")
@@ -163,7 +165,7 @@ class ReviewPromptControllerTest {
   fun `nothing interrupts a story`() = runTest {
     books = listOf(dune)
     listenedEnough()
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
 
     assertNull(controller().prompt())
     assertEquals(expected = ReviewPromptState(), actual = store.data.first())
