@@ -19,7 +19,7 @@ The repository holds the position that Voice reads on the next start.
 | Progress from another device | [`RemoteProgressImpl`](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressImpl.kt) checks each proposal and groups writes for unloaded books. |
 | Conflicts and retries | [`RemoteProgressRules.kt`](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) compares commands, proposals and saved data without Media3. |
 | Importing progress for a loaded book | [`LoadedBookProgress`](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadedBookProgress.kt) saves the proposal and checks for local edits before updating the player. |
-| Moving the player after a save | [`RemotePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/RemotePlayback.kt) checks the playlist and records the jump. |
+| Moving the player after a save | [`ActivePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/ActivePlayback.kt) checks the playlist and records the jump. |
 | Local changes on disk | [`PositionUpdater`](../core/playback/impl/src/main/kotlin/voice/core/playback/playstate/PositionUpdater.kt) saves the loaded book through `BookRepository`. |
 | Server conflicts and uploads | [`ProgressSync`](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/sync/ProgressSync.kt) compares the server progress with the last sync. |
 | Folder copies | [`FolderSync`](../core/foldersync/src/main/kotlin/voice/core/foldersync/FolderSync.kt) matches files, validates speed and merges copies. |
@@ -51,6 +51,15 @@ If a scan added another file, Play continues from the old end.
 | Ended | Play | Start at zero if the last item still ends the book. |
 | Error | Play | Retry at the live position if the file still matches. |
 | Interrupted | Pause | Stay paused when audio focus returns. |
+
+### Resetting a book
+
+Opening another book can change the selection while the player still holds the previous book.
+For “Not started yet”, `BookCategoryChanger` saves the start of the marked book first.
+`PlayerControllerImpl.resetIfLoaded` sends the reset to the active service without opening a controller.
+If the player holds that book, `ActivePlayback` cancels pending skips and pauses at the start of chapter one.
+It reloads the playlist if the first chapter changed or the player needs preparation.
+The selection and any other book keep their state.
 
 ### When a command overlaps a sync
 
@@ -126,7 +135,7 @@ Only playback converts these coordinates to a Media3 item and an offset.
 
 ### Loaded book
 
-`PlaybackService` registers [`RemotePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/RemotePlayback.kt) when it starts. The coordinator uses this handler until the service detaches it.
+`PlaybackService` registers [`ActivePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/ActivePlayback.kt) when it starts. The coordinator uses this handler until the service detaches it.
 `LoadedBookProgress` uses this handler to read the player and any connected controller. Sync cannot open or prolong a connection.
 
 1. Check the original chapter list, position and timestamp. Check the original speed if the proposal includes speed.

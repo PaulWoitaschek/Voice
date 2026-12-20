@@ -16,8 +16,8 @@ import kotlinx.coroutines.sync.withLock
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.playback.session.ActivePlayback
 import voice.core.playback.session.MediaId
-import voice.core.playback.session.RemotePlayback
 import voice.core.playback.session.bookId
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.toMediaIdOrNull
@@ -38,7 +38,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
   private val commands = CopyOnWriteArrayList<Pair<BookId, CommandEffect>>()
   private val loading = CopyOnWriteArrayList<BookId>()
   @Volatile private var loaded: MediaId? = null
-  internal var session: RemotePlayback? = null
+  internal var session: ActivePlayback? = null
 
   internal suspend fun command(bookId: BookId, effect: CommandEffect, action: suspend () -> Unit) {
     val command = bookId to effect

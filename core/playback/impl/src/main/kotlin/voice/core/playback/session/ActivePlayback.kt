@@ -2,6 +2,7 @@ package voice.core.playback.session
 
 import dev.zacsweers.metro.Inject
 import kotlin.math.abs
+import voice.core.data.Book
 import voice.core.data.ListeningEvent
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
@@ -15,7 +16,7 @@ import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.target
 
 @Inject
-class RemotePlayback(
+class ActivePlayback(
   private val app: PlayerControllerImpl,
   private val player: VoicePlayer,
   internal val positionUpdater: PositionUpdater,
@@ -34,6 +35,23 @@ class RemotePlayback(
   }
 
   internal fun position(): PlaybackPosition? = player.playbackPosition()
+
+  internal fun resetIfLoaded(book: Book) {
+    if (player.currentBookId() != book.id) return
+    val start = PlaybackPosition(book.id, book.chapters.first().id, 0)
+    position()?.let { from ->
+      historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, start)
+    }
+    if (player.playbackFacts().needsPreparation || player.playbackPosition(0, 0) != start) {
+      player.pause()
+      player.setMediaItems(mediaItemProvider.playbackItems(book), 0, 0)
+      player.prepare()
+    } else {
+      player.cancelPendingSeeks()
+      player.seekTo(0, 0)
+      player.pause()
+    }
+  }
 
   internal fun matchesSpeed(speed: Float): Boolean {
     val controller = app.connection.connected

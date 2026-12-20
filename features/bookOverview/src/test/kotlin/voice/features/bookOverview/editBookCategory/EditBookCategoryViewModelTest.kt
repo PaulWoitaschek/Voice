@@ -14,7 +14,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlinx.coroutines.test.runTest
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -46,7 +45,7 @@ class EditBookCategoryViewModelTest {
     mockk<PlayerController> {
       coEvery { livePlaybackState(book.id) } returns null
       every { setPosition(any(), any(), any()) } just runs
-      every { pauseWithRewind(any()) } just runs
+      coEvery { resetIfLoaded(any()) } just runs
     }
 
   private val currentBookStore = MemoryDataStore<BookId?>(book.id)
@@ -146,22 +145,34 @@ class EditBookCategoryViewModelTest {
     viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
 
     verify { playerController.setPosition(7_000, lastChapter.id, any()) }
-    verify(exactly = 0) { playerController.pauseWithRewind(any()) }
+    coVerify(exactly = 0) { playerController.resetIfLoaded(any()) }
   }
 
   @Test
-  fun `marking the book the player holds as not started pauses it at the start`() = runTest {
-    playerHoldsBook()
-
+  fun `marking the current book as not started requests a reset for that book`() = runTest {
     viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsNotStarted)
 
-    verify { playerController.setPosition(0, book.chapters.first().id, any()) }
-    verify { playerController.pauseWithRewind(Duration.ZERO) }
+    coVerify { playerController.resetIfLoaded(book) }
   }
 
   @Test
-  fun `marking a book the player doesn't hold leaves the player alone`() = runTest {
-    viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsNotStarted)
+  fun `marking a book as not started after opening another book resets only the marked book`() =
+    runTest {
+      currentBookStore.updateData { BookId("other") }
+
+      val paused = book.update { it.copy(currentChapter = lastChapter.id) }
+      val updated = mark(paused, BottomSheetItem.BookCategoryMarkAsNotStarted)
+
+      assertEquals(book.chapters.first().id, updated.currentChapter)
+      assertEquals(0L, updated.positionInChapter)
+      coVerify { playerController.resetIfLoaded(paused) }
+      verify(exactly = 0) { playerController.setPosition(any(), any(), any()) }
+      verify(exactly = 0) { playerController.pauseWithRewind(any()) }
+    }
+
+  @Test
+  fun `marking an unloaded book as completed leaves the player alone`() = runTest {
+    viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
 
     verify(exactly = 0) { playerController.setPosition(any(), any(), any()) }
   }
@@ -174,6 +185,7 @@ class EditBookCategoryViewModelTest {
     viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
 
     verify(exactly = 0) { playerController.setPosition(any(), any(), any()) }
+    coVerify(exactly = 0) { playerController.resetIfLoaded(any()) }
   }
 
   private fun playerHoldsBook() {

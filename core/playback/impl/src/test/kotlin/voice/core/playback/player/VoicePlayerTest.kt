@@ -93,6 +93,7 @@ import voice.core.playback.history.CommandSource
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
+import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
 import voice.core.playback.misc.VolumeGainSetter
@@ -100,8 +101,9 @@ import voice.core.playback.nextChapterTarget
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.previousChapterIndex
+import voice.core.playback.session.ActivePlayback
 import voice.core.playback.session.MediaItemProvider
-import voice.core.playback.session.RemotePlayback
+import voice.core.playback.session.currentBookId
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.search.book
 import voice.core.playback.session.toMediaIdOrNull
@@ -209,7 +211,7 @@ class VoicePlayerTest {
   private val remoteProgress = RemoteProgressImpl(repository, coordinator, loadedProgress)
   private val updater = PositionUpdater(repository, scope.backgroundScope, playState, coordinator)
   private lateinit var sessionController: MediaController
-  private lateinit var remotePlayback: RemotePlayback
+  private lateinit var activePlayback: ActivePlayback
   private val player =
     VoicePlayer(
       player = chapterMarkPlayer,
@@ -1489,6 +1491,142 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a reset does not connect to a stopped service`() = scope.runTest {
+    withPausedBook { app, book ->
+      activePlayback.detach()
+      app.resetIfLoaded(book)
+      verify(exactly = 0) {
+        val _ = app.connection
+      }
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a reset while sync saves a new position keeps the book at the start`() = scope.runTest {
+    withPausedBook { app, book ->
+      afterPositionWrite(book) { app.resetIfLoaded(book) }
+
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
+      runCurrent()
+
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertFalse(player.playWhenReady)
+      assertTrue(historyEvents.none { it.source == ListeningEvent.Source.OtherDevice })
+    }
+  }
+
+  @Test
+  fun `a reset cancels a headset skip that still waits for the skip interval`() = scope.runTest {
+    withPausedBook { app, book ->
+      val interval = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(interval.await()) }
+      player.seekToNext()
+      runCurrent()
+      assertEquals(1, player.pendingSeeks)
+
+      app.resetIfLoaded(book)
+      interval.complete(20.seconds)
+      runCurrent()
+      awaitReady()
+      player.shouldHavePosition(0, 0)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `resetting a paused book after opening another book keeps the other book selected`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        player.seekTo(1, 20_000)
+        awaitReady()
+        val other = BookId("other")
+        currentBookStore.updateData { other }
+
+        app.resetIfLoaded(book)
+
+        verify(exactly = 0) {
+          val _ = app.connection
+        }
+        awaitReady()
+        player.shouldHavePosition(0, 0)
+        assertEquals(book.id, player.currentBookId())
+        assertFalse(player.playWhenReady)
+        assertEquals(other, currentBookStore.data.first())
+      }
+    }
+
+  @Test
+  fun `resetting a finished book uses the first chapter from the latest scan`() = scope.runTest {
+    val chapters = oneChapter()
+    setMediaItems(chapters, positionInChapter = 19_000)
+    player.prepare()
+    awaitReady()
+    TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+    currentBook = book(oneChapter() + chapters, bookId)
+    val other = BookId("other")
+    currentBookStore.updateData { other }
+
+    withAppController { app ->
+      app.resetIfLoaded(currentBook)
+
+      awaitReady()
+      assertEquals(startOfTheBook(), player.playbackPosition())
+      assertFalse(player.playWhenReady)
+      assertEquals(other, currentBookStore.data.first())
+    }
+  }
+
+  @Test
+  fun `resetting a paused book picks up a new first chapter`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      currentBook = book(oneChapter() + loaded.chapters, loaded.id)
+
+      app.resetIfLoaded(currentBook)
+
+      awaitReady()
+      assertEquals(startOfTheBook(), player.playbackPosition())
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `resetting the playing book pauses it at the start and records the seek`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+      player.play()
+
+      app.resetIfLoaded(book)
+
+      awaitReady()
+      player.shouldHavePosition(0, 0)
+      assertFalse(player.playWhenReady)
+      val jump = historyRecorder.lastJump.value
+      assertEquals(ListeningEvent.Type.Seek, jump?.type)
+      assertEquals(PlaybackPosition(book.id, book.chapters.last().id, 20_000), jump?.from)
+      assertEquals(PlaybackPosition(book.id, book.chapters.first().id, 0), jump?.to)
+    }
+  }
+
+  @Test
+  fun `resetting another book keeps the loaded book at its position`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+
+      app.resetIfLoaded(book(oneChapter()))
+
+      player.shouldHavePosition(1, 20_000)
+      assertEquals(loaded.id, player.currentBookId())
+      assertFalse(player.playWhenReady)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
   fun `a local seek to the same time blocks an import during the save`() = scope.runTest {
     withPausedBook { _, book ->
       val locked = CompletableDeferred<Unit>()
@@ -1648,7 +1786,7 @@ class VoicePlayerTest {
       runCurrent()
       assertEquals(25_000L, state.value?.positionMs)
       assertEquals(state.value, app.livePlaybackState(book.id))
-      remotePlayback.detach()
+      activePlayback.detach()
       runCurrent()
       assertNull(state.value)
       verify(exactly = 0) {
@@ -1688,7 +1826,7 @@ class VoicePlayerTest {
       currentBook = book
       app.record(ListeningEvent.Type.SleepTimerStarted, ListeningEvent.Source.App)
       runCurrent()
-      remotePlayback.detach()
+      activePlayback.detach()
       app.record(ListeningEvent.Type.SleepTimerEnded, ListeningEvent.Source.SleepTimer)
       runCurrent()
       assertEquals(listOf(25_000L, 0L), historyEvents.map { it.time })
@@ -1716,7 +1854,7 @@ class VoicePlayerTest {
   @Test
   fun `sync does not connect to a stopped service`() = scope.runTest {
     withPausedBook { app, book ->
-      remotePlayback.detach()
+      activePlayback.detach()
       assertEquals(
         null,
         loadedProgress.applyIfLoaded(book.remoteJump()),
@@ -2153,7 +2291,7 @@ class VoicePlayerTest {
       coEvery { repository.updateBook(book.id, any()) } coAnswers
         {
           val updated = currentBook.update(secondArg<(BookContent) -> BookContent>())
-          remotePlayback.detach()
+          activePlayback.detach()
           updater.saveAndRelease()
           next =
             async(start = CoroutineStart.UNDISPATCHED) {
@@ -2439,7 +2577,7 @@ class VoicePlayerTest {
         runCurrent()
         assertEquals(speed, currentBook.content.playbackSpeed)
       }
-      remotePlayback.detach()
+      activePlayback.detach()
       updater.saveAndRelease()
       coEvery { repository.updateBooks(setOf(book.id), any()) } answers
         {
@@ -2469,7 +2607,7 @@ class VoicePlayerTest {
       shadowOf(Looper.getMainLooper()).idle()
       runCurrent()
       awaitReady()
-      assertEquals(other.id, remotePlayback.position()?.bookId)
+      assertEquals(other.id, activePlayback.position()?.bookId)
       assertFalse(player.playWhenReady)
     }
   }
@@ -2581,9 +2719,9 @@ class VoicePlayerTest {
         MediaControllerConnection(scope.backgroundScope) { CompletableDeferred(sessionController) }
 
       updater.attachTo(internalPlayer)
-      remotePlayback =
-        RemotePlayback(app, player, updater, mediaItemProvider, historyRecorder, coordinator)
-      remotePlayback.attach()
+      activePlayback =
+        ActivePlayback(app, player, updater, mediaItemProvider, historyRecorder, coordinator)
+      activePlayback.attach()
       Dispatchers.setMain(StandardTestDispatcher(scope.testScheduler))
       block(app)
     } finally {

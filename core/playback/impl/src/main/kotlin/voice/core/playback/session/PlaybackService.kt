@@ -20,7 +20,7 @@ class PlaybackService : MediaLibraryService() {
 
   @Inject lateinit var player: VoicePlayer
 
-  @Inject lateinit var remotePlayback: RemotePlayback
+  @Inject lateinit var activePlayback: ActivePlayback
 
   @Inject lateinit var positionUpdater: PositionUpdater
 
@@ -37,12 +37,12 @@ class PlaybackService : MediaLibraryService() {
       return
     }
     rootGraphAs<PlaybackGraph.Provider>().playbackGraphFactory.create(this).inject(this)
-    remotePlayback.attach()
+    activePlayback.attach()
     injected = true
   }
 
   private fun release() {
-    remotePlayback.detach()
+    activePlayback.detach()
     positionUpdater.saveAndRelease()
     listeningSessionRecorder.stopped()
     player.release()

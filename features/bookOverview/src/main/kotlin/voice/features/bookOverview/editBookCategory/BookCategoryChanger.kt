@@ -2,7 +2,6 @@ package voice.features.bookOverview.editBookCategory
 
 import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlinx.coroutines.flow.first
 import voice.core.data.BookCategory
 import voice.core.data.BookId
@@ -51,18 +50,14 @@ class BookCategoryChanger(
         startedBeforeMark = completed && book.category != BookCategory.NOT_STARTED,
       )
     }
-    // guard: The player keeps the position of the book it has loaded and would write it back. It
-    // seeks in its current book,
-    // so that has to be this one too.
-    if (
+    // guard: setPosition can replace the loaded book with the selected book.
+    if (category == BookCategory.NOT_STARTED) {
+      playerController.resetIfLoaded(book)
+    } else if (
       currentBookStore.data.first() == book.id &&
         playerController.livePlaybackState(book.id) != null
     ) {
       playerController.setPosition(positionInChapter, currentChapter)
-      if (category == BookCategory.NOT_STARTED) {
-        // product: playing on would start the book right away
-        playerController.pauseWithRewind(Duration.ZERO)
-      }
     }
   }
 }

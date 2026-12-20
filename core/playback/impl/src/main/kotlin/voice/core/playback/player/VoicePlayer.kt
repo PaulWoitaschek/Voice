@@ -182,11 +182,11 @@ class VoicePlayer(
   internal var pendingSeeks = 0
     private set
 
-  private var playlistGeneration = 0
+  private var seekGeneration = 0
   private var pendingRestart: Job? = null
 
-  private fun playlistChanged() {
-    playlistGeneration++
+  internal fun cancelPendingSeeks() {
+    seekGeneration++
     pendingSeeks = 0
   }
 
@@ -201,14 +201,14 @@ class VoicePlayer(
     start: CoroutineStart = CoroutineStart.DEFAULT,
     seek: (T) -> Unit,
   ): Job {
-    val generation = playlistGeneration
+    val generation = seekGeneration
     pendingSeeks++
     return scope.launch(start = start) {
       try {
         val value = read()
-        if (isActive && generation == playlistGeneration) seek(value)
+        if (isActive && generation == seekGeneration) seek(value)
       } finally {
-        if (generation == playlistGeneration) pendingSeeks--
+        if (generation == seekGeneration) pendingSeeks--
       }
     }
   }
@@ -313,7 +313,7 @@ class VoicePlayer(
   }
 
   fun refreshSeries(items: MediaItemsWithStartPosition) {
-    playlistChanged()
+    cancelPendingSeeks()
     if (player.playbackFacts().needsPreparation) {
       // platform: an ended player can still have playWhenReady set
       player.pause()
@@ -324,7 +324,7 @@ class VoicePlayer(
   }
 
   override fun clearMediaItems() {
-    playlistChanged()
+    cancelPendingSeeks()
     super.clearMediaItems()
   }
 
@@ -333,7 +333,7 @@ class VoicePlayer(
     startIndex: Int,
     startPositionMs: Long,
   ) {
-    playlistChanged()
+    cancelPendingSeeks()
     if (mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()?.bookId != player.currentBookId()) {
       localCommand()
       stopped = true

@@ -10,7 +10,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import voice.core.data.repo.BookRepository
 import voice.core.playback.playstate.PositionUpdater.LocalChanges
-import voice.core.playback.session.RemotePlayback
+import voice.core.playback.session.ActivePlayback
 
 @SingleIn(AppScope::class)
 @Inject
@@ -27,7 +27,7 @@ class LoadedBookProgress(
     }
 
   private suspend fun applyLoaded(
-    session: RemotePlayback,
+    session: ActivePlayback,
     position: RemotePosition,
   ): RemotePositionResult? {
     val book = position.book

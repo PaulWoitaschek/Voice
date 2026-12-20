@@ -20,7 +20,9 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.asDeferred
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -81,6 +83,11 @@ class PlayerControllerImpl(
   override fun jumpFromHistory(time: Long, id: ChapterId) = withSelectedBook {
     seek(time, id, type = null, source = ListeningEvent.Source.App)
   }
+
+  override suspend fun resetIfLoaded(book: Book) =
+    coordinator.command(book.id, CommandEffect.Position) {
+      withContext(Dispatchers.Main.immediate) { coordinator.session?.resetIfLoaded(book) }
+    }
 
   override fun pauseIfCurrentBookDifferentFrom(
     id: BookId,
