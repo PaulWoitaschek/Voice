@@ -1,12 +1,15 @@
 package voice.core.playback
 
+import android.database.sqlite.SQLiteException
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import java.io.IOException
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
+import voice.core.logging.api.Logger
 import voice.core.playback.playstate.PlayStateManager
 
 internal fun RemotePosition.check(
@@ -52,7 +55,19 @@ class RemoteProgressImpl(
         current?.let { position.check(it, playStateManager) } ?: RemotePositionResult.Retry
       results[id] = result
       if (result != RemotePositionResult.Applied) continue
-      when (playerController.applyRemotePosition(position)) {
+      val seek =
+        try {
+          playerController.applyRemotePosition(position)
+        } catch (e: SQLiteException) {
+          Logger.w(e, "Could not save playback progress")
+          results[id] = RemotePositionResult.Retry
+          continue
+        } catch (e: IOException) {
+          Logger.w(e, "Could not save playback progress")
+          results[id] = RemotePositionResult.Retry
+          continue
+        }
+      when (seek) {
         RemoteSeek.Rejected -> results[id] = RemotePositionResult.LocalChange
         RemoteSeek.Applied -> Unit
         RemoteSeek.StoreOnly -> {
@@ -62,6 +77,7 @@ class RemoteProgressImpl(
       }
     }
     if (unloaded.isNotEmpty()) {
+      // perf: Each write updates the whole library.
       playStateManager.writeRemotePositions {
         bookRepository.updateBooks(unloaded.keys) { current ->
           val position = unloaded.getValue(current.id)

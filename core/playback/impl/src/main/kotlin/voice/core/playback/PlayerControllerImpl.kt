@@ -114,11 +114,12 @@ class PlayerControllerImpl(
       )
         return@withContext RemoteSeek.Rejected
       if (!player.showsPlayButton()) return@withContext RemoteSeek.Rejected
-      player.retryRemotePosition(position)?.let {
-        return@withContext it
-      }
+      val pending =
+        player.pendingPosition(from)?.takeIf {
+          it.check(book.content, playStateManager) == RemotePositionResult.Applied
+        }
       if (speed != null) {
-        val previousSpeed = book.content.playbackSpeed
+        val previousSpeed = pending?.speed ?: book.content.playbackSpeed
         if (
           player.playbackParameters.speed != previousSpeed ||
             (controller != null && controller.playbackParameters.speed != previousSpeed)
@@ -127,8 +128,9 @@ class PlayerControllerImpl(
       }
       // mirror: The last mark in [Chapter.chapterMarks] ends 1 ms before the file ends.
       if (
-        from.chapterId != book.content.currentChapter ||
-          abs(from.time - book.content.positionInChapter) > 1
+        pending == null &&
+          (from.chapterId != book.content.currentChapter ||
+            abs(from.time - book.content.positionInChapter) > 1)
       )
         return@withContext RemoteSeek.Rejected
 
@@ -144,7 +146,11 @@ class PlayerControllerImpl(
       )
         return@withContext RemoteSeek.Rejected
       val offset = target.positionInMediaItem(time)
-      player.applyRemotePosition(position) {
+      player.applyRemotePosition(position) jump@{
+        if (pending?.chapterId == id && pending.positionInChapter == time) {
+          if (speed != null) player.applyRemoteSpeed(speed)
+          return@jump
+        }
         historyRecorder.record(
           ListeningEvent.Type.Seek,
           ListeningEvent.Source.OtherDevice,
@@ -351,9 +357,7 @@ class PlayerControllerImpl(
     }
     return playStateManager.loadBook(bookId) {
       val book = bookRepository.get(bookId) ?: return@loadBook Preparation.NoBook
-      // platform: Not the book as one item: the player replaces it with the chapter marks, and
-      // commands sent in between, like from dragging the speed slider, crash the controller with
-      // "Invalid PlayerInfo update".
+      // platform: Commands can crash Media3 while it replaces the book item with chapter marks.
       val items = mediaItemProvider.mediaItemsWithStartPosition(book)
       controller.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
       controller.prepare()

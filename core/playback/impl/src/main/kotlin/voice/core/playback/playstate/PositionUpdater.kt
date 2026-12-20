@@ -43,7 +43,8 @@ class PositionUpdater(
     private set
 
   private class RemoteJump(val proposal: RemotePosition, val actual: PlaybackPosition) {
-    @Volatile var saved = false
+    var saved = false
+    @Volatile var speedChanged = false
   }
 
   internal fun localCommand() {
@@ -53,17 +54,12 @@ class PositionUpdater(
   }
 
   internal fun speedChanged() {
-    val pending = remote?.saved == false
-    localCommand()
-    if (pending) flushPosition()
+    localCommands++
+    remote?.speedChanged = true
   }
 
-  internal suspend fun retryRemotePosition(position: RemotePosition): RemoteSeek? {
-    val jump = remote ?: return null
-    if (jump.saved || jump.proposal != position || jump.actual != player?.playbackPosition())
-      return null
-    return save(jump)
-  }
+  internal fun pendingPosition(current: PlaybackPosition): RemotePosition? =
+    remote?.takeIf { !it.saved && it.actual == current }?.proposal
 
   internal suspend fun applyRemotePosition(position: RemotePosition, seek: () -> Unit): RemoteSeek {
     val target = PlaybackPosition(position.book.id, position.chapterId, position.positionInChapter)
@@ -88,22 +84,24 @@ class PositionUpdater(
   }
 
   private suspend fun save(jump: RemoteJump): RemoteSeek {
-    val position = jump.proposal
-    // order: PlaybackService can wait for the repository lock on Main during shutdown.
-    withContext(Dispatchers.IO) {
-      var applied = false
-      bookRepo.updateBook(position.book.id) { content ->
-        if (
-          remote === jump &&
-            position.check(content, playStateManager) == RemotePositionResult.Applied
-        ) {
-          applied = true
-          position.applyTo(content)
-        } else content
+    // guard: The repository write must finish while service shutdown blocks Main.
+    val saved =
+      withContext(Dispatchers.IO) {
+        var applied = false
+        bookRepo.updateBook(jump.actual.bookId) { content ->
+          val position = if (jump.speedChanged) jump.proposal.copy(speed = null) else jump.proposal
+          if (
+            remote === jump &&
+              position.check(content, playStateManager) == RemotePositionResult.Applied
+          ) {
+            applied = true
+            position.applyTo(content)
+          } else content
+        }
+        applied
       }
-      if (applied) jump.saved = true
-    }
-    return if (jump.saved && remote === jump) RemoteSeek.Applied else RemoteSeek.Rejected
+    jump.saved = saved
+    return if (saved) RemoteSeek.Applied else RemoteSeek.Rejected
   }
 
   fun attachTo(player: Player) {
@@ -165,13 +163,7 @@ class PositionUpdater(
 
   suspend fun flushPositionNow() {
     val position = player?.playbackPosition() ?: return
-    val jump = remote
-    if (jump != null && position == jump.actual) {
-      if (!jump.saved) {
-        val _ = save(jump)
-      }
-      return
-    }
+    if (position == remote?.actual) return
     remote = null
     val (bookId, chapterId, positionInChapter) = position
     bookRepo.updateBook(bookId) { content ->

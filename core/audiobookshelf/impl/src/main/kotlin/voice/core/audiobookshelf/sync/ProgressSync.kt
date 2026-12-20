@@ -100,7 +100,6 @@ internal class ProgressSync(
   }
 
   private suspend fun write(changes: Changes) {
-    // perf: one write each, as each write of a book updates the whole library
     val results = remoteProgress.apply(changes.imports.map { it.first })
     for ((position, progress) in changes.imports) {
       val id = position.book.id

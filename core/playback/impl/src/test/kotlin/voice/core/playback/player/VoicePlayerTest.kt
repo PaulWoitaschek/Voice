@@ -34,7 +34,6 @@ import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
@@ -1146,13 +1145,37 @@ class VoicePlayerTest {
         }
       val progress = RemoteProgressImpl(repository, playState, app)
       val remote = book.remoteJump()
-      assertFailsWith<FileNotFoundException> { progress.apply(remote) }
+      assertEquals(RemotePositionResult.Retry, progress.apply(remote))
       assertEquals(book, currentBook)
       shadowOf(Looper.getMainLooper()).idle()
       assertEquals(RemotePositionResult.Applied, progress.apply(remote))
       assertEquals(80_000L, currentBook.position)
       assertEquals(remote.playedAt, currentBook.content.lastPlayedAt)
       assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `a newer jump can replace a failed save without a local echo`() = scope.runTest {
+    withPausedBook { app, book ->
+      val progress = RemoteProgressImpl(repository, playState, app)
+      val remote = book.remoteJump()
+      coEvery { repository.updateBook(book.id, any()) } throws FileNotFoundException()
+      assertEquals(RemotePositionResult.Retry, progress.apply(remote))
+      shadowOf(Looper.getMainLooper()).idle()
+      updater.flushPositionNow()
+      coVerify(exactly = 1) { repository.updateBook(book.id, any()) }
+      coEvery { repository.updateBook(book.id, any()) } coAnswers
+        {
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+          withContext(Dispatchers.Main) { updater.release() }
+        }
+      assertEquals(
+        RemotePositionResult.Applied,
+        progress.apply(remote.copy(positionInChapter = 30_000)),
+      )
+      assertEquals(90_000L, currentBook.position)
+      assertEquals(2, historyEvents.size)
     }
   }
 
@@ -1185,7 +1208,7 @@ class VoicePlayerTest {
           }
           currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
         }
-      assertEquals(RemoteSeek.Rejected, app.applyRemotePosition(book.remoteJump()))
+      assertEquals(RemoteSeek.Applied, app.applyRemotePosition(book.remoteJump()))
       runCurrent()
       assertEquals(80_000L, currentBook.position)
       assertEquals(1.25F, currentBook.content.playbackSpeed)

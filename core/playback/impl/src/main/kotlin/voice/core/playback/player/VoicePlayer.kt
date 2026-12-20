@@ -397,8 +397,7 @@ class VoicePlayer(
   internal val localCommands
     get() = positionUpdater.localCommands
 
-  internal suspend fun retryRemotePosition(position: RemotePosition) =
-    positionUpdater.retryRemotePosition(position)
+  internal fun pendingPosition(current: PlaybackPosition) = positionUpdater.pendingPosition(current)
 
   internal suspend fun applyRemotePosition(position: RemotePosition, seek: () -> Unit): RemoteSeek =
     positionUpdater.applyRemotePosition(position, seek)
