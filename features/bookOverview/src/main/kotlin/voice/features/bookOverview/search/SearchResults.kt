@@ -56,6 +56,7 @@ import voice.features.bookOverview.views.AuthorCovers
 import voice.features.bookOverview.views.BookCover
 import voice.features.bookOverview.views.HiddenLabel
 import voice.features.bookOverview.views.SeriesCover
+import voice.features.bookOverview.views.bookTimeLabel
 
 @Composable
 internal fun SearchResults(
@@ -252,11 +253,7 @@ private fun TopResult(
               )
             }
             Text(
-              text =
-                stringResource(
-                  StringsR.string.playback_book_progress_remaining,
-                  result.remainingTime,
-                ),
+              text = bookTimeLabel(result.remainingTime, result.progress),
               style = MaterialTheme.typography.labelMedium,
               maxLines = 1,
             )

@@ -21,6 +21,17 @@ class BookActionsContentTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
+  fun `the book menu shows the duration of a book at the start`() {
+    setContent(
+      source = null,
+      download = BookDownloadState.NotDownloaded,
+      items = listOf(BottomSheetItem.Hide),
+    )
+
+    compose.onNodeWithText("10:00:00").assertExists()
+  }
+
+  @Test
   fun `library, an audio series, open the book menu, free audio series, download and remove from library`() {
     val clicked = mutableListOf<BottomSheetItem>()
     setContent(

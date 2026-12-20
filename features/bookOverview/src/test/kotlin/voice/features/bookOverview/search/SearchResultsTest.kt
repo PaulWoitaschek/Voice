@@ -20,6 +20,27 @@ class SearchResultsTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
+  fun `the top search result shows the duration of a book at the start`() {
+    compose.setContent {
+      VoiceTheme {
+        SearchResults(
+          viewState =
+            BookSearchViewState.Results(
+              topResult = result("Dune"),
+              topResultPlaying = false,
+              groups = emptyList(),
+              otherResults = emptyList(),
+            ),
+          contentPadding = PaddingValues(),
+          listener = BookSearchListener.Noop,
+        )
+      }
+    }
+
+    compose.onNodeWithText("1:00:00").assertIsDisplayed()
+  }
+
+  @Test
   fun `the rows show Author 7 books and Series 4 books between the first result and the books`() {
     compose.setContent {
       VoiceTheme {
