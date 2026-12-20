@@ -298,12 +298,10 @@ class PlayerControllerImpl(
       val type =
         if (toggle && !controller.showsPlayButton()) ListeningEvent.Type.Pause
         else ListeningEvent.Type.Play
-      val before = controller.playbackFacts()
-      if (maybePrepare(controller, type) == Preparation.NoBook) return@launch
+      val preparation = maybePrepare(controller, type)
+      if (preparation == Preparation.NoBook) return@launch
       val action =
-        controller
-          .playbackFacts()
-          .actionFor(type, stopped = before.needsPreparation && before.playWhenReady)
+        controller.playbackFacts().actionFor(type, stopped = preparation == Preparation.Loaded)
       if (source != null && action != PlaybackAction.Keep) controller.record(type, source)
       if (type == ListeningEvent.Type.Play) controller.play() else controller.pause()
     }
@@ -349,15 +347,16 @@ class PlayerControllerImpl(
     type: ListeningEvent.Type?,
   ): Preparation {
     val bookId = currentBookStoreId.data.first() ?: return Preparation.NoBook
-    val sameBook = controller.currentBookId() == bookId
-    val facts = controller.playbackFacts()
-    if (sameBook && !facts.needsPreparation) {
+    if (controller.currentBookId() == bookId && !controller.playbackFacts().needsPreparation) {
       return Preparation.AlreadyLoaded
     }
-    val action = facts.actionFor(type)
-    if (action == PlaybackAction.Pause) controller.pause()
     return playStateManager.loadBook(bookId) {
       val book = bookRepository.get(bookId) ?: return@loadBook Preparation.NoBook
+      val sameBook = controller.currentBookId() == bookId
+      val facts = controller.playbackFacts()
+      if (sameBook && !facts.needsPreparation) return@loadBook Preparation.AlreadyLoaded
+      val action = facts.actionFor(type)
+      if (action == PlaybackAction.Pause) controller.pause()
       // platform: Commands can crash Media3 while it replaces the book item with chapter marks.
       val items = mediaItemProvider.mediaItemsWithStartPosition(book)
       val index = controller.currentMediaItemIndex
