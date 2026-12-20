@@ -112,7 +112,7 @@ import voice.core.sleeptimer.SleepTimerState
 class VoicePlayerTest {
 
   private val seekTimeStore = spyk(MemoryDataStore(2.seconds))
-  private val autoRewindAmountStore = MemoryDataStore(2.seconds)
+  private val autoRewindAmountStore = spyk(MemoryDataStore(2.seconds))
   private val lastPlaybackSpeedStore = MemoryDataStore(1F)
 
   private val internalPlayer =
@@ -1446,6 +1446,26 @@ class VoicePlayerTest {
       player.shouldHavePosition(0, 20_000)
       assertEquals(1F, player.playbackParameters.speed)
       assertEquals(ListeningEvent.Source.Headset, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `a pause blocks sync only until automatic rewind finishes`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    withAppController { app ->
+      val delay = CompletableDeferred<Duration>()
+      every { autoRewindAmountStore.data } returns flow { emit(delay.await()) }
+      player.play()
+      player.pause()
+      runCurrent()
+      assertEquals(RemoteSeek.Rejected, app.applyRemotePosition(currentBook.remoteJump()))
+      delay.complete(5.seconds)
+      runCurrent()
+      player.shouldHavePosition(0, 10_000)
+      assertEquals(RemoteSeek.Applied, app.applyRemotePosition(currentBook.remoteJump()))
+      player.shouldHavePosition(1, 20_000)
     }
   }
 

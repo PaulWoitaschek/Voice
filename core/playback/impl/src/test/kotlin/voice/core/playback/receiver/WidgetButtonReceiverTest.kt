@@ -87,6 +87,17 @@ class WidgetButtonReceiverTest {
   }
 
   @Test
+  fun `play and start over do not connect for an inactive book`() {
+    coEvery { bookRepository.get(book.id) } returns
+      book.copy(content = book.content.copy(isActive = false))
+    send(intents.playBook(book.id))
+    send(intents.startOver())
+    verify(exactly = 0) {
+      val _ = player.connection
+    }
+  }
+
+  @Test
   fun `start over without a current book does not connect`() {
     currentBookId = null
     send(intents.startOver())
