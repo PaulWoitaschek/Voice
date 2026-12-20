@@ -11,21 +11,17 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.asDeferred
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -68,6 +64,7 @@ class PlayerControllerImpl(
   private val playStateManager: PlayStateManager,
 ) : PlayerController {
 
+  internal val livePlayback = LivePlayback()
   internal var remoteSeek: (suspend (RemotePosition) -> RemoteSeek)? = null
 
   private val connection by lazy {
@@ -329,69 +326,11 @@ class PlayerControllerImpl(
     it.volume = volume
   }
 
-  // platform: the controller only answers on the main thread
   override suspend fun livePlaybackState(bookId: BookId?): LivePlaybackState? =
-    withContext(Dispatchers.Main.immediate) {
-      val controller = awaitConnect() ?: return@withContext null
-      controller.livePlaybackStateSnapshot(bookId)
-    }
+    livePlayback.snapshot(bookId)
 
-  override fun livePlaybackStateFlow(bookId: BookId?): Flow<LivePlaybackState?> = callbackFlow {
-    val controller = awaitConnect()
-    if (controller == null) {
-      trySend(null)
-      close()
-      return@callbackFlow
-    }
-
-    var tickJob: Job? = null
-    fun updateState() {
-      val state = controller.livePlaybackStateSnapshot(bookId)
-      trySend(state)
-      if (state?.isPlaying != true) {
-        tickJob?.cancel()
-        return
-      }
-      if (tickJob?.isActive == true) {
-        return
-      }
-      tickJob = launch {
-        while (isActive) {
-          delay(250.milliseconds)
-          trySend(controller.livePlaybackStateSnapshot(bookId))
-        }
-      }
-    }
-
-    val listener =
-      object : Player.Listener {
-        override fun onEvents(
-          player: Player,
-          events: Player.Events,
-        ) {
-          if (
-            events.containsAny(
-              Player.EVENT_IS_PLAYING_CHANGED,
-              Player.EVENT_PLAY_WHEN_READY_CHANGED,
-              Player.EVENT_MEDIA_ITEM_TRANSITION,
-              Player.EVENT_PLAYBACK_STATE_CHANGED,
-              Player.EVENT_POSITION_DISCONTINUITY,
-              Player.EVENT_PLAYER_ERROR,
-              Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
-            )
-          ) {
-            updateState()
-          }
-        }
-      }
-
-    controller.addListener(listener)
-    updateState()
-    awaitClose {
-      tickJob?.cancel()
-      controller.removeListener(listener)
-    }
-  }
+  override fun livePlaybackStateFlow(bookId: BookId?): Flow<LivePlaybackState?> =
+    livePlayback.observe(bookId)
 
   private inline fun executeAfterPrepare(
     type: ListeningEvent.Type? = null,

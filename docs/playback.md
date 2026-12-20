@@ -40,6 +40,17 @@ Read the facts again after waiting for a connection or a load.
 | Error | Play | Retry at the live position if the file still matches. |
 | Interrupted | Pause | Stay paused when audio focus returns. |
 
+## Reading live progress
+
+The playback service supplies the live position while it runs.
+Opening the library or reading progress for a widget or sync does not start the service.
+These reads do not need a MediaController.
+
+A single read takes a fresh snapshot on Main.
+Without a matching player, the caller gets `null` and can use the saved position.
+A screen can keep observing while the service stops and starts again.
+The service detaches the live source before it releases the player.
+
 ## Three playback signals
 
 [`Player.playbackFacts()`](../core/playback/impl/src/main/kotlin/voice/core/playback/LivePlaybackStateSnapshot.kt) reads Media3 on Main. Voice does not store a second copy of the Media3 state.

@@ -28,11 +28,13 @@ class RemotePlayback(
   private val handler: suspend (RemotePosition) -> RemoteSeek = ::seek
 
   fun attach() {
+    app.livePlayback.attach(player)
     app.remoteSeek = handler
   }
 
   fun detach() {
     if (app.remoteSeek === handler) app.remoteSeek = null
+    app.livePlayback.detach(player)
   }
 
   private suspend fun seek(position: RemotePosition): RemoteSeek {

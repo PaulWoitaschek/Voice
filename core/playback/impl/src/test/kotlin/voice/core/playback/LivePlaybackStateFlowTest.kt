@@ -1,20 +1,32 @@
 package voice.core.playback
 
 import androidx.media3.common.Player
-import androidx.media3.session.MediaController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.spyk
+import io.mockk.verify
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.runner.RunWith
 import voice.core.data.BookId
 
@@ -23,28 +35,129 @@ class LivePlaybackStateFlowTest {
 
   private val scope = TestScope()
   private val bookId = BookId("book")
-  private val player = FakePlayer(bookId)
   private var positionMs = 1_000L
-  private val mediaController =
-    mockk<MediaController> {
-      every { addListener(any()) } answers { player.addListener(firstArg()) }
-      every { removeListener(any()) } answers { player.removeListener(firstArg()) }
-      every { currentMediaItem } answers { player.currentMediaItem }
-      every { currentPosition } answers { positionMs }
-      every { nextMediaItemIndex } answers { player.nextMediaItemIndex }
-      every { duration } answers { player.duration }
-      every { playbackState } answers { player.playbackState }
-      every { isPlaying } answers { player.isPlaying }
-      every { playWhenReady } answers { player.playWhenReady }
-      every { playbackSuppressionReason } answers { player.playbackSuppressionReason }
-      every { playbackParameters } answers { player.playbackParameters }
-      every { playerError } answers { player.playerError }
+  private val player =
+    FakePlayer(bookId).apply {
+      update { it.setContentPositionMs { positionMs } }
     }
   private val controller =
-    mockk<PlayerControllerImpl> {
-      coEvery { awaitConnect() } returns mediaController
-      every { livePlaybackStateFlow(any()) } answers { callOriginal() }
+    spyk(PlayerControllerImpl(mockk(), mockk(), mockk(), mockk(), mockk(), mockk())) {
+      coEvery { awaitConnect() } returns null
     }
+
+  @BeforeTest
+  fun setUp() {
+    Dispatchers.setMain(StandardTestDispatcher(scope.testScheduler))
+  }
+
+  @AfterTest
+  fun tearDown() {
+    Dispatchers.resetMain()
+  }
+
+  @Test
+  fun `reading progress without playback does not connect to the service`() = scope.runTest {
+    assertNull(controller.livePlaybackState(bookId))
+    assertNull(controller.livePlaybackStateFlow(bookId).stateIn(backgroundScope).value)
+    coVerify(exactly = 0) { controller.awaitConnect() }
+  }
+
+  @Test
+  fun `reading progress uses the latest position of the matching book without connecting`() =
+    scope.runTest {
+      controller.livePlayback.attach(player)
+      assertEquals(1_000L, controller.livePlaybackState(bookId)?.positionMs)
+      positionMs = 1_125L
+      assertEquals(1_125L, controller.livePlaybackState()?.positionMs)
+      assertNull(controller.livePlaybackState(BookId("other")))
+      coVerify(exactly = 0) { controller.awaitConnect() }
+    }
+
+  @Test
+  fun `a screen stays open while the service starts stops and starts again`() = scope.runTest {
+    controller.livePlaybackStateFlow(bookId).test {
+      assertNull(awaitItem())
+      controller.livePlayback.attach(player)
+      assertEquals(1_000L, awaitItem()?.positionMs)
+      positionMs = 1_250L
+      advanceTimeBy(249)
+      expectNoEvents()
+      advanceTimeBy(1)
+      runCurrent()
+      assertEquals(1_250L, awaitItem()?.positionMs)
+      controller.livePlayback.detach(player)
+      assertNull(awaitItem())
+      assertNull(controller.livePlaybackState())
+      advanceTimeBy(1_000)
+      expectNoEvents()
+      controller.livePlayback.attach(FakePlayer(bookId, 5_000))
+      assertEquals(5_000L, awaitItem()?.positionMs)
+    }
+    coVerify(exactly = 0) { controller.awaitConnect() }
+  }
+
+  @Test
+  fun `a screen for another book gets no progress ticks`() = scope.runTest {
+    controller.livePlayback.attach(player)
+    controller.livePlaybackStateFlow(BookId("other")).test {
+      assertNull(awaitItem())
+      listenForOneSecond()
+      expectNoEvents()
+    }
+  }
+
+  @Test
+  fun `the last screen to close removes the player listener`() = scope.runTest {
+    val empty = mockk<Player>(relaxUnitFun = true) { every { currentMediaItem } returns null }
+    controller.livePlayback.attach(empty)
+    verify(exactly = 0) { empty.addListener(any()) }
+
+    val states = controller.livePlaybackStateFlow()
+    states.test {
+      assertNull(awaitItem())
+      states.test { assertNull(awaitItem()) }
+      verify(exactly = 1) { empty.addListener(any()) }
+      verify(exactly = 0) { empty.removeListener(any()) }
+    }
+    verify(exactly = 1) { empty.removeListener(any()) }
+  }
+
+  @Test
+  fun `a call stops progress ticks until playback resumes`() = scope.runTest {
+    controller.livePlayback.attach(player)
+    controller.livePlaybackStateFlow().test {
+      assertEquals(true, awaitItem()?.isPlaying)
+      startCall()
+      assertEquals(false, awaitItem()?.isPlaying)
+      listenForOneSecond()
+      expectNoEvents()
+      endCall()
+      assertEquals(true, awaitItem()?.isPlaying)
+    }
+  }
+
+  @Test
+  fun `the old service cannot update or detach its replacement`() = scope.runTest {
+    val callback = slot<Player.Listener>()
+    val old =
+      mockk<Player>(relaxUnitFun = true) {
+        every { addListener(capture(callback)) } returns Unit
+        every { currentMediaItem } returns null
+      }
+    controller.livePlayback.attach(old)
+    controller.livePlaybackStateFlow(bookId).test {
+      assertNull(awaitItem())
+      controller.livePlayback.attach(player)
+      verify { old.removeListener(callback.captured) }
+      controller.livePlayback.detach(old)
+      assertEquals(1_000L, awaitItem()?.positionMs)
+      callback.captured.onEvents(old, mockk { every { containsAny(*anyIntVararg()) } returns true })
+      runCurrent()
+      expectNoEvents()
+      listenForOneSecond()
+      assertEquals(2_000L, expectMostRecentItem()?.positionMs)
+    }
+  }
 
   @Test
   fun `opening the player during a call shows progress after the call`() = scope.runTest {
@@ -90,8 +203,10 @@ class LivePlaybackStateFlowTest {
     assertEquals(1_000L, state.value?.positionMs)
   }
 
-  private suspend fun TestScope.openPlayer() =
-    controller.livePlaybackStateFlow(bookId).stateIn(backgroundScope)
+  private suspend fun TestScope.openPlayer(): StateFlow<LivePlaybackState?> {
+    controller.livePlayback.attach(player)
+    return controller.livePlaybackStateFlow(bookId).stateIn(backgroundScope)
+  }
 
   private fun startCall() {
     player.update {
