@@ -1,24 +1,9 @@
 # Voice
 
-**An audiobook player for Android.**
+**A calm home for your audiobooks**
 
-Voice remembers where you stopped and rewinds a few seconds after a pause.
-Jump between chapters, save bookmarks and skip silence.
-
-<p align="center">
-  <img alt="Voice library view" width="30%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png" />
-  <img alt="Voice player view" width="30%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png" />
-  <img alt="Voice sleep timer" width="30%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png" />
-</p>
-
-## Why Voice?
-
-- **Your audiobooks** — Add a folder once and Voice organizes your books.
-- **Your pace** — Change the speed, boost the volume or let the sleep timer fade out the sound.
-- **In the car** — Continue listening with Android Auto.
-- **Privacy** — Your library stays on your device. You can listen without an account or ads.
-
-## Download
+Voice plays the DRM-free audiobook files you already have, right from your phone.
+No account, no ads, nothing behind a paywall. Just you and your stories.
 
 <a href="https://play.google.com/store/apps/details?id=de.ph1b.audiobook">
   <img alt="Get it on Google Play"
@@ -31,15 +16,28 @@ Jump between chapters, save bookmarks and skip silence.
        src="https://f-droid.org/badge/get-it-on.png" />
 </a>
 
-## Learn more
+Free and open source · Android 9 or newer · [More ways to install](https://voice.woitaschek.de/#download)
 
-The [website](https://voice.woitaschek.de) shows what Voice can do, where to get it, and answers common questions in the [FAQ](https://voice.woitaschek.de/faq/).
+<p align="center">
+  <img alt="Voice library view" width="30%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png" />
+  <img alt="Voice player view" width="30%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_en-US.png" />
+  <img alt="Voice sleep timer" width="30%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_en-US.png" />
+</p>
 
-You can also [report a problem or suggest a feature](CONTRIBUTING.md).
+## Why Voice?
 
-## Support Voice
+- **The player** — Voice takes its colors from the cover and remembers your place in every book.
+- **Bookmarks and history** — Save a favorite quote or find your way back after a jump.
+- **Sleep timer** — Let the story fade out after a while or at the end of a chapter.
+- **Your library** — Pick a folder once. Voice finds new books as you add them.
+- **Audiobookshelf** — Stream from your own server or download books to listen offline.
 
-Voice has no ads, no investors and no company behind it. It's made by one developer and kept going by its listeners. Monthly support is what lets me plan the next release, not just the next fix. Ko-fi needs no account:
+[Explore Voice](https://voice.woitaschek.de/) · [Read the FAQ](https://voice.woitaschek.de/faq/) · [Report a problem or suggest a feature](CONTRIBUTING.md)
+
+## Made by one developer, kept going by listeners
+
+Voice has no ads, no investors, and no company behind it.
+Monthly support lets me plan the next release. Ko-fi needs no account.
 
 <a href="https://ko-fi.com/paul_voice">
   <img alt="Support on Ko-fi"
