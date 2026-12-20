@@ -1,11 +1,9 @@
 # Voice
 
-[![CI](https://github.com/PaulWoitaschek/Voice/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PaulWoitaschek/Voice/actions/workflows/ci.yml)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE.md)
+**An audiobook player for Android.**
 
-**A clean, user-focused audiobook player for Android, built to be reliable and a joy to use.**
-
-Voice turns your own audiobook files into a calm, focused listening library. It remembers where you stopped, keeps playback controls close, and includes the audiobook-specific details that generic music players miss: chapter navigation, sleep timer, bookmarks, playback speed, silence skipping, and auto-rewind after pauses.
+Voice remembers where you stopped and rewinds a few seconds after a pause.
+Jump between chapters, save bookmarks and skip silence.
 
 <p align="center">
   <img alt="Voice library view" width="30%" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_en-US.png" />
@@ -15,9 +13,10 @@ Voice turns your own audiobook files into a calm, focused listening library. It 
 
 ## Why Voice?
 
-- **Made for your files:** Add a folder once and Voice organizes your local M4B, MP3, M4A, OGG, OGA, and OPUS audiobooks.
-- **Built for listening:** Resume positions, bookmarks, sleep timer fade-out, volume boost, speed control, and Android Auto support are part of the core experience.
-- **Private and uncluttered:** No account, no ads, no forced cloud sync. Your library stays on your device.
+- **Your audiobooks** — Add a folder once and Voice organizes your books.
+- **Your pace** — Change the speed, boost the volume or let the sleep timer fade out the sound.
+- **In the car** — Continue listening with Android Auto.
+- **Privacy** — Your library stays on your device. You can listen without an account or ads.
 
 ## Download
 
@@ -36,11 +35,7 @@ Voice turns your own audiobook files into a calm, focused listening library. It 
 
 The [website](https://voice.woitaschek.de) shows what Voice can do, where to get it, and answers common questions in the [FAQ](https://voice.woitaschek.de/faq/).
 
-## Contributing
-
-Bug reports and feature requests are very welcome, see the [Contributing guide](CONTRIBUTING.md). Pull requests only on request.
-
-See [Architecture](docs/architecture.md) for the module boundaries and dependencies.
+You can also [report a problem or suggest a feature](CONTRIBUTING.md).
 
 ## Support Voice
 

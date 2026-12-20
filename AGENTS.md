@@ -2,7 +2,7 @@
 
 Voice is a modular Android audiobook player.
 
-- Build the app with `./gradlew :app:assembleFossDebug`. Only Play builds need `app/src/play/google-services.json`.
+- Build the app: `./gradlew :app:assembleFossDebug`.
 - If installing a debug build fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the installed app was signed with a different key. Never uninstall it to get around this, as that wipes the user's library. Ask the user instead.
 - Local builds take a version code from the clock, above every release so far. If an install still fails with `INSTALL_FAILED_VERSION_DOWNGRADE`, `adb install -r -d` works over an installed debug build. Otherwise ask the user, never uninstall.
 - Write new scripts in TypeScript, in `scripts/` or in the `scripts/` folder of a skill. They run directly on Node 24.2+.
@@ -12,8 +12,6 @@ Voice is a modular Android audiobook player.
 - Start each comment with the marker of its reason: `platform:`, `order:`, `format:`, `guard:`, `perf:`, `compat:`, `mirror:`, `ux:`, `a11y:` or `product:`. For example, `// guard: a second tap would add the folder twice`. A `mirror:` comment names the other place, like `[BookSearch]` or a file path. If no marker fits, delete the comment. The commit hook and CI check this, and `scripts/check_comment_reasons.ts` says what each marker means.
 - Keep complexity low, as every line of code is maintained for years. Build the simplest version that solves the problem listeners actually have. If an edge case would add a lot of code, stored data or a migration, leave it out and name it in the pull request, or ask first.
 - In the Play build, logs from `Logger.d` up go to Crashlytics. Never log names, titles, URIs, ids, server addresses, what the listener typed or whole objects. Log counts, positions and types instead. Pass exceptions as the throwable, don't put them in the message. Use `Logger.nonFatal` only for what should never happen.
-
-For releases, see [Releasing](docs/releasing.md). For [store artwork](artwork/README.md) and the [website](website/README.md), follow the local instructions.
 
 ## Ownership
 
