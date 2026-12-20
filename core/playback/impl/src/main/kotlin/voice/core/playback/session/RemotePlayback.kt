@@ -6,13 +6,13 @@ import voice.core.data.ListeningEvent
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
-import voice.core.playback.change
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
 import voice.core.playback.playbackFacts
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
+import voice.core.playback.target
 
 @Inject
 class RemotePlayback(
@@ -64,7 +64,7 @@ class RemotePlayback(
 
   internal fun seek(position: RemotePosition, from: PlaybackPosition, target: PlaybackItem) {
     val time = position.positionInChapter
-    val to = position.change.target
+    val to = position.target
     if (from == to) return
     val offset = target.positionInMediaItem(time)
     positionUpdater.applySavedPosition {

@@ -144,7 +144,8 @@ A rejected proposal or a storage error leaves the player and history unchanged.
 A local change or a write error can cause the next sync to submit the same proposal again.
 Voice identifies a retry by book, chapter, file time, timestamp and requested speed.
 A retry keeps the listener's speed, including a change back to the original speed.
-Voice remembers the rejected proposal and the original speed until a successful import or process exit.
+Voice tracks local speed changes from the first check, including while it saves other books.
+It remembers one proposal with speed per book until the proposal changes, the import succeeds or the process exits.
 This covers a retry after the service stops. A later proposal at the same place can bring a new speed.
 
 Cancellation before the final check stops the write.

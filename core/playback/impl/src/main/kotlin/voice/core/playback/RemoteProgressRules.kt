@@ -2,25 +2,23 @@ package voice.core.playback
 
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
-import kotlin.time.Instant
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.playback.history.PlaybackPosition
 
-internal data class RemoteChange(
-  val target: PlaybackPosition,
-  val playedAt: Instant,
-  val speed: Float?,
-)
-
-internal val RemotePosition.change: RemoteChange
-  get() = RemoteChange(PlaybackPosition(book.id, chapterId, positionInChapter), playedAt, speed)
+internal val RemotePosition.target: PlaybackPosition
+  get() = PlaybackPosition(book.id, chapterId, positionInChapter)
 
 internal class ImportRetries {
   private class Attempt(position: RemotePosition) {
-    val change = position.change
+    private val target = position.target
+    private val playedAt = position.playedAt
+    private val speed = position.speed
     val originalSpeed = position.book.content.playbackSpeed
     @Volatile var speedChanged = false
+
+    fun matches(position: RemotePosition): Boolean =
+      target == position.target && playedAt == position.playedAt && speed == position.speed
   }
 
   private val attempts = ConcurrentHashMap<BookId, Attempt>()
@@ -33,7 +31,7 @@ internal class ImportRetries {
     if (position.speed == null) return position
     val attempt =
       attempts.compute(position.book.id) { _, last ->
-        last?.takeIf { it.change == position.change } ?: Attempt(position)
+        last?.takeIf { it.matches(position) } ?: Attempt(position)
       }!!
     return if (
       attempt.speedChanged || attempt.originalSpeed != position.book.content.playbackSpeed
