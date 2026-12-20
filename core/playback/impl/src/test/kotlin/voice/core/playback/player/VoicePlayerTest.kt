@@ -1195,6 +1195,24 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a buffering controller protects the position before the player starts`() = scope.runTest {
+    withPausedBook { app, book ->
+      val controller =
+        spyk(requireNotNull(app.awaitConnect())) {
+          every { playbackState } returns Player.STATE_BUFFERING
+          every { playWhenReady } returns true
+          every { isPlaying } returns false
+        }
+      coEvery { app.awaitConnect() } returns controller
+
+      assertEquals(RemoteSeek.Rejected, app.applyRemotePosition(book.remoteJump()))
+      player.shouldHavePosition(0, 0)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
   fun `playback starts before a seek from another device`() = scope.runTest {
     withPausedBook { app, book ->
       player.play()
@@ -1414,6 +1432,7 @@ class VoicePlayerTest {
         runCurrent()
         assertEquals(25_000L, currentBook.position)
         assertTrue(currentBook.content.lastPlayedAt > remote.playedAt)
+        assertEquals(1, historyEvents.count { it.source == ListeningEvent.Source.OtherDevice })
       }
     }
 

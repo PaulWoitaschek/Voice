@@ -23,7 +23,8 @@ A headset skip moves by the configured time. The chapter buttons in the app move
 
 The app records its command with the original source. `CommandSourceResolver` excludes these controllers from external history.
 For an external command, `VoicePlayer` records the source from the session.
-A remote seek records one jump from `OtherDevice`. A rejected proposal or a retry at the same target adds no jump.
+A remote seek records one jump from `OtherDevice`. Rejecting a proposal before the seek adds no jump.
+A local seek during the write keeps the earlier jump in history. A retry at the same target adds no jump.
 
 The controller decides whether to prepare the book before it sends a command.
 The service applies the same rules to commands from other controllers.
@@ -46,9 +47,10 @@ Read the facts again after waiting for a connection or a load.
 | Question | Signal | Use |
 | --- | --- | --- |
 | Does the listener want playback? | `wantsPlayback` excludes an idle, failed or ended player. | Protect local progress during buffering or a call. |
-| Does time advance? | `isPlaying` comes from Media3. | Update the display every 250 ms and measure listening time. |
+| Does time advance? | `isPlaying` comes from Media3. | Update the display every 250 ms while the matching book plays. |
 | Which button should Voice show? | `showsPauseButton` follows the Media3 button rule. | Keep Pause available during a call or TalkBack speech. |
 
+The recorder measures listening time with its own clock.
 A call can stop the clock while playback remains requested. The listener can still pause the book.
 `LivePlaybackState` carries all three signals with the book, chapter, position, speed and any playback error.
 The screen uses the live position only when the book matches and the chapter still exists.

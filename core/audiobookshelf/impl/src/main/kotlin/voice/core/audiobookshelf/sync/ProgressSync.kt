@@ -158,11 +158,11 @@ internal class ProgressSync(
     when {
       serverChanged &&
         localChanged &&
-        (isPlaying(book.id) ||
+        (wantsPlayback(book.id) ||
           book.content.lastPlayedAt.toEpochMilliseconds() > server.lastUpdate) -> {
         send(account, book, server.lastUpdate)?.let { changes.synced[book.id.value] = it }
       }
-      serverChanged -> if (!isPlaying(book.id)) changes.queueImport(book, serverProgress)
+      serverChanged -> if (!wantsPlayback(book.id)) changes.queueImport(book, serverProgress)
       localChanged -> {
         send(account, book, synced?.serverLastUpdate ?: 0)?.let {
           changes.synced[book.id.value] = it
@@ -213,7 +213,7 @@ internal class ProgressSync(
     }
   }
 
-  private fun isPlaying(bookId: BookId): Boolean {
+  private fun wantsPlayback(bookId: BookId): Boolean {
     return playStateManager.playState == PlayStateManager.PlayState.Playing(bookId)
   }
 
