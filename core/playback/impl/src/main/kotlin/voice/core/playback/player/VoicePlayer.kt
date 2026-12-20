@@ -394,6 +394,12 @@ class VoicePlayer(
     volumeGain.gain = Decibel(content.gain)
   }
 
+  internal val localCommands
+    get() = positionUpdater.localCommands
+
+  internal suspend fun retryRemotePosition(position: RemotePosition) =
+    positionUpdater.retryRemotePosition(position)
+
   internal suspend fun applyRemotePosition(position: RemotePosition, seek: () -> Unit): RemoteSeek =
     positionUpdater.applyRemotePosition(position, seek)
 
@@ -403,7 +409,7 @@ class VoicePlayer(
   }
 
   override fun setPlaybackSpeed(speed: Float) {
-    positionUpdater.localCommand()
+    positionUpdater.speedChanged()
     super.setPlaybackSpeed(speed)
     scope.launch {
       updateBook { it.copy(playbackSpeed = speed) }

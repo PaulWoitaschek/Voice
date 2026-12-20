@@ -8,17 +8,21 @@ import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.RemotePosition
 import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteSeek
+import voice.core.playback.applyTo
+import voice.core.playback.check
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
@@ -34,10 +38,31 @@ class PositionUpdater(
   private var player: Player? = null
   private var updateJob: Job? = null
   private var seeking = false
-  private var remote: PlaybackPosition? = null
+  @Volatile private var remote: RemoteJump? = null
+  internal var localCommands = 0L
+    private set
+
+  private class RemoteJump(val proposal: RemotePosition, val actual: PlaybackPosition) {
+    @Volatile var saved = false
+  }
 
   internal fun localCommand() {
-    if (!seeking) remote = null
+    if (seeking) return
+    localCommands++
+    remote = null
+  }
+
+  internal fun speedChanged() {
+    val pending = remote?.saved == false
+    localCommand()
+    if (pending) flushPosition()
+  }
+
+  internal suspend fun retryRemotePosition(position: RemotePosition): RemoteSeek? {
+    val jump = remote ?: return null
+    if (jump.saved || jump.proposal != position || jump.actual != player?.playbackPosition())
+      return null
+    return save(jump)
   }
 
   internal suspend fun applyRemotePosition(position: RemotePosition, seek: () -> Unit): RemoteSeek {
@@ -57,18 +82,28 @@ class PositionUpdater(
       return RemoteSeek.Rejected
 
     // order: Media3 can report the same jump again after the write.
-    remote = actual
-    var saved = false
-    bookRepo.updateBook(target.bookId) { content ->
-      if (
-        remote === actual &&
-          position.check(content, playStateManager) == RemotePositionResult.Applied
-      ) {
-        saved = true
-        position.applyTo(content)
-      } else content
+    val jump = RemoteJump(position, actual)
+    remote = jump
+    return save(jump)
+  }
+
+  private suspend fun save(jump: RemoteJump): RemoteSeek {
+    val position = jump.proposal
+    // order: PlaybackService can wait for the repository lock on Main during shutdown.
+    withContext(Dispatchers.IO) {
+      var applied = false
+      bookRepo.updateBook(position.book.id) { content ->
+        if (
+          remote === jump &&
+            position.check(content, playStateManager) == RemotePositionResult.Applied
+        ) {
+          applied = true
+          position.applyTo(content)
+        } else content
+      }
+      if (applied) jump.saved = true
     }
-    return if (saved && remote === actual) RemoteSeek.Applied else RemoteSeek.Rejected
+    return if (jump.saved && remote === jump) RemoteSeek.Applied else RemoteSeek.Rejected
   }
 
   fun attachTo(player: Player) {
@@ -130,7 +165,13 @@ class PositionUpdater(
 
   suspend fun flushPositionNow() {
     val position = player?.playbackPosition() ?: return
-    if (position == remote) return
+    val jump = remote
+    if (jump != null && position == jump.actual) {
+      if (!jump.saved) {
+        val _ = save(jump)
+      }
+      return
+    }
     remote = null
     val (bookId, chapterId, positionInChapter) = position
     bookRepo.updateBook(bookId) { content ->

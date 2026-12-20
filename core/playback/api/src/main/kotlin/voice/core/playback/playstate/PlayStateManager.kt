@@ -45,19 +45,22 @@ class PlayStateManager {
     loaded = if (bookId != null && chapterId != null) LoadedChapter(bookId, chapterId) else null
   }
 
-  fun canStoreRemotePosition(original: BookContent, current: BookContent): Boolean {
-    if (!canApplyRemotePosition(original, current)) return false
-    val chapter = loaded ?: return true
-    return chapter.bookId != original.id || chapter.chapterId !in current.chapters
-  }
-
-  fun canApplyRemotePosition(original: BookContent, current: BookContent): Boolean =
-    original.id !in loading &&
+  fun canApplyRemotePosition(
+    original: BookContent,
+    current: BookContent,
+    storeOnly: Boolean = false,
+  ): Boolean {
+    val chapter = loaded
+    return !(storeOnly &&
+      chapter?.bookId == original.id &&
+      chapter.chapterId in current.chapters) &&
+      original.id !in loading &&
       playState != PlayState.Playing(original.id) &&
       current.chapters == original.chapters &&
       current.currentChapter == original.currentChapter &&
       current.positionInChapter == original.positionInChapter &&
       current.lastPlayedAt == original.lastPlayedAt
+  }
 
   private data class LoadedChapter(val bookId: BookId, val chapterId: ChapterId)
 

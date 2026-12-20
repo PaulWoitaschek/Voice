@@ -98,9 +98,12 @@ class PlayerControllerImpl(
     withContext(Dispatchers.Main.immediate) {
       val book = position.book
       val speed = position.speed
-      if (servicePlayer?.currentBookId() != book.id) return@withContext RemoteSeek.StoreOnly
-      val controller = awaitConnect()
       val player = servicePlayer ?: return@withContext RemoteSeek.StoreOnly
+      if (player.currentBookId() != book.id) return@withContext RemoteSeek.StoreOnly
+      val commands = player.localCommands
+      val controller = awaitConnect()
+      if (player !== servicePlayer || commands != player.localCommands)
+        return@withContext RemoteSeek.Rejected
       val from = player.playbackPosition()
       if (from == null || from.bookId != book.id || from.chapterId !in book.content.chapters)
         return@withContext RemoteSeek.StoreOnly
@@ -110,6 +113,10 @@ class PlayerControllerImpl(
           (!controller.showsPlayButton() || controller.playbackPosition() != from)
       )
         return@withContext RemoteSeek.Rejected
+      if (!player.showsPlayButton()) return@withContext RemoteSeek.Rejected
+      player.retryRemotePosition(position)?.let {
+        return@withContext it
+      }
       if (speed != null) {
         val previousSpeed = book.content.playbackSpeed
         if (
@@ -120,8 +127,7 @@ class PlayerControllerImpl(
       }
       // mirror: The last mark in [Chapter.chapterMarks] ends 1 ms before the file ends.
       if (
-        !player.showsPlayButton() ||
-          from.chapterId != book.content.currentChapter ||
+        from.chapterId != book.content.currentChapter ||
           abs(from.time - book.content.positionInChapter) > 1
       )
         return@withContext RemoteSeek.Rejected
@@ -129,6 +135,14 @@ class PlayerControllerImpl(
       val id = position.chapterId
       val time = position.positionInChapter
       val target = book.playbackItemForPosition(id, time) ?: return@withContext RemoteSeek.Rejected
+      val reload =
+        player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE
+      if (
+        !reload &&
+          (target.index >= player.mediaItemCount ||
+            player.getMediaItemAt(target.index).mediaId.toMediaIdOrNull() != target.mediaId)
+      )
+        return@withContext RemoteSeek.Rejected
       val offset = target.positionInMediaItem(time)
       player.applyRemotePosition(position) {
         historyRecorder.record(
@@ -137,9 +151,7 @@ class PlayerControllerImpl(
           from,
           PlaybackPosition(book.id, id, time),
         )
-        if (
-          player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE
-        ) {
+        if (reload) {
           player.pause()
           player.setMediaItems(mediaItemProvider.playbackItems(book), target.index, offset)
           player.prepare()

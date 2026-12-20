@@ -37,7 +37,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.RemotePosition
-import voice.core.playback.RemoteProgress
+import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.RemoteSeek
 import voice.core.playback.playstate.PlayStateManager
 
@@ -574,7 +574,7 @@ class ProgressSyncTest {
       syncedProgressStore = SyncedProgressStore(syncedProgress),
       playStateManager = playStateManager,
       playerController = playerController,
-      remoteProgress = RemoteProgress(repo, playStateManager, playerController),
+      remoteProgress = RemoteProgressImpl(repo, playStateManager, playerController),
     )
   }
 

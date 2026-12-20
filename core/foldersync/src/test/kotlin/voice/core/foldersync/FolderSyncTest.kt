@@ -34,7 +34,7 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.data.syncKey
 import voice.core.playback.PlayerController
 import voice.core.playback.RemotePosition
-import voice.core.playback.RemoteProgress
+import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.RemoteSeek
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
@@ -722,7 +722,7 @@ class FolderSyncTest {
       audiobookFolders = audiobookFolders,
       bookRepository = repo,
       bookmarkRepo = bookmarkRepo,
-      remoteProgress = RemoteProgress(repo, playStateManager, playerController),
+      remoteProgress = RemoteProgressImpl(repo, playStateManager, playerController),
       mediaScanTrigger = mediaScanTrigger,
       currentBookStore = CurrentBookStore(currentBookStore),
       clock =

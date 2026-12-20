@@ -345,11 +345,15 @@ class LibrarySessionCallbackTest {
 
     val resume = callback.onPlaybackResumption(session, notification, true)
     runCurrent()
-    assertFalse(playStateManager.canStoreRemotePosition(book.content, book.content))
+    assertFalse(
+      playStateManager.canApplyRemotePosition(book.content, book.content, storeOnly = true),
+    )
 
     assertTrue(resume.cancel(false))
     runCurrent()
-    assertTrue(playStateManager.canStoreRemotePosition(book.content, book.content))
+    assertTrue(
+      playStateManager.canApplyRemotePosition(book.content, book.content, storeOnly = true),
+    )
   }
 
   @Test
@@ -361,7 +365,9 @@ class LibrarySessionCallbackTest {
       {
         playStateManager.writeRemotePositions {
           assertFalse(playStateManager.canApplyRemotePosition(book.content, book.content))
-          assertTrue(playStateManager.canStoreRemotePosition(other.content, other.content))
+          assertTrue(
+            playStateManager.canApplyRemotePosition(other.content, other.content, storeOnly = true),
+          )
         }
         MediaItemsWithStartPosition(marks, 1, 0)
       }
@@ -378,12 +384,16 @@ class LibrarySessionCallbackTest {
 
     assertTrue(result.isDone)
     assertEquals(1, result.get().startIndex)
-    assertFalse(playStateManager.canStoreRemotePosition(book.content, book.content))
+    assertFalse(
+      playStateManager.canApplyRemotePosition(book.content, book.content, storeOnly = true),
+    )
     assertTrue(playStateManager.canApplyRemotePosition(book.content, book.content))
     val replacement = other.content.copy(id = book.id)
-    assertTrue(playStateManager.canStoreRemotePosition(replacement, replacement))
+    assertTrue(playStateManager.canApplyRemotePosition(replacement, replacement, storeOnly = true))
     playStateManager.onMediaItemChanged(null)
-    assertTrue(playStateManager.canStoreRemotePosition(book.content, book.content))
+    assertTrue(
+      playStateManager.canApplyRemotePosition(book.content, book.content, storeOnly = true),
+    )
   }
 
   @Test
