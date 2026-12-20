@@ -131,7 +131,7 @@ Only playback converts these coordinates to a Media3 item and an offset.
 
 1. Check the original chapter list, position and timestamp. Check the original speed if the proposal includes speed.
 2. Check pending saves, loads and conflicting commands for this book. Include commands that still wait for a connection.
-   Protect pending skips while the service reads the skip interval.
+   Protect pending skips for the current playlist while the service reads the skip interval.
    Check the player and any connected controller on Main. A command can reach either one first.
 3. Check the target against the playlist. The final chapter mark can end one millisecond before the file ends.
 4. Check the original data and pending request again under the repository lock.

@@ -1219,7 +1219,7 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `a delayed skip stays with the original book`() = scope.runTest {
+  fun `a delayed skip does not block sync or move the next book`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
@@ -1233,9 +1233,14 @@ class VoicePlayerTest {
     player.prepare()
     awaitReady()
     player.shouldHavePosition(0, 30_000)
-    delay.complete(20.seconds)
-    runCurrent()
-    player.shouldHavePosition(0, 30_000)
+    withAppController {
+      val result = loadedProgress.applyIfLoaded(currentBook.remoteJump())
+      delay.complete(20.seconds)
+      runCurrent()
+      assertEquals(RemotePositionResult.Applied, result)
+      assertEquals(0, player.pendingSeeks)
+      player.shouldHavePosition(1, 20_000)
+    }
   }
 
   @Test

@@ -185,6 +185,11 @@ class VoicePlayer(
   private var playlistGeneration = 0
   private var pendingRestart: Job? = null
 
+  private fun playlistChanged() {
+    playlistGeneration++
+    pendingSeeks = 0
+  }
+
   private fun localCommand() {
     pendingRestart?.cancel()
     positionUpdater.localCommand()
@@ -203,7 +208,7 @@ class VoicePlayer(
         val value = read()
         if (isActive && generation == playlistGeneration) seek(value)
       } finally {
-        pendingSeeks--
+        if (generation == playlistGeneration) pendingSeeks--
       }
     }
   }
@@ -307,7 +312,7 @@ class VoicePlayer(
   }
 
   fun refreshSeries(items: MediaItemsWithStartPosition) {
-    playlistGeneration++
+    playlistChanged()
     if (player.playbackFacts().needsPreparation) {
       // platform: an ended player can still have playWhenReady set
       player.pause()
@@ -318,7 +323,7 @@ class VoicePlayer(
   }
 
   override fun clearMediaItems() {
-    playlistGeneration++
+    playlistChanged()
     super.clearMediaItems()
   }
 
@@ -327,7 +332,7 @@ class VoicePlayer(
     startIndex: Int,
     startPositionMs: Long,
   ) {
-    playlistGeneration++
+    playlistChanged()
     if (mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()?.bookId != player.currentBookId()) {
       localCommand()
       stopped = true
