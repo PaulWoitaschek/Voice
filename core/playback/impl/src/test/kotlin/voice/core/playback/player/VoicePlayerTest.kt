@@ -1202,11 +1202,14 @@ class VoicePlayerTest {
       var change = true
       coEvery { repository.updateBook(book.id, any()) } coAnswers
         {
-          if (change) {
-            change = false
-            withContext(Dispatchers.Main) { player.setPlaybackSpeed(1.25F) }
+          val update = secondArg<(BookContent) -> BookContent>()
+          withContext(Dispatchers.Main) {
+            if (change) {
+              change = false
+              player.setPlaybackSpeed(1.25F)
+            }
+            currentBook = currentBook.update(update)
           }
-          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
         }
       assertEquals(RemoteSeek.Applied, app.applyRemotePosition(book.remoteJump()))
       runCurrent()
