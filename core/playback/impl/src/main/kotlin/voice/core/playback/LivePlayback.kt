@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import voice.core.data.BookId
+import voice.core.playback.history.PlaybackPosition
+import voice.core.playback.history.playbackPosition
 
 internal class LivePlayback : Player.Listener {
   private val observers = mutableSetOf<() -> Unit>()
@@ -31,6 +33,8 @@ internal class LivePlayback : Player.Listener {
   fun detach(player: Player) {
     if (this.player === player) this.player = null
   }
+
+  fun position(): PlaybackPosition? = player?.playbackPosition()
 
   suspend fun snapshot(bookId: BookId?): LivePlaybackState? =
     withContext(Dispatchers.Main.immediate) { player?.livePlaybackStateSnapshot(bookId) }

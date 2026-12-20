@@ -47,6 +47,7 @@ The first command opens it. Overlapping commands keep it until they all finish.
 Voice waits five seconds after the last command so rapid taps can reuse the connection.
 The next command cancels that wait or opens a new connection.
 Releasing the controller leaves playback under the control of the service.
+Recording a sleep timer event uses the live or saved position without opening a connection.
 
 ## Reading live progress
 
@@ -89,6 +90,7 @@ The handler reads the controller only when one already exists. Sync cannot open 
 
 1. Check the original chapter list, position and timestamp. Check the original speed if the proposal includes speed.
 2. Reject a proposal while a local command is in progress, including the connection attempt.
+   Protect pending skips while the service reads the skip interval.
    Check the player and any connected controller on Main. A command can reach either one first.
 3. Check the target against the playlist. Seek while paused and apply the optional speed to the same book.
 4. Read the actual position. The final chapter mark can end one millisecond before the file ends.

@@ -227,7 +227,10 @@ class PlayerControllerImpl(
     type: ListeningEvent.Type,
     source: ListeningEvent.Source,
   ) {
-    launchCommand { it.record(type, source) }
+    scope.launch {
+      val position = livePlayback.position() ?: storedPosition() ?: return@launch
+      historyRecorder.record(type, source, position)
+    }
   }
 
   private suspend fun MediaController.record(

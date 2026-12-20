@@ -174,11 +174,25 @@ class VoicePlayer(
 
   override fun seekForward() = skip(ListeningEvent.Type.SkipForward)
 
+  internal var pendingSeeks = 0
+    private set
+
+  private fun launchSeek(seek: suspend () -> Unit) {
+    pendingSeeks++
+    scope.launch {
+      try {
+        seek()
+      } finally {
+        pendingSeeks--
+      }
+    }
+  }
+
   private fun skip(type: ListeningEvent.Type) {
     positionUpdater.localCommand()
     val source = commandSourceResolver.current()
     val position = player.playbackPosition()
-    scope.launch {
+    launchSeek {
       val skipAmount = seekTimeStore.data.first()
       recordExternalCommand(source, type, position)
       val facts = player.playbackFacts()
@@ -186,20 +200,20 @@ class VoicePlayer(
       if (facts.failed) player.prepare()
       if (type == ListeningEvent.Type.SkipBack) {
         player.seekBackBy(skipAmount, crossMediaItems = true)
-        return@launch
+        return@launchSeek
       }
 
       val currentPosition =
         player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds?.coerceAtLeast(ZERO)
-          ?: return@launch
+          ?: return@launchSeek
       val newPosition = currentPosition + skipAmount
 
       val duration =
-        player.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: return@launch
+        player.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: return@launchSeek
 
       if (newPosition > duration) {
         // product: The listener should hear the first words of the new chapter.
-        val (index, time) = player.nextChapterTarget() ?: return@launch
+        val (index, time) = player.nextChapterTarget() ?: return@launchSeek
         player.seekTo(index, time)
       } else {
         player.seekTo(newPosition.inWholeMilliseconds)
@@ -352,7 +366,7 @@ class VoicePlayer(
     val currentPosition =
       player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: ZERO
     if (currentPosition > ZERO) {
-      scope.launch {
+      launchSeek {
         player.seekBackBy(
           rewind = autoRewindAmountStore.data.first(),
           crossMediaItems = false,

@@ -38,13 +38,16 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -108,7 +111,7 @@ import voice.core.sleeptimer.SleepTimerState
 @RunWith(AndroidJUnit4::class)
 class VoicePlayerTest {
 
-  private val seekTimeStore = MemoryDataStore(2.seconds)
+  private val seekTimeStore = spyk(MemoryDataStore(2.seconds))
   private val autoRewindAmountStore = MemoryDataStore(2.seconds)
   private val lastPlaybackSpeedStore = MemoryDataStore(1F)
 
@@ -1149,6 +1152,40 @@ class VoicePlayerTest {
     }
 
   @Test
+  fun `sleep timer history uses live or saved progress without a controller`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(0, 25_000)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      currentBook = book
+      app.record(ListeningEvent.Type.SleepTimerStarted, ListeningEvent.Source.App)
+      runCurrent()
+      remotePlayback.detach()
+      app.record(ListeningEvent.Type.SleepTimerEnded, ListeningEvent.Source.SleepTimer)
+      runCurrent()
+      assertEquals(listOf(25_000L, 0L), historyEvents.map { it.time })
+      verify(exactly = 0) {
+        val _ = app.connection
+      }
+    }
+  }
+
+  @Test
+  fun `a sync during the idle period does not postpone controller release`() = scope.runTest {
+    withPausedBook { app, book ->
+      app.pause()
+      runCurrent()
+      advanceTimeBy(4.seconds)
+      assertTrue(sessionController.isConnected)
+      assertEquals(RemoteSeek.Applied, app.applyRemotePosition(book.remoteJump()))
+      advanceTimeBy(1.seconds)
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      assertFalse(sessionController.isConnected)
+    }
+  }
+
+  @Test
   fun `sync does not connect to a stopped service`() = scope.runTest {
     withPausedBook { app, book ->
       remotePlayback.detach()
@@ -1166,7 +1203,7 @@ class VoicePlayerTest {
   fun `sync moves a paused book without connecting a controller`() = scope.runTest {
     withPausedBook { app, book ->
       every { app.connection } returns
-        MediaControllerConnection(backgroundScope) { error("Unexpected connection") }
+        MediaControllerConnection(backgroundScope) { fail("Unexpected connection") }
       assertEquals(RemoteSeek.Applied, app.applyRemotePosition(book.remoteJump()))
       player.shouldHavePosition(1, 20_000)
       assertFalse(player.playWhenReady)
@@ -1392,6 +1429,23 @@ class VoicePlayerTest {
       )
       assertEquals(90_000L, currentBook.position)
       assertEquals(2, historyEvents.size)
+    }
+  }
+
+  @Test
+  fun `a pending headset skip protects a paused book after the app disconnects`() = scope.runTest {
+    withPausedBook { app, book ->
+      val delay = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(delay.await()) }
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      player.seekToNext()
+      runCurrent()
+      assertEquals(RemoteSeek.Rejected, app.applyRemotePosition(book.remoteJump()))
+      delay.complete(20.seconds)
+      runCurrent()
+      player.shouldHavePosition(0, 20_000)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertEquals(ListeningEvent.Source.Headset, historyEvents.single().source)
     }
   }
 

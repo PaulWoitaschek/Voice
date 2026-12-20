@@ -48,6 +48,7 @@ class WidgetButtonReceiverTest {
         ),
     )
   private var currentBookId: BookId? = book.id
+  private lateinit var selection: CurrentBookStore
   private val player =
     mockk<PlayerControllerImpl>(relaxUnitFun = true) {
       every { connection } returns
@@ -70,9 +71,42 @@ class WidgetButtonReceiverTest {
         override fun inject(target: WidgetButtonReceiver) {
           target.player = player
           target.bookRepository = bookRepository
-          target.currentBookStore = CurrentBookStore(MemoryDataStore(currentBookId))
+          selection = CurrentBookStore(MemoryDataStore(currentBookId))
+          target.currentBookStore = selection
         }
       }
+  }
+
+  @Test
+  fun `a widget for a removed book does not connect`() {
+    coEvery { bookRepository.get(book.id) } returns null
+    send(intents.playBook(book.id))
+    verify(exactly = 0) {
+      val _ = player.connection
+    }
+  }
+
+  @Test
+  fun `start over without a current book does not connect`() {
+    currentBookId = null
+    send(intents.startOver())
+    verify(exactly = 0) {
+      val _ = player.connection
+    }
+  }
+
+  @Test
+  fun `start over does not play a book selected while connecting`() {
+    coEvery { player.connection.withController(any()) } coAnswers
+      {
+        selection.updateData { BookId("other") }
+        firstArg<suspend (MediaController) -> Unit>()(mockk())
+      }
+    send(intents.startOver())
+    verify(exactly = 0) {
+      player.setPosition(any(), any(), any(), any())
+      player.play(any())
+    }
   }
 
   @Test

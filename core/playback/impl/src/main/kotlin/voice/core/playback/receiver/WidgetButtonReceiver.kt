@@ -43,20 +43,13 @@ class WidgetButtonReceiver : BroadcastReceiver() {
     scope.launch {
       try {
         withTimeout(20.seconds) {
-          player.connection.withController {
-            when (action) {
-              Action.PlayPause -> player.playPause(ListeningEvent.Source.Widget)
-              Action.Play -> player.play(ListeningEvent.Source.Widget)
-              Action.FastForward -> player.fastForward(ListeningEvent.Source.Widget)
-              Action.Rewind -> player.rewind(ListeningEvent.Source.Widget)
-              Action.PlayBook -> {
-                val bookId = intent?.getStringExtra(BOOK_ID_KEY)?.let(::BookId)
-                if (bookId != null) {
-                  playBook(bookId)
-                }
-              }
-              Action.StartOver -> startOver()
-            }
+          when (action) {
+            Action.PlayPause -> connected { player.playPause(ListeningEvent.Source.Widget) }
+            Action.Play -> connected { player.play(ListeningEvent.Source.Widget) }
+            Action.FastForward -> connected { player.fastForward(ListeningEvent.Source.Widget) }
+            Action.Rewind -> connected { player.rewind(ListeningEvent.Source.Widget) }
+            Action.PlayBook -> intent?.getStringExtra(BOOK_ID_KEY)?.let { playBook(BookId(it)) }
+            Action.StartOver -> startOver()
           }
         }
       } finally {
@@ -65,23 +58,34 @@ class WidgetButtonReceiver : BroadcastReceiver() {
     }
   }
 
+  private suspend fun connected(command: suspend () -> Unit) {
+    player.connection.withController { command() }
+  }
+
   private suspend fun playBook(id: BookId) {
-    when {
-      currentBookStore.data.first() == id -> player.playPause(ListeningEvent.Source.Widget)
-      bookRepository.get(id)?.content?.isActive == true -> {
+    if (bookRepository.get(id)?.content?.isActive != true) {
+      Logger.d("Can't play a book that's not in the library")
+      return
+    }
+    connected {
+      if (currentBookStore.data.first() == id) {
+        player.playPause(ListeningEvent.Source.Widget)
+      } else {
         player.pauseIfCurrentBookDifferentFrom(id, ListeningEvent.Source.Widget)
         currentBookStore.updateData { id }
         player.play(ListeningEvent.Source.Widget)
       }
-      else -> Logger.d("Can't play a book that's not in the library")
     }
   }
 
   private suspend fun startOver() {
     val bookId = currentBookStore.data.first() ?: return
-    val book = bookRepository.get(bookId) ?: return
-    player.setPosition(0, book.chapters.first().id, source = ListeningEvent.Source.Widget)
-    player.play(ListeningEvent.Source.Widget)
+    val book = bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return
+    connected {
+      if (currentBookStore.data.first() != bookId) return@connected
+      player.setPosition(0, book.chapters.first().id, source = ListeningEvent.Source.Widget)
+      player.play(ListeningEvent.Source.Widget)
+    }
   }
 
   @ContributesTo(AppScope::class)
