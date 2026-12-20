@@ -44,6 +44,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -1099,6 +1100,23 @@ class VoicePlayerTest {
       assertTrue(player.playWhenReady)
       assertEquals(1F, player.playbackParameters.speed)
       assertTrue(historyEvents.none { it.source == ListeningEvent.Source.OtherDevice })
+    }
+  }
+
+  @Test
+  fun `a screen follows a paused seek and service shutdown without connecting`() = scope.runTest {
+    withPausedBook { app, book ->
+      val state = app.livePlaybackStateFlow(book.id).stateIn(backgroundScope)
+      assertEquals(0L, state.value?.positionMs)
+      player.seekTo(0, 25_000)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertEquals(25_000L, state.value?.positionMs)
+      assertEquals(state.value, app.livePlaybackState(book.id))
+      remotePlayback.detach()
+      runCurrent()
+      assertNull(state.value)
+      coVerify(exactly = 0) { app.awaitConnect() }
     }
   }
 
