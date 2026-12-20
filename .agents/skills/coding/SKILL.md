@@ -1,6 +1,6 @@
 ---
 name: coding
-description: Kotlin conventions for Voice. Use when writing or reviewing Kotlin functions, constructors and their callers, including tests and previews.
+description: Kotlin conventions for Voice. Use when writing or reviewing Kotlin code.
 ---
 
 # Kotlin conventions
