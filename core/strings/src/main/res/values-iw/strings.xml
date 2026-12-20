@@ -661,6 +661,7 @@
     <string name="support.card.letter.message">אני מפתח את Voice לבד ושומר עליה חינמית וללא פרסומות. אם היא שווה לכם כוס תה, זה עוזר לי להמשיך.</string>
     <string name="support.description.maintenance">Voice חינמית, בקוד פתוח, ומתוחזקת בידי מפתח אחד.</string>
     <string name="support.description.monthly">תמיכה חודשית היא מה שמאפשר לי לתכנן את הגרסה הבאה, ולא רק את התיקון הבא.</string>
+    <string name="support.description.letter">אני מפתח את Voice בזמני הפנוי. מרגש אותי לדעת שאתם כל כך נהנים מ-Voice שבחרתם לתמוך בעבודה שלי.\n\nתודה שאתם עוזרים לי לשמור על Voice חינמית וללא פרסומות לכולם.</string>
     <string name="support.fine_print">זו תודה בלבד: לא פותחת שום תכונה. אפשר לבטל בכל עת ב-Google Play.</string>
     <string name="support.fine_print.tip">זו תודה בלבד: לא פותחת שום תכונה. ללא מינוי.</string>
     <string name="support.helps.title">התמיכה עוזרת ב</string>

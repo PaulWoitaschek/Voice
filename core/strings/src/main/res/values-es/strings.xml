@@ -661,6 +661,7 @@
     <string name="support.card.letter.message">Hago Voice por mi cuenta y lo mantengo gratis y sin anuncios. Si para ti vale una taza de té, me ayudas a seguir adelante.</string>
     <string name="support.description.maintenance">Voice es gratis, de código abierto y lo mantiene un desarrollador.</string>
     <string name="support.description.monthly">El apoyo mensual es lo que me permite planificar la próxima versión, no solo el próximo arreglo.</string>
+    <string name="support.description.letter">Desarrollo Voice en mi tiempo libre. Saber que te gusta tanto que has decidido apoyar mi trabajo significa mucho para mí.\n\nGracias por ayudarme a que Voice siga siendo gratis y sin anuncios para todos.</string>
     <string name="support.fine_print">Es un agradecimiento: no desbloquea nada. Cancela cuando quieras en Google Play.</string>
     <string name="support.fine_print.tip">Es un agradecimiento: no desbloquea nada. Sin suscripción.</string>
     <string name="support.helps.title">Tu apoyo ayuda con</string>

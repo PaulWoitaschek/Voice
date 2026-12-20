@@ -624,6 +624,7 @@
     <string name="support.card.letter.message">Teen Voice\'i üksi ning hoian selle tasuta ja reklaamivabana. Kui see on sulle tassi teed väärt, aitab see mul jätkata.</string>
     <string name="support.description.maintenance">Voice on tasuta, avatud lähtekoodiga ja seda hooldab üks arendaja.</string>
     <string name="support.description.monthly">Igakuine toetus laseb mul planeerida järgmist versiooni, mitte ainult järgmist parandust.</string>
+    <string name="support.description.letter">Arendan Voice\'i oma vabal ajal. Mulle tähendab palju, et Voice meeldib sulle nii väga, et toetad mu tööd.\n\nAitäh, et aitad mul hoida Voice\'i kõigi jaoks tasuta ja reklaamivabana.</string>
     <string name="support.fine_print">See on tänuavaldus: ei ava midagi. Tühista igal ajal Google Plays.</string>
     <string name="support.fine_print.tip">See on tänuavaldus: ei ava midagi. Ilma tellimuseta.</string>
     <string name="support.helps.title">Toetus aitab</string>

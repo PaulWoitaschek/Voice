@@ -56,6 +56,17 @@ internal fun SupportHero(
           textAlign = TextAlign.Center,
         )
       }
+      Spacer(Modifier.height(4.dp))
+      Text(
+        text = stringResource(StringsR.string.support_description_letter),
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+      )
+      Text(
+        text = stringResource(StringsR.string.support_note_signature),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     } else {
       BeatingHeart(
         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
@@ -68,19 +79,19 @@ internal fun SupportHero(
         style = MaterialTheme.typography.headlineSmallEmphasized,
         textAlign = TextAlign.Center,
       )
+      Spacer(Modifier.height(4.dp))
+      Text(
+        text = stringResource(StringsR.string.support_description_maintenance),
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+      )
+      Text(
+        text = stringResource(StringsR.string.support_description_monthly),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+      )
     }
-    Spacer(Modifier.height(4.dp))
-    Text(
-      text = stringResource(StringsR.string.support_description_maintenance),
-      style = MaterialTheme.typography.bodyLarge,
-      textAlign = TextAlign.Center,
-    )
-    Text(
-      text = stringResource(StringsR.string.support_description_monthly),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center,
-    )
     if (supporterCount != null) {
       Spacer(Modifier.height(4.dp))
       Text(

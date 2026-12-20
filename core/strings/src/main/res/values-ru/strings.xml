@@ -698,6 +698,7 @@
     <string name="support.card.letter.message">Я делаю Voice один и сохраняю его бесплатным и без рекламы. Если для вас он стоит чашки чая, это поможет мне продолжать.</string>
     <string name="support.description.maintenance">Voice бесплатен, имеет открытый исходный код и поддерживается одним разработчиком.</string>
     <string name="support.description.monthly">Ежемесячная поддержка позволяет мне планировать следующую версию, а не только следующее исправление.</string>
+    <string name="support.description.letter">Я разрабатываю Voice в свободное время. Вам настолько нравится Voice, что вы поддерживаете мою работу. Для меня это очень много значит.\n\nСпасибо за вашу помощь! Благодаря вам все могут и дальше пользоваться Voice бесплатно и без рекламы.</string>
     <string name="support.fine_print">Это благодарность: ничего не открывает. Отменить можно в любой момент в Google Play.</string>
     <string name="support.fine_print.tip">Это благодарность: ничего не открывает. Без подписки.</string>
     <string name="support.helps.title">Поддержка помогает с</string>

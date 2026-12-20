@@ -1094,6 +1094,8 @@
     <string name="support.description.maintenance">Voice is free, open source, and maintained by one developer.</string>
     <!-- Support screen text under the main description, explaining why monthly support helps more than a one-time tip. Written by the developer in first person. -->
     <string name="support.description.monthly">Monthly support is what lets me plan the next release, not just the next fix.</string>
+    <!-- Paul thanks listeners who have already supported Voice. His signature appears separately. -->
+    <string name="support.description.letter">I build Voice in my spare time. Knowing that you enjoy it enough to support my work means a lot to me.\n\nThank you for helping me keep Voice free and ad-free for everyone.</string>
     <!-- Small print below the subscribe button. Makes clear that paying gives no features. -->
     <string name="support.fine_print">It\'s a thank-you: it unlocks nothing. Cancel anytime in Google Play.</string>
     <!-- Small print below the support button for a one-time tip. Makes clear that paying gives no features and starts no subscription. -->

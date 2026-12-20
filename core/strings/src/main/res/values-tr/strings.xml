@@ -624,6 +624,7 @@
     <string name="support.card.letter.message">Voice\'u tek başıma geliştiriyorum ve ücretsiz, reklamsız tutuyorum. Sizin için bir bardak çay değerindeyse devam etmeme yardımcı olur.</string>
     <string name="support.description.maintenance">Voice ücretsiz, açık kaynaklıdır ve tek bir geliştirici tarafından sürdürülür.</string>
     <string name="support.description.monthly">Aylık destek, sadece bir sonraki düzeltmeyi değil, bir sonraki sürümü planlamamı sağlıyor.</string>
+    <string name="support.description.letter">Voice\'u boş zamanlarımda geliştiriyorum. Çalışmalarıma destek verecek kadar Voice\'u sevdiğinizi bilmek benim için çok değerli.\n\nVoice\'un herkes için ücretsiz ve reklamsız kalmasına yardımcı olduğunuz için teşekkür ederim.</string>
     <string name="support.fine_print">Bu bir teşekkür: hiçbir şeyin kilidini açmaz. Google Play\'den istediğiniz zaman iptal edebilirsiniz.</string>
     <string name="support.fine_print.tip">Bu bir teşekkür: hiçbir şeyin kilidini açmaz. Abonelik yok.</string>
     <string name="support.helps.title">Destek şunlara yardımcı olur</string>

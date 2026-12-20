@@ -661,6 +661,7 @@
     <string name="support.card.letter.message">Faig Voice tot sol, i vull que continuï sent de franc i sense anuncis. Si per a vós val una tassa de te, m\'ajudeu a continuar.</string>
     <string name="support.description.maintenance">Voice és de franc i de codi obert, i en té cura una sola persona.</string>
     <string name="support.description.monthly">El suport mensual és el que em permet planificar la propera versió, no només la propera correcció.</string>
+    <string name="support.description.letter">Faig Voice en el meu temps lliure. Em fa molta il·lusió saber que us agrada tant que heu decidit donar suport a la meva feina.\n\nGràcies per ajudar-me a fer que Voice continuï sent de franc i sense anuncis per a tothom.</string>
     <string name="support.fine_print">És un agraïment: no desbloqueja res. Cancel·leu-ho quan vulgueu a Google Play.</string>
     <string name="support.fine_print.tip">És un agraïment: no desbloqueja res. Sense subscripció.</string>
     <string name="support.helps.title">El vostre suport fa possible</string>

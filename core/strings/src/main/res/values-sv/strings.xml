@@ -624,6 +624,7 @@
     <string name="support.card.letter.message">Jag bygger Voice på egen hand och håller det gratis och reklamfritt. Om det är värt en kopp te för dig hjälper det mig att fortsätta.</string>
     <string name="support.description.maintenance">Voice är gratis, har öppen källkod och underhålls av en enda utvecklare.</string>
     <string name="support.description.monthly">Månatligt stöd gör att jag kan planera nästa version, inte bara nästa buggfix.</string>
+    <string name="support.description.letter">Jag utvecklar Voice på fritiden. Det betyder mycket för mig att du tycker så mycket om Voice att du vill stödja mitt arbete.\n\nTack för att du hjälper mig att hålla Voice gratis och reklamfritt för alla.</string>
     <string name="support.fine_print">Ett tack: låser inte upp något. Säg upp när som helst i Google Play.</string>
     <string name="support.fine_print.tip">Ett tack: låser inte upp något. Ingen prenumeration.</string>
     <string name="support.helps.title">Ditt stöd bidrar till</string>

@@ -624,6 +624,7 @@
     <string name="support.card.letter.message">Ik maak Voice in mijn eentje en houd het gratis en reclamevrij. Als het jou een kopje thee waard is, helpt dat me om door te gaan.</string>
     <string name="support.description.maintenance">Voice is gratis, open source en wordt onderhouden door één ontwikkelaar.</string>
     <string name="support.description.monthly">Met maandelijkse steun kan ik de volgende versie plannen, niet alleen de volgende bugfix.</string>
+    <string name="support.description.letter">Ik werk in mijn vrije tijd aan Voice. Het betekent veel voor me dat je zo blij bent met Voice dat je mijn werk steunt.\n\nDank je wel dat je me helpt om Voice voor iedereen gratis en reclamevrij te houden.</string>
     <string name="support.fine_print">Een bedankje: ontgrendelt niets. Altijd opzegbaar in Google Play.</string>
     <string name="support.fine_print.tip">Een bedankje: ontgrendelt niets. Geen abonnement.</string>
     <string name="support.helps.title">Steun helpt met</string>
