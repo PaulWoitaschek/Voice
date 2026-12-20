@@ -31,6 +31,8 @@ class LivePlaybackStateFlowTest {
       every { removeListener(any()) } answers { player.removeListener(firstArg()) }
       every { currentMediaItem } answers { player.currentMediaItem }
       every { currentPosition } answers { positionMs }
+      every { nextMediaItemIndex } answers { player.nextMediaItemIndex }
+      every { duration } answers { player.duration }
       every { playbackState } answers { player.playbackState }
       every { isPlaying } answers { player.isPlaying }
       every { playWhenReady } answers { player.playWhenReady }
@@ -49,7 +51,9 @@ class LivePlaybackStateFlowTest {
     startCall()
     val state = openPlayer()
     assertFalse(player.isPlaying)
-    assertEquals(true, state.value?.isPlaying)
+    assertEquals(false, state.value?.isPlaying)
+    assertEquals(true, state.value?.wantsPlayback)
+    assertEquals(true, state.value?.showsPauseButton)
     assertEquals(1_000L, state.value?.positionMs)
 
     endCall()
@@ -81,6 +85,8 @@ class LivePlaybackStateFlowTest {
 
     assertFalse(player.isPlaying)
     assertEquals(false, state.value?.isPlaying)
+    assertEquals(false, state.value?.wantsPlayback)
+    assertEquals(false, state.value?.showsPauseButton)
     assertEquals(1_000L, state.value?.positionMs)
   }
 

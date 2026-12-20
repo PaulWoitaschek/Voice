@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.playbackFacts
 import voice.core.playback.session.currentBookId
 
 @Inject
@@ -41,14 +42,12 @@ class PlayStateDelegatingListener(
   }
 
   private fun updatePlayState() {
-    val playbackState = player.playbackState
     val bookId = player.currentBookId()
     val playState =
-      when {
-        playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE ->
-          PlayStateManager.PlayState.Paused
-        player.playWhenReady && bookId != null -> PlayStateManager.PlayState.Playing(bookId)
-        else -> PlayStateManager.PlayState.Paused
+      if (bookId != null && player.playbackFacts().wantsPlayback) {
+        PlayStateManager.PlayState.Playing(bookId)
+      } else {
+        PlayStateManager.PlayState.Paused
       }
     if (
       playState is PlayStateManager.PlayState.Playing && playState != playStateManager.playState

@@ -24,8 +24,6 @@ import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlaybackAction
-import voice.core.playback.RemotePosition
-import voice.core.playback.RemoteSeek
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.CommandSource
@@ -384,14 +382,6 @@ class VoicePlayer(
     player.setSkipSilenceEnabled(content.skipSilence)
     volumeGain.gain = Decibel(content.gain)
   }
-
-  internal val localCommands
-    get() = positionUpdater.localCommands
-
-  internal fun pendingPosition(current: PlaybackPosition) = positionUpdater.pendingPosition(current)
-
-  internal suspend fun applyRemotePosition(position: RemotePosition, seek: () -> Unit): RemoteSeek =
-    positionUpdater.applyRemotePosition(position, seek)
 
   // guard: The selected book can change before the player saves the speed.
   internal fun applyRemoteSpeed(speed: Float) {

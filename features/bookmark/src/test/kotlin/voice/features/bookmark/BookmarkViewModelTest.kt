@@ -357,7 +357,9 @@ class BookmarkViewModelTest {
           bookId = book.id,
           chapterId = arrival.id,
           positionMs = 2.minutes.inWholeMilliseconds,
-          isPlaying = true,
+          isPlaying = false,
+          wantsPlayback = true,
+          showsPauseButton = true,
           playbackSpeed = 1F,
         )
       val state = awaitState { it.bookBar?.percent == 10 }

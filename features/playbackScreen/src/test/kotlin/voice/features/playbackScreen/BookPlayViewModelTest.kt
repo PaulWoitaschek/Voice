@@ -481,7 +481,13 @@ class BookPlayViewModelTest {
         val repeated = PlaybackFailure(PlaybackError.Network, 2L)
         live.value = failed.copy(failure = repeated)
         assertEquals(repeated, awaitItem()!!.playbackFailure)
-        live.value = failed.copy(isPlaying = true, failure = null)
+        live.value =
+          failed.copy(
+            isPlaying = true,
+            wantsPlayback = true,
+            showsPauseButton = true,
+            failure = null,
+          )
         assertNull(awaitItem()!!.playbackFailure)
       }
   }
@@ -509,7 +515,9 @@ class BookPlayViewModelTest {
             bookId = persistedBook.id,
             chapterId = persistedBook.chapters.first().id,
             positionMs = 1.minutes.inWholeMilliseconds,
-            isPlaying = true,
+            isPlaying = false,
+            wantsPlayback = true,
+            showsPauseButton = true,
             playbackSpeed = 1F,
           )
 

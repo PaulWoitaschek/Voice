@@ -154,7 +154,8 @@ class BookmarkViewModel(
       bookAuthor = book.author,
       cover = book.coverUrl,
       playing =
-        livePlaybackState?.isPlaying ?: (playState == PlayStateManager.PlayState.Playing(bookId)),
+        livePlaybackState?.showsPauseButton
+          ?: (playState == PlayStateManager.PlayState.Playing(bookId)),
       sleepTimerActive = sleepTimerState.enabled,
       bookBar = bookBar(index, visible, book.content.playbackSpeed),
       sort = sort,

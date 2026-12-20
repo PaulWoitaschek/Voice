@@ -8,7 +8,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import voice.core.common.rootGraphAs
 import voice.core.common.rootGraphIsReady
-import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.di.PlaybackGraph
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
@@ -22,7 +21,7 @@ class PlaybackService : MediaLibraryService() {
 
   @Inject lateinit var player: VoicePlayer
 
-  @Inject lateinit var controller: PlayerControllerImpl
+  @Inject lateinit var remotePlayback: RemotePlayback
 
   @Inject lateinit var positionUpdater: PositionUpdater
 
@@ -39,12 +38,12 @@ class PlaybackService : MediaLibraryService() {
       return
     }
     rootGraphAs<PlaybackGraph.Provider>().playbackGraphFactory.create(this).inject(this)
-    controller.servicePlayer = player
+    remotePlayback.attach()
     injected = true
   }
 
   private fun release() {
-    controller.servicePlayer = null
+    remotePlayback.detach()
     runBlocking {
       positionUpdater.flushPositionNow()
     }

@@ -90,6 +90,7 @@ import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.MediaItemProvider
+import voice.core.playback.session.RemotePlayback
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.search.book
 import voice.core.playback.session.toMediaIdOrNull
@@ -193,6 +194,7 @@ class VoicePlayerTest {
     }
   private val playState = PlayStateManager()
   private val updater = PositionUpdater(repository, scope.backgroundScope, playState)
+  private lateinit var remotePlayback: RemotePlayback
   private val player =
     VoicePlayer(
       player = chapterMarkPlayer,
@@ -1103,12 +1105,29 @@ class VoicePlayerTest {
   @Test
   fun `sync does not connect to a stopped service`() = scope.runTest {
     withPausedBook { app, book ->
-      app.servicePlayer = null
+      remotePlayback.detach()
       assertEquals(
         RemoteSeek.StoreOnly,
         app.applyRemotePosition(book.remoteJump()),
       )
       coVerify(exactly = 0) { app.awaitConnect() }
+    }
+  }
+
+  @Test
+  fun `the service stops while sync waits for the controller`() = scope.runTest {
+    withPausedBook { app, book ->
+      val controller = app.awaitConnect()
+      coEvery { app.awaitConnect() } coAnswers
+        {
+          remotePlayback.detach()
+          controller
+        }
+
+      assertEquals(RemoteSeek.Rejected, app.applyRemotePosition(book.remoteJump()))
+      player.shouldHavePosition(0, 0)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
     }
   }
 
@@ -1447,7 +1466,9 @@ class VoicePlayerTest {
         }
 
       updater.attachTo(internalPlayer)
-      app.servicePlayer = player
+      remotePlayback =
+        RemotePlayback(app, player, updater, mediaItemProvider, historyRecorder, playState)
+      remotePlayback.attach()
       Dispatchers.setMain(StandardTestDispatcher(scope.testScheduler))
       block(app)
     } finally {

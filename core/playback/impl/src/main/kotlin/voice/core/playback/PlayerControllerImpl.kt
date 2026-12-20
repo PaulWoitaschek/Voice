@@ -10,7 +10,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -42,7 +41,6 @@ import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
-import voice.core.playback.player.VoicePlayer
 import voice.core.playback.player.seekBackBy
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.onMediaItemChanged
@@ -70,7 +68,7 @@ class PlayerControllerImpl(
   private val playStateManager: PlayStateManager,
 ) : PlayerController {
 
-  internal var servicePlayer: VoicePlayer? = null
+  internal var remoteSeek: (suspend (RemotePosition) -> RemoteSeek)? = null
 
   private val connection by lazy {
     MediaControllerConnection {
@@ -96,75 +94,7 @@ class PlayerControllerImpl(
 
   override suspend fun applyRemotePosition(position: RemotePosition): RemoteSeek =
     withContext(Dispatchers.Main.immediate) {
-      val book = position.book
-      val speed = position.speed
-      val player = servicePlayer ?: return@withContext RemoteSeek.StoreOnly
-      if (player.currentBookId() != book.id) return@withContext RemoteSeek.StoreOnly
-      val commands = player.localCommands
-      val controller = awaitConnect()
-      if (player !== servicePlayer || commands != player.localCommands)
-        return@withContext RemoteSeek.Rejected
-      val from = player.playbackPosition()
-      if (from == null || from.bookId != book.id || from.chapterId !in book.content.chapters)
-        return@withContext RemoteSeek.StoreOnly
-      // order: A local command can reach the player or the controller first.
-      if (
-        controller != null &&
-          (!controller.showsPlayButton() || controller.playbackPosition() != from)
-      )
-        return@withContext RemoteSeek.Rejected
-      if (!player.showsPlayButton()) return@withContext RemoteSeek.Rejected
-      val pending =
-        player.pendingPosition(from)?.takeIf {
-          it.check(book.content, playStateManager) == RemotePositionResult.Applied
-        }
-      if (speed != null) {
-        val previousSpeed = pending?.speed ?: book.content.playbackSpeed
-        if (
-          player.playbackParameters.speed != previousSpeed ||
-            (controller != null && controller.playbackParameters.speed != previousSpeed)
-        )
-          return@withContext RemoteSeek.Rejected
-      }
-      // mirror: The last mark in [Chapter.chapterMarks] ends 1 ms before the file ends.
-      if (
-        pending == null &&
-          (from.chapterId != book.content.currentChapter ||
-            abs(from.time - book.content.positionInChapter) > 1)
-      )
-        return@withContext RemoteSeek.Rejected
-
-      val id = position.chapterId
-      val time = position.positionInChapter
-      val target = book.playbackItemForPosition(id, time) ?: return@withContext RemoteSeek.Rejected
-      val reload = player.playbackFacts().needsPreparation
-      if (
-        !reload &&
-          (target.index >= player.mediaItemCount ||
-            player.getMediaItemAt(target.index).mediaId.toMediaIdOrNull() != target.mediaId)
-      )
-        return@withContext RemoteSeek.Rejected
-      val offset = target.positionInMediaItem(time)
-      player.applyRemotePosition(position) jump@{
-        if (pending?.chapterId == id && pending.positionInChapter == time) {
-          if (speed != null) player.applyRemoteSpeed(speed)
-          return@jump
-        }
-        historyRecorder.record(
-          ListeningEvent.Type.Seek,
-          ListeningEvent.Source.OtherDevice,
-          from,
-          PlaybackPosition(book.id, id, time),
-        )
-        if (reload) {
-          player.pause()
-          player.setMediaItems(mediaItemProvider.playbackItems(book), target.index, offset)
-          player.prepare()
-        } else {
-          player.seekTo(target.index, offset)
-        }
-        if (speed != null) player.applyRemoteSpeed(speed)
-      }
+      remoteSeek?.invoke(position) ?: RemoteSeek.StoreOnly
     }
 
   private fun seek(
@@ -414,13 +344,11 @@ class PlayerControllerImpl(
       return@callbackFlow
     }
 
-    fun emitSnapshot() {
-      trySend(controller.livePlaybackStateSnapshot(bookId))
-    }
-
     var tickJob: Job? = null
-    fun updateTicking() {
-      if (!controller.isPlaying) {
+    fun updateState() {
+      val state = controller.livePlaybackStateSnapshot(bookId)
+      trySend(state)
+      if (state?.isPlaying != true) {
         tickJob?.cancel()
         return
       }
@@ -430,7 +358,7 @@ class PlayerControllerImpl(
       tickJob = launch {
         while (isActive) {
           delay(250.milliseconds)
-          emitSnapshot()
+          trySend(controller.livePlaybackStateSnapshot(bookId))
         }
       }
     }
@@ -447,26 +375,18 @@ class PlayerControllerImpl(
               Player.EVENT_PLAY_WHEN_READY_CHANGED,
               Player.EVENT_MEDIA_ITEM_TRANSITION,
               Player.EVENT_PLAYBACK_STATE_CHANGED,
-            )
-          ) {
-            emitSnapshot()
-            updateTicking()
-          }
-          if (
-            events.containsAny(
               Player.EVENT_POSITION_DISCONTINUITY,
               Player.EVENT_PLAYER_ERROR,
               Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
             )
           ) {
-            emitSnapshot()
+            updateState()
           }
         }
       }
 
     controller.addListener(listener)
-    emitSnapshot()
-    updateTicking()
+    updateState()
     awaitClose {
       tickJob?.cancel()
       controller.removeListener(listener)

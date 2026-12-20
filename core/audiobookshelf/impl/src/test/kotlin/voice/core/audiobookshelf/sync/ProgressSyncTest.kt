@@ -147,14 +147,20 @@ class ProgressSyncTest {
   }
 
   @Test
-  fun `a book that plays sends the position of the player`() = runTest {
+  fun `a book that plays sends the position of the player`() = sendLivePosition(isPlaying = true)
+
+  @Test
+  fun `a call stops the clock but keeps the live position for sync`() =
+    sendLivePosition(isPlaying = false)
+
+  private fun sendLivePosition(isPlaying: Boolean) = runTest {
     val repo = MemoryBookRepository(book(positionMs = 30_000))
     syncedProgress.updateData {
       mapOf(bookId.value to SyncedProgress(0, finished = false, serverLastUpdate = 10))
     }
     server.enqueue(MockResponse(code = 200))
 
-    progressSync(repo, player(positionMs = 40_000, isPlaying = true))
+    progressSync(repo, player(positionMs = 40_000, isPlaying = isPlaying, wantsPlayback = true))
       .syncAll(account, listOf(serverProgress(currentTime = 0.0, lastUpdate = 10)))
 
     val body =
@@ -544,6 +550,7 @@ class ProgressSyncTest {
   private fun player(
     positionMs: Long,
     isPlaying: Boolean,
+    wantsPlayback: Boolean = isPlaying,
   ): PlayerController = mockk {
     coEvery { livePlaybackState(bookId) } returns
       LivePlaybackState(
@@ -551,6 +558,7 @@ class ProgressSyncTest {
         chapterId = chapters[0].id,
         positionMs = positionMs,
         isPlaying = isPlaying,
+        wantsPlayback = wantsPlayback,
         playbackSpeed = 1F,
       )
   }

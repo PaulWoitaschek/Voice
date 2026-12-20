@@ -178,8 +178,10 @@ internal class ProgressSync(
   ): SyncedProgress? {
     // guard: while the book plays, the stored position lags behind
     val book =
-      playerController.livePlaybackState(stored.id)?.takeIf { it.isPlaying }?.let(stored::overlay)
-        ?: stored
+      playerController
+        .livePlaybackState(stored.id)
+        ?.takeIf { it.wantsPlayback }
+        ?.let(stored::overlay) ?: stored
     val itemId = book.id.itemId ?: return null
     val durationSeconds = book.duration / 1000.0
     val finished = book.isFinished

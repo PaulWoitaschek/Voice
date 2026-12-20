@@ -54,6 +54,17 @@ class PlayStateDelegatingListenerTest {
   }
 
   @Test
+  fun `a call keeps the play request until the listener pauses`() {
+    player.update {
+      it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS)
+    }
+    assertEquals(PlayState.Playing(dune), playStateManager.playState)
+    player.update { it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
+    player.update { it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_NONE) }
+    assertEquals(PlayState.Paused, playStateManager.playState)
+  }
+
+  @Test
   fun `another book in the player plays`() {
     val hyperion = BookId("hyperion")
     val mediaItem =

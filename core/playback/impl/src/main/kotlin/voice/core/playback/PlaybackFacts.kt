@@ -16,6 +16,9 @@ internal data class PlaybackFacts(
   val playWhenReady: Boolean,
   val atBookEnd: Boolean,
 ) {
+  val wantsPlayback: Boolean
+    get() = playWhenReady && !needsPreparation && !failed
+
   val needsPreparation: Boolean
     get() = idle || ended
 

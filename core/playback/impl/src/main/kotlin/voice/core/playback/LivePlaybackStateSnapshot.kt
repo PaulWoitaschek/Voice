@@ -37,7 +37,9 @@ internal fun Player.livePlaybackStateSnapshot(bookId: BookId? = null): LivePlayb
     bookId = mediaItemBookId,
     chapterId = chapterId,
     positionMs = positionInChapter,
-    isPlaying = !showsPlayButton(),
+    isPlaying = isPlaying,
+    wantsPlayback = playbackFacts().wantsPlayback,
+    showsPauseButton = !showsPlayButton(),
     playbackSpeed = playbackParameters.speed,
     failure =
       playerError?.let { PlaybackFailure(it.toPlaybackError(mediaItemBookId), it.timestampMs) },

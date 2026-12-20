@@ -139,7 +139,7 @@ class BookPlayViewModel(
 
     val book = livePlaybackState?.let(persistedBook::overlay) ?: persistedBook
     val isPlaying =
-      livePlaybackState?.isPlaying
+      livePlaybackState?.showsPauseButton
         ?: (managerPlayState == PlayStateManager.PlayState.Playing(bookId))
 
     val currentMark = book.currentChapter.markForPosition(book.content.positionInChapter)
