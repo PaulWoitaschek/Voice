@@ -133,7 +133,7 @@ internal constructor(
     if (positions.isNotEmpty()) {
       val _ = remoteProgress.apply(positions)
     }
-    // guard: An import can fail or lose priority to a local command.
+    // guard: Other devices must not see a position that Voice failed to save.
     for ((key, copies) in changed) {
       val saved =
         copies

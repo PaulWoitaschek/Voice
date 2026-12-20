@@ -68,10 +68,12 @@ The player can report its old position while the reset saves. These readings wai
 A failed reset leaves them in order and leaves the player and history unchanged.
 After a successful save, Voice discards those readings and checks the active service without opening a controller.
 
-If the player holds the marked book, `ActivePlayback` cancels delayed skips and pauses at the saved chapter.
-It reloads the playlist if the first chapter changed or the player needs preparation.
-If a scan adds a prologue after the save, the saved chapter still wins. The book can appear in progress again.
-Voice waits for a connected controller to show the new position so the next command uses the correct chapter.
+If the player holds the marked book, `ActivePlayback` pauses and loads the current playlist at the saved chapter.
+Loading the playlist cancels delayed skips and keeps chapter numbers in sync with the library.
+If a scan adds a prologue after the save, the book can appear in progress again.
+Voice waits up to five seconds for a connected controller to show the saved position.
+The wait ends early if the player moves again or the controller changes books.
+A delayed app load uses the saved start unless the player still needs to prepare the same book.
 The selection and any other book keep their state.
 
 ### When a command overlaps a sync
@@ -165,7 +167,9 @@ Only playback converts these coordinates to a Media3 item and an offset.
 A rejected proposal or a storage error leaves the player and history unchanged.
 A local change or a write error can cause the next sync to submit the same proposal again.
 Each folder sync checks the current book independently. Voice keeps no record of earlier attempts.
-A speed change during an import takes priority for that attempt.
+Before the write, Voice compares the speed with the value it read at the start of the sync.
+Changing the speed and restoring it before this check leaves the same value.
+During the write, a local speed command takes priority for that attempt.
 The next sync can import the other device's speed with its newer position, even after a local speed change.
 
 Cancellation before the final check stops the write.

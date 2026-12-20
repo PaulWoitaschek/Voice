@@ -45,16 +45,10 @@ class ActivePlayback(
     }
     positionUpdater.localCommand()
     positionUpdater.applySavedPosition {
-      if (player.playbackFacts().needsPreparation || player.playbackPosition(0, 0) != start) {
-        player.pause()
-        val items = mediaItemProvider.mediaItemsWithStartPosition(book)
-        player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-        player.prepare()
-      } else {
-        player.cancelPendingSeeks()
-        player.seekTo(0, 0)
-        player.pause()
-      }
+      player.pause()
+      val items = mediaItemProvider.mediaItemsWithStartPosition(book)
+      player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+      player.prepare()
     }
     // order: Next and history read the controller, which can still report the previous chapter.
     val controller = app.connection.connected ?: return

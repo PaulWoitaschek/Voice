@@ -240,6 +240,7 @@ class LibrarySessionCallbackTest {
     val book = addBook()
     val marks = playbackItems(book)
     every { voicePlayer.currentMediaItem } returns marks.last()
+    every { voicePlayer.playbackState } returns Player.STATE_ENDED
 
     val result = callback.onSetMediaItems(session, app, marks.toMutableList(), 1, 500)
     runCurrent()
@@ -255,15 +256,18 @@ class LibrarySessionCallbackTest {
   fun `a delayed app load uses the saved start after a reset`() = scope.runTest {
     val book = addBook()
     val marks = playbackItems(book)
-    every { voicePlayer.currentMediaItem } returns null
     every { mediaItemProvider.mediaItemsWithStartPosition(book) } returns
       MediaItemsWithStartPosition(marks, 0, 0)
 
-    val result = callback.onSetMediaItems(session, app, marks.toMutableList(), 1, 500)
-    runCurrent()
+    for (loaded in listOf(null, marks.first())) {
+      every { voicePlayer.currentMediaItem } returns loaded
+      every { voicePlayer.playbackState } returns Player.STATE_READY
+      val result = callback.onSetMediaItems(session, app, marks.toMutableList(), 1, 500)
+      runCurrent()
 
-    assertEquals(0, result.get().startIndex)
-    assertEquals(0L, result.get().startPositionMs)
+      assertEquals(0, result.get().startIndex)
+      assertEquals(0L, result.get().startPositionMs)
+    }
   }
 
   @Test
@@ -454,6 +458,7 @@ class LibrarySessionCallbackTest {
 
   private fun TestScope.setChapterMarksFromApp(book: Book) {
     every { voicePlayer.currentMediaItem } returns playbackItems(book).first()
+    every { voicePlayer.playbackState } returns Player.STATE_IDLE
     val result = callback.onSetMediaItems(session, app, playbackItems(book).toMutableList(), 0, 0)
     runCurrent()
     val _ = result.get()

@@ -1519,21 +1519,32 @@ class VoicePlayerTest {
       assertEquals(first, currentBook.content.currentChapter)
       assertEquals(0L, currentBook.content.positionInChapter)
       assertEquals(PlaybackPosition(book.id, first, 0), player.playbackPosition())
+
+      app.setPosition(5_000, first)
+      awaitSkip()
+      assertEquals(PlaybackPosition(book.id, first, 5_000), player.playbackPosition())
     }
   }
 
   @Test
-  fun `a failed reset keeps the live position and history`() = scope.runTest {
+  fun `a failed reset keeps the old position for the next command`() = scope.runTest {
     withPausedBook { app, book ->
-      player.seekTo(1, 20_000)
-      awaitReady()
-      coEvery { repository.updateBook(book.id, any()) } throws FileNotFoundException()
+      seekToChapterTwo()
+      beforePositionWrite(book) {
+        app.fastForward()
+        runControllerCommands()
+        throw FileNotFoundException()
+      }
 
       app.resetBook(book.id, 1F)
-      runCurrent()
-
+      awaitSkip()
       player.shouldHavePosition(1, 20_000)
       assertTrue(historyEvents.isEmpty())
+
+      app.fastForward()
+      awaitSkip()
+      player.shouldHavePosition(1, 22_000)
+      assertEquals(82_000L, currentBook.position)
     }
   }
 
@@ -2487,6 +2498,22 @@ class VoicePlayerTest {
       runCurrent()
       assertEquals(80_000L, currentBook.position)
       assertEquals(1.25F, currentBook.content.playbackSpeed)
+    }
+  }
+
+  @Test
+  fun `returning to the original speed during a write keeps it for that import`() = scope.runTest {
+    withPausedBook { _, book ->
+      afterPositionWrite(book) {
+        player.setPlaybackSpeed(1.25F)
+        player.setPlaybackSpeed(1F)
+      }
+
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
+      runCurrent()
+      assertEquals(80_000L, currentBook.position)
+      assertEquals(1F, currentBook.content.playbackSpeed)
+      assertEquals(1F, player.playbackParameters.speed)
     }
   }
 

@@ -40,6 +40,7 @@ import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.livePlaybackStateSnapshot
 import voice.core.playback.overlay
+import voice.core.playback.playbackFacts
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.session.search.BookSearchHandler
@@ -103,8 +104,9 @@ class LibrarySessionCallback(
     val first = mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()
     if (controller.packageName == context.packageName && first is MediaId.ChapterMark) {
       return loadItems(first.bookId) { book ->
-        // order: A reset can change the stored start while the app's playlist waits in Media3.
-        if (player.currentBookId() == book.id) {
+        // order: A reset can prepare the book at its new start while the app's load waits in
+        // Media3.
+        if (player.currentBookId() == book.id && player.playbackFacts().needsPreparation) {
           MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
         } else {
           mediaItemProvider.mediaItemsWithStartPosition(book)

@@ -185,7 +185,7 @@ class VoicePlayer(
   private var seekGeneration = 0
   private var pendingRestart: Job? = null
 
-  internal fun cancelPendingSeeks() {
+  private fun cancelPendingSeeks() {
     seekGeneration++
     pendingSeeks = 0
   }
