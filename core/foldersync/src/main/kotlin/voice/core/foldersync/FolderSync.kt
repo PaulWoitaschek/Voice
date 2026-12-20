@@ -30,6 +30,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.PlayerController
+import voice.core.playback.RemoteSeek
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
 
@@ -209,15 +210,14 @@ internal constructor(
       return
     // guard: the player fails on a speed of 0 or less, and would again every time it loads the book
     val speed = remote.speed.takeIf { it > 0 }
-    if (
-      !playerController.applyRemotePosition(
+    val seek =
+      playerController.applyRemotePosition(
         book,
         position.positionInChapter,
         position.chapterId,
         speed,
       )
-    )
-      return
+    if (seek == RemoteSeek.Rejected) return
     bookRepository.updateBook(book.id) {
       when {
         it.playbackSpeed != book.content.playbackSpeed -> it
@@ -229,9 +229,7 @@ internal constructor(
             playbackSpeed = speed ?: it.playbackSpeed,
           )
         // order: PositionUpdater can save the jump before the folder sync saves its speed.
-        speed != null &&
-          it.currentChapter == position.chapterId &&
-          it.positionInChapter == position.positionInChapter -> it.copy(playbackSpeed = speed)
+        seek == RemoteSeek.Applied && speed != null -> it.copy(playbackSpeed = speed)
         else -> it
       }
     }

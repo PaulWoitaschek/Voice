@@ -97,27 +97,27 @@ class PlayerControllerImpl(
     time: Long,
     id: ChapterId,
     speed: Float?,
-  ): Boolean =
+  ): RemoteSeek =
     withContext(Dispatchers.Main.immediate) {
-      if (servicePlayer?.currentBookId() != book.id) return@withContext true
+      if (servicePlayer?.currentBookId() != book.id) return@withContext RemoteSeek.StoreOnly
       val controller = awaitConnect()
-      val player = servicePlayer ?: return@withContext true
+      val player = servicePlayer ?: return@withContext RemoteSeek.StoreOnly
       val from = player.playbackPosition()
       if (from == null || from.bookId != book.id || from.chapterId !in book.content.chapters)
-        return@withContext true
+        return@withContext RemoteSeek.StoreOnly
       // order: A local command can reach the player or the controller first.
       if (
         controller != null &&
           (!controller.showsPlayButton() || controller.playbackPosition() != from)
       )
-        return@withContext false
+        return@withContext RemoteSeek.Rejected
       if (speed != null) {
         val previousSpeed = book.content.playbackSpeed
         if (
           player.playbackParameters.speed != previousSpeed ||
             (controller != null && controller.playbackParameters.speed != previousSpeed)
         )
-          return@withContext false
+          return@withContext RemoteSeek.Rejected
       }
       // mirror: The last mark in [Chapter.chapterMarks] ends 1 ms before the file ends.
       if (
@@ -125,9 +125,9 @@ class PlayerControllerImpl(
           from.chapterId != book.content.currentChapter ||
           abs(from.time - book.content.positionInChapter) > 1
       )
-        return@withContext false
+        return@withContext RemoteSeek.Rejected
 
-      val target = book.playbackItemForPosition(id, time) ?: return@withContext false
+      val target = book.playbackItemForPosition(id, time) ?: return@withContext RemoteSeek.Rejected
       val offset = target.positionInMediaItem(time)
       historyRecorder.record(
         ListeningEvent.Type.Seek,
@@ -143,7 +143,7 @@ class PlayerControllerImpl(
         player.seekTo(target.index, offset)
       }
       if (speed != null) player.applyRemoteSpeed(speed)
-      true
+      RemoteSeek.Applied
     }
 
   private fun seek(

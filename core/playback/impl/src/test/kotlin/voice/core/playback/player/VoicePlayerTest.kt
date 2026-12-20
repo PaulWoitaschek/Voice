@@ -66,6 +66,7 @@ import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.MemoryDataStore
 import voice.core.playback.PlayerControllerImpl
+import voice.core.playback.RemoteSeek
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.AutomaticPauseRecorder
 import voice.core.playback.history.CommandSource
@@ -923,7 +924,10 @@ class VoicePlayerTest {
     withPausedBook { app, book ->
       listOf(0 to 25_000L, 1 to 0L).forEach { (chapter, time) ->
         player.seekTo(chapter, time)
-        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+        assertEquals(
+          RemoteSeek.Rejected,
+          app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+        )
         awaitReady()
         player.shouldHavePosition(chapter, time)
         assertEquals(1F, player.playbackParameters.speed)
@@ -936,7 +940,10 @@ class VoicePlayerTest {
   fun `play from the app before the remote seek`() = scope.runTest {
     withPausedBook { app, book ->
       app.play(ListeningEvent.Source.App)
-      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+      assertEquals(
+        RemoteSeek.Rejected,
+        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+      )
       TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
       assertTrue(player.playWhenReady)
       assertEquals(1F, player.playbackParameters.speed)
@@ -948,7 +955,10 @@ class VoicePlayerTest {
   fun `sync does not connect to a stopped service`() = scope.runTest {
     withPausedBook { app, book ->
       app.servicePlayer = null
-      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+      assertEquals(
+        RemoteSeek.StoreOnly,
+        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+      )
       coVerify(exactly = 0) { app.awaitConnect() }
     }
   }
@@ -963,7 +973,10 @@ class VoicePlayerTest {
         bookId = BookId("another book"),
       )
       awaitReady()
-      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+      assertEquals(
+        RemoteSeek.StoreOnly,
+        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+      )
       player.shouldHavePosition(0, 5_000)
       assertEquals(1.25F, player.playbackParameters.speed)
       assertTrue(historyEvents.isEmpty())
@@ -975,7 +988,10 @@ class VoicePlayerTest {
     scope.runTest {
       withPausedBook { app, book ->
         app.setSpeed(1.25F)
-        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+        assertEquals(
+          RemoteSeek.Rejected,
+          app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+        )
         shadowOf(Looper.getMainLooper()).idle()
         player.shouldHavePosition(0, 0)
         assertEquals(1.25F, player.playbackParameters.speed)
@@ -988,7 +1004,10 @@ class VoicePlayerTest {
     scope.runTest {
       withPausedBook { app, book ->
         player.setPlaybackSpeed(1.25F)
-        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+        assertEquals(
+          RemoteSeek.Rejected,
+          app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+        )
         player.shouldHavePosition(0, 0)
         assertEquals(1.25F, player.playbackParameters.speed)
         assertTrue(historyEvents.isEmpty())
@@ -999,7 +1018,10 @@ class VoicePlayerTest {
   fun `the old chapter of a replaced book does not block a remote position`() = scope.runTest {
     withPausedBook { app, loaded ->
       val replacement = book(twoChaptersOfAMinute(), loaded.id)
-      assertTrue(app.applyRemotePosition(replacement, 20_000, replacement.chapters.last().id))
+      assertEquals(
+        RemoteSeek.StoreOnly,
+        app.applyRemotePosition(replacement, 20_000, replacement.chapters.last().id),
+      )
       player.shouldHavePosition(0, 0)
     }
   }
@@ -1008,7 +1030,10 @@ class VoicePlayerTest {
   fun `playback starts before a seek from another device`() = scope.runTest {
     withPausedBook { app, book ->
       player.play()
-      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+      assertEquals(
+        RemoteSeek.Rejected,
+        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+      )
       TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
       assertTrue(player.playWhenReady)
       assertEquals(1F, player.playbackParameters.speed)
@@ -1033,7 +1058,7 @@ class VoicePlayerTest {
         }
 
       withAppController { app ->
-        assertTrue(app.applyRemotePosition(finished, 20_000, changed.id))
+        assertEquals(RemoteSeek.Applied, app.applyRemotePosition(finished, 20_000, changed.id))
         shadowOf(Looper.getMainLooper()).idle()
         awaitReady()
         internalPlayer.shouldHavePosition(1, 20_000)
@@ -1044,7 +1069,10 @@ class VoicePlayerTest {
   @Test
   fun `a paused player takes a position from another device`() = scope.runTest {
     withPausedBook { app, book ->
-      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+      assertEquals(
+        RemoteSeek.Applied,
+        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+      )
       currentBookStore.updateData { BookId("another book") }
       shadowOf(Looper.getMainLooper()).idle()
       awaitReady()

@@ -36,6 +36,7 @@ import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
+import voice.core.playback.RemoteSeek
 import voice.core.playback.playstate.PlayStateManager
 
 class ProgressSyncTest {
@@ -74,7 +75,7 @@ class ProgressSyncTest {
 
   @Test
   fun `a loaded book that stays paused takes the position from the server`() = runTest {
-    val stored = syncRemotePosition { true }
+    val stored = syncRemotePosition { RemoteSeek.Applied }
 
     assertEquals(80_000, stored.position)
     assertEquals(chapters[1].id, stored.content.currentChapter)
@@ -287,7 +288,7 @@ class ProgressSyncTest {
 
   @Test
   fun `a position the player rejects is neither saved nor marked as synced`() = runTest {
-    assertEquals(0, syncRemotePosition { false }.position)
+    assertEquals(0, syncRemotePosition { RemoteSeek.Rejected }.position)
     assertNull(syncedProgress.data.first()[bookId.value])
   }
 
@@ -297,31 +298,47 @@ class ProgressSyncTest {
     val stored =
       syncRemotePosition(manager) {
         manager.playState = PlayStateManager.PlayState.Playing(bookId)
-        true
+        RemoteSeek.StoreOnly
       }
 
     assertEquals(0, stored.position)
   }
 
   @Test
-  fun `starting another book during sync only moves the server book`() = runTest {
+  fun `a book that starts while syncing the next book keeps its place in the batch`() = runTest {
     val manager = PlayStateManager()
-    val other = PlayStateManager.PlayState.Playing(BookId("other"))
-    val stored =
-      syncRemotePosition(manager) {
-        manager.playState = other
-        true
+    val first = book(positionMs = 0)
+    val second = book(positionMs = 0, itemId = "other")
+    val repo = spyk(MemoryBookRepository(first, second))
+    val controller =
+      mockk<PlayerController> {
+        coEvery { applyRemotePosition(first, any(), any()) } returns RemoteSeek.StoreOnly
+        coEvery { applyRemotePosition(second, any(), any()) } coAnswers
+          {
+            manager.playState = PlayStateManager.PlayState.Playing(first.id)
+            RemoteSeek.StoreOnly
+          }
       }
 
-    assertEquals(80_000, stored.position)
-    assertEquals(other, manager.playState)
+    progressSync(repo, controller, manager)
+      .syncAll(
+        account,
+        listOf(
+          serverProgress(currentTime = 80.0, lastUpdate = 10),
+          serverProgress(currentTime = 80.0, lastUpdate = 10, itemId = "other"),
+        ),
+      )
+
+    assertEquals(0, repo.get(first.id)!!.position)
+    assertEquals(80_000, repo.get(second.id)!!.position)
+    coVerify(exactly = 1) { repo.updateBooks(any(), any()) }
   }
 
   @Test
   fun `a loaded book keeps a seek during sync`() = runTest {
     val stored = syncRemotePosition { repo ->
       repo.updateBook(bookId) { it.copy(positionInChapter = 25_000) }
-      true
+      RemoteSeek.StoreOnly
     }
 
     assertEquals(25_000, stored.position)
@@ -331,7 +348,7 @@ class ProgressSyncTest {
   fun `a play at the same place during the sync keeps its place`() = runTest {
     val stored = syncRemotePosition { repo ->
       repo.updateBook(bookId) { it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(5)) }
-      true
+      RemoteSeek.StoreOnly
     }
 
     assertEquals(0, stored.position)
@@ -339,7 +356,7 @@ class ProgressSyncTest {
 
   private suspend fun syncRemotePosition(
     manager: PlayStateManager = PlayStateManager(),
-    apply: suspend (BookRepository) -> Boolean,
+    apply: suspend (BookRepository) -> RemoteSeek,
   ): Book {
     val book = book(positionMs = 0)
     val repo = MemoryBookRepository(book)
@@ -469,7 +486,7 @@ class ProgressSyncTest {
     repo: BookRepository,
     playerController: PlayerController = mockk {
       coEvery { livePlaybackState(any()) } returns null
-      coEvery { applyRemotePosition(any(), any(), any()) } returns true
+      coEvery { applyRemotePosition(any(), any(), any()) } returns RemoteSeek.StoreOnly
     },
     playStateManager: PlayStateManager = PlayStateManager(),
   ): ProgressSync {

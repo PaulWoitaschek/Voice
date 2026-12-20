@@ -24,6 +24,7 @@ import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.PlayerController
+import voice.core.playback.RemoteSeek
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 
@@ -175,9 +176,9 @@ internal class ProgressSync(
     }
     if (book.movedAwayFrom(serverProgress)) {
       val position = book.positionAt(serverProgress.positionMs)
-      val accepted =
+      val seek =
         playerController.applyRemotePosition(book, position.positionInChapter, position.chapterId)
-      if (!accepted || isPlaying(book.id)) return
+      if (seek == RemoteSeek.Rejected || isPlaying(book.id)) return
       Logger.d("Taking over the position ${serverProgress.positionMs} from the server")
       changes.positions[book.id] = { content ->
         if (!playStateManager.canApplyRemotePosition(book.content, content)) {
