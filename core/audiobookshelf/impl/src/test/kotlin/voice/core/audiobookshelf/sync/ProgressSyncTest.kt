@@ -73,13 +73,11 @@ class ProgressSyncTest {
   }
 
   @Test
-  fun `progress from another device is taken over`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 0))
+  fun `a loaded book that stays paused takes the position from the server`() = runTest {
+    val stored = syncRemotePosition { true }
 
-    progressSync(repo).syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
-
-    assertEquals(80_000, repo.get(bookId)!!.position)
-    assertEquals(chapters[1].id, repo.get(bookId)!!.content.currentChapter)
+    assertEquals(80_000, stored.position)
+    assertEquals(chapters[1].id, stored.content.currentChapter)
     assertEquals(0, server.requestCount)
   }
 
@@ -288,39 +286,56 @@ class ProgressSyncTest {
   }
 
   @Test
-  fun `a seek during the sync keeps its place`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 0))
-    val playerController =
-      mockk<PlayerController> {
-        coEvery { livePlaybackState(any()) } coAnswers
-          {
-            repo.updateBook(bookId) { it.copy(positionInChapter = 20_000) }
-            null
-          }
+  fun `a position the player rejects is neither saved nor marked as synced`() = runTest {
+    assertEquals(0, syncRemotePosition { false }.position)
+    assertNull(syncedProgress.data.first()[bookId.value])
+  }
+
+  @Test
+  fun `a loaded book keeps playing when playback starts during sync`() = runTest {
+    val manager = PlayStateManager()
+    val stored =
+      syncRemotePosition(manager) {
+        manager.playState = PlayStateManager.PlayState.Playing(bookId)
+        true
       }
 
-    progressSync(repo, playerController)
-      .syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
+    assertEquals(0, stored.position)
+  }
 
-    assertEquals(20_000, repo.get(bookId)!!.position)
+  @Test
+  fun `a loaded book keeps a seek during sync`() = runTest {
+    val stored = syncRemotePosition { repo ->
+      repo.updateBook(bookId) { it.copy(positionInChapter = 25_000) }
+      true
+    }
+
+    assertEquals(25_000, stored.position)
   }
 
   @Test
   fun `a play at the same place during the sync keeps its place`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 0))
-    val playerController =
+    val stored = syncRemotePosition { repo ->
+      repo.updateBook(bookId) { it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(5)) }
+      true
+    }
+
+    assertEquals(0, stored.position)
+  }
+
+  private suspend fun syncRemotePosition(
+    manager: PlayStateManager = PlayStateManager(),
+    apply: suspend (BookRepository) -> Boolean,
+  ): Book {
+    val book = book(positionMs = 0)
+    val repo = MemoryBookRepository(book)
+    val controller =
       mockk<PlayerController> {
-        coEvery { livePlaybackState(any()) } coAnswers
-          {
-            repo.updateBook(bookId) { it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(5)) }
-            null
-          }
+        coEvery { applyRemotePosition(book, 20_000, chapters[1].id) } coAnswers { apply(repo) }
       }
-
-    progressSync(repo, playerController)
+    progressSync(repo, controller, manager)
       .syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
-
-    assertEquals(0, repo.get(bookId)!!.position)
+    return repo.get(bookId)!!
   }
 
   @Test
@@ -440,6 +455,7 @@ class ProgressSyncTest {
     repo: BookRepository,
     playerController: PlayerController = mockk {
       coEvery { livePlaybackState(any()) } returns null
+      coEvery { applyRemotePosition(any(), any(), any()) } returns true
     },
     playStateManager: PlayStateManager = PlayStateManager(),
   ): ProgressSync {

@@ -1,10 +1,8 @@
 package voice.core.playback.player
 
 import android.app.Application
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
@@ -16,7 +14,6 @@ import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.test.utils.FakeMediaSource
 import androidx.media3.test.utils.FakeTimeline
 import androidx.media3.test.utils.TestExoPlayerBuilder
@@ -81,7 +78,6 @@ import voice.core.playback.nextChapterTarget
 import voice.core.playback.pauseBeforeSkip
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.MediaItemProvider
-import voice.core.playback.session.PlaybackService
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.search.book
 import voice.core.playback.session.toMediaIdOrNull
@@ -911,22 +907,111 @@ class VoicePlayerTest {
     shadowOf(Looper.getMainLooper()).idle()
     assertTrue(player.playWhenReady)
 
+    withAppController { app ->
+      app.setPosition(20_000, chapters.first().id, ListeningEvent.Type.BookmarkJump)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      player.shouldHavePosition(0, 20_000)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a local seek after the sync reads the player keeps its place`() = scope.runTest {
+    withPausedBook { app, book ->
+      listOf(0 to 25_000L, 1 to 0L).forEach { (chapter, time) ->
+        player.seekTo(chapter, time)
+        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+        awaitReady()
+        player.shouldHavePosition(chapter, time)
+      }
+    }
+  }
+
+  @Test
+  fun `play from the app before the remote seek`() = scope.runTest {
+    withPausedBook { app, book ->
+      app.play(ListeningEvent.Source.App)
+      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `the old chapter of a replaced book does not block a remote position`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      val replacement = book(twoChaptersOfAMinute(), loaded.id)
+      assertTrue(app.applyRemotePosition(replacement, 20_000, replacement.chapters.last().id))
+      player.shouldHavePosition(0, 0)
+    }
+  }
+
+  @Test
+  fun `playback starts before a seek from another device`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.play()
+      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a finished book with new chapter marks takes the remote position and stays paused`() =
+    scope.runTest {
+      val chapters = twoChaptersOfAMinute()
+      setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+      player.prepare()
+      awaitReady()
+      TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+      shadowOf(Looper.getMainLooper()).idle()
+      val changed =
+        chapters.last().copy(markData = listOf(MarkData(0, "One"), MarkData(10_000, "Two")))
+      val finished =
+        currentBook.copy(chapters = listOf(chapters.first(), changed)).update {
+          it.copy(positionInChapter = changed.duration)
+        }
+
+      withAppController { app ->
+        assertTrue(app.applyRemotePosition(finished, 20_000, changed.id))
+        shadowOf(Looper.getMainLooper()).idle()
+        awaitReady()
+        internalPlayer.shouldHavePosition(1, 20_000)
+        assertFalse(player.playWhenReady)
+      }
+    }
+
+  @Test
+  fun `a paused player takes a position from another device`() = scope.runTest {
+    withPausedBook { app, book ->
+      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      player.shouldHavePosition(1, 20_000)
+      assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Source.OtherDevice, historyRecorder.lastSource)
+    }
+  }
+
+  private suspend fun TestScope.withPausedBook(
+    block: suspend (PlayerControllerImpl, Book) -> Unit,
+  ) {
+    setMediaItems(twoChaptersOfAMinute())
+    player.prepare()
+    awaitReady()
+    withAppController { block(it, currentBook) }
+  }
+
+  private suspend fun withAppController(block: suspend (PlayerControllerImpl) -> Unit) {
     val context = ApplicationProvider.getApplicationContext<Application>()
     val session = MediaSession.Builder(context, player).build()
     val connection = MediaController.Builder(context, session.token).buildAsync()
     try {
       shadowOf(Looper.getMainLooper()).idle()
       val controller = connection.await()
-      // platform: The app resolves the service during construction, but this test uses its own
-      // session.
-      val service = ComponentName(context, PlaybackService::class.java)
-      val packages = shadowOf(context.packageManager)
-      val _ = packages.addServiceIfNotPresent(service)
-      packages.addIntentFilterForService(
-        service,
-        IntentFilter(MediaSessionService.SERVICE_INTERFACE),
-      )
-      shadowOf(context).declareComponentUnbindable(service)
       val app =
         spyk(
           PlayerControllerImpl(
@@ -940,12 +1025,8 @@ class VoicePlayerTest {
           coEvery { awaitConnect() } returns controller
         }
 
-      app.setPosition(20_000, chapters.first().id, ListeningEvent.Type.BookmarkJump)
-      shadowOf(Looper.getMainLooper()).idle()
-      awaitReady()
-
-      player.shouldHavePosition(0, 20_000)
-      assertFalse(player.playWhenReady)
+      app.servicePlayer = player
+      block(app)
     } finally {
       MediaController.releaseFuture(connection)
       session.release()

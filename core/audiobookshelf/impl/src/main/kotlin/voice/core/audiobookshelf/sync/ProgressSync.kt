@@ -20,7 +20,6 @@ import voice.core.audiobookshelf.itemId
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
-import voice.core.data.ListeningEvent
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
@@ -176,15 +175,10 @@ internal class ProgressSync(
     }
     if (book.movedAwayFrom(serverProgress)) {
       val position = book.positionAt(serverProgress.positionMs)
+      val accepted =
+        playerController.applyRemotePosition(book, position.positionInChapter, position.chapterId)
+      if (!accepted || isPlaying(book.id)) return
       Logger.d("Taking over the position ${serverProgress.positionMs} from the server")
-      val live = playerController.livePlaybackState(book.id)
-      if (live != null) {
-        playerController.setPosition(
-          time = position.positionInChapter,
-          id = position.chapterId,
-          source = ListeningEvent.Source.OtherDevice,
-        )
-      }
       changes.positions[book.id] = { content ->
         // guard: a pause, a seek or a play since then is newer
         if (

@@ -10,6 +10,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.math.abs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -29,6 +30,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -41,6 +43,7 @@ import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
+import voice.core.playback.player.VoicePlayer
 import voice.core.playback.player.seekBackBy
 import voice.core.playback.session.CustomCommand
 import voice.core.playback.session.MediaId
@@ -65,13 +68,17 @@ class PlayerControllerImpl(
   private val historyRecorder: ListeningHistoryRecorder,
 ) : PlayerController {
 
-  private val connection = MediaControllerConnection {
-    MediaController.Builder(
-        context,
-        SessionToken(context, ComponentName(context, PlaybackService::class.java)),
-      )
-      .buildAsync()
-      .asDeferred()
+  internal var servicePlayer: VoicePlayer? = null
+
+  private val connection by lazy {
+    MediaControllerConnection {
+      MediaController.Builder(
+          context,
+          SessionToken(context, ComponentName(context, PlaybackService::class.java)),
+        )
+        .buildAsync()
+        .asDeferred()
+    }
   }
   private val scope = CoroutineScope(Dispatchers.Main.immediate)
 
@@ -84,6 +91,49 @@ class PlayerControllerImpl(
 
   override fun jumpFromHistory(time: Long, id: ChapterId) =
     seek(time, id, type = null, source = ListeningEvent.Source.App)
+
+  override suspend fun applyRemotePosition(
+    book: Book,
+    time: Long,
+    id: ChapterId,
+  ): Boolean =
+    withContext(Dispatchers.Main.immediate) {
+      val controller = awaitConnect()
+      val player = servicePlayer ?: return@withContext true
+      val from = player.playbackPosition()
+      if (from == null || from.bookId != book.id || from.chapterId !in book.content.chapters)
+        return@withContext true
+      // order: A local command can reach the player or the controller first.
+      if (
+        controller != null &&
+          (!controller.showsPlayButton() || controller.playbackPosition() != from)
+      )
+        return@withContext false
+      // mirror: The last mark in [Chapter.chapterMarks] ends 1 ms before the file ends.
+      if (
+        !player.showsPlayButton() ||
+          from.chapterId != book.content.currentChapter ||
+          abs(from.time - book.content.positionInChapter) > 1
+      )
+        return@withContext false
+
+      val target = book.playbackItemForPosition(id, time) ?: return@withContext false
+      val offset = target.positionInMediaItem(time)
+      historyRecorder.record(
+        ListeningEvent.Type.Seek,
+        ListeningEvent.Source.OtherDevice,
+        from,
+        PlaybackPosition(book.id, id, time),
+      )
+      if (player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE) {
+        player.pause()
+        player.setMediaItems(mediaItemProvider.playbackItems(book), target.index, offset)
+        player.prepare()
+      } else {
+        player.seekTo(target.index, offset)
+      }
+      true
+    }
 
   private fun seek(
     time: Long,
