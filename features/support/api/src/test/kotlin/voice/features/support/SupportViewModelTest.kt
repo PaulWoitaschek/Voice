@@ -45,7 +45,6 @@ class SupportViewModelTest {
       every { goBack() } just Runs
     }
   private val supporterStatusStore = MemoryDataStore(SupporterStatus())
-  private val supporterNoteFeatureFlag = MemoryFeatureFlag("")
   private val yearlySupportPickFeatureFlag = MemoryFeatureFlag(false)
   private val supporterCountFeatureFlag = MemoryFeatureFlag(0L)
   private val activity = mockk<Activity>()
@@ -54,7 +53,6 @@ class SupportViewModelTest {
       backend = backend,
       navigator = navigator,
       supporterStatusStore = SupporterStatusStore(supporterStatusStore),
-      supporterNoteFeatureFlag = SupporterNoteFeatureFlag(supporterNoteFeatureFlag),
       yearlySupportPickFeatureFlag = YearlySupportPickFeatureFlag(yearlySupportPickFeatureFlag),
       supporterCountFeatureFlag = SupporterCountFeatureFlag(supporterCountFeatureFlag),
       zone = { ZoneOffset.UTC },
@@ -318,23 +316,6 @@ class SupportViewModelTest {
 
     assertEquals(expected = SupporterBadge.SixMonths, actual = viewState.badge)
     assertEquals(expected = YearMonth.of(2026, 3), actual = viewState.supporterSince)
-  }
-
-  @Test
-  fun `the note comes from remote config`() = scope.runTest {
-    backend.mutableState.value = SupportBackendState.Play(offers, tips, activeSubscription = null)
-    supporterNoteFeatureFlag.value = "Paid for the new chapter list."
-
-    val content = assertIs<Content.Play>(viewState().content)
-
-    assertEquals(expected = "Paid for the new chapter list.", actual = content.note)
-  }
-
-  @Test
-  fun `a blank note is no note`() = scope.runTest {
-    backend.mutableState.value = SupportBackendState.Play(offers, tips, activeSubscription = null)
-
-    assertNull(assertIs<Content.Play>(viewState().content).note)
   }
 
   @Test

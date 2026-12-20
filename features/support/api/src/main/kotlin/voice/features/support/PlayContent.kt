@@ -116,9 +116,6 @@ internal fun PlayContent(
       }
     }
     BadgeGrowth(badge)
-    if (content.note != null) {
-      Note(content.note)
-    }
   }
 }
 
@@ -458,37 +455,6 @@ private fun BadgeGrowth(badge: SupporterBadge?) {
           )
         }
       }
-    }
-  }
-}
-
-@Composable
-private fun Note(note: String) {
-  Surface(
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.largeIncreased,
-    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-  ) {
-    Column(
-      modifier = Modifier.padding(20.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      Icon(
-        painter = painterResource(UiR.drawable.ic_format_quote),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-      )
-      Text(
-        text = note,
-        style = MaterialTheme.typography.bodyLarge,
-      )
-      Text(
-        modifier = Modifier.fillMaxWidth(),
-        text = stringResource(StringsR.string.support_note_signature),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.End,
-      )
     }
   }
 }

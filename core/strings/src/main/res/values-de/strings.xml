@@ -624,6 +624,7 @@
     <string name="support.card.letter.message">Ich entwickle Voice allein und halte es kostenlos und werbefrei. Wenn es Dir eine Tasse Tee wert ist, hilft mir das, weiterzumachen.</string>
     <string name="support.description.maintenance">Voice ist kostenlos, quelloffen und wird von einem Entwickler betreut.</string>
     <string name="support.description.monthly">Mit monatlicher Unterstützung kann ich die nächste Version planen, nicht nur den nächsten Bugfix.</string>
+    <string name="support.description.letter">Ich entwickle Voice in meiner Freizeit. Es bedeutet mir viel, dass Du Voice so gern nutzt und meine Arbeit unterstützt.\n\nDanke, dass Du mir hilfst, Voice für alle kostenlos und werbefrei zu halten.</string>
     <string name="support.fine_print">Ein Dankeschön: schaltet nichts frei. Jederzeit in Google Play kündbar.</string>
     <string name="support.fine_print.tip">Ein Dankeschön: schaltet nichts frei. Kein Abo.</string>
     <string name="support.helps.title">Unterstützung hilft bei</string>

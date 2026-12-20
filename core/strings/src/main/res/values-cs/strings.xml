@@ -698,6 +698,7 @@
     <string name="support.card.letter.message">Voice vyvíjím sám a udržuji ho zdarma a bez reklam. Pokud vám stojí za šálek čaje, pomůže mi to pokračovat.</string>
     <string name="support.description.maintenance">Aplikace Voice je zdarma, má otevřený zdrojový kód a udržuje ji jeden vývojář.</string>
     <string name="support.description.monthly">Měsíční podpora mi umožňuje plánovat další verzi, nejen další opravu.</string>
+    <string name="support.description.letter">Voice vyvíjím ve volném čase. Moc pro mě znamená, že se vám Voice líbí natolik, že podporujete mou práci.\n\nDíky vám může Voice zůstat pro všechny zdarma a bez reklam. Děkuji!</string>
     <string name="support.fine_print">Je to poděkování: nic neodemyká. Zrušit můžete kdykoli v Google Play.</string>
     <string name="support.fine_print.tip">Je to poděkování: nic neodemyká. Žádné předplatné.</string>
     <string name="support.helps.title">Podpora pomáhá s</string>

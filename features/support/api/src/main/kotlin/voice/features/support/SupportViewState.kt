@@ -26,7 +26,6 @@ data class SupportViewState(
       val tiers: List<Tier>,
       val selectedTier: SupporterTier,
       val action: Action,
-      val note: String?,
     ) : Content
   }
 
@@ -80,7 +79,6 @@ data class SupportViewState(
           ),
         selectedTier = SupporterTier.GoldenMic,
         action = Action.Switch("€5.99", SupportPeriod.Monthly),
-        note = "This month your tea paid for Android 17 testing and the new sleep timer.",
       )
   }
 }

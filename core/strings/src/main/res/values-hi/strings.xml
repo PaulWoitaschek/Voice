@@ -624,6 +624,7 @@
     <string name="support.card.letter.message">मैं Voice अकेले बनाता हूँ और इसे मुफ़्त और विज्ञापन-मुक्त रखता हूँ। अगर आपके लिए यह एक कप चाय के लायक़ है, तो इससे मुझे आगे बढ़ने में मदद मिलती है।</string>
     <string name="support.description.maintenance">Voice मुफ़्त और ओपन सोर्स है, और इसे एक ही डेवलपर संभालता है।</string>
     <string name="support.description.monthly">मासिक समर्थन से ही मैं सिर्फ़ अगले फ़िक्स की नहीं, अगली रिलीज़ की योजना बना पाता हूँ।</string>
+    <string name="support.description.letter">मैं अपने खाली समय में Voice पर काम करता हूँ। आपको Voice इतना पसंद है कि आपने मेरे काम को समर्थन दिया। यह बात मेरे लिए बहुत मायने रखती है।\n\nआपकी मदद से मैं Voice को सभी के लिए मुफ़्त और विज्ञापनों से मुक्त रख पा रहा हूँ। इसके लिए दिल से धन्यवाद।</string>
     <string name="support.fine_print">यह एक धन्यवाद है: इससे कुछ भी अनलॉक नहीं होता। Google Play में कभी भी रद्द करें।</string>
     <string name="support.fine_print.tip">यह एक धन्यवाद है: इससे कुछ भी अनलॉक नहीं होता। कोई सदस्यता नहीं।</string>
     <string name="support.helps.title">समर्थन से इनमें मदद मिलती है</string>

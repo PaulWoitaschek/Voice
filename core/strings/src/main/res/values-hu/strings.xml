@@ -624,6 +624,7 @@
     <string name="support.card.letter.message">Egyedül fejlesztem a Voice-t, és ingyenesen, reklámok nélkül tartom fenn. Ha Önnek megér egy csésze teát, azzal segít, hogy folytathassam.</string>
     <string name="support.description.maintenance">A Voice ingyenes, nyílt forráskódú, és egyetlen fejlesztő tartja karban.</string>
     <string name="support.description.monthly">A havi támogatás teszi lehetővé, hogy ne csak a következő javítást, hanem a következő kiadást is megtervezhessem.</string>
+    <string name="support.description.letter">A szabadidőmben fejlesztem a Voice-t. Sokat jelent nekem, hogy annyira szereti a Voice-t, hogy a munkámat is támogatja.\n\nKöszönöm, hogy segít abban, hogy a Voice mindenki számára ingyenes és reklámmentes maradjon.</string>
     <string name="support.fine_print">Ez egy köszönet: nem old fel semmit. Bármikor lemondható a Google Playen.</string>
     <string name="support.fine_print.tip">Ez egy köszönet: nem old fel semmit. Nincs előfizetés.</string>
     <string name="support.helps.title">Amiben a támogatás segít</string>

@@ -624,6 +624,7 @@
     <string name="support.card.letter.message">Jeg laver Voice alene og holder det gratis og uden reklamer. Hvis det er en kop te værd for dig, hjælper det mig med at blive ved.</string>
     <string name="support.description.maintenance">Voice er gratis, har åben kildekode og vedligeholdes af én udvikler.</string>
     <string name="support.description.monthly">Månedlig støtte gør, at jeg kan planlægge næste version, ikke kun næste fejlrettelse.</string>
+    <string name="support.description.letter">Jeg udvikler Voice i min fritid. Det betyder meget for mig, at du er så glad for Voice, at du vil støtte mit arbejde.\n\nTak, fordi du hjælper mig med at holde Voice gratis og fri for reklamer for alle.</string>
     <string name="support.fine_print">Det er en tak og låser ikke op for noget. Opsig når som helst i Google Play.</string>
     <string name="support.fine_print.tip">Det er en tak og låser ikke op for noget. Intet abonnement.</string>
     <string name="support.helps.title">Støtte hjælper med</string>

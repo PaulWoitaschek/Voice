@@ -772,6 +772,7 @@
     <string name="support.card.letter.message">أطوّر Voice بمفردي وأُبقيه مجانيًا وخاليًا من الإعلانات. إذا كان يستحق عندك كوب شاي، فهذا يعينني على الاستمرار.</string>
     <string name="support.description.maintenance">تطبيق Voice مجاني ومفتوح المصدر، ويعتني به مطوّر واحد.</string>
     <string name="support.description.monthly">الدعم الشهري هو ما يتيح لي التخطيط للإصدار القادم، لا للإصلاح القادم فحسب.</string>
+    <string name="support.description.letter">أطوّر Voice في وقت فراغي. يعني لي الكثير أن أعرف أن التطبيق أعجبك لدرجة أنك اخترت دعم عملي.\n\nشكرًا لك على مساعدتي في إبقاء Voice مجانيًا وخاليًا من الإعلانات للجميع.</string>
     <string name="support.fine_print">إنها مجرد شكر: لا تفتح أي ميزة. يمكنك الإلغاء في أي وقت من Google Play.</string>
     <string name="support.fine_print.tip">إنها مجرد شكر: لا تفتح أي ميزة. بلا اشتراك.</string>
     <string name="support.helps.title">يساعد الدعم في</string>
