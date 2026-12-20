@@ -21,8 +21,5 @@ data class RemotePosition(
 )
 
 interface RemoteProgress {
-  suspend fun apply(position: RemotePosition): RemotePositionResult =
-    apply(listOf(position)).getValue(position.book.id)
-
   suspend fun apply(positions: List<RemotePosition>): Map<BookId, RemotePositionResult>
 }

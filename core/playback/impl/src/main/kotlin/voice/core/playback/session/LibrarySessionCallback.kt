@@ -105,21 +105,19 @@ class LibrarySessionCallback(
     if (controller.packageName == context.packageName && first is MediaId.ChapterMark) {
       return loadItems(first.bookId) { book ->
         // order: A reset can move the player while the app's playlist waits in Media3.
-        val live = player.currentMediaItem
+        val saved = mediaItemProvider.mediaItemsWithStartPosition(book)
+        val requested = mediaItems.getOrNull(startIndex)?.mediaId ?: return@loadItems saved
         val resume =
-          live != null &&
-            live.mediaId == mediaItems.getOrNull(startIndex)?.mediaId &&
-            player.currentPosition == startPositionMs
+          player.currentMediaItem?.mediaId == requested && player.currentPosition == startPositionMs
         val restart =
           startIndex == 0 &&
             startPositionMs == 0L &&
             player.currentBookId() == book.id &&
             player.playbackFacts().atBookEnd
-        if (resume || restart) {
-          MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
-        } else {
-          mediaItemProvider.mediaItemsWithStartPosition(book)
-        }
+        if (!resume && !restart) return@loadItems saved
+        val index = saved.mediaItems.indexOfFirst { it.mediaId == requested }
+        if (index < 0) saved
+        else MediaItemsWithStartPosition(saved.mediaItems, index, startPositionMs)
       }
     }
     val item = mediaItems.getOrNull(startIndex) ?: mediaItems.firstOrNull() ?: return null

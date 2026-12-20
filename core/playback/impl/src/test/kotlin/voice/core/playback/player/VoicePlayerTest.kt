@@ -86,6 +86,7 @@ import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
 import voice.core.playback.RemotePositionResult
+import voice.core.playback.RemoteProgress
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.AutomaticPauseRecorder
@@ -2877,6 +2878,9 @@ class VoicePlayerTest {
         }
       }
   }
+
+  private suspend fun RemoteProgress.apply(position: RemotePosition) =
+    apply(listOf(position)).getValue(position.book.id)
 
   private fun Book.remoteJump() =
     RemotePosition(this, chapters.last().id, 20_000, Instant.fromEpochSeconds(123), 1.5F)
