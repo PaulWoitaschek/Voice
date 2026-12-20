@@ -77,30 +77,22 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     loaded = if (book != null && chapter != null) LoadedChapter(book, chapter) else null
   }
 
-  private fun busy(id: BookId): Boolean =
+  internal fun busy(id: BookId): Boolean =
     writes.containsKey(id) ||
       id in loading ||
       state.playState == PlayStateManager.PlayState.Playing(id)
 
-  internal fun canApplyRemotePosition(
-    original: BookContent,
-    current: BookContent,
-    storeOnly: Boolean = false,
-  ): Boolean {
+  internal fun loadedOrBusy(book: BookContent): Boolean {
     val chapter = loaded
-    return !(storeOnly &&
-      chapter?.bookId == original.id &&
-      chapter.chapterId in current.chapters) &&
-      !busy(original.id) &&
-      current.currentChapter == original.currentChapter &&
-      current.positionInChapter == original.positionInChapter &&
-      current.lastPlayedAt == original.lastPlayedAt
+    return busy(book.id) || (chapter?.bookId == book.id && chapter.chapterId in book.chapters)
   }
 
   suspend fun applyRemotePosition(position: RemotePosition): RemoteSeek =
     withContext(Dispatchers.Main.immediate) {
-      val session = session ?: return@withContext RemoteSeek.StoreOnly
-      importPosition(session, position)
+      remoteWrite.withLock {
+        val session = session ?: return@withLock RemoteSeek.StoreOnly
+        importPosition(session, position)
+      }
     }
 
   private suspend fun importPosition(
@@ -127,7 +119,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     if (facts.wantsPlayback) return RemoteSeek.Rejected
     val pending =
       session.positionUpdater.pendingPosition(from)?.takeIf {
-        it.check(book.content, this) == RemotePositionResult.Applied
+        it.check(book.content) == RemotePositionResult.Applied
       }
     if (speed != null) {
       val previousSpeed = book.content.playbackSpeed

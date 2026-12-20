@@ -30,7 +30,7 @@ A local seek during the write keeps the earlier jump in history. A retry at the 
 The controller decides whether to prepare the book before it sends a command.
 The service applies the same rules to commands from other controllers.
 Read the facts again after waiting for a connection or a load.
-A skip keeps its original book. A new playlist cancels delayed skips and automatic rewinds.
+App commands keep the book selected before the connection opens. A new playlist cancels delayed skips and automatic rewinds.
 After the book ends, both command paths [check the latest playlist](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadForCommand.kt).
 If a scan added another file, Play continues from the old end.
 
@@ -69,10 +69,11 @@ The service detaches the live source before it releases the player.
 
 `PositionUpdater` reads the player on Main when playback changes and every 30 seconds during playback.
 It gives the book, chapter, time and timestamp to the coordinator before the callback returns.
-The app owns these writes. Each local write waits for the previous write for that book.
+The app owns these writes. Speed, gain and silence settings use the same queue.
+Each local write waits for the previous write for that book.
 
 When the service stops, it takes one last reading and releases the player without waiting for storage.
-A new load of the same book waits for the last write before it reads the start position.
+A new load waits for local writes to that book and any active import before reading the start position.
 If Android stops the process first, Voice can lose a pending write.
 
 The [repository](../core/data/impl/src/main/kotlin/voice/core/data/repo/BookRepositoryImpl.kt) protects changes with a lock on the IO dispatcher.
@@ -93,7 +94,7 @@ The recorder measures listening time with its own clock.
 A call can stop the clock while playback remains requested. The listener can still pause the book.
 `LivePlaybackState` carries all three signals with the book, chapter, position, speed and any playback error.
 The screen uses the live position only when the book matches and the chapter still exists.
-`PlayStateManager` tracks playback intent for the loaded book. It does not measure listening time.
+`PlayStateManager` exposes playback intent for the loaded book. Only `PlayStateDelegatingListener` updates this state.
 
 ## Progress from another device
 
@@ -119,6 +120,7 @@ The handler reads the controller only when one already exists. Sync cannot open 
 
 Media3 can report a jump several times. `PositionUpdater` ignores duplicate reports at the same position.
 A new local seek counts even when it lands at that position.
+A relative skip starts at the position the player shows, even while the import waits for storage.
 
 If the final check rejects the write, restore the previous position unless a newer command took over.
 A storage error leaves the player at the new position. The next sync can retry the write.

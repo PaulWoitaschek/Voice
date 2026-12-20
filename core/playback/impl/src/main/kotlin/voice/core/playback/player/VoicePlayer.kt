@@ -230,7 +230,6 @@ class VoicePlayer(
         player.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: return@launchSeek
 
       if (newPosition > duration) {
-        // product: The listener should hear the first words of the new chapter.
         val (index, time) = player.nextChapterTarget() ?: return@launchSeek
         player.seekTo(index, time)
       } else {
@@ -254,7 +253,7 @@ class VoicePlayer(
     super.seekTo(mediaItemIndex, positionMs)
   }
 
-  // platform: Media3 calls this before Play. Only Play checks if a scan extended the book.
+  // platform: Media3 asks for the default position before Play.
   override fun seekToDefaultPosition() {
     if (
       player.playbackFacts().actionFor(ListeningEvent.Type.Play, stopped) != PlaybackAction.Restart
@@ -423,9 +422,7 @@ class VoicePlayer(
     // guard: the book that plays, which can differ from the current book until the app loads that
     // one
     val bookId = player.currentBookId() ?: return
-    scope.launch {
-      repo.updateBook(bookId, update)
-    }
+    positionUpdater.updateBook(bookId, update)
   }
 
   fun applySettings(content: BookContent) {

@@ -13,13 +13,15 @@ import voice.core.logging.api.Logger
 
 internal fun RemotePosition.check(
   current: BookContent,
-  state: PlaybackCoordinator,
-  storeOnly: Boolean = false,
+  blocked: Boolean = false,
 ): RemotePositionResult =
   when {
     current.chapters != book.content.chapters || chapterId !in current.chapters ->
       RemotePositionResult.Retry
-    !state.canApplyRemotePosition(book.content, current, storeOnly) ||
+    blocked ||
+      current.currentChapter != book.content.currentChapter ||
+      current.positionInChapter != book.content.positionInChapter ||
+      current.lastPlayedAt != book.content.lastPlayedAt ||
       (speed != null && book.content.playbackSpeed != current.playbackSpeed) ->
       RemotePositionResult.LocalChange
     current.currentChapter == chapterId &&
@@ -49,7 +51,9 @@ class RemoteProgressImpl(
     for (position in positions) {
       val id = position.book.id
       val current = bookRepository.get(id)?.content
-      val result = current?.let { position.check(it, coordinator) } ?: RemotePositionResult.Retry
+      val result =
+        current?.let { position.check(it, blocked = coordinator.busy(id)) }
+          ?: RemotePositionResult.Retry
       results[id] = result
       if (result != RemotePositionResult.Applied) continue
       val seek = saveProgress { coordinator.applyRemotePosition(position) }
@@ -70,7 +74,7 @@ class RemoteProgressImpl(
         coordinator.writeRemotePositions {
           bookRepository.updateBooks(unloaded.keys) { current ->
             val position = unloaded.getValue(current.id)
-            val result = position.check(current, coordinator, storeOnly = true)
+            val result = position.check(current, blocked = coordinator.loadedOrBusy(current))
             saved[current.id] = result
             if (result == RemotePositionResult.Applied) position.applyTo(current) else current
           }

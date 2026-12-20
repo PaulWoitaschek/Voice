@@ -345,15 +345,11 @@ class LibrarySessionCallbackTest {
 
     val resume = callback.onPlaybackResumption(session, notification, true)
     runCurrent()
-    assertFalse(
-      coordinator.canApplyRemotePosition(book.content, book.content, storeOnly = true),
-    )
+    assertTrue(coordinator.loadedOrBusy(book.content))
 
     assertTrue(resume.cancel(false))
     runCurrent()
-    assertTrue(
-      coordinator.canApplyRemotePosition(book.content, book.content, storeOnly = true),
-    )
+    assertFalse(coordinator.loadedOrBusy(book.content))
   }
 
   @Test
@@ -364,10 +360,8 @@ class LibrarySessionCallbackTest {
     coEvery { mediaItemProvider.mediaItemsWithStartPosition(marks[1].mediaId) } coAnswers
       {
         coordinator.writeRemotePositions {
-          assertFalse(coordinator.canApplyRemotePosition(book.content, book.content))
-          assertTrue(
-            coordinator.canApplyRemotePosition(other.content, other.content, storeOnly = true),
-          )
+          assertTrue(coordinator.busy(book.id))
+          assertFalse(coordinator.loadedOrBusy(other.content))
         }
         MediaItemsWithStartPosition(marks, 1, 0)
       }
@@ -384,16 +378,12 @@ class LibrarySessionCallbackTest {
 
     assertTrue(result.isDone)
     assertEquals(1, result.get().startIndex)
-    assertFalse(
-      coordinator.canApplyRemotePosition(book.content, book.content, storeOnly = true),
-    )
-    assertTrue(coordinator.canApplyRemotePosition(book.content, book.content))
+    assertTrue(coordinator.loadedOrBusy(book.content))
+    assertFalse(coordinator.busy(book.id))
     val replacement = other.content.copy(id = book.id)
-    assertTrue(coordinator.canApplyRemotePosition(replacement, replacement, storeOnly = true))
+    assertFalse(coordinator.loadedOrBusy(replacement))
     coordinator.onMediaItemChanged(null)
-    assertTrue(
-      coordinator.canApplyRemotePosition(book.content, book.content, storeOnly = true),
-    )
+    assertFalse(coordinator.loadedOrBusy(book.content))
   }
 
   @Test

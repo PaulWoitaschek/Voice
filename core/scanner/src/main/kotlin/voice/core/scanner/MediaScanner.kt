@@ -130,7 +130,6 @@ internal class MediaScanner(
       metadata =
         scanned.copy(
           cover = metadata.cover,
-          // guard: a file read again after an update still has no cover
           noEmbeddedCover = metadata.noEmbeddedCover && sameFirstFile,
         ),
     )

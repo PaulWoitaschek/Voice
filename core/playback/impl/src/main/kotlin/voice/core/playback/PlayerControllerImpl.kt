@@ -88,7 +88,7 @@ class PlayerControllerImpl(
     source: ListeningEvent.Source,
   ) =
     executeAfterPrepare(type) { controller ->
-      val bookId = currentBookStoreId.data.first() ?: return@executeAfterPrepare
+      val bookId = controller.currentBookId() ?: return@executeAfterPrepare
       val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
       if (controller.currentBookId() != bookId) return@executeAfterPrepare
       val target = book.playbackItemForPosition(id, time) ?: return@executeAfterPrepare
@@ -159,21 +159,17 @@ class PlayerControllerImpl(
     source: ListeningEvent.Source,
     seek: (MediaController) -> Unit,
   ) {
-    scope.launch {
-      val bookId = currentBookStoreId.data.first() ?: return@launch
-      connection.withController { controller ->
-        if (currentBookStoreId.data.first() != bookId) return@withController
-        val canSeek =
-          when (maybePrepare(controller, type, bookId)) {
-            Preparation.NoBook -> false
-            Preparation.Loaded -> controller.awaitReady(command)
-            Preparation.AlreadyLoaded ->
-              controller.isCommandAvailable(command) || controller.awaitReady(command)
-          }
-        if (canSeek && controller.currentBookId() == bookId) {
-          controller.record(type, source)
-          seek(controller)
+    withSelectedBook { controller, bookId ->
+      val canSeek =
+        when (maybePrepare(controller, type, bookId)) {
+          Preparation.NoBook -> false
+          Preparation.Loaded -> controller.awaitReady(command)
+          Preparation.AlreadyLoaded ->
+            controller.isCommandAvailable(command) || controller.awaitReady(command)
         }
+      if (canSeek && controller.currentBookId() == bookId) {
+        controller.record(type, source)
+        seek(controller)
       }
     }
   }
@@ -208,13 +204,13 @@ class PlayerControllerImpl(
   override fun playPause(source: ListeningEvent.Source) = play(source, toggle = true)
 
   private fun play(source: ListeningEvent.Source?, toggle: Boolean) {
-    launchCommand { controller ->
+    withSelectedBook { controller, bookId ->
       // order: Loading a finished book again makes it look as if it plays.
       val type =
         if (toggle && !controller.showsPlayButton()) ListeningEvent.Type.Pause
         else ListeningEvent.Type.Play
-      val preparation = maybePrepare(controller, type)
-      if (preparation == Preparation.NoBook) return@launchCommand
+      val preparation = maybePrepare(controller, type, bookId)
+      if (preparation == Preparation.NoBook) return@withSelectedBook
       val action =
         controller.playbackFacts().actionFor(type, stopped = preparation == Preparation.Loaded)
       if (source != null && action != PlaybackAction.Keep) controller.record(type, source)
@@ -261,9 +257,8 @@ class PlayerControllerImpl(
   private suspend fun maybePrepare(
     controller: MediaController,
     type: ListeningEvent.Type?,
-    selected: BookId? = null,
+    bookId: BookId,
   ): Preparation {
-    val bookId = selected ?: currentBookStoreId.data.first() ?: return Preparation.NoBook
     if (controller.currentBookId() == bookId && !controller.playbackFacts().needsPreparation) {
       return Preparation.AlreadyLoaded
     }
@@ -316,9 +311,16 @@ class PlayerControllerImpl(
     type: ListeningEvent.Type? = null,
     action: suspend (MediaController) -> Unit,
   ) {
-    launchCommand { controller ->
-      if (maybePrepare(controller, type) != Preparation.NoBook) {
-        action(controller)
+    withSelectedBook { controller, bookId ->
+      if (maybePrepare(controller, type, bookId) != Preparation.NoBook) action(controller)
+    }
+  }
+
+  private fun withSelectedBook(action: suspend (MediaController, BookId) -> Unit) {
+    scope.launch {
+      val bookId = currentBookStoreId.data.first() ?: return@launch
+      connection.withController { controller ->
+        if (currentBookStoreId.data.first() == bookId) action(controller, bookId)
       }
     }
   }

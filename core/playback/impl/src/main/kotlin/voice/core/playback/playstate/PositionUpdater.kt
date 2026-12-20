@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import voice.core.data.BookContent
+import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.PlaybackCoordinator
@@ -41,12 +43,14 @@ class PositionUpdater(
   private var seeking = false
   @Volatile private var remote: RemoteJump? = null
 
-  private class RemoteJump(val proposal: RemotePosition, val actual: PlaybackPosition) {
+  @Volatile private var speedVersion = 0
+
+  private inner class RemoteJump(val proposal: RemotePosition, val actual: PlaybackPosition) {
+    private val initialSpeedVersion = speedVersion
     var saved = false
-    @Volatile var speedChanged = false
 
     val position: RemotePosition
-      get() = if (speedChanged) proposal.copy(speed = null) else proposal
+      get() = if (speedVersion == initialSpeedVersion) proposal else proposal.copy(speed = null)
   }
 
   internal fun localCommand() {
@@ -55,7 +59,7 @@ class PositionUpdater(
   }
 
   internal fun speedChanged() {
-    remote?.speedChanged = true
+    speedVersion++
   }
 
   internal fun pendingPosition(current: PlaybackPosition): RemotePosition? =
@@ -84,14 +88,13 @@ class PositionUpdater(
     var applied = false
     bookRepo.updateBook(jump.actual.bookId) { content ->
       val proposal = jump.position
-      if (remote === jump && proposal.check(content, coordinator) == RemotePositionResult.Applied) {
+      if (remote === jump && proposal.check(content) == RemotePositionResult.Applied) {
         applied = true
         proposal.applyTo(content)
       } else content
     }
     jump.saved = applied
     if (applied) {
-      // order: A rejected import must not change the speed of the next local seek.
       jump.position.speed?.let { speed ->
         if (player?.playbackPosition()?.bookId == actual.bookId) player?.setPlaybackSpeed(speed)
       }
@@ -176,22 +179,25 @@ class PositionUpdater(
     remote = null
     val (bookId, chapterId, positionInChapter) = position
     val at = Clock.System.now()
+    return updateBook(bookId) { content ->
+      if (chapterId in content.chapters) {
+        content.copy(
+          currentChapter = chapterId,
+          positionInChapter = positionInChapter,
+          lastPlayedAt = at,
+        )
+      } else {
+        Logger.v("Media item not in the current book")
+        content
+      }
+    }
+  }
+
+  @IgnorableReturnValue
+  internal fun updateBook(bookId: BookId, update: (BookContent) -> BookContent): Job {
     val repo = bookRepo
     return coordinator.save(bookId) {
-      val _ = saveProgress {
-        repo.updateBook(bookId) { content ->
-          if (chapterId in content.chapters) {
-            content.copy(
-              currentChapter = chapterId,
-              positionInChapter = positionInChapter,
-              lastPlayedAt = at,
-            )
-          } else {
-            Logger.v("Media item not in the current book")
-            content
-          }
-        }
-      }
+      val _ = saveProgress { repo.updateBook(bookId, update) }
     }
   }
 
