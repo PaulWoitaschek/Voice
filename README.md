@@ -40,7 +40,7 @@ The [website](https://voice.woitaschek.de) shows what Voice can do, where to get
 
 Bug reports and feature requests are very welcome, see the [Contributing guide](CONTRIBUTING.md). Pull requests only on request.
 
-To find your way around the code, start with [Development](docs/development.md) and [Architecture](docs/architecture.md).
+See [Architecture](docs/architecture.md) for the module boundaries and dependencies.
 
 ## Support Voice
 

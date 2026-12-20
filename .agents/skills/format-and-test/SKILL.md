@@ -7,6 +7,7 @@ description: Formatting Kotlin and writing or running tests in Voice. Use when a
 
 ## Formatting
 
+- If the clone has no hooks configured, run `git config core.hooksPath .githooks` once. Linked worktrees share this setting.
 - Don't hand-format or run Spotless yourself. The pre-commit hook in `.githooks` checks the formatting. When the check
   fails, it formats the code and stops the commit: stage the changes and commit again.
 - Formatting is ktfmt's Google style, run through Spotless. The style is set in the `voice.ktfmt` convention plugin and

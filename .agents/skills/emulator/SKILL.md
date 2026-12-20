@@ -77,6 +77,8 @@ agent-device audit                             # controls without an accessible 
 
 ## Open any screen
 
+To unlock the developer menu through the UI, tap the app version 13 times in Settings.
+
 Debug builds start on a back stack passed as JSON in the `debugBackStack` extra (see `StartDestinationProvider`).
 `emulator.ts open` builds it from `Destination.Compose` names in
 `navigation/src/main/kotlin/voice/navigation/Destination.kt`, with JSON for destinations that take arguments:

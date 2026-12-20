@@ -36,7 +36,7 @@ Use the session model for all other seats and whenever the preferred model is un
 | Bugs | Most diffs | Find what breaks: crashes, lost data, wrong behavior, races, broken tests. Run `/code-review high origin/main` where the tool has it. |
 | Brief | Most diffs | Each rule and example of the brief has a test that checks it. The diff builds nothing that the brief leaves out, and nothing it doesn't ask for. |
 | Simplicity | Last, when the diff adds logic | Find what can go, by the complexity rule in `AGENTS.md`: stored data, a migration, a setting, a library, an abstraction with one user, code for a case that can't happen. Name the smaller version. |
-| Rules | When the diff adds code, comments or strings | Find breaks of `AGENTS.md` and the skills that apply to the changed files: architecture, logging, comments, format-and-test, translate-strings. Check that the marker of each new comment names its real reason. |
+| Rules | When the diff changes code, comments or strings | Check logging and comments against `AGENTS.md`. Check the applicable skills, including architecture, format-and-test and translate-strings. For Kotlin, use [coding](../coding/SKILL.md) to check default arguments and their callers. Check that each new comment's marker names its real reason. |
 | Listener | Only with a [reason](#the-listener-seat) | Check what its reasons name. |
 
 A finding has:
