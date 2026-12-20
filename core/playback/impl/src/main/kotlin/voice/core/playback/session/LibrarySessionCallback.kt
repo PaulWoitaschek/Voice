@@ -104,9 +104,18 @@ class LibrarySessionCallback(
     val first = mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()
     if (controller.packageName == context.packageName && first is MediaId.ChapterMark) {
       return loadItems(first.bookId) { book ->
-        // order: A reset can prepare the book at its new start while the app's load waits in
-        // Media3.
-        if (player.currentBookId() == book.id && player.playbackFacts().needsPreparation) {
+        // order: A reset can move the player while the app's playlist waits in Media3.
+        val live = player.currentMediaItem
+        val resume =
+          live != null &&
+            live.mediaId == mediaItems.getOrNull(startIndex)?.mediaId &&
+            player.currentPosition == startPositionMs
+        val restart =
+          startIndex == 0 &&
+            startPositionMs == 0L &&
+            player.currentBookId() == book.id &&
+            player.playbackFacts().atBookEnd
+        if (resume || restart) {
           MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
         } else {
           mediaItemProvider.mediaItemsWithStartPosition(book)

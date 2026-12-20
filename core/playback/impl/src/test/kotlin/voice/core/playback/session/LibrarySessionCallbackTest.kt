@@ -2,6 +2,7 @@ package voice.core.playback.session
 
 import android.content.Context
 import android.os.Bundle
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -240,7 +241,8 @@ class LibrarySessionCallbackTest {
     val book = addBook()
     val marks = playbackItems(book)
     every { voicePlayer.currentMediaItem } returns marks.last()
-    every { voicePlayer.playbackState } returns Player.STATE_ENDED
+    every { voicePlayer.playbackState } returns Player.STATE_IDLE
+    every { voicePlayer.currentPosition } returns 500L
 
     val result = callback.onSetMediaItems(session, app, marks.toMutableList(), 1, 500)
     runCurrent()
@@ -253,15 +255,30 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
+  fun `the app can restart a finished book at zero`() = scope.runTest {
+    val book = addBook { it.copy(positionInChapter = 20_000) }
+    val marks = playbackItems(book)
+    every { voicePlayer.currentMediaItem } returns marks.last()
+    every { voicePlayer.playbackState } returns Player.STATE_ENDED
+    every { voicePlayer.nextMediaItemIndex } returns C.INDEX_UNSET
+
+    val result = callback.onSetMediaItems(session, app, marks.toMutableList(), 0, 0)
+    runCurrent()
+
+    assertEquals(0, result.get().startIndex)
+    assertEquals(0L, result.get().startPositionMs)
+  }
+
+  @Test
   fun `a delayed app load uses the saved start after a reset`() = scope.runTest {
     val book = addBook()
     val marks = playbackItems(book)
     every { mediaItemProvider.mediaItemsWithStartPosition(book) } returns
       MediaItemsWithStartPosition(marks, 0, 0)
 
-    for (loaded in listOf(null, marks.first())) {
+    every { voicePlayer.currentPosition } returns 0L
+    for (loaded in listOf(null, marks.first(), marks.last())) {
       every { voicePlayer.currentMediaItem } returns loaded
-      every { voicePlayer.playbackState } returns Player.STATE_READY
       val result = callback.onSetMediaItems(session, app, marks.toMutableList(), 1, 500)
       runCurrent()
 
@@ -458,7 +475,7 @@ class LibrarySessionCallbackTest {
 
   private fun TestScope.setChapterMarksFromApp(book: Book) {
     every { voicePlayer.currentMediaItem } returns playbackItems(book).first()
-    every { voicePlayer.playbackState } returns Player.STATE_IDLE
+    every { voicePlayer.currentPosition } returns 0L
     val result = callback.onSetMediaItems(session, app, playbackItems(book).toMutableList(), 0, 0)
     runCurrent()
     val _ = result.get()

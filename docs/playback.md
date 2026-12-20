@@ -73,7 +73,8 @@ Loading the playlist cancels delayed skips and keeps chapter numbers in sync wit
 If a scan adds a prologue after the save, the book can appear in progress again.
 Voice waits up to five seconds for a connected controller to show the saved position.
 The wait ends early if the player moves again or the controller changes books.
-A delayed app load uses the saved start unless the player still needs to prepare the same book.
+The session accepts an app start that matches the live position or restarts a finished book.
+Otherwise it reads the latest saved start.
 The selection and any other book keep their state.
 
 ### When a command overlaps a sync
