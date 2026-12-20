@@ -19,6 +19,8 @@ interface PlayerController {
 
   fun jumpFromHistory(time: Long, id: ChapterId)
 
+  suspend fun resetIfLoaded(book: Book)
+
   suspend fun applyRemotePosition(book: Book, time: Long, id: ChapterId): Boolean
 
   fun pauseIfCurrentBookDifferentFrom(

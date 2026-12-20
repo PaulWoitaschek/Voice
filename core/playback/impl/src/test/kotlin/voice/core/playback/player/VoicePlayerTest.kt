@@ -71,6 +71,7 @@ import voice.core.playback.history.CommandSource
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
+import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
 import voice.core.playback.misc.VolumeGainSetter
@@ -78,6 +79,7 @@ import voice.core.playback.nextChapterTarget
 import voice.core.playback.pauseBeforeSkip
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.MediaItemProvider
+import voice.core.playback.session.currentBookId
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.search.book
 import voice.core.playback.session.toMediaIdOrNull
@@ -914,6 +916,94 @@ class VoicePlayerTest {
 
       player.shouldHavePosition(0, 20_000)
       assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `resetting a paused book after opening another book keeps the other book selected`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        player.seekTo(1, 20_000)
+        awaitReady()
+        val other = BookId("other")
+        currentBookStore.updateData { other }
+
+        app.resetIfLoaded(book)
+
+        awaitReady()
+        player.shouldHavePosition(0, 0)
+        assertEquals(book.id, player.currentBookId())
+        assertFalse(player.playWhenReady)
+        assertEquals(other, currentBookStore.data.first())
+      }
+    }
+
+  @Test
+  fun `resetting a finished book uses the first chapter from the latest scan`() = scope.runTest {
+    val chapters = oneChapter()
+    setMediaItems(chapters, positionInChapter = 19_000)
+    player.prepare()
+    awaitReady()
+    TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+    currentBook = book(oneChapter() + chapters, bookId)
+    val other = BookId("other")
+    currentBookStore.updateData { other }
+
+    withAppController { app ->
+      app.resetIfLoaded(currentBook)
+
+      awaitReady()
+      assertEquals(startOfTheBook(), player.playbackPosition())
+      assertFalse(player.playWhenReady)
+      assertEquals(other, currentBookStore.data.first())
+    }
+  }
+
+  @Test
+  fun `resetting a paused book picks up a new first chapter`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      currentBook = book(oneChapter() + loaded.chapters, loaded.id)
+
+      app.resetIfLoaded(currentBook)
+
+      awaitReady()
+      assertEquals(startOfTheBook(), player.playbackPosition())
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `resetting the playing book pauses it at the start and records the seek`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+      player.play()
+
+      app.resetIfLoaded(book)
+
+      awaitReady()
+      player.shouldHavePosition(0, 0)
+      assertFalse(player.playWhenReady)
+      val jump = historyRecorder.lastJump.value
+      assertEquals(ListeningEvent.Type.Seek, jump?.type)
+      assertEquals(PlaybackPosition(book.id, book.chapters.last().id, 20_000), jump?.from)
+      assertEquals(PlaybackPosition(book.id, book.chapters.first().id, 0), jump?.to)
+    }
+  }
+
+  @Test
+  fun `resetting another book keeps the loaded book at its position`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+
+      app.resetIfLoaded(book(oneChapter()))
+
+      player.shouldHavePosition(1, 20_000)
+      assertEquals(loaded.id, player.currentBookId())
+      assertFalse(player.playWhenReady)
+      assertTrue(historyEvents.isEmpty())
     }
   }
 

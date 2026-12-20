@@ -92,6 +92,28 @@ class PlayerControllerImpl(
   override fun jumpFromHistory(time: Long, id: ChapterId) =
     seek(time, id, type = null, source = ListeningEvent.Source.App)
 
+  override suspend fun resetIfLoaded(book: Book) =
+    withContext(Dispatchers.Main.immediate) {
+      val player = servicePlayer ?: return@withContext
+      if (player.currentBookId() != book.id) return@withContext
+      val start = PlaybackPosition(book.id, book.chapters.first().id, 0)
+      player.playbackPosition()?.let { from ->
+        historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, start)
+      }
+      if (
+        player.playbackState == Player.STATE_ENDED ||
+          player.playbackState == Player.STATE_IDLE ||
+          player.playbackPosition(0, 0) != start
+      ) {
+        player.pause()
+        player.setMediaItems(mediaItemProvider.playbackItems(book), 0, 0)
+        player.prepare()
+      } else {
+        player.seekTo(0, 0)
+        player.pause()
+      }
+    }
+
   override suspend fun applyRemotePosition(
     book: Book,
     time: Long,
