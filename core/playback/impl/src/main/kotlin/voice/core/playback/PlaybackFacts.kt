@@ -19,8 +19,14 @@ internal data class PlaybackFacts(
   val needsPreparation: Boolean
     get() = idle || ended
 
-  val wantsPlayback: Boolean
-    get() = playWhenReady && !needsPreparation && !failed
+  fun useLivePosition(command: ListeningEvent.Type?): Boolean =
+    (failed || ended) &&
+      when (command) {
+        ListeningEvent.Type.Play,
+        ListeningEvent.Type.SkipBack,
+        ListeningEvent.Type.SkipForward -> true
+        else -> false
+      }
 
   fun actionFor(
     command: ListeningEvent.Type?,

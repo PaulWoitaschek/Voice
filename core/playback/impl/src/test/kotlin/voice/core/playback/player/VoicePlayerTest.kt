@@ -231,7 +231,32 @@ class VoicePlayerTest {
   fun `next on a headset after a playback error leaves the book paused`() =
     skipAfterError(ListeningEvent.Source.Headset)
 
-  private fun skipAfterError(source: ListeningEvent.Source) = scope.runTest {
+  @Test
+  fun `play in the app retries at the live position after an error`() =
+    retryAfterError(ListeningEvent.Source.App)
+
+  @Test
+  fun `play on a headset retries at the live position after an error`() =
+    retryAfterError(ListeningEvent.Source.Headset)
+
+  private fun retryAfterError(source: ListeningEvent.Source) = scope.runTest {
+    failAtTwentySeconds()
+    withAppController { app ->
+      if (source == ListeningEvent.Source.App) {
+        app.playPause()
+      } else {
+        every { commandSourceResolver.current() } returns CommandSource(source)
+        Util.handlePlayButtonAction(app.awaitConnect()!!)
+      }
+      shadowOf(Looper.getMainLooper()).idle()
+      player.shouldHavePosition(0, 20_000)
+      assertTrue(player.playWhenReady)
+      assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
+      assertEquals(source, historyEvents.single().source)
+    }
+  }
+
+  private suspend fun TestScope.failAtTwentySeconds() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
     seekTimeStore.updateData { 20.seconds }
     player.prepare()
@@ -248,7 +273,11 @@ class VoicePlayerTest {
     val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
     assertEquals(Player.STATE_IDLE, player.playbackState)
     assertTrue(player.playWhenReady)
+    currentBook = currentBook.update { it.copy(positionInChapter = 12_000) }
+  }
 
+  private fun skipAfterError(source: ListeningEvent.Source) = scope.runTest {
+    failAtTwentySeconds()
     withAppController { app ->
       if (source == ListeningEvent.Source.App) {
         app.fastForward()
@@ -256,12 +285,7 @@ class VoicePlayerTest {
         every { commandSourceResolver.current() } returns CommandSource(source)
         app.awaitConnect()!!.seekToNext()
       }
-      shadowOf(Looper.getMainLooper()).idle()
-      runCurrent()
-      awaitReady()
-      shadowOf(Looper.getMainLooper()).idle()
-      runCurrent()
-      shadowOf(Looper.getMainLooper()).idle()
+      awaitSkip()
       player.shouldHavePosition(0, 40_000)
       assertFalse(player.playWhenReady)
       assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
@@ -949,6 +973,60 @@ class VoicePlayerTest {
       assertFalse(player.playWhenReady)
       assertEquals(ListeningEvent.Type.BookmarkJump, historyEvents.single().type)
       assertEquals(ListeningEvent.Source.App, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `rewind in the app uses the live end while a save is pending`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+    seekTimeStore.updateData { 20.seconds }
+    player.prepare()
+    awaitReady()
+    TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+    withAppController { app ->
+      app.rewind()
+      awaitSkip()
+      player.shouldHavePosition(1, player.duration - 20_000)
+      assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Type.SkipBack, historyEvents.single().type)
+    }
+  }
+
+  @Test
+  fun `play after a scan adds a file keeps the previous end`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+    player.prepare()
+    awaitReady()
+    TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+    currentBook =
+      book(chapters + twoChaptersOfAMinute().first(), bookId).update {
+        it.copy(currentChapter = chapters.last().id, positionInChapter = 59_000)
+      }
+    withAppController { app ->
+      app.play()
+      shadowOf(Looper.getMainLooper()).idle()
+      assertTrue(player.currentMediaItemIndex > 0)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `two widget plays during one load record one start`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    withAppController { app ->
+      playState.writeRemotePositions {
+        app.play(ListeningEvent.Source.Widget)
+        app.play(ListeningEvent.Source.Widget)
+        runCurrent()
+      }
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
     }
   }
 
@@ -2103,6 +2181,15 @@ class VoicePlayerTest {
         },
       fileSize = 0,
     )
+  }
+
+  private fun TestScope.awaitSkip() {
+    shadowOf(Looper.getMainLooper()).idle()
+    runCurrent()
+    awaitReady()
+    shadowOf(Looper.getMainLooper()).idle()
+    runCurrent()
+    shadowOf(Looper.getMainLooper()).idle()
   }
 
   private fun awaitReady() {

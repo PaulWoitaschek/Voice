@@ -298,8 +298,12 @@ class PlayerControllerImpl(
       val type =
         if (toggle && !controller.showsPlayButton()) ListeningEvent.Type.Pause
         else ListeningEvent.Type.Play
-      val action = controller.playbackFacts().actionFor(type)
+      val before = controller.playbackFacts()
       if (maybePrepare(controller, type) == Preparation.NoBook) return@launch
+      val action =
+        controller
+          .playbackFacts()
+          .actionFor(type, stopped = before.needsPreparation && before.playWhenReady)
       if (source != null && action != PlaybackAction.Keep) controller.record(type, source)
       if (type == ListeningEvent.Type.Play) controller.play() else controller.pause()
     }
@@ -355,11 +359,17 @@ class PlayerControllerImpl(
     return playStateManager.loadBook(bookId) {
       val book = bookRepository.get(bookId) ?: return@loadBook Preparation.NoBook
       // platform: Commands can crash Media3 while it replaces the book item with chapter marks.
-      if (sameBook && action == PlaybackAction.Restart) {
-        controller.setMediaItems(mediaItemProvider.playbackItems(book), 0, 0)
-      } else {
-        val items = mediaItemProvider.mediaItemsWithStartPosition(book)
-        controller.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+      val items = mediaItemProvider.mediaItemsWithStartPosition(book)
+      val index = controller.currentMediaItemIndex
+      val sameItem =
+        sameBook &&
+          items.mediaItems.getOrNull(index)?.mediaId == controller.currentMediaItem?.mediaId
+      when {
+        sameItem && action == PlaybackAction.Restart && index == items.mediaItems.lastIndex ->
+          controller.setMediaItems(items.mediaItems, 0, 0)
+        sameItem && facts.useLivePosition(type) ->
+          controller.setMediaItems(items.mediaItems, index, controller.currentPosition)
+        else -> controller.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
       }
       controller.prepare()
       playStateManager.onMediaItemChanged(controller.currentMediaItem)
