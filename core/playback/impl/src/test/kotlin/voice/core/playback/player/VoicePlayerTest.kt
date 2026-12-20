@@ -78,6 +78,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.CommandEffect
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
@@ -1624,19 +1625,172 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a reset cancels an earlier widget play waiting for a controller`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      val pending = delayConnection(app)
+      app.play(ListeningEvent.Source.Widget)
+      runCurrent()
+      assertTrue(app.connection.inUse)
+
+      app.resetBook(book.id, 1F)
+      pending.complete(sessionController)
+      runControllerCommands()
+
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `widget play during a reset starts at chapter one when the controller connects`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        seekToChapterTwo()
+        val pending = delayConnection(app)
+        duringReset(app, book) {
+          app.play(ListeningEvent.Source.Widget)
+          runCurrent()
+        }
+        pending.complete(sessionController)
+        runControllerCommands()
+
+        player.shouldHavePosition(0, 0)
+        assertEquals(0L, currentBook.position)
+        assertTrue(player.playWhenReady)
+      }
+    }
+
+  @Test
+  fun `widget play after a reset starts at chapter one`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      app.resetBook(book.id, 1F)
+
+      app.play(ListeningEvent.Source.Widget)
+      runControllerCommands()
+
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `widget play waits for a failed reset and resumes at the old position`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      duringReset(app, book, fail = true) {
+        app.play(ListeningEvent.Source.Widget)
+        runControllerCommands()
+        player.shouldHavePosition(1, 20_000)
+        assertFalse(player.playWhenReady)
+      }
+      runControllerCommands()
+
+      player.shouldHavePosition(1, 20_000)
+      assertEquals(80_000L, currentBook.position)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `skip forward during a reset waits and skips from the start of chapter one`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        seekToChapterTwo()
+        duringReset(app, book) {
+          app.fastForward()
+          awaitSkip()
+          player.shouldHavePosition(1, 20_000)
+          assertFalse(player.playWhenReady)
+        }
+        awaitSkip()
+
+        player.shouldHavePosition(0, 2_000)
+        assertEquals(2_000L, currentBook.position)
+        assertFalse(player.playWhenReady)
+      }
+    }
+
+  @Test
+  fun `a reset lets speed, volume and commands for another book proceed`() = scope.runTest {
+    withPausedBook { app, book ->
+      duringReset(app, book) {
+        val other = async { coordinator.command(BookId("other"), CommandEffect.Position) {} }
+        app.setSpeed(1.25F)
+        app.setVolume(0.5F)
+        runControllerCommands()
+
+        assertTrue(other.isCompleted)
+        assertEquals(1.25F, player.playbackParameters.speed)
+        assertEquals(0.5F, player.volume)
+      }
+    }
+  }
+
+  private fun TestScope.seekToChapterTwo() {
+    player.seekTo(1, 20_000)
+    awaitReady()
+    runCurrent()
+    assertEquals(80_000L, currentBook.position)
+  }
+
+  private fun TestScope.delayConnection(
+    app: PlayerControllerImpl,
+  ): CompletableDeferred<MediaController> {
+    val pending = CompletableDeferred<MediaController>()
+    every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+    return pending
+  }
+
+  private suspend fun TestScope.duringReset(
+    app: PlayerControllerImpl,
+    book: Book,
+    fail: Boolean = false,
+    block: () -> Unit,
+  ) {
+    val finish = CompletableDeferred<Unit>()
+    if (fail) {
+      beforePositionWrite(book) {
+        finish.await()
+        throw FileNotFoundException()
+      }
+    } else {
+      afterPositionWrite(book) { finish.await() }
+    }
+    val reset = async { app.resetBook(book.id, 1F) }
+    runCurrent()
+    try {
+      assertFalse(reset.isCompleted)
+      if (!fail) assertEquals(0L, currentBook.position)
+      block()
+    } finally {
+      finish.complete(Unit)
+    }
+    reset.await()
+  }
+
+  private fun TestScope.runControllerCommands() {
+    runCurrent()
+    shadowOf(Looper.getMainLooper()).idle()
+    runCurrent()
+  }
+
+  @Test
   fun `a reset cancels an earlier skip waiting for a controller`() = scope.runTest {
     withPausedBook { app, book ->
-      val pending = CompletableDeferred<MediaController>()
-      every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+      val pending = delayConnection(app)
       app.fastForward()
       runCurrent()
 
       app.resetBook(book.id, 1F)
       pending.complete(sessionController)
-      runCurrent()
-      shadowOf(Looper.getMainLooper()).idle()
-      runCurrent()
+      runControllerCommands()
       player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertFalse(player.playWhenReady)
       assertTrue(historyEvents.none { it.type == ListeningEvent.Type.SkipForward })
     }
   }
@@ -2796,7 +2950,7 @@ class VoicePlayerTest {
       }
   }
 
-  private fun beforePositionWrite(book: Book, command: () -> Unit) {
+  private fun beforePositionWrite(book: Book, command: suspend () -> Unit) {
     var pending = true
     coEvery { repository.updateBook(book.id, any()) } coAnswers
       {

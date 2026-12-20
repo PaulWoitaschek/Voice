@@ -50,9 +50,7 @@ class LoadedBookProgress(
 
     if (coordinator.session !== session || session.position()?.bookId != book.id) return result
     val keepPosition =
-      edits.positionChanged ||
-        coordinator.hasCommand(book.id, CommandEffect.Position) ||
-        coordinator.hasCommand(book.id, CommandEffect.Reset)
+      edits.positionChanged || coordinator.hasCommand(book.id, CommandEffect.Position)
     if (!keepPosition && session.readyAt(from, target)) {
       session.seek(position, from, target)
     } else if (session.position() == from) {

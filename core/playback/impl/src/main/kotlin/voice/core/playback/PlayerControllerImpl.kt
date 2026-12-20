@@ -88,15 +88,11 @@ class PlayerControllerImpl(
 
   override suspend fun resetBook(bookId: BookId, defaultSpeed: Float) =
     withContext(Dispatchers.Main.immediate) {
-      coordinator
-        .save(bookId, CommandEffect.Reset) {
-          if (saveReset(bookId, defaultSpeed) == null) return@save
-          val loaded = coordinator.session?.position()?.bookId == bookId
-          val book = if (loaded) bookRepository.get(bookId) else null
-          coordinator.positionReset(bookId)
-          if (book != null) coordinator.session?.resetIfLoaded(book)
-        }
-        .join()
+      coordinator.reset(
+        bookId,
+        save = { saveReset(bookId, defaultSpeed) != null },
+        read = { bookRepository.get(bookId) },
+      )
     }
 
   private suspend fun saveReset(bookId: BookId, defaultSpeed: Float) = saveProgress {

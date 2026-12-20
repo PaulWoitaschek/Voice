@@ -13,6 +13,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.playback.playstate.PlayStateManager
@@ -24,7 +25,6 @@ import voice.core.playback.session.toMediaIdOrNull
 
 internal enum class CommandEffect {
   Position,
-  Reset,
   Speed,
   Settings,
 }
@@ -37,11 +37,17 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
   private val writes = ConcurrentHashMap<BookId, Job>()
   private val remoteWrite = Mutex()
 
-  private class Command(val id: BookId, val effect: CommandEffect, val controllerJob: Job? = null) {
+  private sealed class Operation(val id: BookId, val effect: CommandEffect)
+
+  private class Command(id: BookId, effect: CommandEffect, val job: Job?) : Operation(id, effect)
+
+  private class Reset(id: BookId, val job: Job) : Operation(id, CommandEffect.Position)
+
+  private class Write(id: BookId, effect: CommandEffect) : Operation(id, effect) {
     var superseded = false
   }
 
-  private val commands = CopyOnWriteArrayList<Command>()
+  private val operations = CopyOnWriteArrayList<Operation>()
   private val loading = CopyOnWriteArrayList<BookId>()
   @Volatile private var loaded: MediaId? = null
   internal var session: ActivePlayback? = null
@@ -51,48 +57,83 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     effect: CommandEffect,
     controllerJob: Job? = null,
     action: suspend () -> Unit,
-  ) = track(Command(bookId, effect, controllerJob), action)
+  ) {
+    val reset =
+      if (effect == CommandEffect.Position) {
+        operations.lastOrNull { it is Reset && it.id == bookId } as? Reset
+      } else null
+    track(Command(bookId, effect, controllerJob)) {
+      reset?.job?.join()
+      action()
+    }
+  }
 
-  private suspend fun track(command: Command, action: suspend () -> Unit) {
-    commands += command
+  private suspend fun track(operation: Operation, action: suspend () -> Unit) {
+    operations += operation
     try {
       action()
     } finally {
-      commands -= command
+      operations -= operation
     }
   }
 
-  internal fun hasCommand(bookId: BookId, effect: CommandEffect): Boolean = commands.any {
+  internal fun hasCommand(bookId: BookId, effect: CommandEffect): Boolean = operations.any {
     it.id == bookId && it.effect == effect
   }
 
-  internal fun conflictsWith(position: RemotePosition): Boolean = commands.any {
+  internal fun conflictsWith(position: RemotePosition): Boolean = operations.any {
     it.effect.conflictsWith(position, it.id)
   }
 
-  internal fun positionReset(bookId: BookId) {
-    for (command in commands) {
-      if (command.id != bookId || command.effect != CommandEffect.Position) continue
-      command.controllerJob?.cancel()
-      // order: A queued save must still wait its turn so later writes cannot pass it.
-      command.superseded = true
+  internal suspend fun reset(
+    bookId: BookId,
+    save: suspend () -> Boolean,
+    read: suspend () -> Book?,
+  ) =
+    enqueue({ Reset(bookId, it) }) { reset ->
+        if (!save()) return@enqueue
+        val book = if (session?.position()?.bookId == bookId) read() else null
+        discardOldPositions(reset)
+        if (book != null) session?.resetIfLoaded(book)
+      }
+      .join()
+
+  private fun discardOldPositions(reset: Reset) {
+    var beforeReset = true
+    for (operation: Operation in operations) {
+      if (operation.id != reset.id || operation.effect != CommandEffect.Position) continue
+      when (operation) {
+        is Command -> if (beforeReset) operation.job?.cancel()
+        // order: Even a later reading comes from the old position until the player moves.
+        is Write -> operation.superseded = true
+        is Reset -> if (operation === reset) beforeReset = false
+      }
     }
   }
 
-  internal fun save(bookId: BookId, effect: CommandEffect, write: suspend () -> Unit): Job =
+  internal fun save(bookId: BookId, effect: CommandEffect, write: suspend () -> Unit): Job {
+    if (effect == CommandEffect.Speed) importRetries.speedChanged(bookId)
+    return enqueue({ Write(bookId, effect) }) {
+      if (!it.superseded) write()
+    }
+  }
+
+  private fun <T : Operation> enqueue(
+    create: (Job) -> T,
+    write: suspend (T) -> Unit,
+  ): Job =
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
-      if (effect == CommandEffect.Speed) importRetries.speedChanged(bookId)
       // order: Register before a seek callback returns, even if the position did not change.
       val job = coroutineContext.job
-      val previous = writes.put(bookId, job)
+      val operation = create(job)
+      val previous = writes.put(operation.id, job)
       try {
-        val command = Command(bookId, effect)
-        track(command) {
+        track(operation) {
           previous?.join()
-          if (!command.superseded) write()
+          write(operation)
         }
       } finally {
-        writes.remove(bookId, job)
+        writes.remove(operation.id, job)
       }
     }
 

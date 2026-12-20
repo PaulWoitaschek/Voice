@@ -56,15 +56,24 @@ If a scan added another file, Play continues from the old end.
 
 Opening another book can change the selection while the player still holds the previous book.
 For “Not started yet”, `BookCategoryChanger` passes the marked book ID to `PlayerControllerImpl.resetBook`.
-The coordinator queues the reset after earlier writes for that book.
+The coordinator queues the reset after earlier writes for that book. Sync treats a reset as a position change.
 Voice uses the first chapter and speed from the locked record.
-After a successful reset, the coordinator discards pending position commands and old position readings for that book.
-If the write fails, Voice can still save the last reading when the service stops.
-When the app loads a different book, the session reads the latest saved position.
+
+The coordinator distinguishes app and widget commands from readings of the player.
+Play and skip commands that arrive during a reset wait for it before connecting.
+The reset does not delay commands for other books or changes to speed and settings.
+
+| What the coordinator receives | Reset succeeds | Reset fails |
+| --- | --- | --- |
+| A position command still waiting from before the reset | Cancel it. | Leave it pending. |
+| A reading while the reset saves | Discard the old position. | Save the reading in order. |
+| Play or skip after the reset request | Start from chapter one. | Use the previous position. |
+
 After the write, Voice checks the active service without opening a controller.
 If the player holds that book, `ActivePlayback` cancels delayed skips and pauses at the start of chapter one.
 It reloads the playlist if the first chapter changed or the player needs preparation.
 The selection and any other book keep their state.
+When the app loads a different book, the session reads the latest saved position.
 
 ### When a command overlaps a sync
 
