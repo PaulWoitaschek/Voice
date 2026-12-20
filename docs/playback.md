@@ -1,7 +1,11 @@
 # Playback and sync
 
-The player owns the live position. The repository holds the position that Voice reads on the next start.
-A local command takes priority over a position from another device.
+The service owns the player and its live position. The app owns the writes that must survive a service restart.
+The repository holds the position that Voice reads on the next start.
+
+- **Commands** use a short connection to the media session. Closing the connection leaves the player running.
+- **Readers** observe the live position without connecting. They can use the saved position while the service is absent.
+- **Sync** submits a proposed position. The coordinator checks the loaded book and pending writes. Local commands take priority.
 
 ## Where to make a change
 
