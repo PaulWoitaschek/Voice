@@ -558,12 +558,12 @@
     <string name="review.prompt.action.feedback">Trimite feedback</string>
     <string name="review.prompt.action.later">Nu acum</string>
     <string name="review.prompt.action.rate">Evaluează pe Google Play</string>
-    <string name="review.prompt.email.subject">Feedback despre Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Deschide un raport de eroare pe GitHub</string>
     <string name="review.prompt.feedback.bug.title">Raportează o eroare</string>
-    <string name="review.prompt.feedback.email.title">Scrie un e-mail</string>
     <string name="review.prompt.feedback.idea.subtitle">Pornește o discuție pe GitHub</string>
     <string name="review.prompt.feedback.idea.title">Propune o idee</string>
+    <string name="review.prompt.feedback.question.subtitle">Deschide secțiunea de întrebări și răspunsuri pe GitHub</string>
+    <string name="review.prompt.feedback.question.title">Pune o întrebare</string>
     <string name="review.prompt.feedback.title">La ce te gândești?</string>
     <string name="review.prompt.finished.title">Carte terminată!</string>
     <string name="review.prompt.message">Mulțumim că asculți cu Voice! Dacă îți place, o evaluare pe Google Play îi ajută pe alți ascultători să o găsească.</string>

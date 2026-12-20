@@ -88,7 +88,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import voice.core.common.FeedbackLinks
 import voice.core.strings.R as StringsR
 import voice.core.ui.ConfettiState
 import voice.core.ui.EntranceState
@@ -579,7 +578,7 @@ private class FeedbackOption(
   @DrawableRes val icon: Int,
   val shape: RoundedPolygon,
   @StringRes val title: Int,
-  val subtitle: @Composable () -> String,
+  @StringRes val subtitle: Int,
 )
 
 private val FeedbackOptions =
@@ -589,21 +588,21 @@ private val FeedbackOptions =
       icon = UiR.drawable.ic_lightbulb,
       shape = MaterialShapes.Sunny,
       title = StringsR.string.review_prompt_feedback_idea_title,
-      subtitle = { stringResource(StringsR.string.review_prompt_feedback_idea_subtitle) },
+      subtitle = StringsR.string.review_prompt_feedback_idea_subtitle,
     ),
     FeedbackOption(
       answer = ReviewAnswer.Bug,
       icon = UiR.drawable.ic_bug_report,
       shape = MaterialShapes.Cookie6Sided,
       title = StringsR.string.review_prompt_feedback_bug_title,
-      subtitle = { stringResource(StringsR.string.review_prompt_feedback_bug_subtitle) },
+      subtitle = StringsR.string.review_prompt_feedback_bug_subtitle,
     ),
     FeedbackOption(
-      answer = ReviewAnswer.Email,
-      icon = UiR.drawable.ic_mail,
-      shape = MaterialShapes.Cookie9Sided,
-      title = StringsR.string.review_prompt_feedback_email_title,
-      subtitle = { FeedbackLinks.EMAIL },
+      answer = ReviewAnswer.Question,
+      icon = UiR.drawable.ic_forum,
+      shape = MaterialShapes.Clover4Leaf,
+      title = StringsR.string.review_prompt_feedback_question_title,
+      subtitle = StringsR.string.review_prompt_feedback_question_subtitle,
     ),
   )
 
@@ -677,7 +676,7 @@ private fun FeedbackRow(
           style = MaterialTheme.typography.titleMedium,
         )
         Text(
-          text = option.subtitle(),
+          text = stringResource(option.subtitle),
           style = MaterialTheme.typography.bodyMedium,
           color = colors.onSurfaceVariant,
         )

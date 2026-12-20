@@ -592,12 +592,12 @@
     <string name="review.prompt.action.feedback">Podziel się opinią</string>
     <string name="review.prompt.action.later">Nie teraz</string>
     <string name="review.prompt.action.rate">Oceń w Google Play</string>
-    <string name="review.prompt.email.subject">Opinia o Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Otwiera zgłoszenie błędu na GitHubie</string>
     <string name="review.prompt.feedback.bug.title">Zgłoś błąd</string>
-    <string name="review.prompt.feedback.email.title">Napisz e-mail</string>
     <string name="review.prompt.feedback.idea.subtitle">Rozpoczyna dyskusję na GitHubie</string>
     <string name="review.prompt.feedback.idea.title">Zasugeruj pomysł</string>
+    <string name="review.prompt.feedback.question.subtitle">Otwiera pytania i odpowiedzi na GitHubie</string>
+    <string name="review.prompt.feedback.question.title">Zadaj pytanie</string>
     <string name="review.prompt.feedback.title">Co ci chodzi po głowie?</string>
     <string name="review.prompt.finished.title">Książka ukończona!</string>
     <string name="review.prompt.message">Dzięki, że słuchasz z Voice! Jeśli ci się podoba, ocena w Google Play pomoże innym słuchaczom ją znaleźć.</string>

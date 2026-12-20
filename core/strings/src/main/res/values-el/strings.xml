@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Κοινοποίηση σχολίων</string>
     <string name="review.prompt.action.later">Όχι τώρα</string>
     <string name="review.prompt.action.rate">Αξιολόγηση στο Google Play</string>
-    <string name="review.prompt.email.subject">Σχόλια για το Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Ανοίγει αναφορά σφάλματος στο GitHub</string>
     <string name="review.prompt.feedback.bug.title">Αναφορά σφάλματος</string>
-    <string name="review.prompt.feedback.email.title">Αποστολή email</string>
     <string name="review.prompt.feedback.idea.subtitle">Ξεκινά συζήτηση στο GitHub</string>
     <string name="review.prompt.feedback.idea.title">Προτείνετε μια ιδέα</string>
+    <string name="review.prompt.feedback.question.subtitle">Ανοίγει τις ερωτήσεις και απαντήσεις στο GitHub</string>
+    <string name="review.prompt.feedback.question.title">Υποβολή ερώτησης</string>
     <string name="review.prompt.feedback.title">Τι έχετε στο μυαλό σας;</string>
     <string name="review.prompt.finished.title">Το βιβλίο ολοκληρώθηκε!</string>
     <string name="review.prompt.message">Ευχαριστούμε που ακούτε με το Voice! Αν σας αρέσει, μια αξιολόγηση στο Google Play βοηθά άλλους ακροατές να το βρουν.</string>

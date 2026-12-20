@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Jaga tagasisidet</string>
     <string name="review.prompt.action.later">Mitte praegu</string>
     <string name="review.prompt.action.rate">Hinda Google Plays</string>
-    <string name="review.prompt.email.subject">Tagasiside Voice\'i kohta</string>
     <string name="review.prompt.feedback.bug.subtitle">Avab GitHubis vearaporti</string>
     <string name="review.prompt.feedback.bug.title">Teata veast</string>
-    <string name="review.prompt.feedback.email.title">Kirjuta e-kiri</string>
     <string name="review.prompt.feedback.idea.subtitle">Alustab GitHubis arutelu</string>
     <string name="review.prompt.feedback.idea.title">Paku välja idee</string>
+    <string name="review.prompt.feedback.question.subtitle">Avab GitHubis küsimused ja vastused</string>
+    <string name="review.prompt.feedback.question.title">Esita küsimus</string>
     <string name="review.prompt.feedback.title">Mis sul mõttes on?</string>
     <string name="review.prompt.finished.title">Raamat kuulatud!</string>
     <string name="review.prompt.message">Aitäh, et kuulad Voice\'iga! Kui see sulle meeldib, aitab hinnang Google Plays teistel kuulajatel selle üles leida.</string>

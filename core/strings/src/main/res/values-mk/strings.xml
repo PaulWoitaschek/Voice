@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Сподели повратни информации</string>
     <string name="review.prompt.action.later">Не сега</string>
     <string name="review.prompt.action.rate">Оцени на Google Play</string>
-    <string name="review.prompt.email.subject">Повратни информации за Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Отвора пријава за грешка на GitHub</string>
     <string name="review.prompt.feedback.bug.title">Пријави грешка</string>
-    <string name="review.prompt.feedback.email.title">Напиши е-пошта</string>
     <string name="review.prompt.feedback.idea.subtitle">Започнува дискусија на GitHub</string>
     <string name="review.prompt.feedback.idea.title">Предложи идеја</string>
+    <string name="review.prompt.feedback.question.subtitle">Отвора прашања и одговори на GitHub</string>
+    <string name="review.prompt.feedback.question.title">Постави прашање</string>
     <string name="review.prompt.feedback.title">Што ви е на ум?</string>
     <string name="review.prompt.finished.title">Книгата е завршена!</string>
     <string name="review.prompt.message">Ви благодариме што слушате со Voice! Ако ви се допаѓа, оценка на Google Play им помага на другите слушатели да ја најдат.</string>

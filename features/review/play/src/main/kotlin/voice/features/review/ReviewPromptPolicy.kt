@@ -26,7 +26,7 @@ internal enum class ReviewAnswer {
   Rate,
   Idea,
   Bug,
-  Email,
+  Question,
   Later,
 }
 
@@ -101,7 +101,7 @@ internal object ReviewPromptPolicy {
         ReviewAnswer.Rate -> return state.copy(done = true)
         ReviewAnswer.Idea,
         ReviewAnswer.Bug,
-        ReviewAnswer.Email -> LONG_SNOOZE
+        ReviewAnswer.Question -> LONG_SNOOZE
         ReviewAnswer.Later -> if (state.asks >= 2) LONG_SNOOZE else SNOOZE
       }
     return state.copy(snoozedUntil = now + snooze)

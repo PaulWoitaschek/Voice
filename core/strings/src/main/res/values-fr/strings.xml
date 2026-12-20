@@ -558,12 +558,12 @@
     <string name="review.prompt.action.feedback">Donner mon avis</string>
     <string name="review.prompt.action.later">Pas maintenant</string>
     <string name="review.prompt.action.rate">Noter sur Google Play</string>
-    <string name="review.prompt.email.subject">Avis sur Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Ouvre un rapport de bug sur GitHub</string>
     <string name="review.prompt.feedback.bug.title">Signaler un bug</string>
-    <string name="review.prompt.feedback.email.title">Écrire un e-mail</string>
     <string name="review.prompt.feedback.idea.subtitle">Lance une discussion sur GitHub</string>
     <string name="review.prompt.feedback.idea.title">Suggérer une idée</string>
+    <string name="review.prompt.feedback.question.subtitle">Ouvre les questions et réponses sur GitHub</string>
+    <string name="review.prompt.feedback.question.title">Poser une question</string>
     <string name="review.prompt.feedback.title">Qu\'avez-vous en tête ?</string>
     <string name="review.prompt.finished.title">Livre terminé !</string>
     <string name="review.prompt.message">Merci d\'écouter avec Voice ! Si vous l\'appréciez, une note sur Google Play aide d\'autres auditeurs à le découvrir.</string>

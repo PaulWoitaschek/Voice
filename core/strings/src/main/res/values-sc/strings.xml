@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Cumpartzi unu parre</string>
     <string name="review.prompt.action.later">Como nono</string>
     <string name="review.prompt.action.rate">Vota in Google Play</string>
-    <string name="review.prompt.email.subject">Parre subra Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Aberit un\'informe de errore in GitHub</string>
     <string name="review.prompt.feedback.bug.title">Sinnala un\'errore</string>
-    <string name="review.prompt.feedback.email.title">Iscrie una lìtera eletrònica</string>
     <string name="review.prompt.feedback.idea.subtitle">Aviat una discussione in GitHub</string>
     <string name="review.prompt.feedback.idea.title">Cussìgia un\'idea</string>
+    <string name="review.prompt.feedback.question.subtitle">Aberit sas preguntas e rispostas in GitHub</string>
+    <string name="review.prompt.feedback.question.title">Faghe una pregunta</string>
     <string name="review.prompt.feedback.title">A ite ses pensende?</string>
     <string name="review.prompt.finished.title">Libru acabbadu!</string>
     <string name="review.prompt.message">Gràtzias de ascurtare cun Voice! Si t\'agradat, una valutatzione in Google Play agiudat a àtera gente a l\'agatare.</string>

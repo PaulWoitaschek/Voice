@@ -76,10 +76,10 @@ keeping Voice working (Art. 6(1)(f) GDPR).
 You can turn analytics off anytime, and uninstalling Voice stops everything. You can ask me what data I have about you,
 and have it corrected or deleted. You can also object to its use and complain to a data protection authority.
 
-## Contact
+## Privacy contact
 
-Paul Woitaschek, [woitaschek@gmail.com](mailto:woitaschek@gmail.com)
+For questions about your data, email Paul Woitaschek at [voice-app@posteo.com](mailto:voice-app@posteo.com).
 
 When Voice starts sending a new kind of data, this page changes with that release.
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20

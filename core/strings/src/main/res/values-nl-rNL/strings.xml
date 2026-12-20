@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Feedback geven</string>
     <string name="review.prompt.action.later">Niet nu</string>
     <string name="review.prompt.action.rate">Beoordelen op Google Play</string>
-    <string name="review.prompt.email.subject">Feedback over Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Opent een bugmelding op GitHub</string>
     <string name="review.prompt.feedback.bug.title">Een bug melden</string>
-    <string name="review.prompt.feedback.email.title">Een e-mail schrijven</string>
     <string name="review.prompt.feedback.idea.subtitle">Start een discussie op GitHub</string>
     <string name="review.prompt.feedback.idea.title">Idee delen</string>
+    <string name="review.prompt.feedback.question.subtitle">Opent vragen en antwoorden op GitHub</string>
+    <string name="review.prompt.feedback.question.title">Een vraag stellen</string>
     <string name="review.prompt.feedback.title">Wat wil je kwijt?</string>
     <string name="review.prompt.finished.title">Boek uit!</string>
     <string name="review.prompt.message">Bedankt dat je met Voice luistert! Als je het fijn vindt, helpt een beoordeling op Google Play andere luisteraars het te vinden.</string>

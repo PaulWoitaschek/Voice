@@ -3,7 +3,6 @@ package voice.features.review
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,7 +18,6 @@ import kotlinx.coroutines.delay
 import voice.core.common.FeedbackLinks
 import voice.core.common.rootGraphAs
 import voice.core.logging.api.Logger
-import voice.core.strings.R as StringsR
 
 @Composable
 fun ReviewFeature(canShow: Boolean) {
@@ -47,7 +45,7 @@ fun ReviewFeature(canShow: Boolean) {
     }
 }
 
-private fun Context.follow(
+internal fun Context.follow(
   answer: ReviewAnswer,
   versionName: String,
 ) {
@@ -56,22 +54,7 @@ private fun Context.follow(
     ReviewAnswer.Idea -> open(Intent(Intent.ACTION_VIEW, FeedbackLinks.IDEAS.toUri()))
     ReviewAnswer.Bug ->
       open(Intent(Intent.ACTION_VIEW, FeedbackLinks.bugReport(versionName).toUri()))
-    ReviewAnswer.Email -> {
-      val body =
-        listOf(
-            "\n\n—",
-            "Voice $versionName",
-            "Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT})",
-            "${Build.MANUFACTURER} ${Build.MODEL}",
-          )
-          .joinToString(separator = "\n")
-      val intent =
-        Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
-          .putExtra(Intent.EXTRA_EMAIL, arrayOf(FeedbackLinks.EMAIL))
-          .putExtra(Intent.EXTRA_SUBJECT, getString(StringsR.string.review_prompt_email_subject))
-          .putExtra(Intent.EXTRA_TEXT, body)
-      open(intent)
-    }
+    ReviewAnswer.Question -> open(Intent(Intent.ACTION_VIEW, FeedbackLinks.QUESTIONS.toUri()))
     ReviewAnswer.Later -> Unit
   }
 }

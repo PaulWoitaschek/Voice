@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Visszajelzés küldése</string>
     <string name="review.prompt.action.later">Most nem</string>
     <string name="review.prompt.action.rate">Értékelés a Google Playen</string>
-    <string name="review.prompt.email.subject">Visszajelzés a Voice-ról</string>
     <string name="review.prompt.feedback.bug.subtitle">Hibajelentést nyit a GitHubon</string>
     <string name="review.prompt.feedback.bug.title">Hiba bejelentése</string>
-    <string name="review.prompt.feedback.email.title">E-mail írása</string>
     <string name="review.prompt.feedback.idea.subtitle">Beszélgetést indít a GitHubon</string>
     <string name="review.prompt.feedback.idea.title">Ötlet beküldése</string>
+    <string name="review.prompt.feedback.question.subtitle">Megnyitja a kérdések és válaszok oldalát a GitHubon</string>
+    <string name="review.prompt.feedback.question.title">Kérdés feltevése</string>
     <string name="review.prompt.feedback.title">Mi jár a fejében?</string>
     <string name="review.prompt.finished.title">Könyv befejezve!</string>
     <string name="review.prompt.message">Köszönjük, hogy a Voice-szal hallgat! Ha tetszik, egy értékelés a Google Playen segít más hallgatóknak megtalálni.</string>

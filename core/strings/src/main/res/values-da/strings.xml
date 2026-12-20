@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Giv feedback</string>
     <string name="review.prompt.action.later">Ikke nu</string>
     <string name="review.prompt.action.rate">Bedøm på Google Play</string>
-    <string name="review.prompt.email.subject">Feedback om Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Åbner en fejlrapport på GitHub</string>
     <string name="review.prompt.feedback.bug.title">Rapportér en fejl</string>
-    <string name="review.prompt.feedback.email.title">Skriv en e-mail</string>
     <string name="review.prompt.feedback.idea.subtitle">Starter en diskussion på GitHub</string>
     <string name="review.prompt.feedback.idea.title">Foreslå en ide</string>
+    <string name="review.prompt.feedback.question.subtitle">Åbner spørgsmål og svar på GitHub</string>
+    <string name="review.prompt.feedback.question.title">Stil et spørgsmål</string>
     <string name="review.prompt.feedback.title">Hvad har du på hjerte?</string>
     <string name="review.prompt.finished.title">Bog færdig!</string>
     <string name="review.prompt.message">Tak fordi du lytter med Voice! Hvis du kan lide appen, hjælper en bedømmelse på Google Play andre lyttere med at finde den.</string>

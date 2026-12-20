@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Feedback geben</string>
     <string name="review.prompt.action.later">Nicht jetzt</string>
     <string name="review.prompt.action.rate">Auf Google Play bewerten</string>
-    <string name="review.prompt.email.subject">Feedback zu Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Öffnet einen Fehlerbericht auf GitHub</string>
     <string name="review.prompt.feedback.bug.title">Einen Fehler melden</string>
-    <string name="review.prompt.feedback.email.title">Eine E-Mail schreiben</string>
     <string name="review.prompt.feedback.idea.subtitle">Startet eine Diskussion auf GitHub</string>
     <string name="review.prompt.feedback.idea.title">Eine Idee vorschlagen</string>
+    <string name="review.prompt.feedback.question.subtitle">Öffnet Fragen und Antworten auf GitHub</string>
+    <string name="review.prompt.feedback.question.title">Eine Frage stellen</string>
     <string name="review.prompt.feedback.title">Was liegt Dir auf dem Herzen?</string>
     <string name="review.prompt.finished.title">Buch beendet!</string>
     <string name="review.prompt.message">Danke, dass Du mit Voice hörst! Wenn es Dir gefällt, hilft eine Bewertung auf Google Play anderen, Voice zu finden.</string>

@@ -592,12 +592,12 @@
     <string name="review.prompt.action.feedback">Sdílet zpětnou vazbu</string>
     <string name="review.prompt.action.later">Teď ne</string>
     <string name="review.prompt.action.rate">Ohodnotit na Google Play</string>
-    <string name="review.prompt.email.subject">Zpětná vazba k Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Otevře hlášení chyby na GitHubu</string>
     <string name="review.prompt.feedback.bug.title">Nahlásit chybu</string>
-    <string name="review.prompt.feedback.email.title">Napsat e-mail</string>
     <string name="review.prompt.feedback.idea.subtitle">Založí diskuzi na GitHubu</string>
     <string name="review.prompt.feedback.idea.title">Navrhnout nápad</string>
+    <string name="review.prompt.feedback.question.subtitle">Otevře otázky a odpovědi na GitHubu</string>
+    <string name="review.prompt.feedback.question.title">Položit otázku</string>
     <string name="review.prompt.feedback.title">Co máte na srdci?</string>
     <string name="review.prompt.finished.title">Kniha dokončena!</string>
     <string name="review.prompt.message">Děkujeme, že posloucháte s Voice! Pokud se vám líbí, hodnocení na Google Play pomůže dalším posluchačům ho najít.</string>

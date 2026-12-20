@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">கருத்தைப் பகிர்</string>
     <string name="review.prompt.action.later">இப்போது வேண்டாம்</string>
     <string name="review.prompt.action.rate">Google Play-இல் மதிப்பிடு</string>
-    <string name="review.prompt.email.subject">Voice பற்றிய கருத்து</string>
     <string name="review.prompt.feedback.bug.subtitle">GitHub-இல் பிழை அறிக்கையைத் திறக்கும்</string>
     <string name="review.prompt.feedback.bug.title">பிழையைப் புகாரளி</string>
-    <string name="review.prompt.feedback.email.title">மின்னஞ்சல் எழுது</string>
     <string name="review.prompt.feedback.idea.subtitle">GitHub-இல் ஒரு விவாதத்தைத் தொடங்கும்</string>
     <string name="review.prompt.feedback.idea.title">ஒரு யோசனையை பரிந்துரைக்கவும்</string>
+    <string name="review.prompt.feedback.question.subtitle">GitHub-இல் கேள்வி பதில் பகுதியைத் திறக்கும்</string>
+    <string name="review.prompt.feedback.question.title">கேள்வி கேட்கவும்</string>
     <string name="review.prompt.feedback.title">உங்கள் மனதில் என்ன இருக்கிறது?</string>
     <string name="review.prompt.finished.title">புத்தகம் முடிந்தது!</string>
     <string name="review.prompt.message">Voice உடன் கேட்டதற்கு நன்றி! உங்களுக்குப் பிடித்திருந்தால், Google Play-இல் மதிப்பிடுவது மற்ற கேட்பவர்கள் இதைக் கண்டறிய உதவும்.</string>
