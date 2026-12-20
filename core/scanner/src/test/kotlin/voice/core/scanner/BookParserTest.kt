@@ -22,7 +22,6 @@ class BookParserTest {
 
   private val parser =
     BookParser(
-      contentRepo = mockk(),
       customMetadataRepo = mockk(),
       mediaAnalyzer = mockk(),
       fileFactory = mockk(),

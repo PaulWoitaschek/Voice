@@ -35,11 +35,11 @@ internal class ProgressCarryOver(
   // split its bookmarks and history between them
   private val mutex = Mutex()
 
-  suspend fun carryOver(
+  suspend fun prepare(
     content: BookContent,
     previousBooks: PreviousBooks,
-  ): BookContent = mutex.withLock {
-    val predecessors = previousBooks.of(content) ?: return@withLock content
+  ): Predecessors? = mutex.withLock {
+    val predecessors = previousBooks.of(content) ?: return@withLock null
     val previous = predecessors.books
     val moved = predecessors.chapters
 
@@ -50,37 +50,16 @@ internal class ProgressCarryOver(
       chapters = moved,
     )
 
-    val playedHere = previous.filter { it.currentChapter in moved }
+    val playedHere = predecessors.playedHere
     moveCurrentBook(playedHere, content.id)
     // product: sessions don't know their chapters, so they go along with where the listener was
     listeningStatsRepo.moveToBook(from = playedHere.map { it.id }, to = content.id)
 
-    val withEdits =
-      predecessors.sameBook?.let { sameBook ->
-        val edits = customMetadataRepo.get(sameBook.id)
-        customMetadataRepo.put(edits.copy(bookId = content.id).followingFiles(content.metadata))
-        content.withEditsOf(sameBook)
-      } ?: content
-    val source =
-      playedHere.maxByOrNull { it.lastPlayedAt }?.takeIf { it.lastPlayedAt > content.lastPlayedAt }
-        ?: return@withLock withEdits
-    withEdits.copy(
-      currentChapter = moved.getValue(source.currentChapter),
-      positionInChapter = source.positionInChapter,
-      lastPlayedAt = source.lastPlayedAt,
-      playbackSpeed = source.playbackSpeed,
-      skipSilence = source.skipSilence,
-      gain = source.gain,
-      markedCompletedAt = source.markedCompletedAt,
-      startedBeforeMark = source.startedBeforeMark,
-    )
-  }
-
-  private fun BookContent.withEditsOf(sameBook: BookContent): BookContent {
-    return copy(
-      addedAt = sameBook.addedAt,
-      metadata = metadata.copy(cover = metadata.cover ?: sameBook.metadata.cover),
-    )
+    predecessors.sameBook?.let { sameBook ->
+      val edits = customMetadataRepo.get(sameBook.id)
+      customMetadataRepo.put(edits.copy(bookId = content.id).followingFiles(content.metadata))
+    }
+    predecessors
   }
 
   private suspend fun moveCurrentBook(
@@ -192,7 +171,33 @@ internal class Predecessors(
   val books: List<BookContent>,
   val chapters: Map<ChapterId, ChapterId>,
   val sameBook: BookContent?,
-)
+) {
+  val playedHere = books.filter { it.currentChapter in chapters }
+
+  fun applyTo(content: BookContent): BookContent {
+    val withEdits =
+      if (sameBook == null) content
+      else
+        content.copy(
+          addedAt = sameBook.addedAt,
+          metadata =
+            content.metadata.copy(cover = content.metadata.cover ?: sameBook.metadata.cover),
+        )
+    val source =
+      playedHere.maxByOrNull { it.lastPlayedAt }?.takeIf { it.lastPlayedAt > content.lastPlayedAt }
+        ?: return withEdits
+    return withEdits.copy(
+      currentChapter = chapters.getValue(source.currentChapter),
+      positionInChapter = source.positionInChapter,
+      lastPlayedAt = source.lastPlayedAt,
+      playbackSpeed = source.playbackSpeed,
+      skipSilence = source.skipSilence,
+      gain = source.gain,
+      markedCompletedAt = source.markedCompletedAt,
+      startedBeforeMark = source.startedBeforeMark,
+    )
+  }
+}
 
 private fun ChapterId.documentKey(): String = value.toUri().documentKey()
 

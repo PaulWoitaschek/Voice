@@ -9,7 +9,6 @@ import voice.core.data.BookId
 import voice.core.data.BookMetadata
 import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
-import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.CustomMetadataRepo
 import voice.core.data.toUri
 import voice.core.documentfile.CachedDocumentFile
@@ -18,44 +17,31 @@ import voice.core.logging.api.Logger
 
 @Inject
 internal class BookParser(
-  private val contentRepo: BookContentRepo,
   private val customMetadataRepo: CustomMetadataRepo,
   private val mediaAnalyzer: MediaAnalyzer,
   private val fileFactory: CachedDocumentFileFactory,
 ) {
 
-  suspend fun parseAndStore(
+  suspend fun updatedMetadata(
+    stored: BookContent,
     chapters: List<Chapter>,
     book: FoundBook,
     firstChapterMetadata: Metadata?,
-  ): BookContent {
-    val stored =
-      contentRepo.get(BookId(book.file.uri))?.let { stored ->
-        val renamed = stored.copy(metadata = stored.metadata.withOwnTitle(book))
-        if (renamed != stored) contentRepo.put(renamed)
-        renamed
-      } ?: return parse(chapters, book, firstChapterMetadata).also { contentRepo.put(it) }
+  ): BookMetadata {
+    val renamed = stored.metadata.withOwnTitle(book)
     val firstChapter = chapters.first()
     val sameFirstFile =
       stored.chapters.first() == firstChapter.id &&
         stored.metadata.fileLastModified == firstChapter.fileLastModified
-    if (firstChapterMetadata == null && sameFirstFile) return stored
+    if (firstChapterMetadata == null && sameFirstFile) return renamed
     // guard: a file that can't be read right now, like on an offline cloud, keeps what was read
     // before
-    val analyzed = firstChapterMetadata ?: analyze(firstChapter) ?: return stored
-    val metadata =
-      metadata(chapters, book, analyzed)
-        .copy(
-          cover = stored.metadata.cover,
-          // guard: a file read again after an update still has no cover
-          noEmbeddedCover = stored.metadata.noEmbeddedCover && sameFirstFile,
-        )
+    val analyzed = firstChapterMetadata ?: analyze(firstChapter) ?: return renamed
+    val metadata = metadata(chapters, book, analyzed)
     val custom = customMetadataRepo.get(stored.id)
     val updatedCustom = custom.followingFiles(metadata)
     if (updatedCustom != custom) customMetadataRepo.put(updatedCustom)
-    val updated = stored.copy(metadata = metadata)
-    if (updated != stored) contentRepo.put(updated)
-    return updated
+    return metadata
   }
 
   suspend fun parse(

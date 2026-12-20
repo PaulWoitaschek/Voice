@@ -679,6 +679,60 @@ class MediaScannerTest {
   }
 
   @Test
+  fun `a scan keeps the position saved while it reads the new first chapter`() = test {
+    val book = folder("book")
+    val id = BookId(book.toUri())
+    val first = audioFile(book, "1.mp3")
+    val second = audioFile(book, "2.mp3")
+    val cover = File(book, "cover.jpg")
+    scan(FolderType.SingleFolder, book)
+
+    check(first.delete())
+    album = "New Name"
+    beforeRead = {
+      bookRepo.updateBook(id) {
+        it.copy(
+          currentChapter = ChapterId(second.toUri()),
+          positionInChapter = 500,
+          metadata = it.metadata.copy(cover = cover),
+        )
+      }
+    }
+    scan(FolderType.SingleFolder, book)
+
+    val content = bookContentRepo.get(id)!!
+    assertEquals("New Name", content.metadata.name)
+    assertEquals(cover, content.metadata.cover)
+    assertEquals(listOf(ChapterId(second.toUri())), content.chapters)
+    assertEquals(500, content.positionInChapter)
+  }
+
+  @Test
+  fun `a scan keeps newer progress saved while it moves bookmarks into a merged book`() = test {
+    val book = folder("book")
+    val id = BookId(book.toUri())
+    audioFile(book, "1.mp3")
+    scan(FolderType.SingleFolder, book)
+    val second = audioFile(book, "2.mp3")
+    scan(FolderType.SingleFile, second)
+    play(BookId(second.toUri()), second, 100, Instant.parse("2026-01-01T10:00:00Z"))
+
+    coEvery { bookmarkRepo.bookmarks(any()) } coAnswers
+      {
+        bookRepo.updateBook(id) {
+          it.copy(positionInChapter = 500, lastPlayedAt = Instant.parse("2026-01-02T10:00:00Z"))
+        }
+        emptyList()
+      }
+    scan(FolderType.SingleFolder, book)
+
+    val content = bookContentRepo.get(id)!!
+    assertEquals(2, content.chapters.size)
+    assertEquals(content.chapters.first(), content.currentChapter)
+    assertEquals(500, content.positionInChapter)
+  }
+
+  @Test
   fun `a book whose files didn't change isn't analyzed again`() = test {
     val audiobookFolder = folder("audiobooks")
     audioFile(File(audiobookFolder, "book"), "1.mp3")
@@ -1313,12 +1367,14 @@ class MediaScannerTest {
       }
     val currentBookStore = MemoryDataStore<BookId?>(null)
     private val scannedRepo = ScannedBooksRecordingRepo(bookContentRepo)
+    val bookRepo = BookRepositoryImpl(chapterRepo, bookContentRepo, customMetadataRepo)
     val scannedBooks: List<BookId>
       get() = scannedRepo.scannedBooks
 
     private val scanner =
       MediaScanner(
         contentRepo = scannedRepo,
+        bookRepo = bookRepo,
         chapterParser =
           ChapterParser(
             chapterRepo = chapterRepo,
@@ -1326,7 +1382,6 @@ class MediaScannerTest {
           ),
         bookParser =
           BookParser(
-            contentRepo = bookContentRepo,
             customMetadataRepo = customMetadataRepo,
             mediaAnalyzer = mediaAnalyzer,
             fileFactory = FileBasedDocumentFactory,
@@ -1344,8 +1399,6 @@ class MediaScannerTest {
         bookFinder = BookFinder(folderContents),
       )
 
-    val bookRepo = BookRepositoryImpl(chapterRepo, bookContentRepo, customMetadataRepo)
-
     val previewer =
       BookPreviewerImpl(
         contentRepo = bookContentRepo,
@@ -1357,7 +1410,6 @@ class MediaScannerTest {
           ),
         bookParser =
           BookParser(
-            contentRepo = bookContentRepo,
             customMetadataRepo = customMetadataRepo,
             mediaAnalyzer = mediaAnalyzer,
             fileFactory = FileBasedDocumentFactory,

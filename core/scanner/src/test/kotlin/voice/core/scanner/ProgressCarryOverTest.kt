@@ -654,15 +654,17 @@ class ProgressCarryOverTest {
     previous: List<BookContent>,
     inLibrary: Boolean = false,
   ): BookContent {
-    return progressCarryOver.carryOver(
-      content = content,
-      previousBooks =
-        PreviousBooks(
-          library = if (inLibrary) previous + content else previous,
-          scanned = setOf(content.id),
-          chapterRepo = chapterRepo,
-        ),
-    )
+    return progressCarryOver
+      .prepare(
+        content = content,
+        previousBooks =
+          PreviousBooks(
+            library = if (inLibrary) previous + content else previous,
+            scanned = setOf(content.id),
+            chapterRepo = chapterRepo,
+          ),
+      )
+      ?.applyTo(content) ?: content
   }
 
   private fun file(
