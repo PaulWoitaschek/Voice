@@ -2304,8 +2304,11 @@ class VoicePlayerTest {
     }
   }
 
-  @Test
-  fun `a speed change survives a retry after the service stops`() = scope.runTest {
+  @Test fun `a speed change survives a retry after the service stops`() = retryAfterStop(1.25F)
+
+  @Test fun `a retry keeps a deliberate return to the original speed`() = retryAfterStop(1.25F, 1F)
+
+  private fun retryAfterStop(vararg speeds: Float) = scope.runTest {
     withPausedBook { _, book ->
       val remote = book.remoteJump().copy(playedAt = Clock.System.now())
       coEvery { repository.updateBook(book.id, any()) } throws FileNotFoundException()
@@ -2314,11 +2317,13 @@ class VoicePlayerTest {
         {
           currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
         }
-      player.setPlaybackSpeed(1.25F)
-      runCurrent()
+      for (speed in speeds) {
+        player.setPlaybackSpeed(speed)
+        runCurrent()
+        assertEquals(speed, currentBook.content.playbackSpeed)
+      }
       remotePlayback.detach()
       updater.saveAndRelease()
-      assertEquals(1.25F, currentBook.content.playbackSpeed)
       coEvery { repository.updateBooks(setOf(book.id), any()) } answers
         {
           currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
@@ -2328,7 +2333,27 @@ class VoicePlayerTest {
         remoteProgress.apply(remote.copy(book = currentBook)),
       )
       assertEquals(80_000L, currentBook.position)
-      assertEquals(1.25F, currentBook.content.playbackSpeed)
+      assertEquals(speeds.last(), currentBook.content.playbackSpeed)
+    }
+  }
+
+  @Test
+  fun `changing speed in another book after playback ends leaves it paused`() = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      val other = book(currentBook.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      coEvery { repository.updateBook(other.id, any()) } just Runs
+      assertTrue(player.playWhenReady)
+      app.pauseIfCurrentBookDifferentFrom(other.id)
+      currentBookStore.updateData { other.id }
+      app.setSpeed(1.25F)
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      awaitReady()
+      assertEquals(other.id, remotePlayback.position()?.bookId)
+      assertFalse(player.playWhenReady)
     }
   }
 

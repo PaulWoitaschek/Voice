@@ -31,6 +31,14 @@ internal data class PlaybackFacts(
         else -> false
       }
 
+  fun actionForLoad(command: ListeningEvent.Type?, sameBook: Boolean): PlaybackAction =
+    when {
+      sameBook -> actionFor(command)
+      command == ListeningEvent.Type.Play -> PlaybackAction.Play
+      playWhenReady -> PlaybackAction.Pause
+      else -> PlaybackAction.Keep
+    }
+
   fun actionFor(
     command: ListeningEvent.Type?,
     stopped: Boolean = needsPreparation,

@@ -210,7 +210,7 @@ class PlayerControllerImpl(
       val sameBook = controller.currentBookId() == bookId
       val facts = controller.playbackFacts()
       if (sameBook && !facts.needsPreparation) return@loadBook Preparation.AlreadyLoaded
-      val action = facts.actionFor(type)
+      val action = facts.actionForLoad(type, sameBook)
       if (action == PlaybackAction.Pause) controller.pause()
       // platform: Commands can crash Media3 while it replaces the book item with chapter marks.
       val items = mediaItemProvider.mediaItemsWithStartPosition(book)

@@ -33,6 +33,15 @@ class PlaybackFactsTest {
   }
 
   @Test
+  fun `only play carries a play request to a different book`() {
+    val finished = playing.copy(ended = true, atBookEnd = true)
+    for (command in listOf(null, Type.Seek, Type.SkipBack)) {
+      assertEquals(PlaybackAction.Pause, finished.actionForLoad(command, sameBook = false))
+    }
+    assertEquals(PlaybackAction.Play, finished.actionForLoad(Type.Play, sameBook = false))
+  }
+
+  @Test
   fun `play retries after an error and either skip stays paused`() {
     val failed = playing.copy(idle = true, failed = true)
     assertEquals(PlaybackAction.Play, failed.actionFor(Type.Play))

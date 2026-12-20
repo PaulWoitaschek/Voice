@@ -31,6 +31,7 @@ internal enum class CommandEffect {
 @SingleIn(AppScope::class)
 @Inject
 class PlaybackCoordinator(private val state: PlayStateManager) {
+  internal val failedImports = FailedImports()
   private val scope = MainScope()
   private val writes = ConcurrentHashMap<BookId, Job>()
   private val remoteWrite = Mutex()
@@ -58,6 +59,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
 
   internal fun save(bookId: BookId, effect: CommandEffect, write: suspend () -> Unit): Job =
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
+      if (effect == CommandEffect.Speed) failedImports.speedChanged(bookId)
       // order: Register before a seek callback returns, even if the position did not change.
       val job = coroutineContext.job
       val previous = writes.put(bookId, job)

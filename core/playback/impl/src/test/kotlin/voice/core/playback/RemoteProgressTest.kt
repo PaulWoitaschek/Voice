@@ -34,7 +34,9 @@ class RemoteProgressTest {
   fun `a retry keeps its identity when the local speed changes`() {
     val refreshed = original.update { it.copy(playbackSpeed = 1.25F) }
     val retry = proposal.copy(book = refreshed)
-    assertEquals(retry.copy(speed = null), FailedImport(proposal).retry(retry))
+    val failures = FailedImports()
+    failures.record(proposal, RemotePositionResult.Retry)
+    assertEquals(retry.copy(speed = null), failures.retry(retry))
   }
 
   @Test
@@ -47,10 +49,11 @@ class RemoteProgressTest {
         proposal.copy(playedAt = proposal.playedAt + 1.seconds),
         proposal.copy(speed = 1.75F),
       )
-    val failure = FailedImport(proposal)
+    val failures = FailedImports()
+    failures.record(proposal, RemotePositionResult.Retry)
     for (next in changes) {
       val refreshed = next.copy(book = next.book.update { it.copy(playbackSpeed = 1.25F) })
-      assertEquals(refreshed, failure.retry(refreshed))
+      assertEquals(refreshed, failures.retry(refreshed))
     }
   }
 

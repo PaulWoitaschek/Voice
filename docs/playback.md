@@ -46,6 +46,7 @@ If a scan added another file, Play continues from the old end.
 | Paused | Skip or bookmark | Move and stay paused. |
 | Playing | Skip or bookmark | Move and continue. Count no extra Play. |
 | Ended | Skip back or bookmark | Clear the old play request before loading. Stay paused. |
+| Different book | Change a setting or seek | Load that book without carrying over the previous play request. |
 | Ended | Play | Start at zero if the last item still ends the book. |
 | Error | Skip | Clear the play request and prepare again. Stay paused. |
 | Error | Play | Retry at the live position if the file still matches. |
@@ -141,7 +142,7 @@ Only playback converts these coordinates to a Media3 item and an offset.
 
 A rejected proposal or a storage error leaves the player and history unchanged.
 A retry has the same book, chapter, file time, timestamp and requested speed as the failed write.
-A retry keeps the speed if the listener changed it after the failure.
+A retry keeps the speed if the listener changed it after the failure, even back to the original speed.
 Voice remembers the failed proposal and the original speed in memory until a successful import or process exit.
 This also covers a retry after the service stops. A later proposal at the same place can bring a new speed.
 

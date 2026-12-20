@@ -1,5 +1,6 @@
 package voice.core.playback
 
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.time.Instant
 import voice.core.data.BookContent
@@ -15,14 +16,43 @@ internal data class RemoteChange(
 internal val RemotePosition.change: RemoteChange
   get() = RemoteChange(PlaybackPosition(book.id, chapterId, positionInChapter), playedAt, speed)
 
-internal class FailedImport(position: RemotePosition) {
-  val change = position.change
-  private val originalSpeed = position.book.content.playbackSpeed
+internal class FailedImports {
+  private class Failure(position: RemotePosition) {
+    val change = position.change
+    val originalSpeed = position.book.content.playbackSpeed
+    @Volatile var speedChanged = false
+  }
 
-  fun retry(position: RemotePosition): RemotePosition =
-    if (change == position.change && originalSpeed != position.book.content.playbackSpeed) {
+  private val failures = ConcurrentHashMap<BookId, Failure>()
+
+  fun speedChanged(id: BookId) {
+    failures[id]?.speedChanged = true
+  }
+
+  fun retry(position: RemotePosition): RemotePosition {
+    val failure = failures[position.book.id] ?: return position
+    if (failure.change != position.change) return position
+    return if (
+      failure.speedChanged || failure.originalSpeed != position.book.content.playbackSpeed
+    ) {
       position.copy(speed = null)
     } else position
+  }
+
+  fun record(position: RemotePosition, result: RemotePositionResult) {
+    val id = position.book.id
+    when (result) {
+      RemotePositionResult.Retry ->
+        if (position.speed != null) {
+          failures.compute(id) { _, last ->
+            last?.takeIf { it.change == position.change } ?: Failure(position)
+          }
+        }
+      RemotePositionResult.Applied,
+      RemotePositionResult.AlreadyCurrent -> failures.remove(id)
+      RemotePositionResult.LocalChange -> Unit
+    }
+  }
 }
 
 internal fun CommandEffect.conflictsWith(proposal: RemotePosition, commandBook: BookId): Boolean =
