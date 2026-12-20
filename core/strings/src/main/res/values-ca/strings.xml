@@ -558,12 +558,12 @@
     <string name="review.prompt.action.feedback">Envia comentaris</string>
     <string name="review.prompt.action.later">Ara no</string>
     <string name="review.prompt.action.rate">Valora a Google Play</string>
-    <string name="review.prompt.email.subject">Comentaris sobre Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Obre un informe d\'error a GitHub</string>
     <string name="review.prompt.feedback.bug.title">Informa d\'un error</string>
-    <string name="review.prompt.feedback.email.title">Escriu un correu</string>
     <string name="review.prompt.feedback.idea.subtitle">Inicia un debat a GitHub</string>
     <string name="review.prompt.feedback.idea.title">Suggereix una idea</string>
+    <string name="review.prompt.feedback.question.subtitle">Obre les preguntes i respostes a GitHub</string>
+    <string name="review.prompt.feedback.question.title">Fes una pregunta</string>
     <string name="review.prompt.feedback.title">Què teniu al cap?</string>
     <string name="review.prompt.finished.title">Llibre acabat!</string>
     <string name="review.prompt.message">Gràcies per escoltar amb Voice! Si us agrada, una valoració a Google Play ajuda altres oients a descobrir Voice.</string>

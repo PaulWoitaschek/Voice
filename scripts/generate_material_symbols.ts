@@ -67,7 +67,6 @@ const ICONS: [string, ...Option[]][] = [
   ["lightbulb"],
   ["lock_open"],
   ["logout", "mirrored"],
-  ["mail", "play"],
   ["mic"],
   ["more_vert"],
   ["network_cell"],

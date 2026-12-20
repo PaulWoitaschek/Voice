@@ -592,12 +592,12 @@
     <string name="review.prompt.action.feedback">Залишити відгук</string>
     <string name="review.prompt.action.later">Не зараз</string>
     <string name="review.prompt.action.rate">Оцінити в Google Play</string>
-    <string name="review.prompt.email.subject">Відгук про Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Відкриє звіт про помилку на GitHub</string>
     <string name="review.prompt.feedback.bug.title">Повідомити про помилку</string>
-    <string name="review.prompt.feedback.email.title">Написати листа</string>
     <string name="review.prompt.feedback.idea.subtitle">Відкриє обговорення на GitHub</string>
     <string name="review.prompt.feedback.idea.title">Пропозиції</string>
+    <string name="review.prompt.feedback.question.subtitle">Відкриє розділ запитань і відповідей на GitHub</string>
+    <string name="review.prompt.feedback.question.title">Поставити запитання</string>
     <string name="review.prompt.feedback.title">Чим хочете поділитися?</string>
     <string name="review.prompt.finished.title">Книгу прослухано!</string>
     <string name="review.prompt.message">Дякуємо, що слухаєте з Voice! Якщо вам подобається застосунок, оцінка в Google Play допоможе іншим слухачам його знайти.</string>

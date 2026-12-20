@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">اشتراک بازخورد</string>
     <string name="review.prompt.action.later">الان نه</string>
     <string name="review.prompt.action.rate">امتیاز دادن در Google Play</string>
-    <string name="review.prompt.email.subject">بازخورد درباره Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">یک گزارش اشکال در GitHub باز می‌کند</string>
     <string name="review.prompt.feedback.bug.title">گزارش اشکال</string>
-    <string name="review.prompt.feedback.email.title">نوشتن ایمیل</string>
     <string name="review.prompt.feedback.idea.subtitle">یک گفت‌وگو در GitHub آغاز می‌کند</string>
     <string name="review.prompt.feedback.idea.title">یک ایده پیشنهاد کنید</string>
+    <string name="review.prompt.feedback.question.subtitle">بخش پرسش و پاسخ را در GitHub باز می‌کند</string>
+    <string name="review.prompt.feedback.question.title">سؤالی بپرسید</string>
     <string name="review.prompt.feedback.title">چه چیزی در ذهن دارید؟</string>
     <string name="review.prompt.finished.title">کتاب تمام شد!</string>
     <string name="review.prompt.message">ممنون که با Voice گوش می‌دهید! اگر از آن خوشتان می‌آید، امتیاز دادن در Google Play به شنوندگان دیگر کمک می‌کند آن را پیدا کنند.</string>

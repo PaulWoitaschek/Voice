@@ -490,12 +490,12 @@
     <string name="review.prompt.action.feedback">分享反馈</string>
     <string name="review.prompt.action.later">以后再说</string>
     <string name="review.prompt.action.rate">在 Google Play 上评分</string>
-    <string name="review.prompt.email.subject">关于 Voice 的反馈</string>
     <string name="review.prompt.feedback.bug.subtitle">在 GitHub 上提交错误报告</string>
     <string name="review.prompt.feedback.bug.title">报告错误</string>
-    <string name="review.prompt.feedback.email.title">发送电子邮件</string>
     <string name="review.prompt.feedback.idea.subtitle">在 GitHub 上发起讨论</string>
     <string name="review.prompt.feedback.idea.title">提出建议</string>
+    <string name="review.prompt.feedback.question.subtitle">打开 GitHub 上的问答区</string>
+    <string name="review.prompt.feedback.question.title">提问</string>
     <string name="review.prompt.feedback.title">您有什么想法？</string>
     <string name="review.prompt.finished.title">书听完了！</string>
     <string name="review.prompt.message">感谢使用 Voice 收听！如果您喜欢它，在 Google Play 上评分可以帮助其他听众发现它。</string>

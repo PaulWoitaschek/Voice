@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Anna palautetta</string>
     <string name="review.prompt.action.later">Ei nyt</string>
     <string name="review.prompt.action.rate">Arvioi Google Playssa</string>
-    <string name="review.prompt.email.subject">Palautetta Voicesta</string>
     <string name="review.prompt.feedback.bug.subtitle">Avaa virheraportin GitHubissa</string>
     <string name="review.prompt.feedback.bug.title">Ilmoita virheestä</string>
-    <string name="review.prompt.feedback.email.title">Kirjoita sähköposti</string>
     <string name="review.prompt.feedback.idea.subtitle">Aloittaa keskustelun GitHubissa</string>
     <string name="review.prompt.feedback.idea.title">Ehdota ideaa</string>
+    <string name="review.prompt.feedback.question.subtitle">Avaa kysymykset ja vastaukset GitHubissa</string>
+    <string name="review.prompt.feedback.question.title">Esitä kysymys</string>
     <string name="review.prompt.feedback.title">Mitä mielessäsi?</string>
     <string name="review.prompt.finished.title">Kirja kuunneltu!</string>
     <string name="review.prompt.message">Kiitos, että kuuntelet Voicella! Jos pidät siitä, arvio Google Playssa auttaa muita kuuntelijoita löytämään sen.</string>

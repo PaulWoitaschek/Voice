@@ -490,12 +490,12 @@
     <string name="review.prompt.action.feedback">フィードバックを送る</string>
     <string name="review.prompt.action.later">今はしない</string>
     <string name="review.prompt.action.rate">Google Play で評価</string>
-    <string name="review.prompt.email.subject">Voice へのフィードバック</string>
     <string name="review.prompt.feedback.bug.subtitle">GitHub でバグ報告を作成します</string>
     <string name="review.prompt.feedback.bug.title">バグを報告</string>
-    <string name="review.prompt.feedback.email.title">メールを書く</string>
     <string name="review.prompt.feedback.idea.subtitle">GitHub でディスカッションを始めます</string>
     <string name="review.prompt.feedback.idea.title">アイデアの提案</string>
+    <string name="review.prompt.feedback.question.subtitle">GitHub の Q&amp;A を開きます</string>
+    <string name="review.prompt.feedback.question.title">質問する</string>
     <string name="review.prompt.feedback.title">どんなことでもお聞かせください</string>
     <string name="review.prompt.finished.title">本を聴き終えました！</string>
     <string name="review.prompt.message">Voice をご利用いただきありがとうございます！気に入っていただけたら、Google Play での評価がほかのリスナーの目に留まる助けになります。</string>

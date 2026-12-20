@@ -490,12 +490,12 @@
     <string name="review.prompt.action.feedback">Bagikan masukan</string>
     <string name="review.prompt.action.later">Nanti saja</string>
     <string name="review.prompt.action.rate">Beri rating di Google Play</string>
-    <string name="review.prompt.email.subject">Masukan tentang Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">Membuka laporan bug di GitHub</string>
     <string name="review.prompt.feedback.bug.title">Laporkan bug</string>
-    <string name="review.prompt.feedback.email.title">Tulis email</string>
     <string name="review.prompt.feedback.idea.subtitle">Memulai diskusi di GitHub</string>
     <string name="review.prompt.feedback.idea.title">Sarankan ide</string>
+    <string name="review.prompt.feedback.question.subtitle">Membuka tanya jawab di GitHub</string>
+    <string name="review.prompt.feedback.question.title">Ajukan pertanyaan</string>
     <string name="review.prompt.feedback.title">Apa yang ingin Anda sampaikan?</string>
     <string name="review.prompt.finished.title">Buku selesai!</string>
     <string name="review.prompt.message">Terima kasih telah mendengarkan dengan Voice! Jika Anda menyukainya, rating di Google Play membantu pendengar lain menemukannya.</string>

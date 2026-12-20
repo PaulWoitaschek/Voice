@@ -524,12 +524,12 @@
     <string name="review.prompt.action.feedback">Geri bildirim paylaş</string>
     <string name="review.prompt.action.later">Şimdi değil</string>
     <string name="review.prompt.action.rate">Google Play\'de puan ver</string>
-    <string name="review.prompt.email.subject">Voice hakkında geri bildirim</string>
     <string name="review.prompt.feedback.bug.subtitle">GitHub\'da bir hata raporu açar</string>
     <string name="review.prompt.feedback.bug.title">Hata bildir</string>
-    <string name="review.prompt.feedback.email.title">E-posta yaz</string>
     <string name="review.prompt.feedback.idea.subtitle">GitHub\'da bir tartışma başlatır</string>
     <string name="review.prompt.feedback.idea.title">Fikir öner</string>
+    <string name="review.prompt.feedback.question.subtitle">GitHub\'da soru ve cevaplar bölümünü açar</string>
+    <string name="review.prompt.feedback.question.title">Soru sor</string>
     <string name="review.prompt.feedback.title">Aklınızda ne var?</string>
     <string name="review.prompt.finished.title">Kitap bitti!</string>
     <string name="review.prompt.message">Voice ile dinlediğiniz için teşekkürler! Beğendiyseniz, Google Play\'de vereceğiniz bir puan diğer dinleyicilerin onu bulmasına yardımcı olur.</string>

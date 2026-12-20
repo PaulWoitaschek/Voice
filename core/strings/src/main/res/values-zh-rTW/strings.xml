@@ -490,12 +490,12 @@
     <string name="review.prompt.action.feedback">分享意見</string>
     <string name="review.prompt.action.later">以後再說</string>
     <string name="review.prompt.action.rate">在 Google Play 上評分</string>
-    <string name="review.prompt.email.subject">關於 Voice 的意見回饋</string>
     <string name="review.prompt.feedback.bug.subtitle">在 GitHub 上建立錯誤回報</string>
     <string name="review.prompt.feedback.bug.title">回報錯誤</string>
-    <string name="review.prompt.feedback.email.title">寫電子郵件</string>
     <string name="review.prompt.feedback.idea.subtitle">在 GitHub 上發起討論</string>
     <string name="review.prompt.feedback.idea.title">提出想法</string>
+    <string name="review.prompt.feedback.question.subtitle">開啟 GitHub 上的問答區</string>
+    <string name="review.prompt.feedback.question.title">提出問題</string>
     <string name="review.prompt.feedback.title">有什麼想說的嗎？</string>
     <string name="review.prompt.finished.title">聽完一本書了！</string>
     <string name="review.prompt.message">感謝你用 Voice 收聽！如果你喜歡它，在 Google Play 上給個評分，能幫助其他聽眾找到它。</string>

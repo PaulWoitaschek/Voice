@@ -177,6 +177,6 @@ private val ReviewAnswer.analyticsName: String
       ReviewAnswer.Rate -> "rate"
       ReviewAnswer.Idea -> "idea"
       ReviewAnswer.Bug -> "bug"
-      ReviewAnswer.Email -> "email"
+      ReviewAnswer.Question -> "question"
       ReviewAnswer.Later -> "later"
     }

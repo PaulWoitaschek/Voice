@@ -558,12 +558,12 @@
     <string name="review.prompt.action.feedback">שיתוף משוב</string>
     <string name="review.prompt.action.later">לא עכשיו</string>
     <string name="review.prompt.action.rate">דירוג ב-Google Play</string>
-    <string name="review.prompt.email.subject">משוב על Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">פותח דיווח על באג ב-GitHub</string>
     <string name="review.prompt.feedback.bug.title">דיווח על באג</string>
-    <string name="review.prompt.feedback.email.title">כתיבת אימייל</string>
     <string name="review.prompt.feedback.idea.subtitle">פותח דיון ב-GitHub</string>
     <string name="review.prompt.feedback.idea.title">הצעת רעיון</string>
+    <string name="review.prompt.feedback.question.subtitle">פותח את מדור השאלות והתשובות ב-GitHub</string>
+    <string name="review.prompt.feedback.question.title">שאילת שאלה</string>
     <string name="review.prompt.feedback.title">מה עובר לכם בראש?</string>
     <string name="review.prompt.finished.title">הספר הסתיים!</string>
     <string name="review.prompt.message">תודה שאתם מאזינים עם Voice! אם היא מוצאת חן בעיניכם, דירוג ב-Google Play עוזר למאזינים אחרים למצוא אותה.</string>

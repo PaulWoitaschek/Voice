@@ -660,12 +660,12 @@
     <string name="review.prompt.action.feedback">مشاركة ملاحظات</string>
     <string name="review.prompt.action.later">ليس الآن</string>
     <string name="review.prompt.action.rate">التقييم على Google Play</string>
-    <string name="review.prompt.email.subject">ملاحظات حول Voice</string>
     <string name="review.prompt.feedback.bug.subtitle">يفتح تقرير خطأ على GitHub</string>
     <string name="review.prompt.feedback.bug.title">الإبلاغ عن خطأ</string>
-    <string name="review.prompt.feedback.email.title">كتابة بريد إلكتروني</string>
     <string name="review.prompt.feedback.idea.subtitle">يبدأ نقاشًا على GitHub</string>
     <string name="review.prompt.feedback.idea.title">اقتراح فكرة</string>
+    <string name="review.prompt.feedback.question.subtitle">يفتح قسم الأسئلة والأجوبة على GitHub</string>
+    <string name="review.prompt.feedback.question.title">طرح سؤال</string>
     <string name="review.prompt.feedback.title">ما الذي يدور في ذهنك؟</string>
     <string name="review.prompt.finished.title">اكتمل الكتاب!</string>
     <string name="review.prompt.message">شكرًا لاستماعك عبر Voice! إن أعجبك، فإن تقييمه على Google Play يساعد مستمعين آخرين على اكتشافه.</string>
