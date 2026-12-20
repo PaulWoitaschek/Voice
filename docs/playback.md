@@ -141,10 +141,11 @@ Only playback converts these coordinates to a Media3 item and an offset.
 6. Apply the speed if the book still matches. Keep any later local speed change.
 
 A rejected proposal or a storage error leaves the player and history unchanged.
-A retry has the same book, chapter, file time, timestamp and requested speed as the failed write.
-A retry keeps the speed if the listener changed it after the failure, even back to the original speed.
-Voice remembers the failed proposal and the original speed in memory until a successful import or process exit.
-This also covers a retry after the service stops. A later proposal at the same place can bring a new speed.
+A local change or a write error can cause the next sync to submit the same proposal again.
+Voice identifies a retry by book, chapter, file time, timestamp and requested speed.
+A retry keeps the listener's speed, including a change back to the original speed.
+Voice remembers the rejected proposal and the original speed until a successful import or process exit.
+This covers a retry after the service stops. A later proposal at the same place can bring a new speed.
 
 Cancellation before the final check stops the write.
 After that check, Voice finishes the write and updates the player even if sync stops.

@@ -16,24 +16,24 @@ internal data class RemoteChange(
 internal val RemotePosition.change: RemoteChange
   get() = RemoteChange(PlaybackPosition(book.id, chapterId, positionInChapter), playedAt, speed)
 
-internal class FailedImports {
-  private class Failure(position: RemotePosition) {
+internal class ImportRetries {
+  private class Attempt(position: RemotePosition) {
     val change = position.change
     val originalSpeed = position.book.content.playbackSpeed
     @Volatile var speedChanged = false
   }
 
-  private val failures = ConcurrentHashMap<BookId, Failure>()
+  private val attempts = ConcurrentHashMap<BookId, Attempt>()
 
   fun speedChanged(id: BookId) {
-    failures[id]?.speedChanged = true
+    attempts[id]?.speedChanged = true
   }
 
   fun retry(position: RemotePosition): RemotePosition {
-    val failure = failures[position.book.id] ?: return position
-    if (failure.change != position.change) return position
+    val attempt = attempts[position.book.id] ?: return position
+    if (attempt.change != position.change) return position
     return if (
-      failure.speedChanged || failure.originalSpeed != position.book.content.playbackSpeed
+      attempt.speedChanged || attempt.originalSpeed != position.book.content.playbackSpeed
     ) {
       position.copy(speed = null)
     } else position
@@ -42,15 +42,15 @@ internal class FailedImports {
   fun record(position: RemotePosition, result: RemotePositionResult) {
     val id = position.book.id
     when (result) {
+      RemotePositionResult.LocalChange,
       RemotePositionResult.Retry ->
         if (position.speed != null) {
-          failures.compute(id) { _, last ->
-            last?.takeIf { it.change == position.change } ?: Failure(position)
+          attempts.compute(id) { _, last ->
+            last?.takeIf { it.change == position.change } ?: Attempt(position)
           }
         }
       RemotePositionResult.Applied,
-      RemotePositionResult.AlreadyCurrent -> failures.remove(id)
-      RemotePositionResult.LocalChange -> Unit
+      RemotePositionResult.AlreadyCurrent -> attempts.remove(id)
     }
   }
 }

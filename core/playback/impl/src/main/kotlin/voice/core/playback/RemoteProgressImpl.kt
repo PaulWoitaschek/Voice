@@ -24,7 +24,7 @@ class RemoteProgressImpl(
     val unloaded = mutableMapOf<BookId, RemotePosition>()
     for (remote in positions) {
       val id = remote.book.id
-      val position = coordinator.failedImports.retry(remote)
+      val position = coordinator.importRetries.retry(remote)
       val current = bookRepository.get(id)?.content
       val result =
         current?.let {
@@ -56,7 +56,7 @@ class RemoteProgressImpl(
       }
     }
     for (position in positions) {
-      coordinator.failedImports.record(position, results.getValue(position.book.id))
+      coordinator.importRetries.record(position, results.getValue(position.book.id))
     }
     return results
   }
