@@ -13,11 +13,33 @@ import org.junit.runner.RunWith
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.ui.VoiceTheme
+import voice.features.bookOverview.overview.BookTime
 
 @RunWith(AndroidJUnit4::class)
 class SearchResultsTest {
 
   @get:Rule val compose = createComposeRule()
+
+  @Test
+  fun `the top search result shows the duration of a book at the start`() {
+    compose.setContent {
+      VoiceTheme {
+        SearchResults(
+          viewState =
+            BookSearchViewState.Results(
+              topResult = result("Dune"),
+              topResultPlaying = false,
+              groups = emptyList(),
+              otherResults = emptyList(),
+            ),
+          contentPadding = PaddingValues(),
+          listener = BookSearchListener.Noop,
+        )
+      }
+    }
+
+    compose.onNodeWithText("1:00:00").assertIsDisplayed()
+  }
 
   @Test
   fun `the rows show Author 7 books and Series 4 books between the first result and the books`() {
@@ -58,7 +80,7 @@ class SearchResultsTest {
       cover = null,
       category = BookCategory.NOT_STARTED,
       progress = 0F,
-      remainingTime = "1:00:00",
+      time = BookTime.Duration("1:00:00"),
       matchTag = null,
     )
 

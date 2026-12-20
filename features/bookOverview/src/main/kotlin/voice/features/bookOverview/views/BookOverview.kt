@@ -70,6 +70,7 @@ import voice.features.bookOverview.overview.AuthorEntryViewState
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.BookOverviewLayoutMode
 import voice.features.bookOverview.overview.BookOverviewViewState
+import voice.features.bookOverview.overview.BookTime
 import voice.features.bookOverview.overview.LibraryGrouping
 import voice.features.bookOverview.overview.LibraryItem
 import voice.features.bookOverview.overview.LibrarySource
@@ -469,7 +470,7 @@ internal class BookOverviewPreviewParameterProvider :
       cover = null,
       progress = 0.8F,
       id = BookId(Uuid.random().toString()),
-      remainingTime = "01:04",
+      time = BookTime.Remaining("01:04"),
     )
   }
 
@@ -572,7 +573,7 @@ internal class BookOverviewPreviewParameterProvider :
                 name = "Interference",
                 series = "The Signal Saga 3",
                 progress = 0F,
-                remainingTime = "08:12:00",
+                time = BookTime.Duration("08:12:00"),
               ),
           ),
         upNext = true,

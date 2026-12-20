@@ -248,8 +248,7 @@ private fun BookHeader(
         )
         Spacer(Modifier.width(8.dp))
         Text(
-          text =
-            stringResource(StringsR.string.playback_book_progress_remaining, book.remainingTime),
+          text = book.time.label,
           style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
           color = colors.onSurfaceVariant,
           maxLines = 1,

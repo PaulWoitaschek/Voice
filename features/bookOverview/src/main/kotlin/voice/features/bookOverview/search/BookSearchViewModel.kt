@@ -324,7 +324,7 @@ private fun BookSearchResult.toViewState(
     cover = item.cover,
     category = book.category,
     progress = item.progress,
-    remainingTime = item.remainingTime,
+    time = item.time,
     matchTag =
       TagFields.firstNotNullOfOrNull { field ->
         val highlights = matches[field] ?: return@firstNotNullOfOrNull null

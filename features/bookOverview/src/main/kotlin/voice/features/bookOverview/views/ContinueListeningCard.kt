@@ -181,8 +181,7 @@ internal fun ContinueListeningCard(
                 Spacer(Modifier.width(8.dp))
                 Text(
                   modifier = Modifier.testTag("time_left"),
-                  text =
-                    stringResource(R.string.playback_book_progress_remaining, book.remainingTime),
+                  text = book.time.label,
                   style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                   maxLines = 1,
                   softWrap = false,

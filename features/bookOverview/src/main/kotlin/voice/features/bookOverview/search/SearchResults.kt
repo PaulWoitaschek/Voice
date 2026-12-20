@@ -52,6 +52,7 @@ import voice.core.ui.authorSharedBoundsModifier
 import voice.core.ui.bookText
 import voice.core.ui.playButtonSharedElementModifier
 import voice.core.ui.segmentedShape
+import voice.features.bookOverview.overview.BookTime
 import voice.features.bookOverview.views.AuthorCovers
 import voice.features.bookOverview.views.BookCover
 import voice.features.bookOverview.views.HiddenLabel
@@ -252,11 +253,7 @@ private fun TopResult(
               )
             }
             Text(
-              text =
-                stringResource(
-                  StringsR.string.playback_book_progress_remaining,
-                  result.remainingTime,
-                ),
+              text = result.time.label,
               style = MaterialTheme.typography.labelMedium,
               maxLines = 1,
             )
@@ -373,7 +370,7 @@ private fun ResultTrailing(result: SearchResultViewState) {
     }
     BookCategory.NOT_STARTED -> {
       Text(
-        text = result.remainingTime,
+        text = result.time.label,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -443,7 +440,9 @@ private fun SearchResultsPreview() {
       cover = null,
       category = category,
       progress = 0.34F,
-      remainingTime = "28:12:00",
+      time =
+        if (category == BookCategory.NOT_STARTED) BookTime.Duration("28:12:00")
+        else BookTime.Remaining("28:12:00"),
       matchTag = matchTag,
     )
   VoiceTheme {
