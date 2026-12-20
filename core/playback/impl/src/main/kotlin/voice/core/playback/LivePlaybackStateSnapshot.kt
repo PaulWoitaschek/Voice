@@ -11,6 +11,19 @@ import voice.core.playback.session.positionInChapter
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.toMediaIdOrNull
 
+internal fun Player.playbackFacts(): PlaybackFacts {
+  val ended = playbackState == Player.STATE_ENDED
+  return PlaybackFacts(
+    idle = playbackState == Player.STATE_IDLE,
+    ended = ended,
+    failed = playerError != null,
+    playWhenReady = playWhenReady,
+    atBookEnd =
+      nextMediaItemIndex == C.INDEX_UNSET &&
+        (ended || (duration != C.TIME_UNSET && currentPosition >= duration)),
+  )
+}
+
 internal fun Player.livePlaybackStateSnapshot(bookId: BookId? = null): LivePlaybackState? {
   val mediaId = currentMediaItem?.mediaId?.toMediaIdOrNull() ?: return null
   val mediaItemBookId = mediaId.bookId ?: return null

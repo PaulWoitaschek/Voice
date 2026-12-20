@@ -86,7 +86,6 @@ import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
 import voice.core.playback.misc.VolumeGainSetter
 import voice.core.playback.nextChapterTarget
-import voice.core.playback.pauseBeforeSkip
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.previousChapterIndex
@@ -225,7 +224,14 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `skipping forward after a playback error leaves the book paused`() = scope.runTest {
+  fun `skipping forward after a playback error leaves the book paused`() =
+    skipAfterError(ListeningEvent.Source.App)
+
+  @Test
+  fun `next on a headset after a playback error leaves the book paused`() =
+    skipAfterError(ListeningEvent.Source.Headset)
+
+  private fun skipAfterError(source: ListeningEvent.Source) = scope.runTest {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
     seekTimeStore.updateData { 20.seconds }
     player.prepare()
@@ -243,15 +249,24 @@ class VoicePlayerTest {
     assertEquals(Player.STATE_IDLE, player.playbackState)
     assertTrue(player.playWhenReady)
 
-    player.pauseBeforeSkip()
-    val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
-    player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-    player.prepare()
-    awaitReady()
-    player.seekForward()
-
-    player.shouldHavePosition(0, 40_000)
-    assertFalse(player.playWhenReady)
+    withAppController { app ->
+      if (source == ListeningEvent.Source.App) {
+        app.fastForward()
+      } else {
+        every { commandSourceResolver.current() } returns CommandSource(source)
+        app.awaitConnect()!!.seekToNext()
+      }
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      awaitReady()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      player.shouldHavePosition(0, 40_000)
+      assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
+      assertEquals(source, historyEvents.single().source)
+    }
   }
 
   @Test
@@ -932,6 +947,39 @@ class VoicePlayerTest {
 
       player.shouldHavePosition(0, 20_000)
       assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Type.BookmarkJump, historyEvents.single().type)
+      assertEquals(ListeningEvent.Source.App, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `play from the widget restarts a finished book and counts once`() =
+    restartBook(ListeningEvent.Source.Widget)
+
+  @Test
+  fun `play from a headset restarts a finished book and counts once`() =
+    restartBook(ListeningEvent.Source.Headset)
+
+  private fun restartBook(source: ListeningEvent.Source) = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
+    player.prepare()
+    awaitReady()
+    TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+    shadowOf(Looper.getMainLooper()).idle()
+    withAppController { app ->
+      if (source == ListeningEvent.Source.Widget) {
+        app.play(source)
+      } else {
+        every { commandSourceResolver.current() } returns CommandSource(source)
+        Util.handlePlayButtonAction(app.awaitConnect()!!)
+      }
+      shadowOf(Looper.getMainLooper()).idle()
+      player.shouldHavePosition(0, 0)
+      assertTrue(player.playWhenReady)
+      assertEquals(source, playPlaces.single())
+      assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
+      assertEquals(source, historyEvents.single().source)
     }
   }
 
