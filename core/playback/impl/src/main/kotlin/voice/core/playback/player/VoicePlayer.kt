@@ -246,7 +246,7 @@ class VoicePlayer(
 
   override fun seekTo(positionMs: Long) {
     localCommand()
-    recordExternalSeek(currentMediaItemIndex, positionMs)
+    beforeExternalSeek(currentMediaItemIndex, positionMs)
     super.seekTo(positionMs)
   }
 
@@ -255,7 +255,7 @@ class VoicePlayer(
     positionMs: Long,
   ) {
     localCommand()
-    recordExternalSeek(mediaItemIndex, positionMs)
+    beforeExternalSeek(mediaItemIndex, positionMs)
     super.seekTo(mediaItemIndex, positionMs)
   }
 
@@ -269,11 +269,11 @@ class VoicePlayer(
   }
 
   override fun seekToDefaultPosition(mediaItemIndex: Int) {
-    recordExternalSeek(mediaItemIndex, 0)
+    beforeExternalSeek(mediaItemIndex, 0)
     super.seekToDefaultPosition(mediaItemIndex)
   }
 
-  private fun recordExternalSeek(
+  private fun beforeExternalSeek(
     mediaItemIndex: Int,
     positionMs: Long,
   ) {
@@ -284,6 +284,7 @@ class VoicePlayer(
       } else {
         ListeningEvent.Type.ChapterChange
       }
+    if (player.playbackFacts().actionFor(type) == PlaybackAction.Pause) player.pause()
     recordExternalCommand(
       source = source,
       type = type,

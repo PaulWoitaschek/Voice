@@ -1024,6 +1024,21 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a seek from the notification after the book ends leaves it paused`() = scope.runTest {
+    finishBook()
+    withAppController {
+      every { commandSourceResolver.current() } returns
+        CommandSource(ListeningEvent.Source.Notification)
+      sessionController.seekTo(5_000)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 5_000)
+      assertEquals(ListeningEvent.Type.Seek, historyEvents.single().type)
+    }
+  }
+
+  @Test
   fun `previous after the book ends starts the last chapter paused`() = scope.runTest {
     finishBook()
     withAppController { app ->
