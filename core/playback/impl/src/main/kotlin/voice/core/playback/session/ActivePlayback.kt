@@ -7,6 +7,7 @@ import voice.core.data.ListeningEvent
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
+import voice.core.playback.awaitState
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
@@ -36,7 +37,7 @@ class ActivePlayback(
 
   internal fun position(): PlaybackPosition? = player.playbackPosition()
 
-  internal fun resetIfLoaded(book: Book) {
+  internal suspend fun resetIfLoaded(book: Book) {
     if (player.currentBookId() != book.id) return
     val start = PlaybackPosition(book.id, book.chapters.first().id, 0)
     position()?.let { from ->
@@ -56,6 +57,13 @@ class ActivePlayback(
     }
     // order: A scan can add a new first chapter between the write and the playlist read.
     if (book.content.currentChapter != start.chapterId) positionUpdater.saveCurrentPosition()
+    // order: Next and history read the controller, which can still report the previous chapter.
+    val controller = app.connection.connected ?: return
+    val _ = controller.awaitState {
+      controller.currentBookId() != book.id ||
+        (!controller.playWhenReady && controller.playbackPosition() == start) ||
+        position() != start
+    }
   }
 
   internal fun matchesSpeed(speed: Float): Boolean {

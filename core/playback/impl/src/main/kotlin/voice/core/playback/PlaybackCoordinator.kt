@@ -57,15 +57,11 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     effect: CommandEffect,
     controllerJob: Job? = null,
     action: suspend () -> Unit,
-  ) {
-    val reset =
-      if (effect == CommandEffect.Position) {
-        operations.lastOrNull { it is Reset && it.id == bookId } as? Reset
-      } else null
-    track(Command(bookId, effect, controllerJob)) {
-      reset?.job?.join()
-      action()
-    }
+  ) = track(Command(bookId, effect, controllerJob), action)
+
+  internal suspend fun awaitReset(bookId: BookId) {
+    val reset = operations.lastOrNull { it is Reset && it.id == bookId } as? Reset
+    reset?.job?.join()
   }
 
   private suspend fun track(operation: Operation, action: suspend () -> Unit) {

@@ -60,8 +60,10 @@ The coordinator queues the reset after earlier writes for that book. Sync treats
 Voice uses the first chapter and speed from the locked record.
 
 The coordinator distinguishes app and widget commands from readings of the player.
-Play and skip commands that arrive during a reset wait for it before connecting.
-The reset does not delay commands for other books or changes to speed and settings.
+Play and skip commands check for a reset after the controller connects.
+They wait until the controller shows the new start or the reset fails.
+Commands for other books and settings for the loaded book can proceed, including speed changes.
+Loading a book still waits for earlier writes to that book.
 
 | What the coordinator receives | Reset succeeds | Reset fails |
 | --- | --- | --- |

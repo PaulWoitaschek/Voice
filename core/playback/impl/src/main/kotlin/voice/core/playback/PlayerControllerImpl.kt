@@ -307,6 +307,8 @@ class PlayerControllerImpl(
   ) {
     coordinator.command(bookId, effect, currentCoroutineContext().job) {
       connection.withController { controller ->
+        // order: A reset can start while the connection opens.
+        if (effect == CommandEffect.Position) coordinator.awaitReset(bookId)
         if (currentBookStoreId.data.first() == selected) BookCommands(controller, bookId).action()
       }
     }
@@ -413,7 +415,11 @@ internal fun PlaybackItem.historyJumpType(
 
 // platform: A book that Voice just loaded can't seek before it is ready, and the session drops a
 // skip until then. The controller can still show the seek commands of the book it held before.
-internal suspend fun Player.awaitReady(command: Int): Boolean =
+internal suspend fun Player.awaitReady(command: Int): Boolean = awaitState {
+  playbackState in listOf(Player.STATE_READY, Player.STATE_ENDED) && isCommandAvailable(command)
+}
+
+internal suspend fun Player.awaitState(ready: () -> Boolean): Boolean =
   withTimeoutOrNull(5.seconds) {
     callbackFlow {
       val listener =
@@ -429,10 +435,7 @@ internal suspend fun Player.awaitReady(command: Int): Boolean =
       send(Unit)
       awaitClose { removeListener(listener) }
     }
-      .first {
-        playbackState in listOf(Player.STATE_READY, Player.STATE_ENDED) &&
-          isCommandAvailable(command)
-      }
+      .first { ready() }
   } != null
 
 /**

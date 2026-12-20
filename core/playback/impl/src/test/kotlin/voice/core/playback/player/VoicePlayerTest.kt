@@ -78,7 +78,6 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
-import voice.core.playback.CommandEffect
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
@@ -1696,6 +1695,55 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a failed reset keeps an earlier skip waiting for a controller`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      val pending = delayConnection(app)
+      app.fastForward()
+      runCurrent()
+      duringReset(app, book, fail = true) { assertTrue(app.connection.inUse) }
+      pending.complete(sessionController)
+      awaitSkip()
+
+      player.shouldHavePosition(1, 22_000)
+      assertEquals(82_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `an earlier skip that connects during a reset cannot move the reset book`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      val pending = delayConnection(app)
+      app.fastForward()
+      runCurrent()
+      duringReset(app, book) {
+        pending.complete(sessionController)
+        runCurrent()
+      }
+      awaitSkip()
+
+      player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `next during a reset changes from chapter one to chapter two`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      duringReset(app, book) {
+        app.next()
+        runControllerCommands()
+      }
+      runControllerCommands()
+      awaitReady()
+      player.shouldHavePosition(1, 0)
+      assertEquals(60_000L, currentBook.position)
+    }
+  }
+
+  @Test
   fun `skip forward during a reset waits and skips from the start of chapter one`() =
     scope.runTest {
       withPausedBook { app, book ->
@@ -1711,19 +1759,38 @@ class VoicePlayerTest {
         player.shouldHavePosition(0, 2_000)
         assertEquals(2_000L, currentBook.position)
         assertFalse(player.playWhenReady)
+        val skip = historyEvents.single { it.type == ListeningEvent.Type.SkipForward }
+        assertEquals(book.chapters.first().id, skip.chapterId)
+        assertEquals(0L, skip.time)
       }
     }
 
   @Test
-  fun `a reset lets speed, volume and commands for another book proceed`() = scope.runTest {
+  fun `play starts a different book while a reset saves`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      val other = book(loaded.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      coEvery { repository.updateBook(other.id, any()) } just Runs
+      currentBookStore.updateData { other.id }
+      duringReset(app, loaded) {
+        app.play()
+        runControllerCommands()
+        assertEquals(other.id, player.currentBookId())
+        assertTrue(player.playWhenReady)
+      }
+      assertEquals(other.id, player.currentBookId())
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a reset lets speed and volume changes reach the loaded book`() = scope.runTest {
     withPausedBook { app, book ->
       duringReset(app, book) {
-        val other = async { coordinator.command(BookId("other"), CommandEffect.Position) {} }
         app.setSpeed(1.25F)
         app.setVolume(0.5F)
         runControllerCommands()
 
-        assertTrue(other.isCompleted)
         assertEquals(1.25F, player.playbackParameters.speed)
         assertEquals(0.5F, player.volume)
       }
@@ -1769,6 +1836,7 @@ class VoicePlayerTest {
     } finally {
       finish.complete(Unit)
     }
+    runControllerCommands()
     reset.await()
   }
 
@@ -1824,9 +1892,8 @@ class VoicePlayerTest {
 
         app.resetBook(book.id, 1F)
 
-        verify(exactly = 0) {
-          val _ = app.connection
-        }
+        assertNull(app.connection.connected)
+        assertFalse(app.connection.inUse)
         awaitReady()
         player.shouldHavePosition(0, 0)
         assertEquals(book.id, player.currentBookId())
