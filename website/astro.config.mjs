@@ -13,7 +13,6 @@ export default defineConfig({
     '/about/': '/',
     '/license/': `${github}/LICENSE.md`,
     '/contributing/': `${github}/CONTRIBUTING.md`,
-    '/development/': `${github}/docs/development.md`,
     '/architecture/': `${github}/docs/architecture.md`,
   },
   markdown: { syntaxHighlight: false },
