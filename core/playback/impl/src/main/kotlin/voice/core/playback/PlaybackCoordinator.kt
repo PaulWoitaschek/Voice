@@ -37,7 +37,9 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
   private val writes = ConcurrentHashMap<BookId, Job>()
   private val remoteWrite = Mutex()
 
-  private class Command(val id: BookId, val effect: CommandEffect, val controllerJob: Job?)
+  private class Command(val id: BookId, val effect: CommandEffect, val controllerJob: Job? = null) {
+    var superseded = false
+  }
 
   private val commands = CopyOnWriteArrayList<Command>()
   private val loading = CopyOnWriteArrayList<BookId>()
@@ -49,8 +51,9 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     effect: CommandEffect,
     controllerJob: Job? = null,
     action: suspend () -> Unit,
-  ) {
-    val command = Command(bookId, effect, controllerJob)
+  ) = track(Command(bookId, effect, controllerJob), action)
+
+  private suspend fun track(command: Command, action: suspend () -> Unit) {
     commands += command
     try {
       action()
@@ -67,23 +70,26 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     it.effect.conflictsWith(position, it.id)
   }
 
+  internal fun positionReset(bookId: BookId) {
+    for (command in commands) {
+      if (command.id != bookId || command.effect != CommandEffect.Position) continue
+      command.controllerJob?.cancel()
+      // order: A queued save must still wait its turn so later writes cannot pass it.
+      command.superseded = true
+    }
+  }
+
   internal fun save(bookId: BookId, effect: CommandEffect, write: suspend () -> Unit): Job =
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
       if (effect == CommandEffect.Speed) importRetries.speedChanged(bookId)
-      if (effect == CommandEffect.Reset) {
-        for (command in commands) {
-          if (command.id == bookId && command.effect == CommandEffect.Position) {
-            command.controllerJob?.cancel()
-          }
-        }
-      }
       // order: Register before a seek callback returns, even if the position did not change.
       val job = coroutineContext.job
       val previous = writes.put(bookId, job)
       try {
-        command(bookId, effect) {
+        val command = Command(bookId, effect)
+        track(command) {
           previous?.join()
-          write()
+          if (!command.superseded) write()
         }
       } finally {
         writes.remove(bookId, job)

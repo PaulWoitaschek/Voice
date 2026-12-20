@@ -90,26 +90,27 @@ class PlayerControllerImpl(
     withContext(Dispatchers.Main.immediate) {
       coordinator
         .save(bookId, CommandEffect.Reset) {
-          val book =
-            saveProgress {
-              bookRepository.updateBook(bookId) { content ->
-                content.copy(
-                  currentChapter = content.chapters.first(),
-                  positionInChapter = 0,
-                  lastPlayedAt = Clock.System.now(),
-                  playbackSpeed =
-                    if (content.needsDefaultSpeed) defaultSpeed else content.playbackSpeed,
-                  markedCompletedAt = null,
-                  startedBeforeMark = false,
-                )
-              }
-              if (coordinator.session?.position()?.bookId == bookId) bookRepository.get(bookId)
-              else null
-            } ?: return@save
-          coordinator.session?.resetIfLoaded(book)
+          if (saveReset(bookId, defaultSpeed) == null) return@save
+          val loaded = coordinator.session?.position()?.bookId == bookId
+          val book = if (loaded) bookRepository.get(bookId) else null
+          coordinator.positionReset(bookId)
+          if (book != null) coordinator.session?.resetIfLoaded(book)
         }
         .join()
     }
+
+  private suspend fun saveReset(bookId: BookId, defaultSpeed: Float) = saveProgress {
+    bookRepository.updateBook(bookId) { content ->
+      content.copy(
+        currentChapter = content.chapters.first(),
+        positionInChapter = 0,
+        lastPlayedAt = Clock.System.now(),
+        playbackSpeed = if (content.needsDefaultSpeed) defaultSpeed else content.playbackSpeed,
+        markedCompletedAt = null,
+        startedBeforeMark = false,
+      )
+    }
+  }
 
   override fun pauseIfCurrentBookDifferentFrom(
     id: BookId,

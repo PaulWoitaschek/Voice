@@ -1532,6 +1532,55 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a failed reset still saves the last position on shutdown`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+      runCurrent()
+      currentBook = book
+      var fail = true
+      coEvery { repository.updateBook(book.id, any()) } answers
+        {
+          if (fail) {
+            fail = false
+            activePlayback.detach()
+            updater.saveAndRelease()
+            throw FileNotFoundException()
+          }
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        }
+
+      app.resetBook(book.id, 1F)
+      runCurrent()
+
+      assertEquals(80_000L, currentBook.position)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a scan that adds a chapter after the reset write keeps both positions at zero`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        afterPositionWrite(book) {
+          val chapters = oneChapter() + book.chapters
+          currentBook =
+            book.copy(
+              chapters = chapters,
+              content = currentBook.content.copy(chapters = chapters.map { it.id }),
+            )
+        }
+
+        app.resetBook(book.id, 1F)
+        awaitReady()
+        runCurrent()
+
+        assertEquals(0L, currentBook.position)
+        assertEquals(startOfTheBook(), player.playbackPosition())
+      }
+    }
+
+  @Test
   fun `a failed reset keeps the live position and history`() = scope.runTest {
     withPausedBook { app, book ->
       player.seekTo(1, 20_000)

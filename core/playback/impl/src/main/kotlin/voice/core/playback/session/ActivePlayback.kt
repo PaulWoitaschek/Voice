@@ -42,15 +42,20 @@ class ActivePlayback(
     position()?.let { from ->
       historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, start)
     }
-    if (player.playbackFacts().needsPreparation || player.playbackPosition(0, 0) != start) {
-      player.pause()
-      player.setMediaItems(mediaItemProvider.playbackItems(book), 0, 0)
-      player.prepare()
-    } else {
-      player.cancelPendingSeeks()
-      player.seekTo(0, 0)
-      player.pause()
+    positionUpdater.localCommand()
+    positionUpdater.applySavedPosition {
+      if (player.playbackFacts().needsPreparation || player.playbackPosition(0, 0) != start) {
+        player.pause()
+        player.setMediaItems(mediaItemProvider.playbackItems(book), 0, 0)
+        player.prepare()
+      } else {
+        player.cancelPendingSeeks()
+        player.seekTo(0, 0)
+        player.pause()
+      }
     }
+    // order: A scan can add a new first chapter between the write and the playlist read.
+    if (book.content.currentChapter != start.chapterId) positionUpdater.saveCurrentPosition()
   }
 
   internal fun matchesSpeed(speed: Float): Boolean {

@@ -102,8 +102,13 @@ class LibrarySessionCallback(
     // and the player plays exactly what it gets, so their items are resolved from the book.
     val first = mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()
     if (controller.packageName == context.packageName && first is MediaId.ChapterMark) {
-      return loadItems(first.bookId) {
-        MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
+      return loadItems(first.bookId) { book ->
+        // order: A reset can change the stored start while the app's playlist waits in Media3.
+        if (player.currentBookId() == book.id) {
+          MediaItemsWithStartPosition(mediaItems, startIndex, startPositionMs)
+        } else {
+          mediaItemProvider.mediaItemsWithStartPosition(book)
+        }
       }
     }
     val item = mediaItems.getOrNull(startIndex) ?: mediaItems.firstOrNull() ?: return null

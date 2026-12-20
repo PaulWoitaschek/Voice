@@ -134,8 +134,6 @@ class PositionUpdater(
     if (applying) return null
     val position = player?.playbackPosition() ?: return null
     if (position == ignoredPosition) return null
-    // order: A final save during a reset would restore the old place after the service stops.
-    if (coordinator.hasCommand(position.bookId, CommandEffect.Reset)) return null
     localCommand()
     val (bookId, chapterId, positionInChapter) = position
     val at = Clock.System.now()
