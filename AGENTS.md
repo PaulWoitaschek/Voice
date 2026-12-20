@@ -17,6 +17,8 @@ Voice is a modular Android audiobook player.
 
 If you know the next step and have permission, take it.
 Verify your work under realistic conditions whenever possible.
+Before your final reply, always check whether anything slowed your work.
+If so, use the `voice-feedback` skill once. Skip it if the skill is unavailable.
 
 ## Work for the maintainer
 
