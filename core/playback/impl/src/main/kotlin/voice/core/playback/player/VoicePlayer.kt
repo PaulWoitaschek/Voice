@@ -23,6 +23,8 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.playback.RemotePosition
+import voice.core.playback.RemoteSeek
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.CommandSource
@@ -33,6 +35,7 @@ import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
 import voice.core.playback.nextChapterTarget
+import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.session.bookId
 import voice.core.playback.session.currentBookId
 import voice.core.playback.session.toMediaIdOrNull
@@ -45,6 +48,7 @@ import voice.core.sleeptimer.SleepTimerState
 class VoicePlayer(
   private val player: ChapterMarkPlayer,
   private val repo: BookRepository,
+  private val positionUpdater: PositionUpdater,
   private val currentBookStoreId: CurrentBookStore,
   private val seekTimeStore: SeekTimeStore,
   private val autoRewindAmountStore: AutoRewindAmountStore,
@@ -167,6 +171,7 @@ class VoicePlayer(
   }
 
   override fun seekBack() {
+    positionUpdater.localCommand()
     val source = commandSourceResolver.current()
     val position = player.playbackPosition()
     scope.launch {
@@ -178,6 +183,7 @@ class VoicePlayer(
   }
 
   override fun seekForward() {
+    positionUpdater.localCommand()
     val source = commandSourceResolver.current()
     val position = player.playbackPosition()
     scope.launch {
@@ -207,6 +213,7 @@ class VoicePlayer(
   }
 
   override fun seekTo(positionMs: Long) {
+    positionUpdater.localCommand()
     recordExternalSeek(currentMediaItemIndex, positionMs)
     super.seekTo(positionMs)
   }
@@ -215,6 +222,7 @@ class VoicePlayer(
     mediaItemIndex: Int,
     positionMs: Long,
   ) {
+    positionUpdater.localCommand()
     recordExternalSeek(mediaItemIndex, positionMs)
     super.seekTo(mediaItemIndex, positionMs)
   }
@@ -287,12 +295,14 @@ class VoicePlayer(
     startPositionMs: Long,
   ) {
     if (mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()?.bookId != player.currentBookId()) {
+      positionUpdater.localCommand()
       stopped = true
     }
     super.setMediaItems(mediaItems, startIndex, startPositionMs)
   }
 
   override fun setPlayWhenReady(playWhenReady: Boolean) {
+    positionUpdater.localCommand()
     Logger.d("setPlayWhenReady=$playWhenReady")
     val source = commandSourceResolver.current()
     if (playWhenReady != getPlayWhenReady()) {
@@ -384,12 +394,16 @@ class VoicePlayer(
     volumeGain.gain = Decibel(content.gain)
   }
 
+  internal suspend fun applyRemotePosition(position: RemotePosition, seek: () -> Unit): RemoteSeek =
+    positionUpdater.applyRemotePosition(position, seek)
+
   // guard: The selected book can change before the player saves the speed.
   internal fun applyRemoteSpeed(speed: Float) {
     player.setPlaybackSpeed(speed)
   }
 
   override fun setPlaybackSpeed(speed: Float) {
+    positionUpdater.localCommand()
     super.setPlaybackSpeed(speed)
     scope.launch {
       updateBook { it.copy(playbackSpeed = speed) }

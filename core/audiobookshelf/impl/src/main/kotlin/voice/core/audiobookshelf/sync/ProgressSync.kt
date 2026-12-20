@@ -18,13 +18,14 @@ import voice.core.audiobookshelf.api.ProgressUpdate
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.itemId
 import voice.core.data.Book
-import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.PlayerController
-import voice.core.playback.RemoteSeek
+import voice.core.playback.RemotePosition
+import voice.core.playback.RemotePositionResult
+import voice.core.playback.RemoteProgress
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 
@@ -41,6 +42,7 @@ internal class ProgressSync(
   private val syncedProgressStore: SyncedProgressStore,
   private val playStateManager: PlayStateManager,
   private val playerController: PlayerController,
+  private val remoteProgress: RemoteProgress,
 ) {
 
   private val mutex = Mutex()
@@ -99,7 +101,16 @@ internal class ProgressSync(
 
   private suspend fun write(changes: Changes) {
     // perf: one write each, as each write of a book updates the whole library
-    bookRepository.updateBooks(changes.positions.keys) { changes.positions.getValue(it.id)(it) }
+    val results = remoteProgress.apply(changes.imports.map { it.first })
+    for ((position, progress) in changes.imports) {
+      val id = position.book.id
+      when (results.getValue(id)) {
+        RemotePositionResult.Applied,
+        RemotePositionResult.AlreadyCurrent -> changes.synced[id.value] = progress
+        RemotePositionResult.LocalChange,
+        RemotePositionResult.Retry -> Unit
+      }
+    }
     if (changes.synced.isNotEmpty()) syncedProgressStore.updateData { it + changes.synced }
   }
 
@@ -146,54 +157,19 @@ internal class ProgressSync(
     }
 
     when {
-      serverChanged && !localChanged -> applyServer(book, server, changes)
-      serverChanged && localChanged -> {
-        if (
-          isPlaying(book.id) || book.content.lastPlayedAt.toEpochMilliseconds() > server.lastUpdate
-        ) {
-          send(account, book, server.lastUpdate)?.let { changes.synced[book.id.value] = it }
-        } else {
-          applyServer(book, server, changes)
-        }
+      serverChanged &&
+        localChanged &&
+        (isPlaying(book.id) ||
+          book.content.lastPlayedAt.toEpochMilliseconds() > server.lastUpdate) -> {
+        send(account, book, server.lastUpdate)?.let { changes.synced[book.id.value] = it }
       }
+      serverChanged -> if (!isPlaying(book.id)) changes.queueImport(book, serverProgress)
       localChanged -> {
         send(account, book, synced?.serverLastUpdate ?: 0)?.let {
           changes.synced[book.id.value] = it
         }
       }
     }
-  }
-
-  private suspend fun applyServer(
-    book: Book,
-    server: AbsMediaProgress,
-    changes: Changes,
-  ) {
-    val serverProgress = book.progressOnServer(server)
-    if (isPlaying(book.id)) {
-      // product: what plays here is newer than anything on the server
-      return
-    }
-    if (book.movedAwayFrom(serverProgress)) {
-      val position = book.positionAt(serverProgress.positionMs)
-      val seek =
-        playerController.applyRemotePosition(book, position.positionInChapter, position.chapterId)
-      if (seek == RemoteSeek.Rejected || isPlaying(book.id)) return
-      Logger.d("Taking over the position ${serverProgress.positionMs} from the server")
-      changes.positions[book.id] = { content ->
-        if (!playStateManager.canApplyRemotePosition(book.content, content)) {
-          content
-        } else {
-          content.copy(
-            currentChapter = position.chapterId,
-            positionInChapter = position.positionInChapter,
-            lastPlayedAt =
-              maxOf(content.lastPlayedAt, Instant.fromEpochMilliseconds(server.lastUpdate)),
-          )
-        }
-      }
-    }
-    changes.synced[book.id.value] = serverProgress
   }
 
   private suspend fun send(
@@ -293,5 +269,22 @@ private const val BOOK_START_MS = 1_000
 
 private class Changes {
   val synced = mutableMapOf<String, SyncedProgress>()
-  val positions = mutableMapOf<BookId, (BookContent) -> BookContent>()
+  val imports = mutableListOf<Pair<RemotePosition, SyncedProgress>>()
+
+  fun queueImport(book: Book, progress: SyncedProgress) {
+    val position =
+      if (book.movedAwayFrom(progress)) book.positionAt(progress.positionMs)
+      else BookPosition(book.content.currentChapter, book.content.positionInChapter)
+    imports +=
+      RemotePosition(
+        book = book,
+        chapterId = position.chapterId,
+        positionInChapter = position.positionInChapter,
+        playedAt =
+          maxOf(
+            book.content.lastPlayedAt,
+            Instant.fromEpochMilliseconds(progress.serverLastUpdate),
+          ),
+      ) to progress
+  }
 }

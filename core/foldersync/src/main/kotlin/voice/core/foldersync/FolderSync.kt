@@ -29,9 +29,7 @@ import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.store.CurrentBookStore
-import voice.core.playback.PlayerController
-import voice.core.playback.RemoteSeek
-import voice.core.playback.playstate.PlayStateManager
+import voice.core.playback.RemoteProgress
 import voice.core.scanner.MediaScanTrigger
 
 @SingleIn(AppScope::class)
@@ -43,8 +41,7 @@ internal constructor(
   private val audiobookFolders: AudiobookFolders,
   private val bookRepository: BookRepository,
   private val bookmarkRepo: BookmarkRepo,
-  private val playerController: PlayerController,
-  private val playStateManager: PlayStateManager,
+  private val remoteProgress: RemoteProgress,
   private val mediaScanTrigger: MediaScanTrigger,
   private val currentBookStore: CurrentBookStore,
   private val clock: Clock,
@@ -202,38 +199,7 @@ internal constructor(
     remote: SyncedPlace,
   ) {
     val position = book.positionFrom(remote) ?: return
-    val current = bookRepository.get(book.id)?.content ?: return
-    if (
-      !playStateManager.canApplyRemotePosition(book.content, current) ||
-        current.playbackSpeed != book.content.playbackSpeed
-    )
-      return
-    // guard: the player fails on a speed of 0 or less, and would again every time it loads the book
-    val speed = remote.speed.takeIf { it > 0 }
-    val seek =
-      playerController.applyRemotePosition(
-        book,
-        position.positionInChapter,
-        position.chapterId,
-        speed,
-      )
-    if (seek == RemoteSeek.Rejected) return
-    bookRepository.updateBook(book.id) {
-      when {
-        it.playbackSpeed != book.content.playbackSpeed -> it
-        playStateManager.canApplyRemotePosition(book.content, it) ->
-          it.copy(
-            currentChapter = position.chapterId,
-            positionInChapter = position.positionInChapter,
-            lastPlayedAt = position.playedAt,
-            playbackSpeed = speed ?: it.playbackSpeed,
-          )
-        // order: PositionUpdater can save the jump before the folder sync saves its speed.
-        seek == RemoteSeek.Applied && speed != null && it.chapters == book.content.chapters ->
-          it.copy(playbackSpeed = speed)
-        else -> it
-      }
-    }
+    val _ = remoteProgress.apply(position)
   }
 
   // platform: not backed up, so a phone restored from a backup counts as another device

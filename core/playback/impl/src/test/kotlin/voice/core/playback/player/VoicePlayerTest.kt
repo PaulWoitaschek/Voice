@@ -60,12 +60,16 @@ import voice.core.data.ChapterMark
 import voice.core.data.ListeningEvent
 import voice.core.data.ListeningTally
 import voice.core.data.MarkData
+import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.MemoryDataStore
 import voice.core.playback.PlayerControllerImpl
+import voice.core.playback.RemotePosition
+import voice.core.playback.RemotePositionResult
+import voice.core.playback.RemoteProgress
 import voice.core.playback.RemoteSeek
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.AutomaticPauseRecorder
@@ -78,6 +82,8 @@ import voice.core.playback.misc.VolumeGain
 import voice.core.playback.misc.VolumeGainSetter
 import voice.core.playback.nextChapterTarget
 import voice.core.playback.pauseBeforeSkip
+import voice.core.playback.playstate.PlayStateManager
+import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.MediaItemProvider
 import voice.core.playback.session.realChapterId
@@ -173,16 +179,21 @@ class VoicePlayerTest {
     mockk<ListeningSessionRecorder> {
       every { playPressed(captureNullable(playPlaces)) } just Runs
     }
+  private val repository =
+    mockk<BookRepository> {
+      coEvery { get(bookId) } answers { currentBook }
+      coEvery { updateBook(any(), any()) } answers
+        {
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        }
+    }
+  private val playState = PlayStateManager()
+  private val updater = PositionUpdater(repository, scope.backgroundScope, playState)
   private val player =
     VoicePlayer(
       player = chapterMarkPlayer,
-      repo =
-        mockk {
-          coEvery { updateBook(any(), any()) } answers
-            {
-              currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
-            }
-        },
+      repo = repository,
+      positionUpdater = updater,
       currentBookStoreId = CurrentBookStore(currentBookStore),
       seekTimeStore = SeekTimeStore(seekTimeStore),
       autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
@@ -926,7 +937,7 @@ class VoicePlayerTest {
         player.seekTo(chapter, time)
         assertEquals(
           RemoteSeek.Rejected,
-          app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+          app.applyRemotePosition(book.remoteJump()),
         )
         awaitReady()
         player.shouldHavePosition(chapter, time)
@@ -942,7 +953,7 @@ class VoicePlayerTest {
       app.play(ListeningEvent.Source.App)
       assertEquals(
         RemoteSeek.Rejected,
-        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+        app.applyRemotePosition(book.remoteJump()),
       )
       TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
       assertTrue(player.playWhenReady)
@@ -957,7 +968,7 @@ class VoicePlayerTest {
       app.servicePlayer = null
       assertEquals(
         RemoteSeek.StoreOnly,
-        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+        app.applyRemotePosition(book.remoteJump()),
       )
       coVerify(exactly = 0) { app.awaitConnect() }
     }
@@ -975,7 +986,7 @@ class VoicePlayerTest {
       awaitReady()
       assertEquals(
         RemoteSeek.StoreOnly,
-        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+        app.applyRemotePosition(book.remoteJump()),
       )
       player.shouldHavePosition(0, 5_000)
       assertEquals(1.25F, player.playbackParameters.speed)
@@ -990,7 +1001,7 @@ class VoicePlayerTest {
         app.setSpeed(1.25F)
         assertEquals(
           RemoteSeek.Rejected,
-          app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+          app.applyRemotePosition(book.remoteJump()),
         )
         shadowOf(Looper.getMainLooper()).idle()
         player.shouldHavePosition(0, 0)
@@ -1006,7 +1017,7 @@ class VoicePlayerTest {
         player.setPlaybackSpeed(1.25F)
         assertEquals(
           RemoteSeek.Rejected,
-          app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+          app.applyRemotePosition(book.remoteJump()),
         )
         player.shouldHavePosition(0, 0)
         assertEquals(1.25F, player.playbackParameters.speed)
@@ -1020,7 +1031,7 @@ class VoicePlayerTest {
       val replacement = book(twoChaptersOfAMinute(), loaded.id)
       assertEquals(
         RemoteSeek.StoreOnly,
-        app.applyRemotePosition(replacement, 20_000, replacement.chapters.last().id),
+        app.applyRemotePosition(replacement.remoteJump()),
       )
       player.shouldHavePosition(0, 0)
     }
@@ -1032,7 +1043,7 @@ class VoicePlayerTest {
       player.play()
       assertEquals(
         RemoteSeek.Rejected,
-        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+        app.applyRemotePosition(book.remoteJump()),
       )
       TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
       assertTrue(player.playWhenReady)
@@ -1058,7 +1069,8 @@ class VoicePlayerTest {
         }
 
       withAppController { app ->
-        assertEquals(RemoteSeek.Applied, app.applyRemotePosition(finished, 20_000, changed.id))
+        currentBook = finished
+        assertEquals(RemoteSeek.Applied, app.applyRemotePosition(finished.remoteJump()))
         shadowOf(Looper.getMainLooper()).idle()
         awaitReady()
         internalPlayer.shouldHavePosition(1, 20_000)
@@ -1071,7 +1083,7 @@ class VoicePlayerTest {
     withPausedBook { app, book ->
       assertEquals(
         RemoteSeek.Applied,
-        app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F),
+        app.applyRemotePosition(book.remoteJump()),
       )
       currentBookStore.updateData { BookId("another book") }
       shadowOf(Looper.getMainLooper()).idle()
@@ -1080,11 +1092,66 @@ class VoicePlayerTest {
       player.shouldHavePosition(1, 20_000)
       assertFalse(player.playWhenReady)
       assertEquals(1.5F, player.playbackParameters.speed)
-      assertEquals(1F, currentBook.content.playbackSpeed)
+      assertEquals(1.5F, currentBook.content.playbackSpeed)
       assertEquals(1F, lastPlaybackSpeedStore.data.first())
       assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
     }
   }
+
+  @Test
+  fun `a remote jump keeps its timestamp through duplicate callbacks and the next sync`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        val progress = RemoteProgress(repository, playState, app)
+        val at = Instant.fromEpochSeconds(123)
+        val remote = RemotePosition(book, book.chapters.last().id, 20_000, at, 1.5F)
+        assertEquals(RemotePositionResult.Applied, progress.apply(remote))
+        awaitReady()
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+        updater.flushPositionNow()
+        assertEquals(80_000L, currentBook.position)
+        assertEquals(1.5F, currentBook.content.playbackSpeed)
+        assertEquals(at, currentBook.content.lastPlayedAt)
+        assertEquals(
+          RemotePositionResult.AlreadyCurrent,
+          progress.apply(remote.copy(book = currentBook)),
+        )
+        assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
+        coVerify(exactly = 1) { repository.updateBook(book.id, any()) }
+
+        player.seekTo(1, 20_000)
+        runCurrent()
+        assertTrue(currentBook.content.lastPlayedAt > at)
+      }
+    }
+
+  @Test
+  fun `a local jump while saving a remote jump wins even after the player reports again`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        var jump = true
+        coEvery { repository.updateBook(book.id, any()) } answers
+          {
+            if (jump) {
+              jump = false
+              player.seekTo(0, 25_000)
+            }
+            currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+          }
+        val progress = RemoteProgress(repository, playState, app)
+        val remote =
+          RemotePosition(book, book.chapters.last().id, 20_000, Instant.fromEpochSeconds(123))
+        assertEquals(RemotePositionResult.LocalChange, progress.apply(remote))
+        awaitReady()
+        runCurrent()
+        assertEquals(25_000L, currentBook.position)
+        assertTrue(currentBook.content.lastPlayedAt > remote.playedAt)
+      }
+    }
+
+  private fun Book.remoteJump() =
+    RemotePosition(this, chapters.last().id, 20_000, Instant.fromEpochSeconds(123), 1.5F)
 
   private suspend fun TestScope.withPausedBook(
     block: suspend (PlayerControllerImpl, Book) -> Unit,
@@ -1107,7 +1174,8 @@ class VoicePlayerTest {
           PlayerControllerImpl(
             context = context,
             currentBookStoreId = CurrentBookStore(currentBookStore),
-            bookRepository = mockk { coEvery { get(bookId) } returns currentBook },
+            bookRepository = repository,
+            playStateManager = playState,
             mediaItemProvider = mediaItemProvider,
             historyRecorder = historyRecorder,
           ),
@@ -1115,6 +1183,7 @@ class VoicePlayerTest {
           coEvery { awaitConnect() } returns controller
         }
 
+      updater.attachTo(internalPlayer)
       app.servicePlayer = player
       block(app)
     } finally {

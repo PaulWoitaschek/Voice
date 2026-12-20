@@ -30,7 +30,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -45,6 +44,8 @@ import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.player.seekBackBy
+import voice.core.playback.playstate.PlayStateManager
+import voice.core.playback.playstate.onMediaItemChanged
 import voice.core.playback.session.CustomCommand
 import voice.core.playback.session.MediaId
 import voice.core.playback.session.MediaItemProvider
@@ -66,6 +67,7 @@ class PlayerControllerImpl(
   private val bookRepository: BookRepository,
   private val mediaItemProvider: MediaItemProvider,
   private val historyRecorder: ListeningHistoryRecorder,
+  private val playStateManager: PlayStateManager,
 ) : PlayerController {
 
   internal var servicePlayer: VoicePlayer? = null
@@ -92,13 +94,10 @@ class PlayerControllerImpl(
   override fun jumpFromHistory(time: Long, id: ChapterId) =
     seek(time, id, type = null, source = ListeningEvent.Source.App)
 
-  override suspend fun applyRemotePosition(
-    book: Book,
-    time: Long,
-    id: ChapterId,
-    speed: Float?,
-  ): RemoteSeek =
+  override suspend fun applyRemotePosition(position: RemotePosition): RemoteSeek =
     withContext(Dispatchers.Main.immediate) {
+      val book = position.book
+      val speed = position.speed
       if (servicePlayer?.currentBookId() != book.id) return@withContext RemoteSeek.StoreOnly
       val controller = awaitConnect()
       val player = servicePlayer ?: return@withContext RemoteSeek.StoreOnly
@@ -127,23 +126,28 @@ class PlayerControllerImpl(
       )
         return@withContext RemoteSeek.Rejected
 
+      val id = position.chapterId
+      val time = position.positionInChapter
       val target = book.playbackItemForPosition(id, time) ?: return@withContext RemoteSeek.Rejected
       val offset = target.positionInMediaItem(time)
-      historyRecorder.record(
-        ListeningEvent.Type.Seek,
-        ListeningEvent.Source.OtherDevice,
-        from,
-        PlaybackPosition(book.id, id, time),
-      )
-      if (player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE) {
-        player.pause()
-        player.setMediaItems(mediaItemProvider.playbackItems(book), target.index, offset)
-        player.prepare()
-      } else {
-        player.seekTo(target.index, offset)
+      player.applyRemotePosition(position) {
+        historyRecorder.record(
+          ListeningEvent.Type.Seek,
+          ListeningEvent.Source.OtherDevice,
+          from,
+          PlaybackPosition(book.id, id, time),
+        )
+        if (
+          player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE
+        ) {
+          player.pause()
+          player.setMediaItems(mediaItemProvider.playbackItems(book), target.index, offset)
+          player.prepare()
+        } else {
+          player.seekTo(target.index, offset)
+        }
+        if (speed != null) player.applyRemoteSpeed(speed)
       }
-      if (speed != null) player.applyRemoteSpeed(speed)
-      RemoteSeek.Applied
     }
 
   private fun seek(
@@ -333,14 +337,17 @@ class PlayerControllerImpl(
     ) {
       return Preparation.AlreadyLoaded
     }
-    val book = bookRepository.get(bookId) ?: return Preparation.NoBook
-    // platform: Not the book as one item: the player replaces it with the chapter marks, and
-    // commands sent in between, like from dragging the speed slider, crash the controller with
-    // "Invalid PlayerInfo update".
-    val items = mediaItemProvider.mediaItemsWithStartPosition(book)
-    controller.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-    controller.prepare()
-    return Preparation.Loaded
+    return playStateManager.loadBook(bookId) {
+      val book = bookRepository.get(bookId) ?: return@loadBook Preparation.NoBook
+      // platform: Not the book as one item: the player replaces it with the chapter marks, and
+      // commands sent in between, like from dragging the speed slider, crash the controller with
+      // "Invalid PlayerInfo update".
+      val items = mediaItemProvider.mediaItemsWithStartPosition(book)
+      controller.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+      controller.prepare()
+      playStateManager.onMediaItemChanged(controller.currentMediaItem)
+      Preparation.Loaded
+    }
   }
 
   override fun pauseWithRewind(rewind: Duration) = executeAfterPrepare { controller ->

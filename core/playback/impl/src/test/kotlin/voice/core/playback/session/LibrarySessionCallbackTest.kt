@@ -33,6 +33,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -52,7 +53,9 @@ import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.MemoryDataStore
 import voice.core.playback.player.VoicePlayer
+import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PositionUpdater
+import voice.core.playback.playstate.onMediaItemChanged
 import voice.core.playback.session.search.BookSearchParser
 import voice.core.playback.session.search.book
 import voice.core.search.BookSearch
@@ -80,6 +83,7 @@ class LibrarySessionCallbackTest {
     }
   private val voicePlayer = mockk<VoicePlayer>(relaxed = true)
   private val positionUpdater = mockk<PositionUpdater>(relaxUnitFun = true)
+  private val playStateManager = PlayStateManager()
   private val app = controller(context.packageName, context.applicationInfo.uid)
   private val notificationSession =
     mockk<MediaSession>(relaxed = true) {
@@ -311,6 +315,78 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
+  fun `resuming during an import reads the new position after the write`() = scope.runTest {
+    val book = addBook()
+    currentBookStore.updateData { book.id }
+    val updated = book.update { it.copy(positionInChapter = 3_000) }
+    every { mediaItemProvider.mediaItemsWithStartPosition(updated) } returns
+      MediaItemsWithStartPosition(playbackItems(updated), 0, 3_000)
+
+    val result = playStateManager.writeRemotePositions {
+      val resume = callback.onPlaybackResumption(session, notification, true)
+      runCurrent()
+      coVerify(exactly = 0) {
+        val _ = bookRepository.get(book.id)
+      }
+      books[book.id] = updated
+      resume
+    }
+    runCurrent()
+
+    assertTrue(result.isDone)
+    assertEquals(3_000, result.get().startPositionMs)
+  }
+
+  @Test
+  fun `cancelling a load lets a later import update the book`() = scope.runTest {
+    val book = addBook()
+    currentBookStore.updateData { book.id }
+    coEvery { bookRepository.get(book.id) } coAnswers { awaitCancellation() }
+
+    val resume = callback.onPlaybackResumption(session, notification, true)
+    runCurrent()
+    assertFalse(playStateManager.canStoreRemotePosition(book.content, book.content))
+
+    assertTrue(resume.cancel(false))
+    runCurrent()
+    assertTrue(playStateManager.canStoreRemotePosition(book.content, book.content))
+  }
+
+  @Test
+  fun `a local start protects only its book before the player receives it`() = scope.runTest {
+    val book = addBook()
+    val other = addBook()
+    val marks = playbackItems(book)
+    coEvery { mediaItemProvider.mediaItemsWithStartPosition(marks[1].mediaId) } coAnswers
+      {
+        playStateManager.writeRemotePositions {
+          assertFalse(playStateManager.canApplyRemotePosition(book.content, book.content))
+          assertTrue(playStateManager.canStoreRemotePosition(other.content, other.content))
+        }
+        MediaItemsWithStartPosition(marks, 1, 0)
+      }
+
+    val result =
+      callback.onSetMediaItems(
+        session,
+        controller(OTHER_PACKAGE, OTHER_UID),
+        mutableListOf(marks[1]),
+        0,
+        0,
+      )
+    runCurrent()
+
+    assertTrue(result.isDone)
+    assertEquals(1, result.get().startIndex)
+    assertFalse(playStateManager.canStoreRemotePosition(book.content, book.content))
+    assertTrue(playStateManager.canApplyRemotePosition(book.content, book.content))
+    val replacement = other.content.copy(id = book.id)
+    assertTrue(playStateManager.canStoreRemotePosition(replacement, replacement))
+    playStateManager.onMediaItemChanged(null)
+    assertTrue(playStateManager.canStoreRemotePosition(book.content, book.content))
+  }
+
+  @Test
   fun `resuming playback applies the settings of the current book`() = scope.runTest {
     val book = addBook { it.copy(gain = 3F) }
     currentBookStore.updateData { book.id }
@@ -401,6 +477,7 @@ class LibrarySessionCallbackTest {
       bookSearch = bookSearch,
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
       positionUpdater = positionUpdater,
+      playStateManager = playStateManager,
     )
 
   private fun notificationCommands(): List<Player.Commands> {
