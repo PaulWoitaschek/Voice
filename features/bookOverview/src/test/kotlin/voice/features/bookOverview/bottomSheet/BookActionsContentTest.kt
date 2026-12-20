@@ -14,6 +14,7 @@ import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.ui.VoiceTheme
 import voice.features.bookOverview.overview.BookOverviewItemViewState
+import voice.features.bookOverview.overview.BookTime
 
 @RunWith(AndroidJUnit4::class)
 class BookActionsContentTest {
@@ -102,7 +103,7 @@ class BookActionsContentTest {
               cover = null,
               progress = 0F,
               id = BookId("podcast://series/emma"),
-              remainingTime = "10:00:00",
+              time = BookTime.Duration("10:00:00"),
             ),
           source = source,
           download = download,

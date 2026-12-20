@@ -716,7 +716,7 @@ private fun DemoAudiobook.toItemViewState() =
     cover = coverUrl,
     progress = progress / 100F,
     id = id,
-    remainingTime = remaining,
+    time = BookTime.Remaining(remaining),
   )
 
 private class SourcedLibrary(

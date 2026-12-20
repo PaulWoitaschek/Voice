@@ -141,7 +141,7 @@ internal fun ListBookRow(
               )
             }
             Text(
-              text = bookTimeLabel(book.remainingTime, book.progress),
+              text = book.time.label,
               style = MaterialTheme.typography.labelMedium,
               color = secondaryColor,
               maxLines = 1,

@@ -41,11 +41,6 @@ import voice.features.bookOverview.overview.DownloadBadge
 internal val CoverShape = RoundedCornerShape(percent = 12)
 
 @Composable
-internal fun bookTimeLabel(remainingTime: String, progress: Float): String =
-  if (progress == 0F) remainingTime
-  else stringResource(StringsR.string.playback_book_progress_remaining, remainingTime)
-
-@Composable
 internal fun BookCover(
   bookId: BookId,
   cover: String?,

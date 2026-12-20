@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.ui.VoiceTheme
+import voice.features.bookOverview.overview.BookTime
 
 @RunWith(AndroidJUnit4::class)
 class SearchResultsTest {
@@ -79,7 +80,7 @@ class SearchResultsTest {
       cover = null,
       category = BookCategory.NOT_STARTED,
       progress = 0F,
-      remainingTime = "1:00:00",
+      time = BookTime.Duration("1:00:00"),
       matchTag = null,
     )
 

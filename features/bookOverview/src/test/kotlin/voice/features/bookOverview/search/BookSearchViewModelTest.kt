@@ -401,7 +401,7 @@ class BookSearchViewModelTest {
       val expected = shining.overlay(livePlaybackState).toItemViewState()
       val state =
         awaitState<BookSearchViewState.Results> { it.topResult.progress == expected.progress }
-      assertEquals(expected = expected.remainingTime, actual = state.topResult.remainingTime)
+      assertEquals(expected = expected.time, actual = state.topResult.time)
       assertEquals(
         expected = carrie.toItemViewState().progress,
         actual = state.otherResults.first().progress,

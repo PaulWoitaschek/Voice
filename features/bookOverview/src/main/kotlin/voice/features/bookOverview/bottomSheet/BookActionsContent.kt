@@ -84,7 +84,6 @@ import voice.core.ui.segmentedShape
 import voice.features.bookOverview.overview.BookOverviewItemViewState
 import voice.features.bookOverview.overview.nameRes
 import voice.features.bookOverview.views.CoverShape
-import voice.features.bookOverview.views.bookTimeLabel
 
 private val EditItems =
   listOf(
@@ -249,7 +248,7 @@ private fun BookHeader(
         )
         Spacer(Modifier.width(8.dp))
         Text(
-          text = bookTimeLabel(book.remainingTime, book.progress),
+          text = book.time.label,
           style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
           color = colors.onSurfaceVariant,
           maxLines = 1,

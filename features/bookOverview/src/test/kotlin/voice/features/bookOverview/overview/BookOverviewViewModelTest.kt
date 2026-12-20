@@ -1890,6 +1890,17 @@ class BookOverviewViewModelTest {
       }
   }
 
+  @Test
+  fun `the library shows duration at the start and time left after playback begins`() = runTest {
+    val newBook = book(time = 0)
+    val started = book(time = 1_000)
+
+    val state = loaded(viewModel(books = listOf(newBook, started)))
+
+    assertEquals(BookTime.Duration("0:20"), state.book(newBook.id).time)
+    assertEquals(BookTime.Remaining("0:19"), state.book(started.id).time)
+  }
+
   private fun BookOverviewViewModel.stateIn(
     scope: CoroutineScope,
   ): StateFlow<BookOverviewViewState> = scope.launchStartedMolecule { state() }

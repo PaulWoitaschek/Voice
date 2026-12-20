@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.search.BookSearchField
+import voice.features.bookOverview.overview.BookTime
 import voice.features.bookOverview.overview.DownloadBadge
 
 @Immutable
@@ -43,7 +44,7 @@ data class SearchResultViewState(
   val cover: String?,
   val category: BookCategory,
   val progress: Float,
-  val remainingTime: String,
+  val time: BookTime,
   val matchTag: MatchTag?,
   val hidden: Boolean = false,
   val unavailable: Boolean = false,
