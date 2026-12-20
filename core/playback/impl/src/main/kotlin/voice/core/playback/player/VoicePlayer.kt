@@ -24,6 +24,7 @@ import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.CommandEffect
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlaybackAction
 import voice.core.playback.SeekTimeStore
@@ -370,7 +371,7 @@ class VoicePlayer(
     }
 
     if (playWhenReady) {
-      updateLoadedBook { it.copy(lastPlayedAt = Clock.System.now()) }
+      updateLoadedBook(CommandEffect.Position) { it.copy(lastPlayedAt = Clock.System.now()) }
       rememberSpeed(playbackParameters.speed)
     } else {
       analytics.event("pause")
@@ -418,11 +419,11 @@ class VoicePlayer(
     playWhenReady = false
   }
 
-  private fun updateLoadedBook(update: (BookContent) -> BookContent) {
+  private fun updateLoadedBook(effect: CommandEffect, update: (BookContent) -> BookContent) {
     // guard: the book that plays, which can differ from the current book until the app loads that
     // one
     val bookId = player.currentBookId() ?: return
-    positionUpdater.updateBook(bookId, update)
+    positionUpdater.updateBook(bookId, effect, update)
   }
 
   internal fun applySavedSpeed(speed: Float) {
@@ -452,13 +453,13 @@ class VoicePlayer(
 
   fun setSkipSilenceEnabled(enabled: Boolean) {
     skipSilence = enabled
-    updateLoadedBook { it.copy(skipSilence = enabled) }
+    updateLoadedBook(CommandEffect.Settings) { it.copy(skipSilence = enabled) }
     player.setSkipSilenceEnabled(enabled)
   }
 
   fun setGain(gain: Decibel) {
     volumeGain.gain = gain
-    updateLoadedBook { it.copy(gain = gain.value) }
+    updateLoadedBook(CommandEffect.Settings) { it.copy(gain = gain.value) }
   }
 }
 

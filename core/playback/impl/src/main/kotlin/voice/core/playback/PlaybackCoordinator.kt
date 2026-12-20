@@ -56,14 +56,16 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     effect.conflictsWith(position, id)
   }
 
-  internal fun save(bookId: BookId, write: suspend () -> Unit): Job =
+  internal fun save(bookId: BookId, effect: CommandEffect, write: suspend () -> Unit): Job =
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
       // order: Register before a seek callback returns, even if the position did not change.
       val job = coroutineContext.job
       val previous = writes.put(bookId, job)
       try {
-        previous?.join()
-        write()
+        command(bookId, effect) {
+          previous?.join()
+          write()
+        }
       } finally {
         writes.remove(bookId, job)
       }
@@ -88,9 +90,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
   }
 
   internal fun busy(id: BookId): Boolean =
-    writes.containsKey(id) ||
-      id in loading ||
-      state.playState == PlayStateManager.PlayState.Playing(id)
+    id in loading || state.playState == PlayStateManager.PlayState.Playing(id)
 
   internal fun loadedOrBusy(book: BookContent): Boolean {
     val chapter = loaded

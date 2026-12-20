@@ -98,7 +98,7 @@ class PlayerControllerImpl(
 
   private suspend fun MediaController.pauseForSwitch(id: BookId, source: ListeningEvent.Source) {
     val loaded = currentBookId() ?: return
-    if (loaded == id || !playWhenReady) return
+    if (loaded == id || !playbackFacts().wantsPlayback) return
     record(ListeningEvent.Type.Pause, source)
     if (currentBookId() == loaded) pause()
   }

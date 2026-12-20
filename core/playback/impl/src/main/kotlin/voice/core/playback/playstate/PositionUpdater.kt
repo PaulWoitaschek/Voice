@@ -17,6 +17,7 @@ import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
+import voice.core.playback.CommandEffect
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.PlaybackPosition
@@ -36,8 +37,7 @@ class PositionUpdater(
   private var updateJob: Job? = null
   private var applying = false
   private var ignoredPosition: PlaybackPosition? = null
-  internal var changes = LocalChanges()
-    private set
+  private var changes = LocalChanges()
 
   internal class LocalChanges {
     @Volatile var positionChanged = false
@@ -66,7 +66,7 @@ class PositionUpdater(
   }
 
   internal fun saveSpeed(bookId: BookId, speed: Float) {
-    updateBook(bookId) { it.copy(playbackSpeed = speed) }
+    updateBook(bookId, CommandEffect.Speed) { it.copy(playbackSpeed = speed) }
   }
 
   internal fun applySavedPosition(seek: () -> Unit) {
@@ -137,7 +137,7 @@ class PositionUpdater(
     localCommand()
     val (bookId, chapterId, positionInChapter) = position
     val at = Clock.System.now()
-    return updateBook(bookId) { content ->
+    return updateBook(bookId, CommandEffect.Position) { content ->
       if (chapterId in content.chapters) {
         content.copy(
           currentChapter = chapterId,
@@ -152,9 +152,13 @@ class PositionUpdater(
   }
 
   @IgnorableReturnValue
-  internal fun updateBook(bookId: BookId, update: (BookContent) -> BookContent): Job {
+  internal fun updateBook(
+    bookId: BookId,
+    effect: CommandEffect,
+    update: (BookContent) -> BookContent,
+  ): Job {
     val repo = bookRepo
-    return coordinator.save(bookId) {
+    return coordinator.save(bookId, effect) {
       val _ = saveProgress { repo.updateBook(bookId, update) }
     }
   }

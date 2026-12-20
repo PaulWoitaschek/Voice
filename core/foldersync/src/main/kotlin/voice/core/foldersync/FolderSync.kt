@@ -133,7 +133,7 @@ internal constructor(
     if (positions.isNotEmpty()) {
       val _ = remoteProgress.apply(positions)
     }
-    // guard: a local command may have prevented the jump
+    // guard: An import can fail or lose priority to a local command.
     for ((key, copies) in changed) {
       val saved =
         copies

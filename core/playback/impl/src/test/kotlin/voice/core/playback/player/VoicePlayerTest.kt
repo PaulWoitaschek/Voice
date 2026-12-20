@@ -2304,6 +2304,80 @@ class VoicePlayerTest {
     }
   }
 
+  @Test
+  fun `a speed change survives a retry after the service stops`() = scope.runTest {
+    withPausedBook { _, book ->
+      val remote = book.remoteJump().copy(playedAt = Clock.System.now())
+      coEvery { repository.updateBook(book.id, any()) } throws FileNotFoundException()
+      assertEquals(RemotePositionResult.Retry, remoteProgress.apply(remote))
+      coEvery { repository.updateBook(book.id, any()) } answers
+        {
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        }
+      player.setPlaybackSpeed(1.25F)
+      runCurrent()
+      remotePlayback.detach()
+      updater.saveAndRelease()
+      assertEquals(1.25F, currentBook.content.playbackSpeed)
+      coEvery { repository.updateBooks(setOf(book.id), any()) } answers
+        {
+          currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
+        }
+      assertEquals(
+        RemotePositionResult.Applied,
+        remoteProgress.apply(remote.copy(book = currentBook)),
+      )
+      assertEquals(80_000L, currentBook.position)
+      assertEquals(1.25F, currentBook.content.playbackSpeed)
+    }
+  }
+
+  @Test
+  fun `switching books while saving a new position keeps the import for a finished book`() =
+    scope.runTest {
+      finishBook()
+      currentBook = currentBook.update { it.copy(positionInChapter = 60_000) }
+      withAppController { app ->
+        val book = currentBook
+        assertTrue(player.playWhenReady)
+        val finish = CompletableDeferred<Unit>()
+        afterPositionWrite(book) { finish.await() }
+        val sync = async { remoteProgress.apply(book.remoteJump()) }
+        runCurrent()
+        try {
+          assertEquals(80_000L, currentBook.position)
+          app.pauseIfCurrentBookDifferentFrom(BookId("other"))
+          runCurrent()
+          shadowOf(Looper.getMainLooper()).idle()
+          runCurrent()
+        } finally {
+          finish.complete(Unit)
+        }
+        assertEquals(RemotePositionResult.Applied, sync.await())
+        runCurrent()
+        shadowOf(Looper.getMainLooper()).idle()
+        runCurrent()
+        assertEquals(80_000L, currentBook.position)
+      }
+    }
+
+  @Test
+  fun `a pending gain write does not block a position import`() = scope.runTest {
+    withPausedBook { _, book ->
+      val finish = CompletableDeferred<Unit>()
+      afterPositionWrite(book) { finish.await() }
+      player.setGain(Decibel(2F))
+      runCurrent()
+      val sync = async { remoteProgress.apply(book.remoteJump()) }
+      runCurrent()
+      finish.complete(Unit)
+      assertEquals(RemotePositionResult.Applied, sync.await())
+      assertEquals(2F, currentBook.content.gain)
+      assertEquals(80_000L, currentBook.position)
+      assertEquals(1.5F, currentBook.content.playbackSpeed)
+    }
+  }
+
   private fun afterPositionWrite(book: Book, command: suspend () -> Unit) {
     var pending = true
     coEvery { repository.updateBook(book.id, any()) } coAnswers

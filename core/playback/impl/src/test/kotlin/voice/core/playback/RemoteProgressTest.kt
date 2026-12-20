@@ -33,7 +33,8 @@ class RemoteProgressTest {
   @Test
   fun `a retry keeps its identity when the local speed changes`() {
     val refreshed = original.update { it.copy(playbackSpeed = 1.25F) }
-    assertEquals(proposal.change, proposal.copy(book = refreshed).change)
+    val retry = proposal.copy(book = refreshed)
+    assertEquals(retry.copy(speed = null), FailedImport(proposal).retry(retry))
   }
 
   @Test
@@ -46,7 +47,11 @@ class RemoteProgressTest {
         proposal.copy(playedAt = proposal.playedAt + 1.seconds),
         proposal.copy(speed = 1.75F),
       )
-    for (next in changes) assertFalse(proposal.change == next.change)
+    val failure = FailedImport(proposal)
+    for (next in changes) {
+      val refreshed = next.copy(book = next.book.update { it.copy(playbackSpeed = 1.25F) })
+      assertEquals(refreshed, failure.retry(refreshed))
+    }
   }
 
   @Test
@@ -77,7 +82,7 @@ class RemoteProgressTest {
     }
 
   @Test
-  fun `a new position wins even if a local seek went back to the same time`() {
+  fun `a local seek wins even if it went back to the same time`() {
     val local = original.content.copy(lastPlayedAt = proposal.playedAt + 1.seconds)
     assertEquals(RemotePositionResult.LocalChange, proposal.check(local))
   }

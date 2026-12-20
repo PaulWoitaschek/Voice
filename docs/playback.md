@@ -53,8 +53,8 @@ If a scan added another file, Play continues from the old end.
 
 ### When a command overlaps a sync
 
-Declare the effect when sending a command. `PlaybackCoordinator` tracks it while the command waits for a connection or a load.
-It removes the command when the call finishes or the caller cancels it.
+Declare the effect when sending a command or saving a local change. `PlaybackCoordinator` tracks it while the command waits for a connection or a load.
+It tracks a local write until storage finishes, even after the command returns.
 A command for a different book can use the same connection.
 
 | Command while Voice saves the position of book A | Result |
@@ -141,7 +141,9 @@ Only playback converts these coordinates to a Media3 item and an offset.
 
 A rejected proposal or a storage error leaves the player and history unchanged.
 A retry has the same book, chapter, file time, timestamp and requested speed as the failed write.
-Keep any speed the listener changed after that failure. A later proposal at the same place can bring a new speed.
+A retry keeps the speed if the listener changed it after the failure.
+Voice remembers the failed proposal and the original speed in memory until a successful import or process exit.
+This also covers a retry after the service stops. A later proposal at the same place can bring a new speed.
 
 Cancellation before the final check stops the write.
 After that check, Voice finishes the write and updates the player even if sync stops.

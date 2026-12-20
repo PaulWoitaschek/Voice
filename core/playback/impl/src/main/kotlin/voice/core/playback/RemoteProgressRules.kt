@@ -15,6 +15,16 @@ internal data class RemoteChange(
 internal val RemotePosition.change: RemoteChange
   get() = RemoteChange(PlaybackPosition(book.id, chapterId, positionInChapter), playedAt, speed)
 
+internal class FailedImport(position: RemotePosition) {
+  val change = position.change
+  private val originalSpeed = position.book.content.playbackSpeed
+
+  fun retry(position: RemotePosition): RemotePosition =
+    if (change == position.change && originalSpeed != position.book.content.playbackSpeed) {
+      position.copy(speed = null)
+    } else position
+}
+
 internal fun CommandEffect.conflictsWith(proposal: RemotePosition, commandBook: BookId): Boolean =
   commandBook == proposal.book.id &&
     when (this) {

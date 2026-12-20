@@ -18,13 +18,6 @@ class LoadedBookProgress(
   private val bookRepository: BookRepository,
   private val coordinator: PlaybackCoordinator,
 ) {
-  private class FailedImport(val change: RemoteChange, val edits: LocalChanges) {
-    fun keepLocalSpeed(position: RemotePosition, latest: LocalChanges): Boolean =
-      edits === latest && !edits.positionChanged && edits.speedChanged && change == position.change
-  }
-
-  private var failed: FailedImport? = null
-
   suspend fun applyIfLoaded(position: RemotePosition): RemotePositionResult? =
     withContext(Dispatchers.Main.immediate) {
       coordinator.writeRemotePositions {
@@ -51,12 +44,8 @@ class LoadedBookProgress(
       return RemotePositionResult.LocalChange
 
     val updater = session.positionUpdater
-    val keepSpeed = failed?.keepLocalSpeed(position, updater.changes) == true
     val edits = updater.trackChanges()
-    edits.speedChanged = keepSpeed
-    val result = saveProgress { saveLoaded(position, edits) }
-    failed = if (result == null) FailedImport(position.change, edits) else null
-    if (result == null) return RemotePositionResult.Retry
+    val result = saveProgress { saveLoaded(position, edits) } ?: return RemotePositionResult.Retry
     if (result != RemotePositionResult.Applied) return result
 
     if (coordinator.session !== session || session.position()?.bookId != book.id) return result
