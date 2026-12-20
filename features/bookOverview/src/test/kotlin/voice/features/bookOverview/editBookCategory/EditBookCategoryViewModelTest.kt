@@ -45,7 +45,7 @@ class EditBookCategoryViewModelTest {
     mockk<PlayerController> {
       coEvery { livePlaybackState(book.id) } returns null
       every { setPosition(any(), any(), any()) } just runs
-      coEvery { resetIfLoaded(any()) } just runs
+      coEvery { resetBook(any(), any()) } just runs
     }
 
   private val currentBookStore = MemoryDataStore<BookId?>(book.id)
@@ -108,24 +108,16 @@ class EditBookCategoryViewModelTest {
     }
 
   @Test
-  fun `a book marked as completed, mark as current or as not started yet, the mark is gone`() =
-    runTest {
-      val marked = book.update {
-        mark(book, BottomSheetItem.BookCategoryMarkAsCompleted)
-      }
-      assertEquals(expected = BookCategory.FINISHED, actual = marked.category)
-
-      listOf(
-          BottomSheetItem.BookCategoryMarkAsCurrent,
-          BottomSheetItem.BookCategoryMarkAsNotStarted,
-        )
-        .forEach { item ->
-          val updated = mark(marked, item)
-
-          assertNull(updated.markedCompletedAt)
-          assertFalse(updated.startedBeforeMark)
-        }
+  fun `a book marked as completed, mark as current, the mark is gone`() = runTest {
+    val marked = book.update {
+      mark(book, BottomSheetItem.BookCategoryMarkAsCompleted)
     }
+    assertEquals(expected = BookCategory.FINISHED, actual = marked.category)
+
+    val updated = mark(marked, BottomSheetItem.BookCategoryMarkAsCurrent)
+    assertNull(updated.markedCompletedAt)
+    assertFalse(updated.startedBeforeMark)
+  }
 
   private suspend fun mark(
     book: Book,
@@ -145,14 +137,14 @@ class EditBookCategoryViewModelTest {
     viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
 
     verify { playerController.setPosition(7_000, lastChapter.id, any()) }
-    coVerify(exactly = 0) { playerController.resetIfLoaded(any()) }
+    coVerify(exactly = 0) { playerController.resetBook(any(), any()) }
   }
 
   @Test
   fun `marking the current book as not started requests a reset for that book`() = runTest {
     viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsNotStarted)
 
-    coVerify { playerController.resetIfLoaded(book) }
+    coVerify { playerController.resetBook(book.id, 1.5F) }
   }
 
   @Test
@@ -160,12 +152,9 @@ class EditBookCategoryViewModelTest {
     runTest {
       currentBookStore.updateData { BookId("other") }
 
-      val paused = book.update { it.copy(currentChapter = lastChapter.id) }
-      val updated = mark(paused, BottomSheetItem.BookCategoryMarkAsNotStarted)
+      viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsNotStarted)
 
-      assertEquals(book.chapters.first().id, updated.currentChapter)
-      assertEquals(0L, updated.positionInChapter)
-      coVerify { playerController.resetIfLoaded(paused) }
+      coVerify { playerController.resetBook(book.id, 1.5F) }
       verify(exactly = 0) { playerController.setPosition(any(), any(), any()) }
       verify(exactly = 0) { playerController.pauseWithRewind(any()) }
     }
@@ -185,7 +174,7 @@ class EditBookCategoryViewModelTest {
     viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
 
     verify(exactly = 0) { playerController.setPosition(any(), any(), any()) }
-    coVerify(exactly = 0) { playerController.resetIfLoaded(any()) }
+    coVerify(exactly = 0) { playerController.resetBook(any(), any()) }
   }
 
   private fun playerHoldsBook() {

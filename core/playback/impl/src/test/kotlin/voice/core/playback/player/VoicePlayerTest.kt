@@ -1491,10 +1491,67 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a reset uses the chapters and speed at the time of the write`() = scope.runTest {
+    withPausedBook { app, book ->
+      val replacement =
+        book(oneChapter(), book.id).update {
+          it.copy(playbackSpeed = 1.5F, markedCompletedAt = clock.now(), startedBeforeMark = true)
+        }
+      beforePositionWrite(book) { currentBook = replacement }
+
+      app.resetBook(book.id, 1.25F)
+      awaitReady()
+
+      assertEquals(replacement.chapters.first().id, currentBook.content.currentChapter)
+      assertEquals(0L, currentBook.position)
+      assertEquals(1.5F, currentBook.content.playbackSpeed)
+      assertNull(currentBook.content.markedCompletedAt)
+      assertFalse(currentBook.content.startedBeforeMark)
+      assertEquals(startOfTheBook(), player.playbackPosition())
+    }
+  }
+
+  @Test
+  fun `stopping the service during a reset cannot restore chapter two`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+      runCurrent()
+      assertEquals(80_000L, currentBook.position)
+      beforePositionWrite(book) {
+        activePlayback.detach()
+        updater.saveAndRelease()
+      }
+
+      app.resetBook(book.id, 1F)
+      runCurrent()
+
+      assertEquals(0L, currentBook.position)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a failed reset keeps the live position and history`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+      coEvery { repository.updateBook(book.id, any()) } throws FileNotFoundException()
+
+      app.resetBook(book.id, 1F)
+      runCurrent()
+
+      player.shouldHavePosition(1, 20_000)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
   fun `a reset does not connect to a stopped service`() = scope.runTest {
     withPausedBook { app, book ->
       activePlayback.detach()
-      app.resetIfLoaded(book)
+      app.resetBook(book.id, 1.25F)
+      assertEquals(1.25F, currentBook.content.playbackSpeed)
       verify(exactly = 0) {
         val _ = app.connection
       }
@@ -1505,7 +1562,7 @@ class VoicePlayerTest {
   @Test
   fun `a reset while sync saves a new position keeps the book at the start`() = scope.runTest {
     withPausedBook { app, book ->
-      afterPositionWrite(book) { app.resetIfLoaded(book) }
+      afterPositionWrite(book) { app.resetBook(book.id, 1F) }
 
       assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
       runCurrent()
@@ -1518,6 +1575,24 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a reset cancels an earlier skip waiting for a controller`() = scope.runTest {
+    withPausedBook { app, book ->
+      val pending = CompletableDeferred<MediaController>()
+      every { app.connection } returns MediaControllerConnection(backgroundScope) { pending }
+      app.fastForward()
+      runCurrent()
+
+      app.resetBook(book.id, 1F)
+      pending.complete(sessionController)
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      player.shouldHavePosition(0, 0)
+      assertTrue(historyEvents.none { it.type == ListeningEvent.Type.SkipForward })
+    }
+  }
+
+  @Test
   fun `a reset cancels a headset skip that still waits for the skip interval`() = scope.runTest {
     withPausedBook { app, book ->
       val interval = CompletableDeferred<Duration>()
@@ -1526,7 +1601,7 @@ class VoicePlayerTest {
       runCurrent()
       assertEquals(1, player.pendingSeeks)
 
-      app.resetIfLoaded(book)
+      app.resetBook(book.id, 1F)
       interval.complete(20.seconds)
       runCurrent()
       awaitReady()
@@ -1544,7 +1619,7 @@ class VoicePlayerTest {
         val other = BookId("other")
         currentBookStore.updateData { other }
 
-        app.resetIfLoaded(book)
+        app.resetBook(book.id, 1F)
 
         verify(exactly = 0) {
           val _ = app.connection
@@ -1570,7 +1645,7 @@ class VoicePlayerTest {
     currentBookStore.updateData { other }
 
     withAppController { app ->
-      app.resetIfLoaded(currentBook)
+      app.resetBook(currentBook.id, 1F)
 
       awaitReady()
       assertEquals(startOfTheBook(), player.playbackPosition())
@@ -1584,7 +1659,7 @@ class VoicePlayerTest {
     withPausedBook { app, loaded ->
       currentBook = book(oneChapter() + loaded.chapters, loaded.id)
 
-      app.resetIfLoaded(currentBook)
+      app.resetBook(currentBook.id, 1F)
 
       awaitReady()
       assertEquals(startOfTheBook(), player.playbackPosition())
@@ -1599,7 +1674,7 @@ class VoicePlayerTest {
       awaitReady()
       player.play()
 
-      app.resetIfLoaded(book)
+      app.resetBook(book.id, 1F)
 
       awaitReady()
       player.shouldHavePosition(0, 0)
@@ -1617,7 +1692,9 @@ class VoicePlayerTest {
       player.seekTo(1, 20_000)
       awaitReady()
 
-      app.resetIfLoaded(book(oneChapter()))
+      val other = book(oneChapter())
+      coEvery { repository.updateBook(other.id, any()) } just Runs
+      app.resetBook(other.id, 1F)
 
       player.shouldHavePosition(1, 20_000)
       assertEquals(loaded.id, player.currentBookId())

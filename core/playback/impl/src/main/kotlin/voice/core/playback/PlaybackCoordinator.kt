@@ -24,6 +24,7 @@ import voice.core.playback.session.toMediaIdOrNull
 
 internal enum class CommandEffect {
   Position,
+  Reset,
   Speed,
   Settings,
 }
@@ -35,13 +36,21 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
   private val scope = MainScope()
   private val writes = ConcurrentHashMap<BookId, Job>()
   private val remoteWrite = Mutex()
-  private val commands = CopyOnWriteArrayList<Pair<BookId, CommandEffect>>()
+
+  private class Command(val id: BookId, val effect: CommandEffect, val controllerJob: Job?)
+
+  private val commands = CopyOnWriteArrayList<Command>()
   private val loading = CopyOnWriteArrayList<BookId>()
   @Volatile private var loaded: MediaId? = null
   internal var session: ActivePlayback? = null
 
-  internal suspend fun command(bookId: BookId, effect: CommandEffect, action: suspend () -> Unit) {
-    val command = bookId to effect
+  internal suspend fun command(
+    bookId: BookId,
+    effect: CommandEffect,
+    controllerJob: Job? = null,
+    action: suspend () -> Unit,
+  ) {
+    val command = Command(bookId, effect, controllerJob)
     commands += command
     try {
       action()
@@ -50,16 +59,24 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     }
   }
 
-  internal fun hasCommand(bookId: BookId, effect: CommandEffect): Boolean =
-    (bookId to effect) in commands
+  internal fun hasCommand(bookId: BookId, effect: CommandEffect): Boolean = commands.any {
+    it.id == bookId && it.effect == effect
+  }
 
-  internal fun conflictsWith(position: RemotePosition): Boolean = commands.any { (id, effect) ->
-    effect.conflictsWith(position, id)
+  internal fun conflictsWith(position: RemotePosition): Boolean = commands.any {
+    it.effect.conflictsWith(position, it.id)
   }
 
   internal fun save(bookId: BookId, effect: CommandEffect, write: suspend () -> Unit): Job =
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
       if (effect == CommandEffect.Speed) importRetries.speedChanged(bookId)
+      if (effect == CommandEffect.Reset) {
+        for (command in commands) {
+          if (command.id == bookId && command.effect == CommandEffect.Position) {
+            command.controllerJob?.cancel()
+          }
+        }
+      }
       // order: Register before a seek callback returns, even if the position did not change.
       val job = coroutineContext.job
       val previous = writes.put(bookId, job)

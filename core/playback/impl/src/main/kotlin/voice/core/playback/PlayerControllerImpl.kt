@@ -10,19 +10,21 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.asDeferred
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -84,9 +86,29 @@ class PlayerControllerImpl(
     seek(time, id, type = null, source = ListeningEvent.Source.App)
   }
 
-  override suspend fun resetIfLoaded(book: Book) =
-    coordinator.command(book.id, CommandEffect.Position) {
-      withContext(Dispatchers.Main.immediate) { coordinator.session?.resetIfLoaded(book) }
+  override suspend fun resetBook(bookId: BookId, defaultSpeed: Float) =
+    withContext(Dispatchers.Main.immediate) {
+      coordinator
+        .save(bookId, CommandEffect.Reset) {
+          val book =
+            saveProgress {
+              bookRepository.updateBook(bookId) { content ->
+                content.copy(
+                  currentChapter = content.chapters.first(),
+                  positionInChapter = 0,
+                  lastPlayedAt = Clock.System.now(),
+                  playbackSpeed =
+                    if (content.needsDefaultSpeed) defaultSpeed else content.playbackSpeed,
+                  markedCompletedAt = null,
+                  startedBeforeMark = false,
+                )
+              }
+              if (coordinator.session?.position()?.bookId == bookId) bookRepository.get(bookId)
+              else null
+            } ?: return@save
+          coordinator.session?.resetIfLoaded(book)
+        }
+        .join()
     }
 
   override fun pauseIfCurrentBookDifferentFrom(
@@ -286,7 +308,7 @@ class PlayerControllerImpl(
     effect: CommandEffect = CommandEffect.Position,
     action: suspend BookCommands.() -> Unit,
   ) {
-    coordinator.command(bookId, effect) {
+    coordinator.command(bookId, effect, currentCoroutineContext().job) {
       connection.withController { controller ->
         if (currentBookStoreId.data.first() == selected) BookCommands(controller, bookId).action()
       }

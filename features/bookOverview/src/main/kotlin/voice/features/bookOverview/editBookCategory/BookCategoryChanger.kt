@@ -24,24 +24,20 @@ class BookCategoryChanger(
     bookId: BookId,
     category: BookCategory,
   ) {
+    if (category == BookCategory.NOT_STARTED) {
+      playerController.resetBook(bookId, lastPlaybackSpeedStore.data.first())
+      return
+    }
+
     val book = repo.get(bookId) ?: return
-
-    val (currentChapter, positionInChapter) =
-      when (category) {
-        BookCategory.CURRENT -> book.chapters.first().id to 1L
-        BookCategory.NOT_STARTED -> book.chapters.first().id to 0L
-        BookCategory.FINISHED -> {
-          val lastChapter = book.chapters.last()
-          lastChapter.id to lastChapter.duration
-        }
-      }
-
+    val completed = category == BookCategory.FINISHED
+    val chapter = if (completed) book.chapters.last() else book.chapters.first()
+    val positionInChapter = if (completed) chapter.duration else 1L
     val speed = book.withDefaultSpeed { lastPlaybackSpeedStore.data.first() }.content.playbackSpeed
     val now = Clock.System.now()
-    val completed = category == BookCategory.FINISHED
     repo.updateBook(book.id) {
       it.copy(
-        currentChapter = currentChapter,
+        currentChapter = chapter.id,
         positionInChapter = positionInChapter,
         // guard: newer than the place other devices wrote, so their place doesn't undo this
         lastPlayedAt = now,
@@ -50,14 +46,11 @@ class BookCategoryChanger(
         startedBeforeMark = completed && book.category != BookCategory.NOT_STARTED,
       )
     }
-    // guard: setPosition can replace the loaded book with the selected book.
-    if (category == BookCategory.NOT_STARTED) {
-      playerController.resetIfLoaded(book)
-    } else if (
+    if (
       currentBookStore.data.first() == book.id &&
         playerController.livePlaybackState(book.id) != null
     ) {
-      playerController.setPosition(positionInChapter, currentChapter)
+      playerController.setPosition(positionInChapter, chapter.id)
     }
   }
 }

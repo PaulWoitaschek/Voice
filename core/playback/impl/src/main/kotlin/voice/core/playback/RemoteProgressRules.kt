@@ -52,7 +52,8 @@ internal class ImportRetries {
 internal fun CommandEffect.conflictsWith(proposal: RemotePosition, commandBook: BookId): Boolean =
   commandBook == proposal.book.id &&
     when (this) {
-      CommandEffect.Position -> true
+      CommandEffect.Position,
+      CommandEffect.Reset -> true
       CommandEffect.Speed -> proposal.speed != null
       CommandEffect.Settings -> false
     }
