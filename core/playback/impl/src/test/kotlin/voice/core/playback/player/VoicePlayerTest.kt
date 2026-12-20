@@ -78,6 +78,7 @@ import voice.core.playback.nextChapterTarget
 import voice.core.playback.pauseBeforeSkip
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.MediaItemProvider
+import voice.core.playback.session.currentBookId
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.search.book
 import voice.core.playback.session.toMediaIdOrNull
@@ -210,6 +211,76 @@ class VoicePlayerTest {
   fun `skipping forward after a playback error leaves the book paused`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
     seekTimeStore.updateData { 20.seconds }
+    playWithMissingFile()
+
+    player.pauseBeforeSkip()
+    val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
+    player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+    player.prepare()
+    awaitReady()
+    player.seekForward()
+
+    player.shouldHavePosition(0, 40_000)
+    assertFalse(player.playWhenReady)
+  }
+
+  @Test
+  fun `restoring volume after reopening a book loads the chapter paused`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    currentBook = book(chapters, bookId).update { it.copy(currentChapter = chapters.last().id) }
+
+    withAppController { app ->
+      app.setVolume(1F)
+      shadowOf(Looper.getMainLooper()).idle()
+
+      player.shouldHavePosition(1, 0)
+      awaitReady()
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `after a playback error, restoring volume loads a different selected book paused`() =
+    scope.runTest {
+      setMediaItems(oneChapter(), bookId = BookId("failed"))
+      playWithMissingFile()
+      currentBook = book(oneChapter(), bookId)
+
+      withAppController { app ->
+        app.pauseIfCurrentBookDifferentFrom(bookId)
+        shadowOf(Looper.getMainLooper()).idle()
+        app.setVolume(1F)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(bookId, player.currentBookId())
+        assertFalse(player.playWhenReady)
+      }
+    }
+
+  @Test
+  fun `after a playback error, restoring the sleep timer volume waits for play to retry`() =
+    scope.runTest {
+      val chapters = twoChaptersOfAMinute()
+      setMediaItems(chapters, currentChapter = chapters.last())
+      player.volume = 0.5F
+      playWithMissingFile()
+
+      withAppController { app ->
+        app.setVolume(1F)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+        player.shouldHavePosition(1, 0)
+        assertEquals(1F, player.volume)
+
+        app.playPause()
+        shadowOf(Looper.getMainLooper()).idle()
+        TestPlayerRunHelper.advance(internalPlayer).untilPosition(1, 1_000)
+        assertTrue(player.isPlaying)
+      }
+    }
+
+  private fun playWithMissingFile() {
     player.prepare()
     player.play()
     val _ =
@@ -224,16 +295,6 @@ class VoicePlayerTest {
     val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
     assertEquals(Player.STATE_IDLE, player.playbackState)
     assertTrue(player.playWhenReady)
-
-    player.pauseBeforeSkip()
-    val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
-    player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-    player.prepare()
-    awaitReady()
-    player.seekForward()
-
-    player.shouldHavePosition(0, 40_000)
-    assertFalse(player.playWhenReady)
   }
 
   @Test

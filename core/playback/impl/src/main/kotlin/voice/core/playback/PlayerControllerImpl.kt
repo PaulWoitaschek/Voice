@@ -350,9 +350,16 @@ class PlayerControllerImpl(
     controller.sendCustomCommand(CustomCommand.SetGain(gain))
   }
 
-  override fun setVolume(volume: Float) = executeAfterPrepare {
-    require(volume in 0F..1F)
-    it.volume = volume
+  override fun setVolume(volume: Float) {
+    scope.launch {
+      val controller = awaitConnect() ?: return@launch
+      // platform: After an error, Media3 can start playback when it prepares the book again.
+      val wouldResumeAfterError = controller.playerError != null && controller.playWhenReady
+      if (wouldResumeAfterError || maybePrepare(controller) != Preparation.NoBook) {
+        require(volume in 0F..1F)
+        controller.volume = volume
+      }
+    }
   }
 
   // platform: the controller only answers on the main thread
