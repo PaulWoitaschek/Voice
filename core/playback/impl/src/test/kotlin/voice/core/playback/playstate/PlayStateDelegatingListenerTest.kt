@@ -6,6 +6,8 @@ import androidx.media3.common.SimpleBasePlayer.MediaItemData
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -24,14 +26,19 @@ import voice.core.playback.session.encode
 class PlayStateDelegatingListenerTest {
 
   private val scope = TestScope()
-  private val playStateManager = PlayStateManager()
+  private val source = PlayStateSource()
+  private val playStateManager = PlayStateModule.playStateManager(source)
   private val currentBookStore = MemoryDataStore<BookId?>(BookId("opened"))
   private val dune = BookId("dune")
   private val player = FakePlayer(dune)
 
   init {
-    PlayStateDelegatingListener(playStateManager, CurrentBookStore(currentBookStore), scope)
-      .attachTo(player)
+    PlayStateDelegatingListener(source, CurrentBookStore(currentBookStore), scope).attachTo(player)
+  }
+
+  @Test
+  fun `readers cannot change playback state through the flow`() {
+    assertFalse(playStateManager.playStateFlow is MutableStateFlow<*>)
   }
 
   @Test

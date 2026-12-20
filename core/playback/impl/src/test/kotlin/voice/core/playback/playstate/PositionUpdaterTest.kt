@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -46,7 +47,9 @@ class PositionUpdaterTest {
           book = book.update(secondArg<(BookContent) -> BookContent>())
         }
     }
-  private val playStateManager = PlayStateManager()
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
+  private val playStateManager = PlayStateManager(playState)
   private val player = FakePlayer(book.id, contentPositionMs = 5_000)
 
   private val coordinator = PlaybackCoordinator(playStateManager)
@@ -77,7 +80,7 @@ class PositionUpdaterTest {
 
   @Test
   fun `while a book plays, the position is saved every 30 seconds`() = scope.runTest {
-    playStateManager.playState = PlayStateManager.PlayState.Playing(book.id)
+    playState.value = PlayStateManager.PlayState.Playing(book.id)
 
     advanceTimeBy(29.seconds)
     runCurrent()

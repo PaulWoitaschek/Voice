@@ -65,7 +65,8 @@ class HistoryViewModelTest {
       every { events(bookId) } answers { flowOf(historyEvents.sortedByDescending { it.atMillis }) }
     }
   private var currentBookStore = MemoryDataStore<BookId?>(null)
-  private val playStateManager = PlayStateManager()
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val playerController = mockk<PlayerController>(relaxed = true)
   private val navigator = mockk<Navigator>(relaxed = true)
 
@@ -74,7 +75,7 @@ class HistoryViewModelTest {
       currentBookStore = CurrentBookStore(currentBookStore),
       bookRepository = bookRepository,
       listeningHistoryRepo = historyRepo,
-      playStateManager = playStateManager,
+      playStateManager = PlayStateManager(playState),
       playerController = playerController,
       navigator = navigator,
       clock = clock,
@@ -125,7 +126,7 @@ class HistoryViewModelTest {
 
   @Test
   fun `tapping a place goes there, keeps playing and closes the screen`() {
-    playStateManager.playState = PlayStateManager.PlayState.Playing(bookId)
+    playState.value = PlayStateManager.PlayState.Playing(bookId)
     currentBookStore = MemoryDataStore(bookId)
     listenedUntilPause()
     test { viewModel ->
@@ -152,7 +153,7 @@ class HistoryViewModelTest {
 
   @Test
   fun `going there while another book plays stops that book`() {
-    playStateManager.playState = PlayStateManager.PlayState.Playing(BookId("other"))
+    playState.value = PlayStateManager.PlayState.Playing(BookId("other"))
     currentBookStore = MemoryDataStore(BookId("other"))
     listenedUntilPause()
     test { viewModel ->

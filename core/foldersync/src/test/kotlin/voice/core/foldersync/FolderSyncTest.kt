@@ -43,7 +43,9 @@ import voice.core.scanner.MediaScanTrigger
 class FolderSyncTest {
 
   private val scope = TestScope()
-  private val playStateManager = PlayStateManager()
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
+  private val playStateManager = PlayStateManager(playState)
   private val coordinator =
     spyk(PlaybackCoordinator(playStateManager)) {
       coEvery { applyRemotePosition(any()) } returns RemoteSeek.StoreOnly
@@ -241,7 +243,7 @@ class FolderSyncTest {
   @Test
   fun `play during sync keeps the local place and speed`() = scope.runTest {
     val stored = syncRemotePosition { book, _ ->
-      playStateManager.playState = PlayStateManager.PlayState.Playing(book.id)
+      playState.value = PlayStateManager.PlayState.Playing(book.id)
     }
 
     assertEquals(book(lastPlayedAt = 1000), stored)
@@ -251,7 +253,7 @@ class FolderSyncTest {
   fun `starting another book during sync only moves the folder book`() = scope.runTest {
     val other = PlayStateManager.PlayState.Playing(BookId("other"))
     val stored = syncRemotePosition { _, _ ->
-      playStateManager.playState = other
+      playState.value = other
     }
 
     assertEquals(
@@ -368,7 +370,7 @@ class FolderSyncTest {
   fun `a playing book keeps its place in the sync file and takes the new name`() = scope.runTest {
     val book = book(position = 5000, lastPlayedAt = 1000)
     val repo = MemoryBookRepository(book)
-    playStateManager.playState = PlayStateManager.PlayState.Playing(book.id)
+    playState.value = PlayStateManager.PlayState.Playing(book.id)
     val name = SyncedText("New name", changedAt = 2000)
     otherDevice(book, SyncedBook(place = place(speed = 1.5F), name = name))
 
@@ -384,7 +386,7 @@ class FolderSyncTest {
   fun `the book playing here stays where it is`() = scope.runTest {
     val book = book(lastPlayedAt = 1000)
     val repo = MemoryBookRepository(book)
-    playStateManager.playState = PlayStateManager.PlayState.Playing(book.id)
+    playState.value = PlayStateManager.PlayState.Playing(book.id)
 
     otherDevice(book, SyncedBook(place = place()))
     folderSync(repo).sync()

@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -55,7 +56,9 @@ class ProgressSyncTest {
   private val chapters = item.chapters()!!
   private val bookId = BookId("abs://item/item")
   private val syncedProgress = MemoryDataStore<Map<String, SyncedProgress>>(emptyMap())
-  private val playStateManager = PlayStateManager()
+  private val playState =
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
+  private val playStateManager = PlayStateManager(playState)
   private val coordinator =
     spyk(PlaybackCoordinator(playStateManager)) {
       coEvery { applyRemotePosition(any()) } returns RemoteSeek.StoreOnly
@@ -372,7 +375,7 @@ class ProgressSyncTest {
   @Test
   fun `a loaded book keeps playing when playback starts during sync`() = runTest {
     val stored = syncRemotePosition {
-      playStateManager.playState = PlayStateManager.PlayState.Playing(bookId)
+      playState.value = PlayStateManager.PlayState.Playing(bookId)
       RemoteSeek.StoreOnly
     }
 
@@ -387,7 +390,7 @@ class ProgressSyncTest {
     val repo = spyk(MemoryBookRepository(first, second))
     coEvery { coordinator.applyRemotePosition(match { it.book == second }) } coAnswers
       {
-        playStateManager.playState = PlayStateManager.PlayState.Playing(first.id)
+        playState.value = PlayStateManager.PlayState.Playing(first.id)
         RemoteSeek.StoreOnly
       }
 
@@ -507,7 +510,7 @@ class ProgressSyncTest {
   @Test
   fun `a book that plays keeps its place`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 0))
-    playStateManager.playState = PlayStateManager.PlayState.Playing(bookId)
+    playState.value = PlayStateManager.PlayState.Playing(bookId)
     val progress = listOf(serverProgress(currentTime = 80.0, lastUpdate = 10))
 
     progressSync(repo).syncAll(account, progress, beforeLibrary = true)
