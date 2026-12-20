@@ -24,7 +24,6 @@ class SupportViewModel(
   private val backend: SupportBackend,
   private val navigator: Navigator,
   private val supporterStatusStore: SupporterStatusStore,
-  private val supporterNoteFeatureFlag: SupporterNoteFeatureFlag,
   private val yearlySupportPickFeatureFlag: YearlySupportPickFeatureFlag,
   private val supporterCountFeatureFlag: SupporterCountFeatureFlag,
   private val zone: () -> ZoneId,
@@ -55,10 +54,6 @@ class SupportViewModel(
     }
     val backendState by backend.state.collectAsState()
     val status by remember { supporterStatusStore.data }.collectAsState(initial = SupporterStatus())
-    val note by remember {
-      supporterNoteFeatureFlag.flow.map { it.value }
-    }
-      .collectAsState(initial = supporterNoteFeatureFlag.get())
     val supporterCount by remember {
       supporterCountFeatureFlag.flow.map { it.value }
     }
@@ -69,8 +64,7 @@ class SupportViewModel(
           SupportBackendState.KoFi -> Content.KoFi
           SupportBackendState.Loading -> Content.Loading
           SupportBackendState.Unavailable -> Content.Unavailable
-          is SupportBackendState.Play ->
-            playContent(state, note.takeIf { it.isNotBlank() }) ?: Content.Unavailable
+          is SupportBackendState.Play -> playContent(state) ?: Content.Unavailable
         },
       badge = status.badge,
       supporterSince =
@@ -83,10 +77,7 @@ class SupportViewModel(
     )
   }
 
-  private fun playContent(
-    state: SupportBackendState.Play,
-    note: String?,
-  ): Content.Play? {
+  private fun playContent(state: SupportBackendState.Play): Content.Play? {
     val active = state.activeSubscription
     val tiersByFrequency =
       SupportFrequency.entries.associateWith { state.tiers(it) }.filterValues { it.isNotEmpty() }
@@ -114,7 +105,6 @@ class SupportViewModel(
       tiers = tiers,
       selectedTier = selected.tier,
       action = action,
-      note = note,
     )
   }
 
@@ -157,7 +147,7 @@ class SupportViewModel(
 
   override fun confirm(activity: Activity) {
     val state = backend.state.value as? SupportBackendState.Play ?: return
-    val content = playContent(state, note = null) ?: return
+    val content = playContent(state) ?: return
     message = null
     val tier = content.selectedTier
     when (val action = content.action) {
