@@ -56,7 +56,6 @@ class PlayStateManager {
       chapter.chapterId in current.chapters) &&
       original.id !in loading &&
       playState != PlayState.Playing(original.id) &&
-      current.chapters == original.chapters &&
       current.currentChapter == original.currentChapter &&
       current.positionInChapter == original.positionInChapter &&
       current.lastPlayedAt == original.lastPlayedAt
