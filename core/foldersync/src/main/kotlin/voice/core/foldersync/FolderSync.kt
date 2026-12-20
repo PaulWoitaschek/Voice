@@ -229,7 +229,8 @@ internal constructor(
             playbackSpeed = speed ?: it.playbackSpeed,
           )
         // order: PositionUpdater can save the jump before the folder sync saves its speed.
-        seek == RemoteSeek.Applied && speed != null -> it.copy(playbackSpeed = speed)
+        seek == RemoteSeek.Applied && speed != null && it.chapters == book.content.chapters ->
+          it.copy(playbackSpeed = speed)
         else -> it
       }
     }

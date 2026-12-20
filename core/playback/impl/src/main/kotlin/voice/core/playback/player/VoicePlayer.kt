@@ -384,7 +384,7 @@ class VoicePlayer(
     volumeGain.gain = Decibel(content.gain)
   }
 
-  // guard: Sync saves the speed for the loaded book. The selected book can change before a write.
+  // guard: The selected book can change before the player saves the speed.
   internal fun applyRemoteSpeed(speed: Float) {
     player.setPlaybackSpeed(speed)
   }

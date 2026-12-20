@@ -105,7 +105,6 @@ class FolderSyncTest {
   @Test
   fun `the loaded book jumps to the new place and speed`() = scope.runTest {
     val book = book(lastPlayedAt = 1000)
-    currentBookStore.updateData { book.id }
 
     folderSync(MemoryBookRepository(book))
       .takeOver(book, place(file = 1, position = 3000, speed = 1.5F))
@@ -147,12 +146,9 @@ class FolderSyncTest {
   }
 
   @Test
-  fun `a replacement file blocks a jump to the old file`() = scope.runTest {
+  fun `removing the target file blocks the jump`() = scope.runTest {
     val book = book(lastPlayedAt = 1000)
-    val replacement = book(path = "Replacement").chapters.last()
-    val chapters = listOf(book.chapters.first(), replacement)
-    val changed =
-      book.copy(chapters = chapters, content = book.content.copy(chapters = chapters.map { it.id }))
+    val changed = book(fileSizes = listOf(10), lastPlayedAt = 1000)
     val repo = MemoryBookRepository(changed)
 
     folderSync(repo).takeOver(book, place(speed = 1.5F))
@@ -161,6 +157,20 @@ class FolderSyncTest {
     coVerify(exactly = 0) {
       val _ = playerController.applyRemotePosition(any(), any(), any(), any())
     }
+  }
+
+  @Test
+  fun `removing the target file after the jump keeps the local speed`() = scope.runTest {
+    val book = book(lastPlayedAt = 1000)
+    val changed = book(fileSizes = listOf(10), lastPlayedAt = 1000)
+    val repo = spyk(MemoryBookRepository(changed))
+    coEvery { repo.get(book.id) } returns book
+    coEvery { playerController.applyRemotePosition(book, 3000, book.chapters[1].id, 1.5F) } returns
+      RemoteSeek.Applied
+
+    folderSync(repo).takeOver(book, place(speed = 1.5F))
+
+    assertEquals(changed, repo.all().single())
   }
 
   @Test
@@ -294,7 +304,6 @@ class FolderSyncTest {
   fun `the book playing here stays where it is`() = scope.runTest {
     val book = book(lastPlayedAt = 1000)
     val repo = MemoryBookRepository(book)
-    currentBookStore.updateData { book.id }
     playStateManager.playState = PlayStateManager.PlayState.Playing(book.id)
 
     folderSync(repo).takeOver(book, place(playedAt = 2000))
