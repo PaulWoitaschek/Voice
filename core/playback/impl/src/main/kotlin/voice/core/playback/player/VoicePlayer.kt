@@ -425,8 +425,12 @@ class VoicePlayer(
     positionUpdater.updateBook(bookId, update)
   }
 
+  internal fun applySavedSpeed(speed: Float) {
+    player.setPlaybackSpeed(speed)
+  }
+
   fun applySettings(content: BookContent) {
-    player.setPlaybackSpeed(content.playbackSpeed)
+    applySavedSpeed(content.playbackSpeed)
     skipSilence = content.skipSilence
     player.setSkipSilenceEnabled(content.skipSilence)
     volumeGain.gain = Decibel(content.gain)
@@ -435,7 +439,7 @@ class VoicePlayer(
   override fun setPlaybackSpeed(speed: Float) {
     positionUpdater.speedChanged()
     super.setPlaybackSpeed(speed)
-    updateLoadedBook { it.copy(playbackSpeed = speed) }
+    player.currentBookId()?.let { positionUpdater.saveSpeed(it, speed) }
     rememberSpeed(speed)
   }
 

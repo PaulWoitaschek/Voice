@@ -36,11 +36,12 @@ import voice.core.data.BookId
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
 import voice.core.playback.LivePlaybackState
+import voice.core.playback.LoadedBookProgress
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemotePosition
+import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
-import voice.core.playback.RemoteSeek
 import voice.core.playback.playstate.PlayStateManager
 
 class ProgressSyncTest {
@@ -59,9 +60,10 @@ class ProgressSyncTest {
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val playStateManager = PlayStateManager(playState)
-  private val coordinator =
-    spyk(PlaybackCoordinator(playStateManager)) {
-      coEvery { applyRemotePosition(any()) } returns RemoteSeek.StoreOnly
+  private val coordinator = PlaybackCoordinator(playStateManager)
+  private val loadedProgress =
+    mockk<LoadedBookProgress> {
+      coEvery { applyIfLoaded(any()) } returns null
     }
 
   @Before
@@ -90,7 +92,7 @@ class ProgressSyncTest {
     val repo = spyk(MemoryBookRepository(book))
     val playedAt = Instant.fromEpochMilliseconds(10)
     coEvery {
-      coordinator.applyRemotePosition(RemotePosition(book, chapters[1].id, 20_000, playedAt, null))
+      loadedProgress.applyIfLoaded(RemotePosition(book, chapters[1].id, 20_000, playedAt, null))
     } coAnswers
       {
         repo.updateBook(bookId) {
@@ -100,7 +102,7 @@ class ProgressSyncTest {
             lastPlayedAt = playedAt,
           )
         }
-        RemoteSeek.Applied
+        RemotePositionResult.Applied
       }
     val sync = progressSync(repo)
     val progress = listOf(serverProgress(currentTime = 80.0, lastUpdate = 10))
@@ -114,7 +116,7 @@ class ProgressSyncTest {
     coVerify(exactly = 1) { repo.updateBook(any(), any()) }
     coVerify(exactly = 0) { repo.updateBooks(match { it.isNotEmpty() }, any()) }
     coVerify(exactly = 1) {
-      val _ = coordinator.applyRemotePosition(any())
+      val _ = loadedProgress.applyIfLoaded(any())
     }
     assertEquals(0, server.requestCount)
   }
@@ -131,7 +133,7 @@ class ProgressSyncTest {
     assertEquals(book, repo.get(bookId))
     assertEquals(30_000, syncedProgress.data.first()[bookId.value]!!.positionMs)
     coVerify(exactly = 0) {
-      val _ = coordinator.applyRemotePosition(any())
+      val _ = loadedProgress.applyIfLoaded(any())
     }
     assertEquals(0, server.requestCount)
   }
@@ -348,7 +350,7 @@ class ProgressSyncTest {
 
   @Test
   fun `a position the player rejects is neither saved nor marked as synced`() = runTest {
-    assertEquals(0, syncRemotePosition { RemoteSeek.Rejected }.position)
+    assertEquals(0, syncRemotePosition { RemotePositionResult.LocalChange }.position)
     assertNull(syncedProgress.data.first()[bookId.value])
   }
 
@@ -376,7 +378,7 @@ class ProgressSyncTest {
   fun `a loaded book keeps playing when playback starts during sync`() = runTest {
     val stored = syncRemotePosition {
       playState.value = PlayStateManager.PlayState.Playing(bookId)
-      RemoteSeek.StoreOnly
+      null
     }
 
     assertEquals(0, stored.position)
@@ -388,10 +390,10 @@ class ProgressSyncTest {
     val first = book(positionMs = 0)
     val second = book(positionMs = 0, itemId = "other")
     val repo = spyk(MemoryBookRepository(first, second))
-    coEvery { coordinator.applyRemotePosition(match { it.book == second }) } coAnswers
+    coEvery { loadedProgress.applyIfLoaded(match { it.book == second }) } coAnswers
       {
         playState.value = PlayStateManager.PlayState.Playing(first.id)
-        RemoteSeek.StoreOnly
+        null
       }
 
     progressSync(repo)
@@ -413,7 +415,7 @@ class ProgressSyncTest {
   fun `a loaded book keeps a seek during sync`() = runTest {
     val stored = syncRemotePosition { repo ->
       repo.updateBook(bookId) { it.copy(positionInChapter = 25_000) }
-      RemoteSeek.StoreOnly
+      null
     }
 
     assertEquals(25_000, stored.position)
@@ -424,7 +426,7 @@ class ProgressSyncTest {
   fun `a play at the same place during the sync keeps its place`() = runTest {
     val stored = syncRemotePosition { repo ->
       repo.updateBook(bookId) { it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(5)) }
-      RemoteSeek.StoreOnly
+      null
     }
 
     assertEquals(0, stored.position)
@@ -432,12 +434,12 @@ class ProgressSyncTest {
   }
 
   private suspend fun syncRemotePosition(
-    apply: suspend (BookRepository) -> RemoteSeek,
+    apply: suspend (BookRepository) -> RemotePositionResult?,
   ): Book {
     val book = book(positionMs = 0)
     val repo = MemoryBookRepository(book)
     coEvery {
-      coordinator.applyRemotePosition(
+      loadedProgress.applyIfLoaded(
         RemotePosition(book, chapters[1].id, 20_000, Instant.fromEpochMilliseconds(10), null),
       )
     } coAnswers { apply(repo) }
@@ -575,7 +577,7 @@ class ProgressSyncTest {
       syncedProgressStore = SyncedProgressStore(syncedProgress),
       playStateManager = playStateManager,
       playerController = playerController,
-      remoteProgress = RemoteProgressImpl(repo, coordinator),
+      remoteProgress = RemoteProgressImpl(repo, coordinator, loadedProgress),
     )
   }
 

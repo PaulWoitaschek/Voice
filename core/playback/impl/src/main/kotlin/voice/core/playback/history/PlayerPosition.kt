@@ -1,6 +1,7 @@
 package voice.core.playback.history
 
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import voice.core.playback.session.bookId
 import voice.core.playback.session.positionInChapter
@@ -8,8 +9,9 @@ import voice.core.playback.session.realChapterId
 import voice.core.playback.session.toMediaIdOrNull
 
 internal fun Player.playbackPosition(): PlaybackPosition? {
+  val item = currentMediaItem ?: return null
   val positionMs = currentPosition.takeUnless { it == C.TIME_UNSET || it < 0 } ?: return null
-  return playbackPosition(currentMediaItemIndex, positionMs)
+  return item.playbackPosition(positionMs)
 }
 
 internal fun Player.playbackPosition(
@@ -17,10 +19,14 @@ internal fun Player.playbackPosition(
   positionInMediaItemMs: Long,
 ): PlaybackPosition? {
   if (mediaItemIndex == C.INDEX_UNSET || mediaItemIndex !in 0 until mediaItemCount) return null
-  val mediaId = getMediaItemAt(mediaItemIndex).mediaId.toMediaIdOrNull() ?: return null
+  return getMediaItemAt(mediaItemIndex).playbackPosition(positionInMediaItemMs)
+}
+
+private fun MediaItem.playbackPosition(positionInMediaItemMs: Long): PlaybackPosition? {
+  val id = mediaId.toMediaIdOrNull() ?: return null
   return PlaybackPosition(
-    bookId = mediaId.bookId ?: return null,
-    chapterId = mediaId.realChapterId ?: return null,
-    time = mediaId.positionInChapter(positionInMediaItemMs.coerceAtLeast(0)) ?: return null,
+    bookId = id.bookId ?: return null,
+    chapterId = id.realChapterId ?: return null,
+    time = id.positionInChapter(positionInMediaItemMs.coerceAtLeast(0)) ?: return null,
   )
 }

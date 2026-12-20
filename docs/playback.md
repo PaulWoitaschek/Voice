@@ -5,7 +5,7 @@ The repository holds the position that Voice reads on the next start.
 
 - **Commands** use a short connection to the media session. Closing the connection leaves the player running.
 - **Readers** observe the live position without connecting. They can use the saved position while the service is absent.
-- **Sync** submits a proposed position. The coordinator checks the loaded book and pending writes. Local commands take priority.
+- **Sync** submits a proposed position. Playback checks local commands and writes for that book before it accepts the proposal.
 
 ## Where to make a change
 
@@ -15,26 +15,29 @@ The repository holds the position that Voice reads on the next start.
 | Headset, car and notification commands | [`VoicePlayer`](../core/playback/impl/src/main/kotlin/voice/core/playback/player/VoicePlayer.kt) handles commands from the session. |
 | Play, skip and bookmark decisions | [`PlaybackFacts.actionFor`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackFacts.kt) uses current facts from Media3. |
 | File positions and chapter marks | [`ChapterMarkPlayer`](../core/playback/impl/src/main/kotlin/voice/core/playback/player/ChapterMarkPlayer.kt) and [`PlaybackItems.kt`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/PlaybackItems.kt) translate between the two. |
-| Local saves, book loads and imports | [`PlaybackCoordinator`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackCoordinator.kt) orders work for each book across service restarts. |
+| Pending commands, writes and loads | [`PlaybackCoordinator`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackCoordinator.kt) tracks each command by book and effect. It orders writes across service restarts. |
 | Progress from another device | [`RemoteProgressImpl`](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressImpl.kt) checks each proposal and groups writes for unloaded books. |
-| Playback position on disk | [`PositionUpdater`](../core/playback/impl/src/main/kotlin/voice/core/playback/playstate/PositionUpdater.kt) saves the loaded book through `BookRepository`. |
+| Conflicts and retries | [`RemoteProgressRules.kt`](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) compares commands, proposals and saved data without Media3. |
+| Importing progress for a loaded book | [`LoadedBookProgress`](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadedBookProgress.kt) saves the proposal and checks for local edits before updating the player. |
+| Moving the player after a save | [`RemotePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/RemotePlayback.kt) checks the playlist and records the jump. |
+| Local changes on disk | [`PositionUpdater`](../core/playback/impl/src/main/kotlin/voice/core/playback/playstate/PositionUpdater.kt) saves the loaded book through `BookRepository`. |
 | Server conflicts and uploads | [`ProgressSync`](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/sync/ProgressSync.kt) compares the server progress with the last sync. |
 | Folder copies | [`FolderSync`](../core/foldersync/src/main/kotlin/voice/core/foldersync/FolderSync.kt) matches files, validates speed and merges copies. |
 
 ## Commands
 
-The app and widgets use `PlayerController`. The notification, headset and car use the standard commands of the media session.
+The app and widgets share the commands in `PlayerControllerImpl`. The notification, headset and car use the standard commands of the media session.
 A headset skip moves by the configured time. The chapter buttons in the app move between chapters.
 
 The app records its command with the original source. `CommandSourceResolver` excludes these controllers from external history.
 For an external command, `VoicePlayer` records the source from the session.
-A remote seek records one jump from `OtherDevice`. Rejecting a proposal before the seek adds no jump.
-A local seek during the write keeps the earlier jump in history. A retry at the same target adds no jump.
+Voice records one jump from `OtherDevice` when the player reaches the saved position.
+A failed write, a local command that prevents the jump or a speed change alone adds no jump.
 
 The controller decides whether to prepare the book before it sends a command.
 The service applies the same rules to commands from other controllers.
 Read the facts again after waiting for a connection or a load.
-App commands keep the book selected before the connection opens. A new playlist cancels delayed skips and automatic rewinds.
+App and widget commands keep their target book while the connection opens. A new playlist cancels delayed skips and automatic rewinds.
 After the book ends, both command paths [check the latest playlist](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadForCommand.kt).
 If a scan added another file, Play continues from the old end.
 
@@ -47,6 +50,19 @@ If a scan added another file, Play continues from the old end.
 | Error | Skip | Clear the play request and prepare again. Stay paused. |
 | Error | Play | Retry at the live position if the file still matches. |
 | Interrupted | Pause | Stay paused when audio focus returns. |
+
+### When a command overlaps a sync
+
+Declare the effect when sending a command. `PlaybackCoordinator` tracks it while the command waits for a connection or a load.
+It removes the command when the call finishes or the caller cancels it.
+A command for a different book can use the same connection.
+
+| Command while Voice saves the position of book A | Result |
+| --- | --- |
+| Play or skip in A | Use the visible position in A. |
+| Play in B | Keep the saved progress of A. |
+| Change speed in A | Keep the local speed. The position can still change. |
+| Change volume, gain or silence settings | Keep the imported position and speed. |
 
 ## Controller lifetime
 
@@ -110,25 +126,29 @@ Only playback converts these coordinates to a Media3 item and an offset.
 ### Loaded book
 
 `PlaybackService` registers [`RemotePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/RemotePlayback.kt) when it starts. The coordinator uses this handler until the service detaches it.
-The handler reads the controller only when one already exists. Sync cannot open or prolong a connection.
+`LoadedBookProgress` uses this handler to read the player and any connected controller. Sync cannot open or prolong a connection.
 
 1. Check the original chapter list, position and timestamp. Check the original speed if the proposal includes speed.
-2. Reject a proposal while a local save, load or command is in progress. This includes the connection attempt.
+2. Check pending saves, loads and conflicting commands for this book. Include commands that still wait for a connection.
    Protect pending skips while the service reads the skip interval.
    Check the player and any connected controller on Main. A command can reach either one first.
-3. Check the target against the playlist. Seek while paused.
-4. Read the actual position. The final chapter mark can end one millisecond before the file ends.
-   Keep the requested file time and the timestamp from the proposal.
-5. Check the original data again under the repository lock. Report success only after the write completes.
-6. Apply the speed after the write if the book still matches. Keep any later local speed change.
+3. Check the target against the playlist. The final chapter mark can end one millisecond before the file ends.
+4. Check the original data and pending request again under the repository lock.
+   Save the requested file time and timestamp before moving the player.
+5. Check the session, player, controller and playlist again. Seek only if the player is still paused at the original position.
+   If the service stopped, the next load reads the saved position.
+6. Apply the speed if the book still matches. Keep any later local speed change.
 
-Media3 can report a jump several times. `PositionUpdater` ignores duplicate reports at the same position.
-A new local seek counts even when it lands at that position.
-A relative skip starts at the position the player shows, even while the import waits for storage.
+A rejected proposal or a storage error leaves the player and history unchanged.
+A retry has the same book, chapter, file time, timestamp and requested speed as the failed write.
+Keep any speed the listener changed after that failure. A later proposal at the same place can bring a new speed.
 
-If the final check rejects the write, restore the previous position unless a newer command took over.
-A storage error leaves the player at the new position. The next sync can retry the write.
-A local speed change replaces only the speed in the pending proposal.
+Cancellation before the final check stops the write.
+After that check, Voice finishes the write and updates the player even if sync stops.
+
+A local skip starts at the position the listener sees while the write waits.
+If a local command takes priority during the write, Voice saves the affected field again.
+`PositionUpdater` ignores duplicate reports from Media3. A new local seek counts even at the same position.
 
 ### Unloaded books
 
@@ -162,6 +182,7 @@ Run `./gradlew :core:playback:impl:testDebugUnitTest` for the rules and Media3 i
 Run `./gradlew voiceUnitTest` for both sync sources and the screens.
 
 - `PlaybackFactsTest` checks the rules without Android.
+- `RemoteProgressTest` checks command conflicts and retry identity without a player.
 - `VoicePlayerTest` sends commands through a media session. It also delays writes and injects errors.
 - `LivePlaybackStateFlowTest` checks interruptions, service restarts and progress updates.
 - `MediaControllerConnectionTest` checks connection reuse, cancellation and release after the last command.

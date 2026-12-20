@@ -4,7 +4,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -19,11 +18,6 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.PlaybackCoordinator
-import voice.core.playback.RemotePosition
-import voice.core.playback.RemotePositionResult
-import voice.core.playback.RemoteSeek
-import voice.core.playback.applyTo
-import voice.core.playback.check
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
@@ -40,84 +34,48 @@ class PositionUpdater(
 
   private var player: Player? = null
   private var updateJob: Job? = null
-  private var seeking = false
-  @Volatile private var remote: RemoteJump? = null
+  private var applying = false
+  private var ignoredPosition: PlaybackPosition? = null
+  internal var changes = LocalChanges()
+    private set
 
-  @Volatile private var speedVersion = 0
-
-  private inner class RemoteJump(val proposal: RemotePosition, val actual: PlaybackPosition) {
-    private val initialSpeedVersion = speedVersion
-    var saved = false
-
-    val position: RemotePosition
-      get() = if (speedVersion == initialSpeedVersion) proposal else proposal.copy(speed = null)
+  internal class LocalChanges {
+    @Volatile var positionChanged = false
+    @Volatile var speedChanged = false
   }
 
   internal fun localCommand() {
-    if (seeking) return
-    remote = null
+    if (applying) return
+    changes.positionChanged = true
+    ignoredPosition = null
   }
 
   internal fun speedChanged() {
-    speedVersion++
+    changes.speedChanged = true
   }
 
-  internal fun pendingPosition(current: PlaybackPosition): RemotePosition? =
-    remote?.takeIf { !it.saved && it.actual == current }?.position
+  internal fun trackChanges(): LocalChanges {
+    ignoredPosition = player?.playbackPosition()
+    changes = LocalChanges()
+    return changes
+  }
 
-  internal suspend fun applyRemotePosition(position: RemotePosition, seek: () -> Unit): RemoteSeek {
-    val target = PlaybackPosition(position.book.id, position.chapterId, position.positionInChapter)
-    val from = player?.playbackPosition() ?: return RemoteSeek.Rejected
-    seeking = true
+  internal fun saveCurrentPosition() {
+    ignoredPosition = null
+    flushPosition()
+  }
+
+  internal fun saveSpeed(bookId: BookId, speed: Float) {
+    updateBook(bookId) { it.copy(playbackSpeed = speed) }
+  }
+
+  internal fun applySavedPosition(seek: () -> Unit) {
+    applying = true
     try {
       seek()
+      ignoredPosition = player?.playbackPosition()
     } finally {
-      seeking = false
-    }
-    val actual = player?.playbackPosition() ?: return RemoteSeek.Rejected
-    if (
-      actual.bookId != target.bookId ||
-        actual.chapterId != target.chapterId ||
-        abs(actual.time - target.time) > 1
-    )
-      return RemoteSeek.Rejected
-
-    // order: Media3 can report the same jump again after the write.
-    val jump = RemoteJump(position, actual)
-    remote = jump
-    var applied = false
-    bookRepo.updateBook(jump.actual.bookId) { content ->
-      val proposal = jump.position
-      if (remote === jump && proposal.check(content) == RemotePositionResult.Applied) {
-        applied = true
-        proposal.applyTo(content)
-      } else content
-    }
-    jump.saved = applied
-    if (applied) {
-      jump.position.speed?.let { speed ->
-        if (player?.playbackPosition()?.bookId == actual.bookId) player?.setPlaybackSpeed(speed)
-      }
-      return RemoteSeek.Applied
-    }
-    if (remote === jump && player?.playbackPosition() == actual) {
-      remote = null
-      restore(from)
-    }
-    return RemoteSeek.Rejected
-  }
-
-  private fun restore(from: PlaybackPosition) {
-    val player = player ?: return
-    val index =
-      (0 until player.mediaItemCount).firstOrNull {
-        player.playbackPosition(it, 0)?.chapterId == from.chapterId
-      } ?: return
-    seeking = true
-    try {
-      player.seekTo(index, from.time)
-    } finally {
-      seeking = false
+      applying = false
     }
   }
 
@@ -173,10 +131,10 @@ class PositionUpdater(
 
   @IgnorableReturnValue
   private fun flushPosition(): Job? {
-    if (seeking) return null
+    if (applying) return null
     val position = player?.playbackPosition() ?: return null
-    if (position == remote?.actual) return null
-    remote = null
+    if (position == ignoredPosition) return null
+    localCommand()
     val (bookId, chapterId, positionInChapter) = position
     val at = Clock.System.now()
     return updateBook(bookId) { content ->
@@ -211,7 +169,7 @@ class PositionUpdater(
   }
 
   internal fun release() {
-    remote = null
+    localCommand()
     coordinator.onMediaItemChanged(null)
     player?.removeListener(this)
     player = null

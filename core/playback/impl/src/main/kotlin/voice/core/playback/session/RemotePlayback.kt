@@ -1,28 +1,28 @@
 package voice.core.playback.session
 
 import dev.zacsweers.metro.Inject
+import kotlin.math.abs
 import voice.core.data.ListeningEvent
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
-import voice.core.playback.RemoteSeek
+import voice.core.playback.change
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
+import voice.core.playback.history.playbackPosition
+import voice.core.playback.playbackFacts
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
 
 @Inject
 class RemotePlayback(
   private val app: PlayerControllerImpl,
-  internal val player: VoicePlayer,
+  private val player: VoicePlayer,
   internal val positionUpdater: PositionUpdater,
   private val mediaItemProvider: MediaItemProvider,
   private val historyRecorder: ListeningHistoryRecorder,
   private val coordinator: PlaybackCoordinator,
 ) {
-  internal val connection
-    get() = app.connection
-
   fun attach() {
     app.livePlayback.attach(player)
     coordinator.session = this
@@ -33,38 +33,58 @@ class RemotePlayback(
     app.livePlayback.detach(player)
   }
 
-  internal suspend fun seek(
-    position: RemotePosition,
-    from: PlaybackPosition,
-    reload: Boolean,
-    retry: Boolean,
-  ): RemoteSeek {
-    val book = position.book
-    val id = position.chapterId
+  internal fun position(): PlaybackPosition? = player.playbackPosition()
+
+  internal fun matchesSpeed(speed: Float): Boolean {
+    val controller = app.connection.connected
+    return player.playbackParameters.speed == speed &&
+      (controller == null || controller.playbackParameters.speed == speed)
+  }
+
+  internal fun target(position: RemotePosition): PlaybackItem? {
     val time = position.positionInChapter
-    val target = book.playbackItemForPosition(id, time) ?: return RemoteSeek.Rejected
+    val item = position.book.playbackItemForPosition(position.chapterId, time) ?: return null
+    // mirror: The final mark in [Chapter.chapterMarks] can end 1 ms before the file ends.
+    return item.takeIf { abs(it.mark.startMs + it.positionInMediaItem(time) - time) <= 1 }
+  }
+
+  internal fun readyAt(from: PlaybackPosition, target: PlaybackItem): Boolean {
+    val facts = player.playbackFacts()
+    if (player.pendingSeeks > 0 || facts.wantsPlayback || position() != from) return false
     if (
-      !reload &&
+      !facts.needsPreparation &&
         (target.index >= player.mediaItemCount ||
           player.getMediaItemAt(target.index).mediaId.toMediaIdOrNull() != target.mediaId)
     )
-      return RemoteSeek.Rejected
+      return false
+    // order: A local command can reach the player or the controller first.
+    val controller = app.connection.connected ?: return true
+    return !controller.playbackFacts().wantsPlayback && controller.playbackPosition() == from
+  }
+
+  internal fun seek(position: RemotePosition, from: PlaybackPosition, target: PlaybackItem) {
+    val time = position.positionInChapter
+    val to = position.change.target
+    if (from == to) return
     val offset = target.positionInMediaItem(time)
-    return positionUpdater.applyRemotePosition(position) jump@{
-      if (retry) return@jump
-      historyRecorder.record(
-        ListeningEvent.Type.Seek,
-        ListeningEvent.Source.OtherDevice,
-        from,
-        PlaybackPosition(book.id, id, time),
-      )
-      if (reload) {
+    positionUpdater.applySavedPosition {
+      if (player.playbackFacts().needsPreparation) {
         player.pause()
-        player.setMediaItems(mediaItemProvider.playbackItems(book), target.index, offset)
+        player.setMediaItems(mediaItemProvider.playbackItems(position.book), target.index, offset)
         player.prepare()
       } else {
         player.seekTo(target.index, offset)
       }
     }
+    val actual = player.playbackPosition() ?: return
+    if (
+      actual.bookId == to.bookId && actual.chapterId == to.chapterId && abs(actual.time - time) <= 1
+    ) {
+      historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.OtherDevice, from, to)
+    } else {
+      positionUpdater.saveCurrentPosition()
+    }
   }
+
+  internal fun applySpeed(speed: Float) = player.applySavedSpeed(speed)
 }

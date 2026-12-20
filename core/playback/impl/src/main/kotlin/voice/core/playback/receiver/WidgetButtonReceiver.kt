@@ -42,49 +42,41 @@ class WidgetButtonReceiver : BroadcastReceiver() {
     val result = goAsync()
     scope.launch {
       try {
-        withTimeout(20.seconds) {
-          when (action) {
-            Action.PlayPause -> connected { player.playPause(ListeningEvent.Source.Widget) }
-            Action.Play -> connected { player.play(ListeningEvent.Source.Widget) }
-            Action.FastForward -> connected { player.fastForward(ListeningEvent.Source.Widget) }
-            Action.Rewind -> connected { player.rewind(ListeningEvent.Source.Widget) }
-            Action.PlayBook -> intent?.getStringExtra(BOOK_ID_KEY)?.let { playBook(BookId(it)) }
-            Action.StartOver -> startOver()
-          }
-        }
+        withTimeout(20.seconds) { execute(action, intent?.getStringExtra(BOOK_ID_KEY)) }
       } finally {
         result.finish()
       }
     }
   }
 
-  private suspend fun connected(command: suspend () -> Unit) {
-    player.connection.withController { command() }
-  }
-
-  private suspend fun playBook(id: BookId) {
-    if (bookRepository.get(id)?.content?.isActive != true) {
-      Logger.d("Can't play a book that's not in the library")
-      return
-    }
-    connected {
-      if (currentBookStore.data.first() == id) {
-        player.playPause(ListeningEvent.Source.Widget)
-      } else {
-        player.pauseIfCurrentBookDifferentFrom(id, ListeningEvent.Source.Widget)
-        currentBookStore.updateData { id }
-        player.play(ListeningEvent.Source.Widget)
+  private suspend fun execute(action: Action, requestedId: String?) {
+    val selected = currentBookStore.data.first()
+    val source = ListeningEvent.Source.Widget
+    when (action) {
+      Action.PlayBook -> {
+        val id = BookId(requestedId ?: return)
+        if (bookRepository.get(id)?.content?.isActive != true) {
+          Logger.d("Can't play a book that's not in the library")
+          return
+        }
+        player.withBook(id, selected) {
+          if (selected != id) select(selected, source)
+          play(source, toggle = selected == id)
+        }
       }
-    }
-  }
-
-  private suspend fun startOver() {
-    val bookId = currentBookStore.data.first() ?: return
-    val book = bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return
-    connected {
-      if (currentBookStore.data.first() != bookId) return@connected
-      player.setPosition(0, book.chapters.first().id, source = ListeningEvent.Source.Widget)
-      player.play(ListeningEvent.Source.Widget)
+      Action.StartOver -> {
+        val id = selected ?: return
+        val book = bookRepository.get(id)?.takeIf { it.content.isActive } ?: return
+        player.withBook(id) {
+          seek(0, book.chapters.first().id, ListeningEvent.Type.Seek, source)
+          play(source, toggle = false)
+        }
+      }
+      Action.PlayPause,
+      Action.Play ->
+        player.withBook(selected ?: return) { play(source, toggle = action == Action.PlayPause) }
+      Action.FastForward -> player.withBook(selected ?: return) { fastForward(source) }
+      Action.Rewind -> player.withBook(selected ?: return) { rewind(source) }
     }
   }
 

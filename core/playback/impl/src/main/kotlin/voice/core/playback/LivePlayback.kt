@@ -3,27 +3,32 @@ package voice.core.playback
 import androidx.media3.common.Player
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onSubscription
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withContext
 import voice.core.data.BookId
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
 
 internal class LivePlayback : Player.Listener {
-  private val observers = mutableSetOf<() -> Unit>()
+  private val changes =
+    MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+  private val observing: Boolean
+    get() = changes.subscriptionCount.value > 0
+
   private var player: Player? = null
     set(value) {
-      if (observers.isNotEmpty()) field?.removeListener(this)
+      if (observing) field?.removeListener(this)
       field = value
-      if (observers.isNotEmpty()) value?.addListener(this)
-      notifyObservers()
+      if (observing) value?.addListener(this)
+      changes.tryEmit(Unit)
     }
 
   val attached: Boolean
@@ -42,31 +47,23 @@ internal class LivePlayback : Player.Listener {
   suspend fun snapshot(bookId: BookId?): LivePlaybackState? =
     withContext(Dispatchers.Main.immediate) { player?.livePlaybackStateSnapshot(bookId) }
 
-  fun observe(bookId: BookId?): Flow<LivePlaybackState?> = callbackFlow {
-    var ticks: Job? = null
-    val update = {
-      ticks?.cancel()
-      ticks = launch {
+  fun observe(bookId: BookId?): Flow<LivePlaybackState?> =
+    changes
+      .onSubscription {
+        if (changes.subscriptionCount.value == 1) player?.addListener(this@LivePlayback)
+        emit(Unit)
+      }
+      .onCompletion { if (!observing) player?.removeListener(this@LivePlayback) }
+      .transformLatest {
         while (true) {
           val state = player?.livePlaybackStateSnapshot(bookId)
-          trySend(state)
+          emit(state)
           if (state?.isPlaying != true) break
           delay(250.milliseconds)
         }
       }
-    }
-
-    if (observers.isEmpty()) player?.addListener(this@LivePlayback)
-    observers += update
-    update()
-    awaitClose {
-      ticks?.cancel()
-      observers -= update
-      if (observers.isEmpty()) player?.removeListener(this@LivePlayback)
-    }
-  }
-    .conflate()
-    .flowOn(Dispatchers.Main.immediate)
+      .conflate()
+      .flowOn(Dispatchers.Main.immediate)
 
   override fun onEvents(player: Player, events: Player.Events) {
     if (
@@ -81,10 +78,6 @@ internal class LivePlayback : Player.Listener {
           Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
         )
     )
-      notifyObservers()
-  }
-
-  private fun notifyObservers() {
-    observers.toList().forEach { it() }
+      changes.tryEmit(Unit)
   }
 }

@@ -6,31 +6,26 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import voice.core.data.BookContent
 import voice.core.data.BookId
-import voice.core.data.ChapterId
-import voice.core.playback.history.playbackPosition
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.playback.session.MediaId
 import voice.core.playback.session.RemotePlayback
 import voice.core.playback.session.bookId
-import voice.core.playback.session.currentBookId
 import voice.core.playback.session.realChapterId
 import voice.core.playback.session.toMediaIdOrNull
 
-enum class RemoteSeek {
-  Rejected,
-  StoreOnly,
-  Applied,
+internal enum class CommandEffect {
+  Position,
+  Speed,
+  Settings,
 }
 
 @SingleIn(AppScope::class)
@@ -39,9 +34,27 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
   private val scope = MainScope()
   private val writes = ConcurrentHashMap<BookId, Job>()
   private val remoteWrite = Mutex()
+  private val commands = CopyOnWriteArrayList<Pair<BookId, CommandEffect>>()
   private val loading = CopyOnWriteArrayList<BookId>()
-  @Volatile private var loaded: LoadedChapter? = null
+  @Volatile private var loaded: MediaId? = null
   internal var session: RemotePlayback? = null
+
+  internal suspend fun command(bookId: BookId, effect: CommandEffect, action: suspend () -> Unit) {
+    val command = bookId to effect
+    commands += command
+    try {
+      action()
+    } finally {
+      commands -= command
+    }
+  }
+
+  internal fun hasCommand(bookId: BookId, effect: CommandEffect): Boolean =
+    (bookId to effect) in commands
+
+  internal fun conflictsWith(position: RemotePosition): Boolean = commands.any { (id, effect) ->
+    effect.conflictsWith(position, id)
+  }
 
   internal fun save(bookId: BookId, write: suspend () -> Unit): Job =
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -71,10 +84,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
   }
 
   internal fun onMediaItemChanged(item: MediaItem?) {
-    val id = item?.mediaId?.toMediaIdOrNull()
-    val book = id?.bookId
-    val chapter = id?.realChapterId
-    loaded = if (book != null && chapter != null) LoadedChapter(book, chapter) else null
+    loaded = item?.mediaId?.toMediaIdOrNull()
   }
 
   internal fun busy(id: BookId): Boolean =
@@ -84,65 +94,6 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
 
   internal fun loadedOrBusy(book: BookContent): Boolean {
     val chapter = loaded
-    return busy(book.id) || (chapter?.bookId == book.id && chapter.chapterId in book.chapters)
+    return busy(book.id) || (chapter?.bookId == book.id && chapter.realChapterId in book.chapters)
   }
-
-  suspend fun applyRemotePosition(position: RemotePosition): RemoteSeek =
-    withContext(Dispatchers.Main.immediate) {
-      remoteWrite.withLock {
-        val session = session ?: return@withLock RemoteSeek.StoreOnly
-        importPosition(session, position)
-      }
-    }
-
-  private suspend fun importPosition(
-    session: RemotePlayback,
-    position: RemotePosition,
-  ): RemoteSeek {
-    val player = session.player
-    val book = position.book
-    val speed = position.speed
-    if (player.currentBookId() != book.id) return RemoteSeek.StoreOnly
-    if (busy(book.id) || session.connection.inUse || player.pendingSeeks > 0)
-      return RemoteSeek.Rejected
-    val controller = session.connection.connected
-    val from = player.playbackPosition()
-    if (from == null || from.bookId != book.id || from.chapterId !in book.content.chapters)
-      return RemoteSeek.StoreOnly
-    // order: A local command can reach the player or the controller first.
-    if (
-      controller != null &&
-        (controller.playbackFacts().wantsPlayback || controller.playbackPosition() != from)
-    )
-      return RemoteSeek.Rejected
-    val facts = player.playbackFacts()
-    if (facts.wantsPlayback) return RemoteSeek.Rejected
-    val pending =
-      session.positionUpdater.pendingPosition(from)?.takeIf {
-        it.check(book.content) == RemotePositionResult.Applied
-      }
-    if (speed != null) {
-      val previousSpeed = book.content.playbackSpeed
-      if (
-        player.playbackParameters.speed != previousSpeed ||
-          (controller != null && controller.playbackParameters.speed != previousSpeed)
-      )
-        return RemoteSeek.Rejected
-    }
-    // mirror: The last mark in [Chapter.chapterMarks] ends 1 ms before the file ends.
-    if (
-      pending == null &&
-        (from.chapterId != book.content.currentChapter ||
-          abs(from.time - book.content.positionInChapter) > 1)
-    )
-      return RemoteSeek.Rejected
-
-    val retry =
-      pending?.chapterId == position.chapterId &&
-        pending.positionInChapter == position.positionInChapter
-    val proposal = if (retry && pending.speed == null) position.copy(speed = null) else position
-    return session.seek(proposal, from, facts.needsPreparation, retry)
-  }
-
-  private data class LoadedChapter(val bookId: BookId, val chapterId: ChapterId)
 }

@@ -32,10 +32,11 @@ import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.syncKey
+import voice.core.playback.LoadedBookProgress
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.RemotePosition
+import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
-import voice.core.playback.RemoteSeek
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
 
@@ -46,9 +47,10 @@ class FolderSyncTest {
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val playStateManager = PlayStateManager(playState)
-  private val coordinator =
-    spyk(PlaybackCoordinator(playStateManager)) {
-      coEvery { applyRemotePosition(any()) } returns RemoteSeek.StoreOnly
+  private val coordinator = PlaybackCoordinator(playStateManager)
+  private val loadedProgress =
+    mockk<LoadedBookProgress> {
+      coEvery { applyIfLoaded(any()) } returns null
     }
   private val currentBookStore = MemoryDataStore<BookId?>(null)
   private val scannerActive = MutableStateFlow(false)
@@ -101,12 +103,12 @@ class FolderSyncTest {
       val remote = SyncedBook(place = place(speed = 1.5F))
       every { syncFiles.read(folder()) } returns
         mapOf("sync-other.json" to SyncFile(mapOf(first.key() to remote, second.key() to remote)))
-      coEvery { coordinator.applyRemotePosition(match { it.book == second }) } coAnswers
+      coEvery { loadedProgress.applyIfLoaded(match { it.book == second }) } coAnswers
         {
           repo.updateBook(first.id) {
             it.copy(positionInChapter = 25_000, lastPlayedAt = Instant.fromEpochMilliseconds(3000))
           }
-          RemoteSeek.StoreOnly
+          null
         }
 
       folderSync(repo).sync()
@@ -144,7 +146,7 @@ class FolderSyncTest {
     assertEquals(1.25F, content.playbackSpeed)
     coVerify {
       val _ =
-        coordinator.applyRemotePosition(
+        loadedProgress.applyIfLoaded(
           RemotePosition(
             book,
             book.chapters[1].id,
@@ -165,7 +167,7 @@ class FolderSyncTest {
 
     coVerify(exactly = 1) {
       val _ =
-        coordinator.applyRemotePosition(
+        loadedProgress.applyIfLoaded(
           RemotePosition(
             book,
             book.chapters[1].id,
@@ -181,7 +183,7 @@ class FolderSyncTest {
   fun `a rejected jump keeps the local place and speed`() = scope.runTest {
     val book = book(lastPlayedAt = 1000)
     val repo = MemoryBookRepository(book)
-    coEvery { coordinator.applyRemotePosition(any()) } returns RemoteSeek.Rejected
+    coEvery { loadedProgress.applyIfLoaded(any()) } returns RemotePositionResult.LocalChange
     otherDevice(book, SyncedBook(place = place(speed = 1.5F)))
 
     folderSync(repo).sync()
@@ -206,7 +208,7 @@ class FolderSyncTest {
     assertEquals(moved, repo.get(book.id))
     assertEquals(moved.content.place(), written.single().books.getValue(book.key()).place)
     coVerify(exactly = 0) {
-      val _ = coordinator.applyRemotePosition(any())
+      val _ = loadedProgress.applyIfLoaded(any())
     }
   }
 
@@ -222,7 +224,7 @@ class FolderSyncTest {
 
     assertEquals(changed, repo.get(book.id))
     coVerify(exactly = 0) {
-      val _ = coordinator.applyRemotePosition(any())
+      val _ = loadedProgress.applyIfLoaded(any())
     }
   }
 
@@ -315,7 +317,7 @@ class FolderSyncTest {
     val playedAt = Instant.fromEpochMilliseconds(2000)
     otherDevice(book, SyncedBook(place = place(position = 60_000, speed = 1.5F)))
     coEvery {
-      coordinator.applyRemotePosition(
+      loadedProgress.applyIfLoaded(
         RemotePosition(book, book.chapters[1].id, 60_000, playedAt, 1.5F),
       )
     } coAnswers
@@ -328,7 +330,7 @@ class FolderSyncTest {
             playbackSpeed = 1.5F,
           )
         }
-        RemoteSeek.Applied
+        RemotePositionResult.Applied
       }
 
     val sync = folderSync(repo)
@@ -343,7 +345,7 @@ class FolderSyncTest {
     coVerify(exactly = 1) { repo.updateBook(any(), any()) }
     coVerify(exactly = 0) { repo.updateBooks(match { it.isNotEmpty() }, any()) }
     coVerify(exactly = 1) {
-      val _ = coordinator.applyRemotePosition(any())
+      val _ = loadedProgress.applyIfLoaded(any())
     }
   }
 
@@ -353,13 +355,13 @@ class FolderSyncTest {
     val book = book(lastPlayedAt = 1000)
     val repo = MemoryBookRepository(book)
     coEvery {
-      coordinator.applyRemotePosition(
+      loadedProgress.applyIfLoaded(
         RemotePosition(book, book.chapters[1].id, 3000, Instant.fromEpochMilliseconds(2000), 1.5F),
       )
     } coAnswers
       {
         duringSync(book, repo)
-        RemoteSeek.StoreOnly
+        null
       }
     otherDevice(book, SyncedBook(place = place(speed = 1.5F)))
     folderSync(repo).sync()
@@ -393,7 +395,7 @@ class FolderSyncTest {
 
     assertEquals(book, repo.get(book.id))
     coVerify(exactly = 0) {
-      val _ = coordinator.applyRemotePosition(any())
+      val _ = loadedProgress.applyIfLoaded(any())
     }
   }
 
@@ -774,7 +776,7 @@ class FolderSyncTest {
       audiobookFolders = audiobookFolders,
       bookRepository = repo,
       bookmarkRepo = bookmarkRepo,
-      remoteProgress = RemoteProgressImpl(repo, coordinator),
+      remoteProgress = RemoteProgressImpl(repo, coordinator, loadedProgress),
       mediaScanTrigger = mediaScanTrigger,
       currentBookStore = CurrentBookStore(currentBookStore),
       clock =
