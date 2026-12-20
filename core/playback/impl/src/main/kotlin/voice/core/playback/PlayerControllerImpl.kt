@@ -247,14 +247,15 @@ class PlayerControllerImpl(
     controller.seekTo(index, 0)
   }
 
-  override fun next() = executeAfterPrepare { controller ->
-    val (index, positionMs) = controller.nextChapterTarget() ?: return@executeAfterPrepare
-    controller.record(
-      ListeningEvent.Type.ChapterChange,
-      to = controller.playbackPosition(index, positionMs),
-    )
-    controller.seekTo(index, positionMs)
-  }
+  override fun next() =
+    executeAfterPrepare(pauseOnError = true) { controller ->
+      val (index, positionMs) = controller.nextChapterTarget() ?: return@executeAfterPrepare
+      controller.record(
+        ListeningEvent.Type.ChapterChange,
+        to = controller.playbackPosition(index, positionMs),
+      )
+      controller.seekTo(index, positionMs)
+    }
 
   override fun play(source: ListeningEvent.Source?) = executeAfterPrepare { controller ->
     if (source != null && !controller.playWhenReady) {
@@ -431,12 +432,18 @@ class PlayerControllerImpl(
 
   private inline fun executeAfterPrepare(
     pauseIfEnded: Boolean = false,
+    pauseOnError: Boolean = false,
     crossinline action: suspend (MediaController) -> Unit,
   ) {
     scope.launch {
       val controller = awaitConnect() ?: return@launch
-      // platform: Media3 keeps playWhenReady at the end, so reloading the book can start playback.
-      if (pauseIfEnded && controller.playbackState == Player.STATE_ENDED) controller.pause()
+      // platform: Media3 can keep playWhenReady after an error or at the end.
+      if (
+        (pauseIfEnded && controller.playbackState == Player.STATE_ENDED) ||
+          (pauseOnError && controller.playerError != null)
+      ) {
+        controller.pause()
+      }
       if (maybePrepare(controller) != Preparation.NoBook) {
         action(controller)
       }

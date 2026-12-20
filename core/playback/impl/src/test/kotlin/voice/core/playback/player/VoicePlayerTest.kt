@@ -210,6 +210,20 @@ class VoicePlayerTest {
   fun `skipping forward after a playback error leaves the book paused`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
     seekTimeStore.updateData { 20.seconds }
+    playWithMissingFile()
+
+    player.pauseBeforeSkip()
+    val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
+    player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+    player.prepare()
+    awaitReady()
+    player.seekForward()
+
+    player.shouldHavePosition(0, 40_000)
+    assertFalse(player.playWhenReady)
+  }
+
+  private fun playWithMissingFile() {
     player.prepare()
     player.play()
     val _ =
@@ -224,16 +238,6 @@ class VoicePlayerTest {
     val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
     assertEquals(Player.STATE_IDLE, player.playbackState)
     assertTrue(player.playWhenReady)
-
-    player.pauseBeforeSkip()
-    val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
-    player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-    player.prepare()
-    awaitReady()
-    player.seekForward()
-
-    player.shouldHavePosition(0, 40_000)
-    assertFalse(player.playWhenReady)
   }
 
   @Test
@@ -368,6 +372,48 @@ class VoicePlayerTest {
 
     player.seekToPrevious()
     player.shouldHavePosition(0, 0)
+  }
+
+  @Test
+  fun `next after a playback error leaves the next chapter paused at the start`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    playWithMissingFile()
+
+    withAppController { app ->
+      app.next()
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 0)
+    }
+  }
+
+  @Test
+  fun `next while paused leaves the next chapter paused at the start`() = scope.runTest {
+    withPausedBook { app, _ ->
+      app.next()
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 0)
+    }
+  }
+
+  @Test
+  fun `next while playing continues playback in the next chapter`() = scope.runTest {
+    withPausedBook { app, _ ->
+      player.play()
+      assertTrue(player.isPlaying)
+
+      app.next()
+      shadowOf(Looper.getMainLooper()).idle()
+
+      assertEquals(1, player.currentMediaItemIndex)
+      TestPlayerRunHelper.advance(internalPlayer).untilPositionAtLeast(1, 1_000)
+      assertTrue(player.isPlaying)
+    }
   }
 
   @Test
