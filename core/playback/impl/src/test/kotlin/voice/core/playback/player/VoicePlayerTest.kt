@@ -1199,18 +1199,7 @@ class VoicePlayerTest {
   @Test
   fun `a local speed change while saving keeps the jump and the new speed`() = scope.runTest {
     withPausedBook { app, book ->
-      var change = true
-      coEvery { repository.updateBook(book.id, any()) } coAnswers
-        {
-          val update = secondArg<(BookContent) -> BookContent>()
-          withContext(Dispatchers.Main) {
-            if (change) {
-              change = false
-              player.setPlaybackSpeed(1.25F)
-            }
-            currentBook = currentBook.update(update)
-          }
-        }
+      beforePositionWrite(book) { player.setPlaybackSpeed(1.25F) }
       assertEquals(RemoteSeek.Applied, app.applyRemotePosition(book.remoteJump()))
       runCurrent()
       assertEquals(80_000L, currentBook.position)
@@ -1264,15 +1253,7 @@ class VoicePlayerTest {
   fun `a local jump while saving a remote jump wins even after the player reports again`() =
     scope.runTest {
       withPausedBook { app, book ->
-        var jump = true
-        coEvery { repository.updateBook(book.id, any()) } coAnswers
-          {
-            if (jump) {
-              jump = false
-              withContext(Dispatchers.Main) { player.seekTo(0, 25_000) }
-            }
-            currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
-          }
+        beforePositionWrite(book) { player.seekTo(0, 25_000) }
         val progress = RemoteProgressImpl(repository, playState, app)
         val remote =
           RemotePosition(book, book.chapters.last().id, 20_000, Instant.fromEpochSeconds(123))
@@ -1283,6 +1264,21 @@ class VoicePlayerTest {
         assertTrue(currentBook.content.lastPlayedAt > remote.playedAt)
       }
     }
+
+  private fun beforePositionWrite(book: Book, command: () -> Unit) {
+    var pending = true
+    coEvery { repository.updateBook(book.id, any()) } coAnswers
+      {
+        val update = secondArg<(BookContent) -> BookContent>()
+        withContext(Dispatchers.Main) {
+          if (pending) {
+            pending = false
+            command()
+          }
+          currentBook = currentBook.update(update)
+        }
+      }
+  }
 
   private fun Book.remoteJump() =
     RemotePosition(this, chapters.last().id, 20_000, Instant.fromEpochSeconds(123), 1.5F)
