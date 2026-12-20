@@ -249,6 +249,36 @@ class VoicePlayerTest {
     skipAfterError(ListeningEvent.Source.Headset)
 
   @Test
+  fun `next after a playback error leaves the next chapter paused`() = scope.runTest {
+    failAtTwentySeconds()
+    withAppController { app ->
+      app.next()
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 0)
+    }
+  }
+
+  @Test
+  fun `restoring timer volume after an error waits for play to retry`() = scope.runTest {
+    failAtTwentySeconds()
+    player.volume = 0.5F
+    withAppController { app ->
+      app.setVolume(1F)
+      shadowOf(Looper.getMainLooper()).idle()
+      assertEquals(1F, player.volume)
+      assertEquals(Player.STATE_IDLE, player.playbackState)
+      player.shouldHavePosition(0, 20_000)
+      app.playPause()
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertTrue(player.playWhenReady)
+      player.shouldHavePosition(0, 20_000)
+    }
+  }
+
+  @Test
   fun `play in the app retries at the live position after an error`() =
     retryAfterError(ListeningEvent.Source.App)
 
@@ -990,6 +1020,42 @@ class VoicePlayerTest {
       assertFalse(player.playWhenReady)
       assertEquals(ListeningEvent.Type.BookmarkJump, historyEvents.single().type)
       assertEquals(ListeningEvent.Source.App, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `previous after the book ends starts the last chapter paused`() = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      app.previous()
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 0)
+    }
+  }
+
+  @Test
+  fun `choosing a chapter after the book ends leaves it paused`() = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      app.setPosition(0, currentBook.chapters.first().id, ListeningEvent.Type.ChapterChange)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(0, 0)
+    }
+  }
+
+  @Test
+  fun `jumping back after the book ends leaves it paused`() = scope.runTest {
+    finishBook()
+    withAppController { app ->
+      app.setPosition(22_000, currentBook.chapters.last().id, ListeningEvent.Type.JumpBack)
+      shadowOf(Looper.getMainLooper()).idle()
+      awaitReady()
+      assertFalse(player.playWhenReady)
+      player.shouldHavePosition(1, 22_000)
     }
   }
 

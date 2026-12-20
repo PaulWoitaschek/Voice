@@ -28,7 +28,9 @@ class PlaybackFactsTest {
     val finished = playing.copy(ended = true, atBookEnd = true)
     assertEquals(PlaybackAction.Pause, finished.actionFor(Type.SkipBack))
     assertEquals(PlaybackAction.Pause, finished.actionFor(Type.BookmarkJump))
-    assertEquals(PlaybackAction.Keep, finished.actionFor(Type.Seek))
+    for (command in listOf(null, Type.Seek, Type.ChapterChange, Type.JumpBack)) {
+      assertEquals(PlaybackAction.Pause, finished.actionForLoad(command, sameBook = true))
+    }
     assertEquals(PlaybackAction.Restart, finished.actionFor(Type.Play))
   }
 

@@ -45,10 +45,10 @@ If a scan added another file, Play continues from the old end.
 | --- | --- | --- |
 | Paused | Skip or bookmark | Move and stay paused. |
 | Playing | Skip or bookmark | Move and continue. Count no extra Play. |
-| Ended | Skip back or bookmark | Clear the old play request before loading. Stay paused. |
+| Ended or failed | Skip, change chapter or jump | Clear the old play request before loading. Stay paused. |
+| Already loaded | Change speed, gain, volume or silence settings | Apply the setting without loading the book again. |
 | Different book | Change a setting or seek | Load that book without carrying over the previous play request. |
 | Ended | Play | Start at zero if the last item still ends the book. |
-| Error | Skip | Clear the play request and prepare again. Stay paused. |
 | Error | Play | Retry at the live position if the file still matches. |
 | Interrupted | Pause | Stay paused when audio focus returns. |
 

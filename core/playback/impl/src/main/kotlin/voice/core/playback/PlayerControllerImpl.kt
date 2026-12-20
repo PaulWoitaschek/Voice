@@ -257,7 +257,9 @@ class PlayerControllerImpl(
     action: suspend (MediaController) -> Unit,
   ) {
     withSelectedBook(effect) {
-      if (maybePrepare(controller, null, bookId) != Preparation.NoBook) action(controller)
+      val settingsOnly = effect != CommandEffect.Position && controller.currentBookId() == bookId
+      if (settingsOnly || maybePrepare(controller, null, bookId) != Preparation.NoBook)
+        action(controller)
     }
   }
 
@@ -359,7 +361,7 @@ class PlayerControllerImpl(
 
     suspend fun play(source: ListeningEvent.Source?, toggle: Boolean) {
       if (currentBookStoreId.data.first() != bookId) return
-      // order: Loading a finished book again makes it look as if it plays.
+      // order: Reloading a finished book can change the Play button to Pause.
       val type =
         if (toggle && !controller.showsPlayButton()) ListeningEvent.Type.Pause
         else ListeningEvent.Type.Play
