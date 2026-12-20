@@ -52,10 +52,10 @@ import voice.core.logging.api.Logger
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.MemoryDataStore
+import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PositionUpdater
-import voice.core.playback.playstate.onMediaItemChanged
 import voice.core.playback.session.search.BookSearchParser
 import voice.core.playback.session.search.book
 import voice.core.search.BookSearch
@@ -83,7 +83,7 @@ class LibrarySessionCallbackTest {
     }
   private val voicePlayer = mockk<VoicePlayer>(relaxed = true)
   private val positionUpdater = mockk<PositionUpdater>(relaxUnitFun = true)
-  private val playStateManager = PlayStateManager()
+  private val coordinator = PlaybackCoordinator(PlayStateManager())
   private val app = controller(context.packageName, context.applicationInfo.uid)
   private val notificationSession =
     mockk<MediaSession>(relaxed = true) {
@@ -322,7 +322,7 @@ class LibrarySessionCallbackTest {
     every { mediaItemProvider.mediaItemsWithStartPosition(updated) } returns
       MediaItemsWithStartPosition(playbackItems(updated), 0, 3_000)
 
-    val result = playStateManager.writeRemotePositions {
+    val result = coordinator.writeRemotePositions {
       val resume = callback.onPlaybackResumption(session, notification, true)
       runCurrent()
       coVerify(exactly = 0) {
@@ -346,13 +346,13 @@ class LibrarySessionCallbackTest {
     val resume = callback.onPlaybackResumption(session, notification, true)
     runCurrent()
     assertFalse(
-      playStateManager.canApplyRemotePosition(book.content, book.content, storeOnly = true),
+      coordinator.canApplyRemotePosition(book.content, book.content, storeOnly = true),
     )
 
     assertTrue(resume.cancel(false))
     runCurrent()
     assertTrue(
-      playStateManager.canApplyRemotePosition(book.content, book.content, storeOnly = true),
+      coordinator.canApplyRemotePosition(book.content, book.content, storeOnly = true),
     )
   }
 
@@ -363,10 +363,10 @@ class LibrarySessionCallbackTest {
     val marks = playbackItems(book)
     coEvery { mediaItemProvider.mediaItemsWithStartPosition(marks[1].mediaId) } coAnswers
       {
-        playStateManager.writeRemotePositions {
-          assertFalse(playStateManager.canApplyRemotePosition(book.content, book.content))
+        coordinator.writeRemotePositions {
+          assertFalse(coordinator.canApplyRemotePosition(book.content, book.content))
           assertTrue(
-            playStateManager.canApplyRemotePosition(other.content, other.content, storeOnly = true),
+            coordinator.canApplyRemotePosition(other.content, other.content, storeOnly = true),
           )
         }
         MediaItemsWithStartPosition(marks, 1, 0)
@@ -385,14 +385,14 @@ class LibrarySessionCallbackTest {
     assertTrue(result.isDone)
     assertEquals(1, result.get().startIndex)
     assertFalse(
-      playStateManager.canApplyRemotePosition(book.content, book.content, storeOnly = true),
+      coordinator.canApplyRemotePosition(book.content, book.content, storeOnly = true),
     )
-    assertTrue(playStateManager.canApplyRemotePosition(book.content, book.content))
+    assertTrue(coordinator.canApplyRemotePosition(book.content, book.content))
     val replacement = other.content.copy(id = book.id)
-    assertTrue(playStateManager.canApplyRemotePosition(replacement, replacement, storeOnly = true))
-    playStateManager.onMediaItemChanged(null)
+    assertTrue(coordinator.canApplyRemotePosition(replacement, replacement, storeOnly = true))
+    coordinator.onMediaItemChanged(null)
     assertTrue(
-      playStateManager.canApplyRemotePosition(book.content, book.content, storeOnly = true),
+      coordinator.canApplyRemotePosition(book.content, book.content, storeOnly = true),
     )
   }
 
@@ -487,7 +487,7 @@ class LibrarySessionCallbackTest {
       bookSearch = bookSearch,
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
       positionUpdater = positionUpdater,
-      playStateManager = playStateManager,
+      coordinator = coordinator,
     )
 
   private fun notificationCommands(): List<Player.Commands> {

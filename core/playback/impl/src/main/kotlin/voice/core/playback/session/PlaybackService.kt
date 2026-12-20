@@ -5,7 +5,6 @@ import androidx.media3.session.MediaSession
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
 import voice.core.common.rootGraphAs
 import voice.core.common.rootGraphIsReady
 import voice.core.playback.di.PlaybackGraph
@@ -44,10 +43,7 @@ class PlaybackService : MediaLibraryService() {
 
   private fun release() {
     remotePlayback.detach()
-    runBlocking {
-      positionUpdater.flushPositionNow()
-    }
-    positionUpdater.release()
+    positionUpdater.saveAndRelease()
     listeningSessionRecorder.stopped()
     player.release()
     session.release()

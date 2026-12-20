@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -18,6 +19,7 @@ import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.repo.BookRepository
 import voice.core.playback.FakePlayer
+import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.session.search.book
 
 @RunWith(AndroidJUnit4::class)
@@ -47,9 +49,31 @@ class PositionUpdaterTest {
   private val playStateManager = PlayStateManager()
   private val player = FakePlayer(book.id, contentPositionMs = 5_000)
 
+  private val coordinator = PlaybackCoordinator(playStateManager)
+  private val updater =
+    PositionUpdater(bookRepository, scope.backgroundScope, playStateManager, coordinator)
+
   init {
-    PositionUpdater(bookRepository, scope.backgroundScope, playStateManager).attachTo(player)
+    updater.attachTo(player)
   }
+
+  @Test
+  fun `a new service waits for the final position after the previous service stops`() =
+    scope.runTest {
+      val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+      coEvery { bookRepository.updateBook(book.id, any()) } coAnswers
+        {
+          gate.await()
+          book = book.update(secondArg<(BookContent) -> BookContent>())
+        }
+      updater.saveAndRelease()
+      val next = async { coordinator.loadBook(book.id) { book.position } }
+      runCurrent()
+      kotlin.test.assertFalse(next.isCompleted)
+      gate.complete(Unit)
+      org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+      assertEquals(5_000L, next.await())
+    }
 
   @Test
   fun `while a book plays, the position is saved every 30 seconds`() = scope.runTest {

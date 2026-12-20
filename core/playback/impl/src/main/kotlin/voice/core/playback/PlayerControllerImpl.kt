@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.asDeferred
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import voice.core.data.BookId
 import voice.core.data.ChapterId
@@ -34,8 +33,6 @@ import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.player.seekBackBy
-import voice.core.playback.playstate.PlayStateManager
-import voice.core.playback.playstate.onMediaItemChanged
 import voice.core.playback.session.CustomCommand
 import voice.core.playback.session.MediaId
 import voice.core.playback.session.MediaItemProvider
@@ -57,11 +54,10 @@ class PlayerControllerImpl(
   private val bookRepository: BookRepository,
   private val mediaItemProvider: MediaItemProvider,
   private val historyRecorder: ListeningHistoryRecorder,
-  private val playStateManager: PlayStateManager,
+  private val coordinator: PlaybackCoordinator,
 ) : PlayerController {
 
   internal val livePlayback = LivePlayback()
-  internal var remoteSeek: (suspend (RemotePosition) -> RemoteSeek)? = null
 
   private val scope = CoroutineScope(Dispatchers.Main.immediate)
   internal val connection by lazy {
@@ -85,11 +81,6 @@ class PlayerControllerImpl(
   override fun jumpFromHistory(time: Long, id: ChapterId) =
     seek(time, id, type = null, source = ListeningEvent.Source.App)
 
-  override suspend fun applyRemotePosition(position: RemotePosition): RemoteSeek =
-    withContext(Dispatchers.Main.immediate) {
-      remoteSeek?.invoke(position) ?: RemoteSeek.StoreOnly
-    }
-
   private fun seek(
     time: Long,
     id: ChapterId,
@@ -99,6 +90,7 @@ class PlayerControllerImpl(
     executeAfterPrepare(type) { controller ->
       val bookId = currentBookStoreId.data.first() ?: return@executeAfterPrepare
       val book = bookRepository.get(bookId) ?: return@executeAfterPrepare
+      if (controller.currentBookId() != bookId) return@executeAfterPrepare
       val target = book.playbackItemForPosition(id, time) ?: return@executeAfterPrepare
       val from = controller.playbackPosition() ?: storedPosition()
       if (from != null) {
@@ -116,13 +108,16 @@ class PlayerControllerImpl(
     id: BookId,
     source: ListeningEvent.Source,
   ) {
-    launchCommand { controller ->
-      val currentBookId = controller.currentBookId()
-      if (currentBookId != null && currentBookId != id) {
-        if (controller.playWhenReady) {
-          controller.record(ListeningEvent.Type.Pause, source)
+    scope.launch {
+      if (!livePlayback.attached && !connection.inUse) return@launch
+      connection.withController { controller ->
+        val currentBookId = controller.currentBookId()
+        if (currentBookId != null && currentBookId != id) {
+          if (controller.playWhenReady) {
+            controller.record(ListeningEvent.Type.Pause, source)
+          }
+          controller.pause()
         }
-        controller.pause()
       }
     }
   }
@@ -164,17 +159,21 @@ class PlayerControllerImpl(
     source: ListeningEvent.Source,
     seek: (MediaController) -> Unit,
   ) {
-    launchCommand { controller ->
-      val canSeek =
-        when (maybePrepare(controller, type)) {
-          Preparation.NoBook -> false
-          Preparation.Loaded -> controller.awaitReady(command)
-          Preparation.AlreadyLoaded ->
-            controller.isCommandAvailable(command) || controller.awaitReady(command)
+    scope.launch {
+      val bookId = currentBookStoreId.data.first() ?: return@launch
+      connection.withController { controller ->
+        if (currentBookStoreId.data.first() != bookId) return@withController
+        val canSeek =
+          when (maybePrepare(controller, type, bookId)) {
+            Preparation.NoBook -> false
+            Preparation.Loaded -> controller.awaitReady(command)
+            Preparation.AlreadyLoaded ->
+              controller.isCommandAvailable(command) || controller.awaitReady(command)
+          }
+        if (canSeek && controller.currentBookId() == bookId) {
+          controller.record(type, source)
+          seek(controller)
         }
-      if (canSeek) {
-        controller.record(type, source)
-        seek(controller)
       }
     }
   }
@@ -262,13 +261,15 @@ class PlayerControllerImpl(
   private suspend fun maybePrepare(
     controller: MediaController,
     type: ListeningEvent.Type?,
+    selected: BookId? = null,
   ): Preparation {
-    val bookId = currentBookStoreId.data.first() ?: return Preparation.NoBook
+    val bookId = selected ?: currentBookStoreId.data.first() ?: return Preparation.NoBook
     if (controller.currentBookId() == bookId && !controller.playbackFacts().needsPreparation) {
       return Preparation.AlreadyLoaded
     }
-    return playStateManager.loadBook(bookId) {
+    return coordinator.loadBook(bookId) {
       val book = bookRepository.get(bookId) ?: return@loadBook Preparation.NoBook
+      if (currentBookStoreId.data.first() != bookId) return@loadBook Preparation.NoBook
       val sameBook = controller.currentBookId() == bookId
       val facts = controller.playbackFacts()
       if (sameBook && !facts.needsPreparation) return@loadBook Preparation.AlreadyLoaded
@@ -276,19 +277,8 @@ class PlayerControllerImpl(
       if (action == PlaybackAction.Pause) controller.pause()
       // platform: Commands can crash Media3 while it replaces the book item with chapter marks.
       val items = mediaItemProvider.mediaItemsWithStartPosition(book)
-      val index = controller.currentMediaItemIndex
-      val sameItem =
-        sameBook &&
-          items.mediaItems.getOrNull(index)?.mediaId == controller.currentMediaItem?.mediaId
-      when {
-        sameItem && action == PlaybackAction.Restart && index == items.mediaItems.lastIndex ->
-          controller.setMediaItems(items.mediaItems, 0, 0)
-        sameItem && facts.useLivePosition(type) ->
-          controller.setMediaItems(items.mediaItems, index, controller.currentPosition)
-        else -> controller.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-      }
-      controller.prepare()
-      playStateManager.onMediaItemChanged(controller.currentMediaItem)
+      controller.loadForCommand(items, action, facts.useLivePosition(type))
+      coordinator.onMediaItemChanged(controller.currentMediaItem)
       Preparation.Loaded
     }
   }

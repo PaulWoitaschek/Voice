@@ -8,16 +8,15 @@ import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
+import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.RemotePosition
 import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteSeek
@@ -26,6 +25,7 @@ import voice.core.playback.check
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
+import voice.core.playback.saveProgress
 
 @Inject
 @SingleIn(PlaybackScope::class)
@@ -33,6 +33,7 @@ class PositionUpdater(
   private val bookRepo: BookRepository,
   private val scope: CoroutineScope,
   private val playStateManager: PlayStateManager,
+  private val coordinator: PlaybackCoordinator,
 ) : Player.Listener {
 
   private var player: Player? = null
@@ -43,6 +44,9 @@ class PositionUpdater(
   private class RemoteJump(val proposal: RemotePosition, val actual: PlaybackPosition) {
     var saved = false
     @Volatile var speedChanged = false
+
+    val position: RemotePosition
+      get() = if (speedChanged) proposal.copy(speed = null) else proposal
   }
 
   internal fun localCommand() {
@@ -55,10 +59,11 @@ class PositionUpdater(
   }
 
   internal fun pendingPosition(current: PlaybackPosition): RemotePosition? =
-    remote?.takeIf { !it.saved && it.actual == current }?.proposal
+    remote?.takeIf { !it.saved && it.actual == current }?.position
 
   internal suspend fun applyRemotePosition(position: RemotePosition, seek: () -> Unit): RemoteSeek {
     val target = PlaybackPosition(position.book.id, position.chapterId, position.positionInChapter)
+    val from = player?.playbackPosition() ?: return RemoteSeek.Rejected
     seeking = true
     try {
       seek()
@@ -76,34 +81,47 @@ class PositionUpdater(
     // order: Media3 can report the same jump again after the write.
     val jump = RemoteJump(position, actual)
     remote = jump
-    return save(jump)
+    var applied = false
+    bookRepo.updateBook(jump.actual.bookId) { content ->
+      val proposal = jump.position
+      if (remote === jump && proposal.check(content, coordinator) == RemotePositionResult.Applied) {
+        applied = true
+        proposal.applyTo(content)
+      } else content
+    }
+    jump.saved = applied
+    if (applied) {
+      // order: A rejected import must not change the speed of the next local seek.
+      jump.position.speed?.let { speed ->
+        if (player?.playbackPosition()?.bookId == actual.bookId) player?.setPlaybackSpeed(speed)
+      }
+      return RemoteSeek.Applied
+    }
+    if (remote === jump && player?.playbackPosition() == actual) {
+      remote = null
+      restore(from)
+    }
+    return RemoteSeek.Rejected
   }
 
-  private suspend fun save(jump: RemoteJump): RemoteSeek {
-    // guard: The repository write must finish while service shutdown blocks Main.
-    val saved =
-      withContext(Dispatchers.IO) {
-        var applied = false
-        bookRepo.updateBook(jump.actual.bookId) { content ->
-          val position = if (jump.speedChanged) jump.proposal.copy(speed = null) else jump.proposal
-          if (
-            remote === jump &&
-              position.check(content, playStateManager) == RemotePositionResult.Applied
-          ) {
-            applied = true
-            position.applyTo(content)
-          } else content
-        }
-        applied
-      }
-    jump.saved = saved
-    return if (saved) RemoteSeek.Applied else RemoteSeek.Rejected
+  private fun restore(from: PlaybackPosition) {
+    val player = player ?: return
+    val index =
+      (0 until player.mediaItemCount).firstOrNull {
+        player.playbackPosition(it, 0)?.chapterId == from.chapterId
+      } ?: return
+    seeking = true
+    try {
+      player.seekTo(index, from.time)
+    } finally {
+      seeking = false
+    }
   }
 
   fun attachTo(player: Player) {
     this.player?.removeListener(this)
     this.player = player
-    playStateManager.onMediaItemChanged(player.currentMediaItem)
+    coordinator.onMediaItemChanged(player.currentMediaItem)
     player.addListener(this)
 
     updateJob = scope.launch {
@@ -146,40 +164,51 @@ class PositionUpdater(
     mediaItem: MediaItem?,
     reason: Int,
   ) {
-    playStateManager.onMediaItemChanged(mediaItem)
+    coordinator.onMediaItemChanged(mediaItem)
     flushPosition()
   }
 
-  private fun flushPosition() {
-    if (seeking) return
-    scope.launch {
-      flushPositionNow()
-    }
-  }
-
-  suspend fun flushPositionNow() {
-    val position = player?.playbackPosition() ?: return
-    if (position == remote?.actual) return
+  @IgnorableReturnValue
+  private fun flushPosition(): Job? {
+    if (seeking) return null
+    val position = player?.playbackPosition() ?: return null
+    if (position == remote?.actual) return null
     remote = null
     val (bookId, chapterId, positionInChapter) = position
-    bookRepo.updateBook(bookId) { content ->
-      if (chapterId in content.chapters) {
-        content.copy(
-          currentChapter = chapterId,
-          positionInChapter = positionInChapter,
-          lastPlayedAt = Clock.System.now(),
-        )
-      } else {
-        Logger.v("Media item not in the current book")
-        content
+    val at = Clock.System.now()
+    val repo = bookRepo
+    return coordinator.save(bookId) {
+      val _ = saveProgress {
+        repo.updateBook(bookId) { content ->
+          if (chapterId in content.chapters) {
+            content.copy(
+              currentChapter = chapterId,
+              positionInChapter = positionInChapter,
+              lastPlayedAt = at,
+            )
+          } else {
+            Logger.v("Media item not in the current book")
+            content
+          }
+        }
       }
     }
   }
 
-  fun release() {
+  suspend fun flushPositionNow() {
+    flushPosition()?.join()
+  }
+
+  fun saveAndRelease() {
+    flushPosition()
+    release()
+  }
+
+  internal fun release() {
     remote = null
-    playStateManager.onMediaItemChanged(null)
+    coordinator.onMediaItemChanged(null)
     player?.removeListener(this)
+    player = null
     updateJob?.cancel()
   }
 }

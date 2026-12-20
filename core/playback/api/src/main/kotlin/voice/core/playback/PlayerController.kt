@@ -7,12 +7,6 @@ import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
 import voice.core.playback.misc.Decibel
 
-enum class RemoteSeek {
-  Rejected,
-  StoreOnly,
-  Applied,
-}
-
 interface PlayerController {
 
   fun setPosition(
@@ -23,8 +17,6 @@ interface PlayerController {
   )
 
   fun jumpFromHistory(time: Long, id: ChapterId)
-
-  suspend fun applyRemotePosition(position: RemotePosition): RemoteSeek
 
   fun pauseIfCurrentBookDifferentFrom(
     id: BookId,

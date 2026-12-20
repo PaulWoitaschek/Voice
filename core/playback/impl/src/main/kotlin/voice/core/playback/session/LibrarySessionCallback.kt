@@ -36,13 +36,12 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LockScreenSliderStore
+import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.livePlaybackStateSnapshot
 import voice.core.playback.overlay
 import voice.core.playback.player.VoicePlayer
-import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PositionUpdater
-import voice.core.playback.playstate.onMediaItemChanged
 import voice.core.playback.session.search.BookSearchHandler
 import voice.core.playback.session.search.BookSearchParser
 import voice.core.playback.withDefaultSpeed
@@ -63,7 +62,7 @@ class LibrarySessionCallback(
   private val bookSearch: BookSearch,
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val positionUpdater: PositionUpdater,
-  private val playStateManager: PlayStateManager,
+  private val coordinator: PlaybackCoordinator,
 ) : MediaLibrarySession.Callback {
 
   private var notificationCommandsJob: Job? = null
@@ -129,12 +128,12 @@ class LibrarySessionCallback(
     bookId: BookId,
     resolve: suspend (Book) -> MediaItemsWithStartPosition?,
   ): MediaItemsWithStartPosition? =
-    playStateManager.loadBook(bookId) {
+    coordinator.loadBook(bookId) {
       val book = bookRepository.get(bookId) ?: return@loadBook null
       val items = resolve(book) ?: return@loadBook null
       applySettings(book)
       // order: Media3 sets the items after the callback returns.
-      playStateManager.onMediaItemChanged(
+      coordinator.onMediaItemChanged(
         items.mediaItems.getOrNull(items.startIndex) ?: items.mediaItems.firstOrNull(),
       )
       items

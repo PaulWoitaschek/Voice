@@ -26,6 +26,9 @@ internal class LivePlayback : Player.Listener {
       notifyObservers()
     }
 
+  val attached: Boolean
+    get() = player != null
+
   fun attach(player: Player) {
     this.player = player
   }
