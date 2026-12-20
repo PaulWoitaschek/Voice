@@ -96,8 +96,10 @@ class PlayerControllerImpl(
     book: Book,
     time: Long,
     id: ChapterId,
+    speed: Float?,
   ): Boolean =
     withContext(Dispatchers.Main.immediate) {
+      if (servicePlayer?.currentBookId() != book.id) return@withContext true
       val controller = awaitConnect()
       val player = servicePlayer ?: return@withContext true
       val from = player.playbackPosition()
@@ -109,6 +111,14 @@ class PlayerControllerImpl(
           (!controller.showsPlayButton() || controller.playbackPosition() != from)
       )
         return@withContext false
+      if (speed != null) {
+        val previousSpeed = book.content.playbackSpeed
+        if (
+          player.playbackParameters.speed != previousSpeed ||
+            (controller != null && controller.playbackParameters.speed != previousSpeed)
+        )
+          return@withContext false
+      }
       // mirror: The last mark in [Chapter.chapterMarks] ends 1 ms before the file ends.
       if (
         !player.showsPlayButton() ||
@@ -132,6 +142,7 @@ class PlayerControllerImpl(
       } else {
         player.seekTo(target.index, offset)
       }
+      if (speed != null) player.applyRemoteSpeed(speed)
       true
     }
 

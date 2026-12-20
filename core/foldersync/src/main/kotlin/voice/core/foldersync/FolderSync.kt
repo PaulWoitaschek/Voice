@@ -21,17 +21,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
-import voice.core.data.BookId
 import voice.core.data.Bookmark
 import voice.core.data.CustomMetadata
-import voice.core.data.ListeningEvent
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.DocumentFileWithUri
 import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.store.CurrentBookStore
-import voice.core.logging.api.Logger
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
@@ -127,8 +124,7 @@ internal constructor(
         val newest = others.mapNotNull { it.books[key] }.fold(mine, SyncedBook::with)
         // order: before writing, so if Voice stops in between, the next sync sends back what it
         // took, not what it replaced
-        takeOver(copies, mine, newest)
-        newest.withoutFilesNames(copies)
+        takeOver(copies, mine, newest).withoutFilesNames(copies)
       }
     // guard: books that are missing for now, like on an SD card that's out, keep their entry
     val file = SyncFile((own + synced).filterValues { it != SyncedBook() })
@@ -143,11 +139,7 @@ internal constructor(
     copies: List<Book>,
     mine: SyncedBook,
     newest: SyncedBook,
-  ) {
-    val place = newest.place
-    if (place != null && place != mine.place) {
-      copies.forEach { takeOver(it.id, place) }
-    }
+  ): SyncedBook {
     copies.takeOverText(mine.name, newest.name) { custom, name -> custom.copy(name = name) }
     copies.takeOverText(mine.author, newest.author) { custom, author ->
       custom.copy(author = author)
@@ -183,6 +175,13 @@ internal constructor(
         ),
       )
     }
+    val place = newest.place
+    if (place == null || place == mine.place) return newest
+    copies.forEach { takeOver(it, place) }
+    // guard: a local command may have prevented the jump
+    val saved =
+      copies.mapNotNull { bookRepository.get(it.id)?.content?.place() }.maxByOrNull { it.playedAt }
+    return newest.copy(place = saved)
   }
 
   private suspend fun List<Book>.takeOverText(
@@ -198,34 +197,43 @@ internal constructor(
   }
 
   internal suspend fun takeOver(
-    bookId: BookId,
+    book: Book,
     remote: SyncedPlace,
   ) {
-    val book = bookRepository.get(bookId) ?: return
     val position = book.positionFrom(remote) ?: return
-    if (playStateManager.playState == PlayStateManager.PlayState.Playing(bookId)) {
-      // guard: what plays here is newer than anything another device wrote
+    val current = bookRepository.get(book.id)?.content ?: return
+    if (
+      !playStateManager.canApplyRemotePosition(book.content, current) ||
+        current.playbackSpeed != book.content.playbackSpeed
+    )
       return
-    }
-    val isCurrent = currentBookStore.data.first() == bookId
-    Logger.d("Taking over a position from another device (current=$isCurrent)")
     // guard: the player fails on a speed of 0 or less, and would again every time it loads the book
-    val speed = remote.speed.takeIf { it > 0 } ?: book.content.playbackSpeed
-    if (isCurrent && playerController.livePlaybackState(bookId) != null) {
-      playerController.setPosition(
-        time = position.positionInChapter,
-        id = position.chapterId,
-        source = ListeningEvent.Source.OtherDevice,
+    val speed = remote.speed.takeIf { it > 0 }
+    if (
+      !playerController.applyRemotePosition(
+        book,
+        position.positionInChapter,
+        position.chapterId,
+        speed,
       )
-      playerController.setSpeed(speed)
-    }
-    bookRepository.updateBook(bookId) {
-      it.copy(
-        currentChapter = position.chapterId,
-        positionInChapter = position.positionInChapter,
-        lastPlayedAt = position.playedAt,
-        playbackSpeed = speed,
-      )
+    )
+      return
+    bookRepository.updateBook(book.id) {
+      when {
+        it.playbackSpeed != book.content.playbackSpeed -> it
+        playStateManager.canApplyRemotePosition(book.content, it) ->
+          it.copy(
+            currentChapter = position.chapterId,
+            positionInChapter = position.positionInChapter,
+            lastPlayedAt = position.playedAt,
+            playbackSpeed = speed ?: it.playbackSpeed,
+          )
+        // order: PositionUpdater can save the jump before the folder sync saves its speed.
+        speed != null &&
+          it.currentChapter == position.chapterId &&
+          it.positionInChapter == position.positionInChapter -> it.copy(playbackSpeed = speed)
+        else -> it
+      }
     }
   }
 

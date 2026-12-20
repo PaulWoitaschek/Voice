@@ -304,6 +304,20 @@ class ProgressSyncTest {
   }
 
   @Test
+  fun `starting another book during sync only moves the server book`() = runTest {
+    val manager = PlayStateManager()
+    val other = PlayStateManager.PlayState.Playing(BookId("other"))
+    val stored =
+      syncRemotePosition(manager) {
+        manager.playState = other
+        true
+      }
+
+    assertEquals(80_000, stored.position)
+    assertEquals(other, manager.playState)
+  }
+
+  @Test
   fun `a loaded book keeps a seek during sync`() = runTest {
     val stored = syncRemotePosition { repo ->
       repo.updateBook(bookId) { it.copy(positionInChapter = 25_000) }

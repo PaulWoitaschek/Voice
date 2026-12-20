@@ -180,12 +180,7 @@ internal class ProgressSync(
       if (!accepted || isPlaying(book.id)) return
       Logger.d("Taking over the position ${serverProgress.positionMs} from the server")
       changes.positions[book.id] = { content ->
-        // guard: a pause, a seek or a play since then is newer
-        if (
-          content.currentChapter != book.content.currentChapter ||
-            content.positionInChapter != book.content.positionInChapter ||
-            content.lastPlayedAt != book.content.lastPlayedAt
-        ) {
+        if (!playStateManager.canApplyRemotePosition(book.content, content)) {
           content
         } else {
           content.copy(

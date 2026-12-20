@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -922,9 +923,11 @@ class VoicePlayerTest {
     withPausedBook { app, book ->
       listOf(0 to 25_000L, 1 to 0L).forEach { (chapter, time) ->
         player.seekTo(chapter, time)
-        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
         awaitReady()
         player.shouldHavePosition(chapter, time)
+        assertEquals(1F, player.playbackParameters.speed)
+        assertTrue(historyEvents.isEmpty())
       }
     }
   }
@@ -933,11 +936,64 @@ class VoicePlayerTest {
   fun `play from the app before the remote seek`() = scope.runTest {
     withPausedBook { app, book ->
       app.play(ListeningEvent.Source.App)
-      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
       TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
       assertTrue(player.playWhenReady)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.none { it.source == ListeningEvent.Source.OtherDevice })
     }
   }
+
+  @Test
+  fun `sync does not connect to a stopped service`() = scope.runTest {
+    withPausedBook { app, book ->
+      app.servicePlayer = null
+      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+      coVerify(exactly = 0) { app.awaitConnect() }
+    }
+  }
+
+  @Test
+  fun `a book loaded during sync keeps its position and speed`() = scope.runTest {
+    withPausedBook { app, book ->
+      setMediaItems(
+        book.chapters,
+        positionInChapter = 5_000,
+        playbackSpeed = 1.25F,
+        bookId = BookId("another book"),
+      )
+      awaitReady()
+      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+      player.shouldHavePosition(0, 5_000)
+      assertEquals(1.25F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `changing speed in the app before the remote seek keeps the local position and speed`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        app.setSpeed(1.25F)
+        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+        shadowOf(Looper.getMainLooper()).idle()
+        player.shouldHavePosition(0, 0)
+        assertEquals(1.25F, player.playbackParameters.speed)
+        assertTrue(historyEvents.isEmpty())
+      }
+    }
+
+  @Test
+  fun `changing speed on the player before the remote seek keeps the local position and speed`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        player.setPlaybackSpeed(1.25F)
+        assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+        player.shouldHavePosition(0, 0)
+        assertEquals(1.25F, player.playbackParameters.speed)
+        assertTrue(historyEvents.isEmpty())
+      }
+    }
 
   @Test
   fun `the old chapter of a replaced book does not block a remote position`() = scope.runTest {
@@ -952,9 +1008,11 @@ class VoicePlayerTest {
   fun `playback starts before a seek from another device`() = scope.runTest {
     withPausedBook { app, book ->
       player.play()
-      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      assertFalse(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
       TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
       assertTrue(player.playWhenReady)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertTrue(historyEvents.isEmpty())
     }
   }
 
@@ -986,13 +1044,17 @@ class VoicePlayerTest {
   @Test
   fun `a paused player takes a position from another device`() = scope.runTest {
     withPausedBook { app, book ->
-      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id))
+      assertTrue(app.applyRemotePosition(book, 20_000, book.chapters.last().id, speed = 1.5F))
+      currentBookStore.updateData { BookId("another book") }
       shadowOf(Looper.getMainLooper()).idle()
       awaitReady()
 
       player.shouldHavePosition(1, 20_000)
       assertFalse(player.playWhenReady)
-      assertEquals(ListeningEvent.Source.OtherDevice, historyRecorder.lastSource)
+      assertEquals(1.5F, player.playbackParameters.speed)
+      assertEquals(1F, currentBook.content.playbackSpeed)
+      assertEquals(1F, lastPlaybackSpeedStore.data.first())
+      assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
     }
   }
 
