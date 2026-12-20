@@ -32,16 +32,17 @@ internal enum class CommandEffect {
 @SingleIn(AppScope::class)
 @Inject
 class PlaybackCoordinator(private val state: PlayStateManager) {
-  internal val importRetries = ImportRetries()
   private val scope = MainScope()
   private val writes = ConcurrentHashMap<BookId, Job>()
   private val remoteWrite = Mutex()
 
-  private sealed class Operation(val id: BookId, val effect: CommandEffect)
+  private sealed class Operation(val id: BookId, val effect: CommandEffect) {
+    fun changesPositionOf(bookId: BookId) = id == bookId && effect == CommandEffect.Position
+  }
 
   private class Command(id: BookId, effect: CommandEffect, val job: Job?) : Operation(id, effect)
 
-  private class Reset(id: BookId, val job: Job) : Operation(id, CommandEffect.Position)
+  private class Reset(id: BookId) : Operation(id, CommandEffect.Position)
 
   private class Write(id: BookId, effect: CommandEffect) : Operation(id, effect) {
     var superseded = false
@@ -57,11 +58,11 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     effect: CommandEffect,
     controllerJob: Job? = null,
     action: suspend () -> Unit,
-  ) = track(Command(bookId, effect, controllerJob), action)
-
-  internal suspend fun awaitReset(bookId: BookId) {
-    val reset = operations.lastOrNull { it is Reset && it.id == bookId } as? Reset
-    reset?.job?.join()
+  ) {
+    val command = Command(bookId, effect, controllerJob)
+    if (controllerJob != null && operations.any { it is Reset && command.changesPositionOf(it.id) })
+      return
+    track(command, action)
   }
 
   private suspend fun track(operation: Operation, action: suspend () -> Unit) {
@@ -85,48 +86,38 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     bookId: BookId,
     save: suspend () -> Boolean,
     read: suspend () -> Book?,
-  ) =
-    enqueue({ Reset(bookId, it) }) { reset ->
+  ) {
+    for (command in operations) {
+      if (command is Command && command.changesPositionOf(bookId)) command.job?.cancel()
+    }
+    enqueue(Reset(bookId)) {
         if (!save()) return@enqueue
         val book = if (session?.position()?.bookId == bookId) read() else null
-        discardOldPositions(reset)
+        // order: Until the player moves, even a new reading still reports the old position.
+        for (write in operations) {
+          if (write is Write && write.changesPositionOf(bookId)) write.superseded = true
+        }
         if (book != null) session?.resetIfLoaded(book)
       }
       .join()
-
-  private fun discardOldPositions(reset: Reset) {
-    var beforeReset = true
-    for (operation: Operation in operations) {
-      if (operation.id != reset.id || operation.effect != CommandEffect.Position) continue
-      when (operation) {
-        is Command -> if (beforeReset) operation.job?.cancel()
-        // order: Even a later reading comes from the old position until the player moves.
-        is Write -> operation.superseded = true
-        is Reset -> if (operation === reset) beforeReset = false
-      }
-    }
   }
 
   internal fun save(bookId: BookId, effect: CommandEffect, write: suspend () -> Unit): Job {
-    if (effect == CommandEffect.Speed) importRetries.speedChanged(bookId)
-    return enqueue({ Write(bookId, effect) }) {
-      if (!it.superseded) write()
+    val pending = Write(bookId, effect)
+    return enqueue(pending) {
+      if (!pending.superseded) write()
     }
   }
 
-  private fun <T : Operation> enqueue(
-    create: (Job) -> T,
-    write: suspend (T) -> Unit,
-  ): Job =
+  private fun enqueue(operation: Operation, write: suspend () -> Unit): Job =
     scope.launch(start = CoroutineStart.UNDISPATCHED) {
       // order: Register before a seek callback returns, even if the position did not change.
       val job = coroutineContext.job
-      val operation = create(job)
       val previous = writes.put(operation.id, job)
       try {
         track(operation) {
           previous?.join()
-          write(operation)
+          write()
         }
       } finally {
         writes.remove(operation.id, job)

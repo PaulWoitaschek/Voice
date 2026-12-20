@@ -17,7 +17,7 @@ The repository holds the position that Voice reads on the next start.
 | File positions and chapter marks | [`ChapterMarkPlayer`](../core/playback/impl/src/main/kotlin/voice/core/playback/player/ChapterMarkPlayer.kt) and [`PlaybackItems.kt`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/PlaybackItems.kt) translate between the two. |
 | Pending commands, writes and loads | [`PlaybackCoordinator`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackCoordinator.kt) tracks each command by book and effect. It orders writes across service restarts. |
 | Progress from another device | [`RemoteProgressImpl`](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressImpl.kt) checks each proposal and groups writes for unloaded books. |
-| Conflicts and retries | [`RemoteProgressRules.kt`](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) compares commands, proposals and saved data without Media3. |
+| Import conflicts | [`RemoteProgressRules.kt`](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) compares commands, proposals and saved data without Media3. |
 | Importing progress for a loaded book | [`LoadedBookProgress`](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadedBookProgress.kt) saves the proposal and checks for local edits before updating the player. |
 | Moving the player after a save | [`ActivePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/ActivePlayback.kt) checks the playlist and records the jump. |
 | Local changes on disk | [`PositionUpdater`](../core/playback/impl/src/main/kotlin/voice/core/playback/playstate/PositionUpdater.kt) saves the loaded book through `BookRepository`. |
@@ -59,23 +59,20 @@ For “Not started yet”, `BookCategoryChanger` passes the marked book ID to `P
 The coordinator queues the reset after earlier writes for that book. Sync treats a reset as a position change.
 Voice uses the first chapter and speed from the locked record.
 
-The coordinator distinguishes app and widget commands from readings of the player.
-Play and skip commands check for a reset after the controller connects.
-They wait until the controller shows the new start or the reset fails.
-Commands for other books and settings for the loaded book can proceed, including speed changes.
-Loading a book still waits for earlier writes to that book.
+A reset takes priority over pending Play and seek commands from the app and widgets for that book.
+Voice cancels pending commands and ignores new ones until the reset ends. The listener may need to press again.
+Settings for the loaded book and commands for other books can proceed.
+A new load still waits for earlier writes to its book.
 
-| What the coordinator receives | Reset succeeds | Reset fails |
-| --- | --- | --- |
-| A position command still waiting from before the reset | Cancel it. | Leave it pending. |
-| A reading while the reset saves | Discard the old position. | Save the reading in order. |
-| Play or skip after the reset request | Start from chapter one. | Use the previous position. |
+The player can report its old position while the reset saves. These readings wait in the write queue.
+A failed reset leaves them in order and leaves the player and history unchanged.
+After a successful save, Voice discards those readings and checks the active service without opening a controller.
 
-After the write, Voice checks the active service without opening a controller.
-If the player holds that book, `ActivePlayback` cancels delayed skips and pauses at the start of chapter one.
+If the player holds the marked book, `ActivePlayback` cancels delayed skips and pauses at the saved chapter.
 It reloads the playlist if the first chapter changed or the player needs preparation.
+If a scan adds a prologue after the save, the saved chapter still wins. The book can appear in progress again.
+Voice waits for a connected controller to show the new position so the next command uses the correct chapter.
 The selection and any other book keep their state.
-When the app loads a different book, the session reads the latest saved position.
 
 ### When a command overlaps a sync
 
@@ -120,7 +117,7 @@ Each local write waits for the previous write for that book.
 
 When the service stops, it takes one last reading and releases the player without waiting for storage.
 A new load waits for local writes to that book and any active import before reading the start position.
-If Android stops the process first, Voice can lose a pending write.
+If Android stops the process before the write finishes, Voice resumes from the last saved position.
 
 The [repository](../core/data/impl/src/main/kotlin/voice/core/data/repo/BookRepositoryImpl.kt) protects changes with a lock on the IO dispatcher.
 The scanner applies its changes to the latest record under the same lock.
@@ -167,11 +164,9 @@ Only playback converts these coordinates to a Media3 item and an offset.
 
 A rejected proposal or a storage error leaves the player and history unchanged.
 A local change or a write error can cause the next sync to submit the same proposal again.
-Voice identifies a retry by book, chapter, file time, timestamp and requested speed.
-A retry keeps the listener's speed, including a change back to the original speed.
-Voice tracks local speed changes from the first check, including while it saves other books.
-It remembers one proposal with speed per book until the proposal changes, the import succeeds or the process exits.
-This covers a retry after the service stops. A later proposal at the same place can bring a new speed.
+Each folder sync checks the current book independently. Voice keeps no record of earlier attempts.
+A speed change during an import takes priority for that attempt.
+The next sync can import the other device's speed with its newer position, even after a local speed change.
 
 Cancellation before the final check stops the write.
 After that check, Voice finishes the write and updates the player even if sync stops.
@@ -212,11 +207,11 @@ Run `./gradlew :core:playback:impl:testDebugUnitTest` for the rules and Media3 i
 Run `./gradlew voiceUnitTest` for both sync sources and the screens.
 
 - `PlaybackFactsTest` checks the rules without Android.
-- `RemoteProgressTest` checks command conflicts and retry identity without a player.
+- `RemoteProgressTest` checks command conflicts and timestamps without a player.
 - `VoicePlayerTest` sends commands through a media session. It also delays writes and injects errors.
 - `LivePlaybackStateFlowTest` checks interruptions, service restarts and progress updates.
 - `MediaControllerConnectionTest` checks connection reuse, cancellation and release after the last command.
 - `LibrarySessionCallbackTest` covers loads during imports.
 - `PositionUpdaterTest` checks that the next load waits for the final write.
 - `BookRepositoryImplTest` and `MediaScannerTest` cover concurrent changes during storage and scans.
-- `ProgressSyncTest` and `FolderSyncTest` check acknowledgments and local changes.
+- `ProgressSyncTest` and `FolderSyncTest` check acknowledgments, local changes and repeated imports.

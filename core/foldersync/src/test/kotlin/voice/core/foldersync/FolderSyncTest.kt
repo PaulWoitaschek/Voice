@@ -293,24 +293,23 @@ class FolderSyncTest {
   }
 
   @Test
-  fun `a speed change during the folder read survives the next sync`() = scope.runTest {
+  fun `a speed change while reading the folder only blocks the current sync`() = scope.runTest {
     val book = book(lastPlayedAt = 1000)
     val faster = book.update { it.copy(playbackSpeed = 1.25F) }
     val repo = spyk(MemoryBookRepository(faster))
     coEvery { repo.all() } returns listOf(book) andThenAnswer { callOriginal() }
-    otherDevice(book, SyncedBook(place = place(speed = 1.5F)))
+    val remote = place(speed = 1.5F)
+    otherDevice(book, SyncedBook(place = remote))
     val sync = folderSync(repo)
 
     sync.sync()
-    assertEquals(1.25F, repo.get(book.id)!!.content.playbackSpeed)
+    assertEquals(faster, repo.get(book.id))
+    assertEquals(faster.content.place(), written.single().books.getValue(book.key()).place)
+
     ownFile(sync, written.single())
     sync.sync()
-
-    val saved = repo.get(book.id)!!.content
-    assertEquals(book.chapters[1].id, saved.currentChapter)
-    assertEquals(3000, saved.positionInChapter)
-    assertEquals(1.25F, saved.playbackSpeed)
-    assertEquals(saved.place(), written.last().books.getValue(book.key()).place)
+    assertEquals(remote, repo.get(book.id)!!.content.place())
+    assertEquals(remote, written.last().books.getValue(book.key()).place)
   }
 
   @Test

@@ -39,7 +39,7 @@ class ActivePlayback(
 
   internal suspend fun resetIfLoaded(book: Book) {
     if (player.currentBookId() != book.id) return
-    val start = PlaybackPosition(book.id, book.chapters.first().id, 0)
+    val start = PlaybackPosition(book.id, book.content.currentChapter, 0)
     position()?.let { from ->
       historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, start)
     }
@@ -47,7 +47,8 @@ class ActivePlayback(
     positionUpdater.applySavedPosition {
       if (player.playbackFacts().needsPreparation || player.playbackPosition(0, 0) != start) {
         player.pause()
-        player.setMediaItems(mediaItemProvider.playbackItems(book), 0, 0)
+        val items = mediaItemProvider.mediaItemsWithStartPosition(book)
+        player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
         player.prepare()
       } else {
         player.cancelPendingSeeks()
@@ -55,8 +56,6 @@ class ActivePlayback(
         player.pause()
       }
     }
-    // order: A scan can add a new first chapter between the write and the playlist read.
-    if (book.content.currentChapter != start.chapterId) positionUpdater.saveCurrentPosition()
     // order: Next and history read the controller, which can still report the previous chapter.
     val controller = app.connection.connected ?: return
     val _ = controller.awaitState {

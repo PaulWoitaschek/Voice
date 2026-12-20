@@ -31,33 +31,6 @@ class RemoteProgressTest {
     RemotePosition(original, chapter.id, 30_000, Instant.fromEpochSeconds(42), 1.5F)
 
   @Test
-  fun `a retry keeps its identity when the local speed changes`() {
-    val refreshed = original.update { it.copy(playbackSpeed = 1.25F) }
-    val retry = proposal.copy(book = refreshed)
-    val retries = ImportRetries()
-    assertEquals(proposal, retries.begin(proposal))
-    assertEquals(retry.copy(speed = null), retries.begin(retry))
-  }
-
-  @Test
-  fun `each change from another device has its own identity`() {
-    val changes =
-      listOf(
-        proposal.copy(book = book(listOf(chapter))),
-        proposal.copy(chapterId = ChapterId("new")),
-        proposal.copy(positionInChapter = 35_000),
-        proposal.copy(playedAt = proposal.playedAt + 1.seconds),
-        proposal.copy(speed = 1.75F),
-      )
-    for (next in changes) {
-      val retries = ImportRetries()
-      assertEquals(proposal, retries.begin(proposal))
-      val refreshed = next.copy(book = next.book.update { it.copy(playbackSpeed = 1.25F) })
-      assertEquals(refreshed, retries.begin(refreshed))
-    }
-  }
-
-  @Test
   fun `only commands for the same book and field conflict`() {
     val id = original.id
     val other = BookId("other")

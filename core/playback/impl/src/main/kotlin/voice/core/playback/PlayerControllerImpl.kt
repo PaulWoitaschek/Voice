@@ -307,8 +307,6 @@ class PlayerControllerImpl(
   ) {
     coordinator.command(bookId, effect, currentCoroutineContext().job) {
       connection.withController { controller ->
-        // order: A reset can start while the connection opens.
-        if (effect == CommandEffect.Position) coordinator.awaitReset(bookId)
         if (currentBookStoreId.data.first() == selected) BookCommands(controller, bookId).action()
       }
     }

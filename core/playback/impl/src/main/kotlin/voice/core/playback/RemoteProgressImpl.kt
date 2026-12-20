@@ -22,9 +22,8 @@ class RemoteProgressImpl(
   override suspend fun apply(positions: List<RemotePosition>): Map<BookId, RemotePositionResult> {
     val results = mutableMapOf<BookId, RemotePositionResult>()
     val unloaded = mutableMapOf<BookId, RemotePosition>()
-    for (remote in positions) {
-      val id = remote.book.id
-      val position = coordinator.importRetries.begin(remote)
+    for (position in positions) {
+      val id = position.book.id
       val current = bookRepository.get(id)?.content
       val result =
         current?.let {
@@ -55,7 +54,6 @@ class RemoteProgressImpl(
         results.putAll(saved)
       }
     }
-    coordinator.importRetries.finish(results)
     return results
   }
 }
