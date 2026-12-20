@@ -29,9 +29,12 @@ internal class ImportRetries {
     attempts[id]?.speedChanged = true
   }
 
-  fun retry(position: RemotePosition): RemotePosition {
-    val attempt = attempts[position.book.id] ?: return position
-    if (attempt.change != position.change) return position
+  fun begin(position: RemotePosition): RemotePosition {
+    if (position.speed == null) return position
+    val attempt =
+      attempts.compute(position.book.id) { _, last ->
+        last?.takeIf { it.change == position.change } ?: Attempt(position)
+      }!!
     return if (
       attempt.speedChanged || attempt.originalSpeed != position.book.content.playbackSpeed
     ) {
@@ -39,18 +42,11 @@ internal class ImportRetries {
     } else position
   }
 
-  fun record(position: RemotePosition, result: RemotePositionResult) {
-    val id = position.book.id
-    when (result) {
-      RemotePositionResult.LocalChange,
-      RemotePositionResult.Retry ->
-        if (position.speed != null) {
-          attempts.compute(id) { _, last ->
-            last?.takeIf { it.change == position.change } ?: Attempt(position)
-          }
-        }
-      RemotePositionResult.Applied,
-      RemotePositionResult.AlreadyCurrent -> attempts.remove(id)
+  fun finish(results: Map<BookId, RemotePositionResult>) {
+    for ((id, result) in results) {
+      if (result == RemotePositionResult.Applied || result == RemotePositionResult.AlreadyCurrent) {
+        attempts.remove(id)
+      }
     }
   }
 }

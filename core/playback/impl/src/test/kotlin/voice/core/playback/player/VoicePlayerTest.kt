@@ -1390,6 +1390,37 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a retry keeps the original speed chosen while another book saves`() = scope.runTest {
+    withPausedBook { _, book ->
+      val remote = book.remoteJump()
+      val other = book(twoChaptersOfAMinute(), BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      player.setPlaybackSpeed(1.25F)
+      runCurrent()
+      coEvery { repository.updateBooks(setOf(other.id), any()) } answers
+        {
+          player.setPlaybackSpeed(1F)
+          val _ = other.update(secondArg<(BookContent) -> BookContent>())
+        }
+
+      val results = remoteProgress.apply(listOf(remote, other.remoteJump()))
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+      assertEquals(RemotePositionResult.LocalChange, results[book.id])
+      assertEquals(RemotePositionResult.Applied, results[other.id])
+      assertEquals(1F, currentBook.content.playbackSpeed)
+
+      assertEquals(
+        RemotePositionResult.Applied,
+        remoteProgress.apply(remote.copy(book = currentBook)),
+      )
+      assertEquals(80_000L, currentBook.position)
+      assertEquals(1F, currentBook.content.playbackSpeed)
+      assertEquals(1F, player.playbackParameters.speed)
+    }
+  }
+
+  @Test
   fun `a local seek during an import permits the next speed import`() = scope.runTest {
     withPausedBook { _, book ->
       beforePositionWrite(book) { player.seekTo(0, 25_000) }

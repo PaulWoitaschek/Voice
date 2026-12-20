@@ -35,8 +35,8 @@ class RemoteProgressTest {
     val refreshed = original.update { it.copy(playbackSpeed = 1.25F) }
     val retry = proposal.copy(book = refreshed)
     val retries = ImportRetries()
-    retries.record(proposal, RemotePositionResult.Retry)
-    assertEquals(retry.copy(speed = null), retries.retry(retry))
+    assertEquals(proposal, retries.begin(proposal))
+    assertEquals(retry.copy(speed = null), retries.begin(retry))
   }
 
   @Test
@@ -49,11 +49,11 @@ class RemoteProgressTest {
         proposal.copy(playedAt = proposal.playedAt + 1.seconds),
         proposal.copy(speed = 1.75F),
       )
-    val retries = ImportRetries()
-    retries.record(proposal, RemotePositionResult.Retry)
     for (next in changes) {
+      val retries = ImportRetries()
+      assertEquals(proposal, retries.begin(proposal))
       val refreshed = next.copy(book = next.book.update { it.copy(playbackSpeed = 1.25F) })
-      assertEquals(refreshed, retries.retry(refreshed))
+      assertEquals(refreshed, retries.begin(refreshed))
     }
   }
 
