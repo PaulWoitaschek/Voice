@@ -222,7 +222,7 @@ class LibrarySessionCallbackTest {
         .onSetMediaItems(
           session,
           controller(ANDROID_AUTO_PACKAGE, OTHER_UID),
-          mutableListOf(mediaItemProvider.mediaItem(book)),
+          mutableListOf(MediaItem.Builder().setMediaId(MediaId.Book(book.id).encode()).build()),
           0,
           0,
         )
