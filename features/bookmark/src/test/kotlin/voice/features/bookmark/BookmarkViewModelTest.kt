@@ -11,7 +11,6 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
-import io.mockk.verifyOrder
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -40,8 +39,6 @@ import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
 import voice.core.data.Bookmark
-import voice.core.data.ListeningEvent
-import voice.core.data.store.CurrentBookStore
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LastPlaybackSpeedStore
@@ -85,7 +82,6 @@ class BookmarkViewModelTest {
     mockk<Navigator> {
       every { goBack() } just Runs
     }
-  private var currentBookStore = MemoryDataStore<BookId?>(book.id)
   private val tabsSeen = mutableListOf<Map<String, String>>()
   private val analytics =
     mockk<Analytics>(relaxUnitFun = true) {
@@ -98,7 +94,6 @@ class BookmarkViewModelTest {
     historyTabOpenStore: MemoryDataStore<Boolean> = MemoryDataStore(true),
   ) =
     BookmarkViewModel(
-      currentBookStore = CurrentBookStore(currentBookStore),
       bookRepository =
         mockk {
           every { flow(book.id) } returns flowOf(book)
@@ -330,7 +325,7 @@ class BookmarkViewModelTest {
       viewModel.onCloseClick()
       scope.testScheduler.advanceUntilIdle()
       verify(exactly = 1) {
-        playerController.setPosition(any(), any(), any())
+        playerController.jumpToBookmark(any(), any(), any())
         navigator.goBack()
       }
     }
@@ -382,7 +377,7 @@ class BookmarkViewModelTest {
   }
 
   @Test
-  fun `clicking a bookmark jumps there and keeps playing`() {
+  fun `clicking a bookmark names the book and closes the screen`() {
     val bookmark = testBookmark(arrival, 2.minutes)
     bookmarkRepo.bookmarks.value = listOf(bookmark)
     playState.value = PlayStateManager.PlayState.Playing(book.id)
@@ -392,38 +387,26 @@ class BookmarkViewModelTest {
       viewModel.onBookmarkClick(bookmark.id)
       scope.testScheduler.advanceUntilIdle()
       verify {
-        playerController.setPosition(
-          2.minutes.inWholeMilliseconds,
-          arrival.id,
-          ListeningEvent.Type.BookmarkJump,
-        )
-        playerController.play()
+        playerController.jumpToBookmark(book.id, 2.minutes.inWholeMilliseconds, arrival.id)
         navigator.goBack()
       }
     }
   }
 
   @Test
-  fun `clicking a bookmark while another book plays stops that book`() {
+  fun `clicking a bookmark while another book plays still names the visible book`() {
     val bookmark = testBookmark(arrival, 2.minutes)
     bookmarkRepo.bookmarks.value = listOf(bookmark)
     playState.value = PlayStateManager.PlayState.Playing(BookId("other"))
-    currentBookStore = MemoryDataStore(BookId("other"))
     val viewModel = viewModel()
     viewModel.test {
       assertFalse(awaitState { it.totalCount == 1 }.playing)
       viewModel.onBookmarkClick(bookmark.id)
       scope.testScheduler.advanceUntilIdle()
-      verifyOrder {
-        playerController.pauseIfCurrentBookDifferentFrom(book.id)
-        playerController.setPosition(
-          2.minutes.inWholeMilliseconds,
-          arrival.id,
-          ListeningEvent.Type.BookmarkJump,
-        )
+      verify {
+        playerController.jumpToBookmark(book.id, 2.minutes.inWholeMilliseconds, arrival.id)
       }
       verify(exactly = 0) { playerController.play() }
-      assertEquals(expected = book.id, actual = currentBookStore.data.first())
     }
   }
 
@@ -683,7 +666,7 @@ class BookmarkViewModelTest {
       viewModel.onBookmarkClick(bookmark.id)
       scope.testScheduler.advanceUntilIdle()
       verify(exactly = 1) { analytics.event("bookmark_jump") }
-      verify { playerController.play() }
+      verify { playerController.jumpToBookmark(book.id, bookmark.time, bookmark.chapterId) }
     }
   }
 

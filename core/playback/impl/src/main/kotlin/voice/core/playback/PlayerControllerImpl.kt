@@ -82,8 +82,22 @@ class PlayerControllerImpl(
     source: ListeningEvent.Source,
   ) = withSelectedBook { seek(time, id, type, source) }
 
-  override fun jumpFromHistory(time: Long, id: ChapterId) = withSelectedBook {
-    seek(time, id, type = null, source = ListeningEvent.Source.App)
+  override fun jumpFromHistory(bookId: BookId, time: Long, id: ChapterId) =
+    jump(bookId, time, id, type = null)
+
+  override fun jumpToBookmark(bookId: BookId, time: Long, id: ChapterId) =
+    jump(bookId, time, id, ListeningEvent.Type.BookmarkJump)
+
+  private fun jump(bookId: BookId, time: Long, id: ChapterId, type: ListeningEvent.Type?) {
+    scope.launch {
+      val selected = currentBookStoreId.data.first()
+      val book = bookRepository.get(bookId) ?: return@launch
+      if (!book.content.isActive || id !in book.content.chapters) return@launch
+      withBook(bookId, selected) {
+        if (selected != bookId) select(selected, ListeningEvent.Source.App)
+        seek(time, id, type, ListeningEvent.Source.App)
+      }
+    }
   }
 
   override suspend fun resetBook(bookId: BookId, defaultSpeed: Float) =

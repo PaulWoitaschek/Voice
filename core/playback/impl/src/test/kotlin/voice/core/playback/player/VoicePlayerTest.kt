@@ -1009,6 +1009,58 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a history jump names the book and keeps it playing`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.play()
+      shadowOf(Looper.getMainLooper()).idle()
+      app.jumpFromHistory(book.id, 20_000, book.chapters.last().id)
+      awaitSkip()
+      assertEquals(1, player.currentMediaItemIndex)
+      assertTrue(player.currentPosition >= 20_000)
+      assertTrue(player.playWhenReady)
+      assertEquals(1, historyEvents.count { it.toTime == 20_000L })
+    }
+  }
+
+  @Test
+  fun `a bookmark selects the target and pauses the other book`() = scope.runTest {
+    withPausedBook { app, first ->
+      player.play()
+      shadowOf(Looper.getMainLooper()).idle()
+      val other = book(first.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      coEvery { repository.updateBook(other.id, any()) } just Runs
+      app.jumpToBookmark(other.id, 20_000, other.chapters.last().id)
+      awaitSkip()
+      assertEquals(other.id, currentBookStore.data.first())
+      assertEquals(
+        PlaybackPosition(other.id, other.chapters.last().id, 20_000),
+        player.playbackPosition(),
+      )
+      assertFalse(player.playWhenReady)
+      assertEquals(listOf(first.id, other.id), historyEvents.map { it.bookId })
+      assertEquals(ListeningEvent.Type.BookmarkJump, historyEvents.last().type)
+    }
+  }
+
+  @Test
+  fun `a delayed history jump cannot replace a later selection`() = scope.runTest {
+    withPausedBook { app, book ->
+      val connect = CompletableDeferred<MediaController>()
+      every { app.connection } returns MediaControllerConnection(backgroundScope) { connect }
+      app.jumpFromHistory(book.id, 20_000, book.chapters.last().id)
+      runCurrent()
+      val other = BookId("other")
+      currentBookStore.updateData { other }
+      connect.complete(sessionController)
+      runControllerCommands()
+      assertEquals(other, currentBookStore.data.first())
+      player.shouldHavePosition(0, 0)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
   fun `after the book ends, tapping a bookmark jumps there and stays paused`() = scope.runTest {
     val chapters = twoChaptersOfAMinute()
     setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
@@ -1021,7 +1073,7 @@ class VoicePlayerTest {
     assertTrue(player.playWhenReady)
 
     withAppController { app ->
-      app.setPosition(20_000, chapters.first().id, ListeningEvent.Type.BookmarkJump)
+      app.jumpToBookmark(bookId, 20_000, chapters.first().id)
       shadowOf(Looper.getMainLooper()).idle()
       awaitReady()
 
