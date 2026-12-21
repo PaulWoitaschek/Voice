@@ -274,6 +274,25 @@ class SdCardDownloadsTest {
   }
 
   @Test
+  fun `a queued download can start after renewal only for the same account`() {
+    val chapter = books.first().chapters.single().id.value
+    val request = DownloadRequest.Builder(chapter, chapter.toUri()).build()
+    server.enqueue(MockResponse.Builder().code(200).body(Buffer().write(AUDIO)).build())
+    val other = account.copy(loginId = Uuid.random(), userId = "other")
+    val _ = await { accountStore.updateData { other } }
+
+    assertFailsWith<IOException> { media.downloader(request, Runnable::run).download(null) }
+    assertEquals(0, server.requestCount)
+
+    val renewed = account.copy(loginId = Uuid.random(), accessToken = "renewed")
+    val _ = await { accountStore.updateData { renewed } }
+    media.downloader(request, Runnable::run).download(null)
+
+    assertEquals("Bearer renewed", server.takeRequest().headers["Authorization"])
+    assertContentEquals(AUDIO, play(books.first()))
+  }
+
+  @Test
   fun `an expired login still plays its own downloads offline`() {
     downloaded(books[0])
     server.close()
