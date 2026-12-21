@@ -184,6 +184,25 @@ class BookPlayViewModelTest {
     )
 
   @Test
+  fun `opening a server book refreshes only that book`() = scope.runTest {
+    val serverBook = book(id = BookId("abs://item/book"))
+    val _ = viewModel(book = serverBook, serverLibrary = serverLibrary)
+    runCurrent()
+
+    verify(exactly = 1) { serverLibrary.refreshBook(serverBook.id) }
+    verify(exactly = 0) { serverLibrary.sync(any()) }
+  }
+
+  @Test
+  fun `opening a local book or a free book skips Audiobookshelf`() = scope.runTest {
+    val _ =
+      viewModel(book = book(id = BookId("podcast://series/book")), serverLibrary = serverLibrary)
+    runCurrent()
+
+    verify(exactly = 0) { serverLibrary.refreshBook(any()) }
+  }
+
+  @Test
   fun sleepTimerValueChanging() = scope.runTest {
     fun assertDialogSleepTime(expected: Duration) {
       assertEquals(
@@ -1129,6 +1148,9 @@ class BookPlayViewModelTest {
     library: List<Book> = listOf(book),
     navigator: Navigator = mockk(),
     unavailableBooks: Set<BookId> = emptySet(),
+    serverLibrary: ServerLibrary = mockk {
+      every { this@mockk.unavailableBooks } returns flowOf(unavailableBooks)
+    },
     playerTimes: MemoryDataStore<PlayerTimes> = MemoryDataStore(PlayerTimes()),
   ): BookPlayViewModel {
     return BookPlayViewModel(
@@ -1168,10 +1190,7 @@ class BookPlayViewModelTest {
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(kioskMode)),
       historyRecorder = historyRecorder,
       clock = clock,
-      serverLibrary =
-        mockk {
-          every { this@mockk.unavailableBooks } returns flowOf(unavailableBooks)
-        },
+      serverLibrary = serverLibrary,
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(lastPlaybackSpeed)),
       playerTimesStore = PlayerTimesStore(playerTimes),
       analytics = analytics,
@@ -1191,6 +1210,7 @@ private class TestClock : Clock {
 }
 
 private fun book(
+  id: BookId = BookId(Uuid.random().toString()),
   name: String = "TestBook",
   lastPlayedAtMillis: Long = 0L,
   addedAtMillis: Long = 0L,
@@ -1202,7 +1222,6 @@ private fun book(
       chapter(),
       chapter(),
     )
-  val id = BookId(Uuid.random().toString())
   return Book(
     content =
       BookContent(

@@ -24,7 +24,9 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
@@ -39,6 +41,7 @@ import voice.core.data.isRemote
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
+import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 
 private val MIN_SYNC_INTERVAL = 1.minutes
@@ -53,6 +56,7 @@ internal constructor(
   private val progressSync: ProgressSync,
   private val bookmarkSync: BookmarkSync,
   private val downloads: AudiobookshelfDownloads,
+  private val playerController: PlayerController,
   private val listeningSessionReporter: ListeningSessionReporter,
   private val listeningSessionSync: ListeningSessionSync,
   private val bookRepository: BookRepository,
@@ -71,6 +75,7 @@ internal constructor(
         },
     )
   private val mutex = Mutex()
+  private val bookRefreshes = scope + SupervisorJob(scope.coroutineContext.job)
   private var syncJob: Job? = null
   private var started = false
   private var lastSyncAt: Long? = null
@@ -125,6 +130,16 @@ internal constructor(
     }
   }
 
+  internal fun refreshBook(bookId: BookId) {
+    bookRefreshes.launch {
+      mutex.withLock {
+        val change = librarySync.refreshBook(bookId) ?: return@withLock
+        playerController.refreshSeries(bookId)
+        if (change == BookChange.Files) downloads.reconcile()
+      }
+    }
+  }
+
   internal suspend fun refreshProgress(bookId: BookId) {
     val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return
     progressSync.pull(account, bookId)
@@ -133,6 +148,7 @@ internal constructor(
   internal suspend fun cancel() {
     resyncRequested = false
     syncJob?.cancelAndJoin()
+    bookRefreshes.coroutineContext.job.children.forEach { it.cancelAndJoin() }
   }
 
   // guard: the books of a server stay hidden while signed out, for example after a restore from a

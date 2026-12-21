@@ -3,7 +3,9 @@ package voice.core.audiobookshelf.sync
 import dev.zacsweers.metro.Inject
 import java.io.IOException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import voice.core.audiobookshelf.AudiobookshelfIds
 import voice.core.audiobookshelf.account.Account
@@ -12,10 +14,13 @@ import voice.core.audiobookshelf.api.AbsLibraryItem
 import voice.core.audiobookshelf.api.AudiobookshelfApi
 import voice.core.audiobookshelf.api.BatchGetRequest
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.audiobookshelf.itemId
 import voice.core.data.Book
 import voice.core.data.BookContent
+import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
+import voice.core.data.fitIntoOneBook
 import voice.core.data.isRemote
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
@@ -27,6 +32,11 @@ private const val PAGE_SIZE = 200
 private const val DETAILS_CHUNK_SIZE = 50
 private const val BOOKS_PER_WRITE = 1_000
 
+internal enum class BookChange {
+  Details,
+  Files,
+}
+
 @Inject
 internal class LibrarySync(
   private val http: AudiobookshelfHttp,
@@ -36,6 +46,47 @@ internal class LibrarySync(
   private val bookmarkRepo: BookmarkRepo,
   private val accountStore: AccountStore,
 ) {
+
+  // format: editing chapters or reordering tracks can leave the item's updatedAt unchanged
+  suspend fun refreshBook(bookId: BookId): BookChange? {
+    val itemId = bookId.itemId ?: return null
+    val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return null
+    val stored = contentRepo.get(bookId) ?: return null
+    if (!stored.isActive || stored.serverLibraryId !in account.libraryIds) return null
+    val item = details(account, itemId) ?: return null
+    if (item.id != itemId || item.mediaType != "book" || item.isInvalid || item.isMissing)
+      return null
+    val current = accountStore.data.first() ?: return null
+    if (
+      current.needsLogin ||
+        current.serverUrl != account.serverUrl ||
+        current.userId != account.userId ||
+        item.libraryId !in current.libraryIds
+    )
+      return null
+    val existing = contentRepo.get(bookId)?.takeIf { it.isActive } ?: return null
+    val book = fetchedBook(item, existing) ?: return null
+    val updated =
+      skipBroken { item.toBookContent(book.chapters, existing, book.previousChapters) }
+        ?: return null
+    if (book.chapters == book.previousChapters && updated == existing) return null
+    if (!updated.chapters.fitIntoOneBook()) return null
+    storeBooks(listOf(book))
+    return if (updated.chapters == existing.chapters) BookChange.Details else BookChange.Files
+  }
+
+  private suspend fun details(account: Account, itemId: String): AbsLibraryItem? {
+    val api = http.authenticatedApi(account.serverUrl)
+    return try {
+      api.items(BatchGetRequest(listOf(itemId))).libraryItems.singleOrNull()
+    } catch (_: IOException) {
+      null
+    } catch (_: HttpException) {
+      null
+    } catch (_: SerializationException) {
+      null
+    }
+  }
 
   suspend fun sync(account: Account) {
     val api = http.authenticatedApi(account.serverUrl)
@@ -130,13 +181,19 @@ internal class LibrarySync(
 
   private suspend fun store(items: List<AbsLibraryItem>) {
     val books = items.mapNotNull { item ->
-      val chapters =
-        skipBroken { item.chapters() }?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-      val existing = contentRepo.get(AudiobookshelfIds.bookId(item.id))
-      // order: read before the new chapters replace them under the same ids
-      val previousChapters = existing?.chapters?.mapNotNull { chapterRepo.get(it) }.orEmpty()
-      FetchedBook(item, chapters, existing, previousChapters)
+      fetchedBook(item, contentRepo.get(AudiobookshelfIds.bookId(item.id)))
     }
+    storeBooks(books)
+  }
+
+  private suspend fun fetchedBook(item: AbsLibraryItem, existing: BookContent?): FetchedBook? {
+    val chapters = skipBroken { item.chapters() }?.takeIf { it.isNotEmpty() } ?: return null
+    // order: read before the new chapters replace them under the same ids
+    val previousChapters = existing?.chapters?.mapNotNull { chapterRepo.get(it) }.orEmpty()
+    return FetchedBook(item, chapters, existing, previousChapters)
+  }
+
+  private suspend fun storeBooks(books: List<FetchedBook>) {
     chapterRepo.put(books.flatMap { it.chapters })
     val (known, new) = books.partition { it.existing != null }
     withContext(NonCancellable) {

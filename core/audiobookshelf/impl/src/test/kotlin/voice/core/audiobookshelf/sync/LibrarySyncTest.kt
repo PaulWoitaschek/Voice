@@ -8,8 +8,10 @@ import kotlin.io.path.createTempFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import mockwebserver3.Dispatcher
@@ -23,6 +25,7 @@ import org.junit.Before
 import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
+import voice.core.audiobookshelf.api.AbsChapter
 import voice.core.audiobookshelf.api.AbsLibrary
 import voice.core.audiobookshelf.api.AbsLibraryItem
 import voice.core.audiobookshelf.api.BatchGetRequest
@@ -34,6 +37,7 @@ import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.Bookmark
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.repo.BookContentRepo
@@ -71,6 +75,174 @@ class LibrarySyncTest {
   }
 
   @Test
+  fun `opening a book shows a renamed chapter even when the timestamp stayed the same`() = runTest {
+    val tracks = listOf(track(1, 0.0, 60.0, "book.m4b"))
+    val second = AbsChapter(30.0, 60.0, "Two")
+    val before = item(tracks, listOf(AbsChapter(0.0, 30.0, "Intro"), second))
+    val after = item(tracks, listOf(AbsChapter(0.0, 30.0, "Opening"), second))
+    val old = before.chapters()!!
+    val content =
+      before
+        .toBookContent(old, existing = null)
+        .copy(positionInChapter = 12_000, playbackSpeed = 1.5F, skipSilence = true, gain = 3F)
+    val chapters = chapterRepo(old)
+    val contents = contentRepo(content)
+    server.enqueue(json(BatchGetResponse(listOf(after))))
+
+    assertEquals(BookChange.Details, librarySync(contents, chapters).refreshBook(content.id))
+
+    assertEquals(1, server.requestCount)
+    val request = server.takeRequest()
+    assertEquals("/api/items/batch/get", request.url.encodedPath)
+    assertEquals(
+      listOf(before.id),
+      audiobookshelfJson.decodeFromString<BatchGetRequest>(request.body!!.utf8()).libraryItemIds,
+    )
+    coVerify { chapters.put(after.chapters()!!) }
+    coVerify { contents.put(listOf(content)) }
+  }
+
+  @Test
+  fun `reordered tracks keep the place and bookmarks at their times in the book`() = runTest {
+    val first = track(1, 0.0, 30.0, "a.mp3")
+    val second = track(2, 30.0, 60.0, "b.mp3")
+    val before = item(listOf(first, second))
+    val after =
+      item(
+        listOf(
+          second.copy(index = 1, startOffset = 0.0),
+          first.copy(index = 2, startOffset = 60.0),
+        ),
+        audioFiles = before.media.audioFiles!!,
+      )
+    val old = before.chapters()!!
+    val reordered = after.chapters()!!
+    val content =
+      before
+        .toBookContent(old, existing = null)
+        .copy(currentChapter = old.last().id, positionInChapter = 10_000)
+    val contents = contentRepo(content)
+    val chapters = chapterRepo(old)
+    val bookmark =
+      Bookmark(content.id, old.last().id, "Here", 45_000, content.addedAt, Bookmark.Id.random())
+    val bookmarks =
+      mockk<BookmarkRepo>(relaxUnitFun = true) {
+        coEvery { bookmarks(content) } returns listOf(bookmark)
+      }
+    server.enqueue(json(BatchGetResponse(listOf(after))))
+
+    assertEquals(
+      BookChange.Files,
+      librarySync(contents, chapters, bookmarks).refreshBook(content.id),
+    )
+
+    coVerify { chapters.put(reordered) }
+    coVerify {
+      contents.put(
+        listOf(
+          content.copy(
+            chapters = reordered.map { it.id },
+            currentChapter = reordered.first().id,
+            positionInChapter = 40_000,
+          ),
+        ),
+      )
+    }
+    coVerify {
+      bookmarks.addBookmark(bookmark.copy(chapterId = reordered.last().id, time = 15_000))
+    }
+  }
+
+  @Test
+  fun `an unchanged book keeps its downloaded cover without a write`() = runTest {
+    val item = item(listOf(track(1, 0.0, 60.0, "book.m4b")))
+    val stored = item.toBookContent(item.chapters()!!, existing = null)
+    val cover = createTempFile().toFile()
+    val contents = contentRepo(stored.copy(metadata = stored.metadata.copy(cover = cover)))
+    val chapters = chapterRepo(item.chapters()!!)
+    server.enqueue(json(BatchGetResponse(listOf(item))))
+
+    assertNull(librarySync(contents, chapters).refreshBook(stored.id))
+
+    assertTrue(cover.exists())
+    coVerify(exactly = 0) { chapters.put(any<List<Chapter>>()) }
+    coVerify(exactly = 0) { contents.put(any<List<BookContent>>()) }
+  }
+
+  @Test
+  fun `a failed request or an invalid answer leaves the cached book alone`() = runTest {
+    val item = item(listOf(track(1, 0.0, 60.0, "book.m4b")))
+    val stored = item.toBookContent(item.chapters()!!, existing = null)
+    val contents = contentRepo(stored)
+    val chapters = chapterRepo(item.chapters()!!)
+    val sync = librarySync(contents, chapters)
+    val changed = item.copy(updatedAt = 3_000)
+    val replies =
+      listOf(
+        MockResponse.Builder().onResponseStart(CloseSocket()).build(),
+        MockResponse(code = 503),
+        MockResponse(code = 200, body = "invalid"),
+        json(BatchGetResponse(emptyList())),
+        json(BatchGetResponse(listOf(changed.copy(id = "another")))),
+        json(BatchGetResponse(listOf(changed.copy(mediaType = "podcast")))),
+        json(BatchGetResponse(listOf(changed.copy(libraryId = "another")))),
+        json(BatchGetResponse(listOf(changed.copy(isInvalid = true)))),
+        json(BatchGetResponse(listOf(changed.copy(isMissing = true)))),
+        json(BatchGetResponse(listOf(changed.copy(media = item.media.copy(audioFiles = null))))),
+        json(BatchGetResponse(listOf(changed.copy(media = item.media.copy(tracks = emptyList()))))),
+      )
+    replies.forEach {
+      server.enqueue(it)
+      assertNull(sync.refreshBook(stored.id))
+    }
+
+    coVerify(exactly = 0) { chapters.put(any<List<Chapter>>()) }
+    coVerify(exactly = 0) { contents.put(any<List<BookContent>>()) }
+  }
+
+  @Test
+  fun `a reply for a previous account cannot change the book`() = runTest {
+    val item = item(listOf(track(1, 0.0, 60.0, "book.m4b")))
+    val stored = item.toBookContent(item.chapters()!!, existing = null)
+    val contents = contentRepo(stored)
+    val chapters = chapterRepo(item.chapters()!!)
+    server.dispatcher =
+      object : Dispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse {
+          runBlocking { accountStore.updateData { it!!.copy(userId = "other") } }
+          return json(BatchGetResponse(listOf(item.copy(updatedAt = 3_000))))
+        }
+      }
+
+    assertNull(librarySync(contents, chapters).refreshBook(stored.id))
+
+    assertEquals(1, server.requestCount)
+    coVerify(exactly = 0) { chapters.put(any<List<Chapter>>()) }
+    coVerify(exactly = 0) { contents.put(any<List<BookContent>>()) }
+  }
+
+  @Test
+  fun `only an active book in a selected library with a login requests details`() = runTest {
+    val item = item(listOf(track(1, 0.0, 60.0, "book.m4b")))
+    val stored = item.toBookContent(item.chapters()!!, existing = null)
+    val sync = librarySync(contentRepo(stored), mockk())
+    server.enqueue(MockResponse(code = 404))
+
+    assertNull(sync.refreshBook(freeBook().id))
+    assertNull(
+      librarySync(contentRepo(stored.copy(isActive = false)), mockk()).refreshBook(stored.id),
+    )
+    accountStore.updateData { it!!.copy(libraryIds = emptyList()) }
+    assertNull(sync.refreshBook(stored.id))
+    accountStore.updateData { it!!.copy(libraryIds = listOf("library"), needsLogin = true) }
+    assertNull(sync.refreshBook(stored.id))
+    accountStore.updateData { null }
+    assertNull(sync.refreshBook(stored.id))
+
+    assertEquals(0, server.requestCount)
+  }
+
+  @Test
   fun `a book that didn't change gets its library, and the libraries their names`() = runTest {
     val item = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
     val chapters = item.chapters()!!
@@ -84,6 +256,7 @@ class LibrarySyncTest {
     sync(item, contentRepo, chapterRepo)
 
     coVerify { contentRepo.put(listOf(stored.copy(serverLibraryId = "library"))) }
+    assertEquals(2, server.requestCount)
     assertEquals(mapOf("library" to "Kids"), accountStore.data.first()?.libraryNames)
   }
 
@@ -411,16 +584,22 @@ class LibrarySyncTest {
         LibrariesResponse(listOf(AbsLibrary(id = "library", name = "Kids", mediaType = "book"))),
       ),
     )
-    LibrarySync(
-        http = AudiobookshelfHttp(accountStore, OkHttpClient()),
-        contentRepo = contentRepo,
-        bookRepository = bookRepository(contentRepo),
-        chapterRepo = chapterRepo,
-        bookmarkRepo = bookmarkRepo,
-        accountStore = accountStore,
-      )
-      .sync(accountStore.data.first()!!)
+    librarySync(contentRepo, chapterRepo, bookmarkRepo).sync(accountStore.data.first()!!)
   }
+
+  private fun librarySync(
+    contentRepo: BookContentRepo,
+    chapterRepo: ChapterRepo,
+    bookmarkRepo: BookmarkRepo = mockk { coEvery { bookmarks(any()) } returns emptyList() },
+  ) =
+    LibrarySync(
+      http = AudiobookshelfHttp(accountStore, OkHttpClient()),
+      contentRepo = contentRepo,
+      bookRepository = bookRepository(contentRepo),
+      chapterRepo = chapterRepo,
+      bookmarkRepo = bookmarkRepo,
+      accountStore = accountStore,
+    )
 
   private inline fun <reified T> json(body: T) =
     MockResponse(code = 200, body = audiobookshelfJson.encodeToString(body))

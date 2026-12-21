@@ -11,9 +11,11 @@ import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -41,6 +43,7 @@ import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.ServerListeningSession
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningStatsRepo
+import voice.core.playback.PlayerController
 
 @RunWith(AndroidJUnit4::class)
 class AudiobookshelfSyncTest {
@@ -74,6 +77,8 @@ class AudiobookshelfSyncTest {
         )
     }
   private val librarySync = mockk<LibrarySync>(relaxUnitFun = true)
+  private val downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true)
+  private val player = mockk<PlayerController>(relaxUnitFun = true)
   private val progressSync = mockk<ProgressSync>(relaxUnitFun = true)
   private val bookmarkSync = mockk<BookmarkSync>(relaxUnitFun = true)
 
@@ -88,7 +93,8 @@ class AudiobookshelfSyncTest {
       librarySync = librarySync,
       progressSync = progressSync,
       bookmarkSync = bookmarkSync,
-      downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true),
+      downloads = downloads,
+      playerController = player,
       listeningSessionReporter = mockk(relaxUnitFun = true),
       listeningSessionSync = ListeningSessionSync(preferences, stats),
       bookRepository =
@@ -100,6 +106,44 @@ class AudiobookshelfSyncTest {
       playStateManager = mockk(),
       context = context,
     )
+
+  @Test
+  fun `reordered tracks update the downloads without a full sync`() = runTest {
+    val id = AudiobookshelfIds.bookId("item")
+    coEvery { librarySync.refreshBook(id) } returns BookChange.Files
+
+    sync.refreshBook(id)
+
+    coVerify(timeout = 5_000) { downloads.reconcile() }
+    verify { player.refreshSeries(id) }
+    coVerify(exactly = 0) { librarySync.sync(any()) }
+  }
+
+  @Test
+  fun `a chapter edit updates the loaded player without replacing downloads`() = runTest {
+    val id = AudiobookshelfIds.bookId("item")
+    coEvery { librarySync.refreshBook(id) } returns BookChange.Details
+
+    sync.refreshBook(id)
+
+    verify(timeout = 5_000) { player.refreshSeries(id) }
+    coVerify(exactly = 0) { downloads.reconcile() }
+  }
+
+  @Test
+  fun `signing out cancels the request for the open book`() = runTest {
+    val id = AudiobookshelfIds.bookId("item")
+    coEvery { librarySync.refreshBook(id) } coAnswers { awaitCancellation() }
+
+    sync.refreshBook(id)
+    coVerify(timeout = 5_000) {
+      val _ = librarySync.refreshBook(id)
+    }
+    sync.cancel()
+
+    verify(exactly = 0) { player.refreshSeries(any()) }
+    coVerify(exactly = 0) { downloads.reconcile() }
+  }
 
   @Test
   fun `the initial sync runs when Android refuses to let Voice watch the network`() = runTest {

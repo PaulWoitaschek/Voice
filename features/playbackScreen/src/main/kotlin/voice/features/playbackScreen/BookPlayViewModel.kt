@@ -38,6 +38,7 @@ import voice.core.data.ListeningEvent
 import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.data.durationMs
+import voice.core.data.isRemote
 import voice.core.data.markForPosition
 import voice.core.data.nextInSeries
 import voice.core.data.repo.BookRepository
@@ -110,6 +111,7 @@ class BookPlayViewModel(
       }
     }
     scope.launch { audioSeriesRefresh.refresh(bookId) }
+    if (bookId.isRemote) serverLibrary.refreshBook(bookId)
   }
 
   @Composable
