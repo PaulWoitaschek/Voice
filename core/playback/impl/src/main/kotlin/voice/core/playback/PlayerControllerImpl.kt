@@ -91,9 +91,9 @@ class PlayerControllerImpl(
   private fun jump(bookId: BookId, time: Long, id: ChapterId, type: ListeningEvent.Type?) {
     scope.launch {
       val selected = currentBookStoreId.data.first()
-      val book = bookRepository.get(bookId) ?: return@launch
-      if (!book.content.isActive || id !in book.content.chapters) return@launch
       withBook(bookId, selected) {
+        val book = bookRepository.get(bookId) ?: return@withBook
+        if (!book.content.isActive || id !in book.content.chapters) return@withBook
         if (selected != bookId) select(selected, ListeningEvent.Source.App)
         seek(time, id, type, ListeningEvent.Source.App)
       }
@@ -321,7 +321,8 @@ class PlayerControllerImpl(
   ) {
     coordinator.command(bookId, effect, currentCoroutineContext().job) {
       connection.withController { controller ->
-        if (currentBookStoreId.data.first() == selected) BookCommands(controller, bookId).action()
+        val current = currentBookStoreId.data.first()
+        if (current == selected || current == bookId) BookCommands(controller, bookId).action()
       }
     }
   }
@@ -395,8 +396,8 @@ class PlayerControllerImpl(
     }
 
     suspend fun select(previous: BookId?, source: ListeningEvent.Source) {
-      controller.pauseForSwitch(bookId, source)
-      currentBookStoreId.updateData { if (it == previous) bookId else it }
+      val selected = currentBookStoreId.updateData { if (it == previous) bookId else it }
+      if (selected == bookId) controller.pauseForSwitch(bookId, source)
     }
 
     suspend fun play(source: ListeningEvent.Source?, toggle: Boolean) {

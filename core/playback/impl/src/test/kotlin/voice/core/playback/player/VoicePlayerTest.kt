@@ -1044,19 +1044,74 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `a delayed history jump cannot replace a later selection`() = scope.runTest {
+  fun `a history jump within the paused book stays paused`() = scope.runTest {
     withPausedBook { app, book ->
-      val connect = CompletableDeferred<MediaController>()
-      every { app.connection } returns MediaControllerConnection(backgroundScope) { connect }
       app.jumpFromHistory(book.id, 20_000, book.chapters.last().id)
+      awaitSkip()
+      player.shouldHavePosition(1, 20_000)
+      assertFalse(player.playWhenReady)
+      assertEquals(20_000L, historyEvents.single().toTime)
+    }
+  }
+
+  @Test
+  fun `a delayed history jump cannot replace a later selection`() = scope.runTest {
+    withPausedBook { app, first ->
+      player.play()
+      val target = book(first.chapters, BookId("target"))
+      coEvery { repository.get(target.id) } returns target
+      val connect = delayConnection(app)
+      app.jumpFromHistory(target.id, 20_000, target.chapters.last().id)
       runCurrent()
       val other = BookId("other")
       currentBookStore.updateData { other }
       connect.complete(sessionController)
       runControllerCommands()
       assertEquals(other, currentBookStore.data.first())
-      player.shouldHavePosition(0, 0)
+      assertEquals(first.id, player.currentBookId())
+      assertTrue(player.playWhenReady)
       assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a bookmark removed while connecting leaves the playing book alone`() = scope.runTest {
+    withPausedBook { app, first ->
+      player.play()
+      val target = book(first.chapters, BookId("target"))
+      coEvery { repository.get(target.id) } returns target
+      val connect = delayConnection(app)
+      app.jumpToBookmark(target.id, 20_000, target.chapters.last().id)
+      runCurrent()
+      coEvery { repository.get(target.id) } returns null
+      connect.complete(sessionController)
+      runControllerCommands()
+      assertEquals(first.id, currentBookStore.data.first())
+      assertTrue(player.playWhenReady)
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `play on the target keeps the bookmark jump that is connecting`() = scope.runTest {
+    withPausedBook { app, first ->
+      val target = book(first.chapters, BookId("target"))
+      coEvery { repository.get(target.id) } returns target
+      coEvery { repository.updateBook(target.id, any()) } just Runs
+      val connect = delayConnection(app)
+      app.jumpToBookmark(target.id, 20_000, target.chapters.last().id)
+      runCurrent()
+      currentBookStore.updateData { target.id }
+      app.play()
+      runCurrent()
+      connect.complete(sessionController)
+      runControllerCommands()
+      awaitSkip()
+      assertEquals(target.id, player.currentBookId())
+      assertEquals(1, player.currentMediaItemIndex)
+      assertTrue(player.currentPosition >= 20_000)
+      assertTrue(player.playWhenReady)
+      assertEquals(1, historyEvents.count { it.type == ListeningEvent.Type.BookmarkJump })
     }
   }
 
