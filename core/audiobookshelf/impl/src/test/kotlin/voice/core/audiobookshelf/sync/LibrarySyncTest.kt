@@ -25,6 +25,7 @@ import org.junit.Before
 import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
+import voice.core.audiobookshelf.api.AbsChapter
 import voice.core.audiobookshelf.api.AbsLibrary
 import voice.core.audiobookshelf.api.AbsLibraryItem
 import voice.core.audiobookshelf.api.BatchGetRequest
@@ -37,12 +38,13 @@ import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
-import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.ChapterRepo
+import voice.core.data.repo.FileChangeRepo
 
 class LibrarySyncTest {
 
@@ -180,7 +182,6 @@ class LibrarySyncTest {
       changed,
       contentRepo,
       chapterRepo(before.chapters(account)!!),
-      bookmarkRepo = mockk { coEvery { bookmarks(any()) } returns emptyList() },
       listed = true,
     )
 
@@ -202,6 +203,51 @@ class LibrarySyncTest {
     assertEquals(5_000, books)
     assertTrue(steps <= 5)
     coVerify(exactly = 0) { contentRepo.put(any<BookContent>()) }
+  }
+
+  @Test
+  fun `new marks within the same file also replace the playlist`() = runTest {
+    val tracks = listOf(track(1, 0.0, 60.0, "a.mp3"))
+    val before = item(tracks, updatedAt = 1_000)
+    val old = before.chapters(account)!!
+    val content = before.toBookContent(account, old, existing = null)
+    val marks = listOf(AbsChapter(0.0, 20.0, "One"), AbsChapter(20.0, 60.0, "Two"))
+    val changed = item(tracks, chapters = marks)
+    server.enqueue(json(LibraryItemsResponse(results = listOf(changed), total = 1)))
+    server.enqueue(json(BatchGetResponse(listOf(changed))))
+    val changes = mockk<FileChangeRepo>(relaxed = true)
+
+    sync(changed, contentRepo(content), chapterRepo(old), changes, listed = true)
+
+    coVerify {
+      val _ = changes.replace(content, changed.chapters(account)!!, any(), any())
+    }
+  }
+
+  @Test
+  fun `a bookmark keeps the old book time when the first file gets shorter`() = runTest {
+    val before =
+      item(
+        tracks = listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 60.0, "b.mp3")),
+        updatedAt = 1_000,
+      )
+    val old = before.chapters(account)!!
+    val content = before.toBookContent(account, old, existing = null)
+    var bookmark: BookPosition? = null
+    var place: BookContent? = null
+    val changes = FileChangeRepo { previous, _, remap, update ->
+      bookmark = remap(old[1].id, 10_000)
+      place = update(previous.copy(currentChapter = old[1].id, positionInChapter = 15_000))
+      true
+    }
+    val changed = item(tracks = listOf(track(1, 0.0, 50.0, "a.mp3"), track(2, 50.0, 70.0, "b.mp3")))
+    server.enqueue(json(LibraryItemsResponse(results = listOf(changed), total = 1)))
+    server.enqueue(json(BatchGetResponse(listOf(changed))))
+
+    sync(changed, contentRepo(content), chapterRepo(old), changes, listed = true)
+
+    assertEquals(BookPosition(old[1].id, 20_000), bookmark)
+    assertEquals(25_000, place?.positionInChapter)
   }
 
   @Test
@@ -237,7 +283,6 @@ class LibrarySyncTest {
       changed,
       contentRepo,
       chapterRepo,
-      bookmarkRepo = mockk { coEvery { bookmarks(any()) } returns emptyList() },
       listed = true,
     )
 
@@ -275,7 +320,6 @@ class LibrarySyncTest {
       changed,
       contentRepo,
       chapterRepo,
-      bookmarkRepo = mockk { coEvery { bookmarks(any()) } returns emptyList() },
       listed = true,
     )
 
@@ -399,7 +443,7 @@ class LibrarySyncTest {
         contentRepo = contentRepo,
         bookRepository = bookRepository(contentRepo),
         chapterRepo = mockk(relaxUnitFun = true),
-        bookmarkRepo = mockk(),
+        fileChanges = mockk(),
         accountStore = accountStore,
       )
       .sync(accountStore.data.first()!!)
@@ -420,7 +464,7 @@ class LibrarySyncTest {
     item: AbsLibraryItem,
     contentRepo: BookContentRepo,
     chapterRepo: ChapterRepo,
-    bookmarkRepo: BookmarkRepo = mockk(),
+    fileChanges: FileChangeRepo = mockk(),
     listed: Boolean = false,
   ) {
     if (!listed) server.enqueue(json(LibraryItemsResponse(results = listOf(item), total = 1)))
@@ -434,7 +478,7 @@ class LibrarySyncTest {
         contentRepo = contentRepo,
         bookRepository = bookRepository(contentRepo),
         chapterRepo = chapterRepo,
-        bookmarkRepo = bookmarkRepo,
+        fileChanges = fileChanges,
         accountStore = accountStore,
       )
       .sync(accountStore.data.first()!!)

@@ -11,13 +11,14 @@ import voice.core.audiobookshelf.ServerDownloads
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.isAudioSeries
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
-import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.ChapterRepo
+import voice.core.data.repo.FileChangeRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.PlayerController
 
@@ -25,7 +26,7 @@ import voice.core.playback.PlayerController
 class FreeBookLibrary(
   private val contentRepo: BookContentRepo,
   private val chapterRepo: ChapterRepo,
-  private val bookmarkRepo: BookmarkRepo,
+  private val fileChanges: FileChangeRepo,
   private val bookRepository: BookRepository,
   private val downloads: ServerDownloads,
   private val currentBookStore: CurrentBookStore,
@@ -58,8 +59,15 @@ class FreeBookLibrary(
         feedReadAt = clock.now().toEpochMilliseconds(),
         guidByUrl = guids,
       )
-    seriesStore.updateData { it + (series.identifier to stored) }
-    val chapters = detail.chapters.map { it.toChapter() }
+    val oldIds = removed?.chapters?.associateBy { moved[it] ?: it }.orEmpty()
+    val chapters =
+      detail.chapters.map { episode ->
+        val chapter = episode.toChapter()
+        val oldId = oldIds[chapter.id]
+        if (chapter.duration == 0L && oldId != null) {
+          chapter.copy(duration = chapterRepo.get(oldId)?.duration ?: 0L)
+        } else chapter
+      }
     val chapterIds = chapters.map { it.id }
     val metadata =
       BookMetadata(
@@ -74,28 +82,40 @@ class FreeBookLibrary(
         cover = null,
         fileLastModified = null,
       )
-    // product: a book that comes back keeps its place and its settings
-    val place = removed?.currentChapter?.let { moved[it] ?: it }?.takeIf { it in chapterIds }
-    val content =
-      BookContent(
-        id = id,
-        playbackSpeed = removed?.playbackSpeed ?: 1F,
-        skipSilence = removed?.skipSilence ?: false,
-        isActive = true,
-        lastPlayedAt = removed?.lastPlayedAt ?: Instant.fromEpochMilliseconds(0),
-        addedAt = removed?.addedAt ?: clock.now(),
-        chapters = chapterIds,
-        currentChapter = place ?: chapterIds.first(),
-        positionInChapter = if (place != null) removed.positionInChapter else 0L,
-        gain = removed?.gain ?: 0F,
-        metadata = metadata,
-        markedCompletedAt = removed?.markedCompletedAt,
-        startedBeforeMark = removed?.startedBeforeMark ?: false,
+    if (removed == null) {
+      seriesStore.updateData { it + (series.identifier to stored) }
+      // order: the chapters first, a book whose chapters are missing doesn't show
+      chapterRepo.put(chapters)
+      contentRepo.put(
+        BookContent(
+          id = id,
+          playbackSpeed = 1F,
+          skipSilence = false,
+          isActive = true,
+          lastPlayedAt = Instant.fromEpochMilliseconds(0),
+          addedAt = clock.now(),
+          chapters = chapterIds,
+          currentChapter = chapterIds.first(),
+          positionInChapter = 0L,
+          gain = 0F,
+          metadata = metadata,
+        ),
       )
-    // order: the chapters first, a book whose chapters are missing doesn't show
-    chapterRepo.put(chapters)
-    contentRepo.put(content)
-    if (removed != null) bookmarkRepo.moveBookmarks(removed, moved)
+    } else {
+      val saved =
+        fileChanges.replace(removed, chapters, moved::episodePosition) { current ->
+          val place =
+            (moved[current.currentChapter] ?: current.currentChapter).takeIf { it in chapterIds }
+          current.copy(
+            isActive = true,
+            chapters = chapterIds,
+            currentChapter = place ?: chapterIds.first(),
+            positionInChapter = if (place != null) current.positionInChapter else 0L,
+            metadata = metadata,
+          )
+        }
+      if (saved) seriesStore.updateData { it + (series.identifier to stored) }
+    }
     return id
   }
 
@@ -125,14 +145,7 @@ internal fun FreeBookChapter.toChapter(): Chapter =
     markData = emptyList(),
   )
 
-internal suspend fun BookmarkRepo.moveBookmarks(
-  before: BookContent,
-  moved: Map<ChapterId, ChapterId>,
-) {
-  if (moved.isEmpty()) return
-  for (bookmark in bookmarks(before)) {
-    if (bookmark.bookId != before.id) continue
-    val chapter = moved[bookmark.chapterId] ?: continue
-    addBookmark(bookmark.copy(chapterId = chapter))
-  }
-}
+internal fun Map<ChapterId, ChapterId>.episodePosition(
+  chapterId: ChapterId,
+  time: Long,
+): BookPosition? = get(chapterId)?.let { BookPosition(it, time) }

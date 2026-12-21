@@ -54,7 +54,7 @@ class FreeBookLibraryTest {
     FreeBookLibrary(
       contentRepo = contentRepo,
       chapterRepo = chapterRepo,
-      bookmarkRepo = mockk(),
+      fileChanges = MemoryFileChangeRepo(contentRepo, chapterRepo),
       bookRepository = bookRepository,
       downloads = downloads,
       currentBookStore = currentBookStore,
@@ -229,6 +229,20 @@ class FreeBookLibraryTest {
   }
 
   @Test
+  fun `adding a series again keeps changes made while its episodes load`() = runTest {
+    val id = library.add(wolf)
+    library.remove(id)
+    coEvery { chapterRepo.put(any<List<Chapter>>()) } coAnswers { listenTo(id) }
+
+    val _ = library.add(wolf)
+
+    val book = contentRepo.get(id)!!
+    assertEquals(ChapterId(second), book.currentChapter)
+    assertEquals(90_000, book.positionInChapter)
+    assertEquals(1.5F, book.playbackSpeed)
+  }
+
+  @Test
   fun `a removed book whose chapter is gone starts again when it is added again`() = runTest {
     val id = library.add(wolf)
     listenTo(id)
@@ -250,7 +264,7 @@ class FreeBookLibraryTest {
       FreeBookLibrary(
         contentRepo = contentRepo,
         chapterRepo = chapterRepo,
-        bookmarkRepo = mockk(),
+        fileChanges = mockk(),
         bookRepository = bookRepository,
         downloads = downloads,
         currentBookStore = currentBookStore,

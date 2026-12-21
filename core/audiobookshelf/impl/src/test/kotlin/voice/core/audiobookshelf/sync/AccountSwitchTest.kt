@@ -126,7 +126,7 @@ class AccountSwitchTest {
     AudiobookshelfSync(
       accounts,
       http,
-      LibrarySync(http, contents, books, chapters, bookmarks, accounts),
+      LibrarySync(http, contents, books, chapters, mockk(), accounts),
       ProgressSync(
         http,
         books,
