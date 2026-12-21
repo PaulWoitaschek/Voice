@@ -1,8 +1,10 @@
 package voice.core.playback.session
 
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
@@ -39,6 +41,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.runner.RunWith
 import voice.core.data.Book
@@ -117,6 +120,36 @@ class LibrarySessionCallbackTest {
 
     assertTrue(result.isAccepted)
     assertFalse(result.availableSessionCommands.contains(customCommand))
+  }
+
+  @Test
+  fun `refreshed server chapters keep the live playback position`() = scope.runTest {
+    val id = BookId("abs://item/book")
+    val book = book(addBook().chapters, id)
+    books[id] = book
+    val marks = playbackItems(book)
+    val updated = MediaItemsWithStartPosition(marks, 1, 500)
+    every { voicePlayer.currentMediaItem } returns marks.last()
+    every { voicePlayer.currentPosition } returns 500L
+    every { voicePlayer.playbackParameters } returns PlaybackParameters.DEFAULT
+    every { voicePlayer.playerError } returns null
+    every {
+      mediaItemProvider.mediaItemsWithStartPosition(
+        book.update { it.copy(positionInChapter = 10_500) },
+      )
+    } returns updated
+    val args =
+      Bundle().apply {
+        putString(
+          CustomCommand.CUSTOM_COMMAND_EXTRA,
+          Json.encodeToString<CustomCommand>(CustomCommand.RefreshSeries(id)),
+        )
+      }
+
+    val _ = callback.onCustomCommand(session, app, customCommand, args).get()
+    runCurrent()
+
+    verify { voicePlayer.refreshSeries(updated) }
   }
 
   @Test
@@ -536,7 +569,12 @@ class LibrarySessionCallbackTest {
   }
 
   private fun playbackItems(book: Book) =
-    MediaItemProvider(mockk(), ApplicationProvider.getApplicationContext(), mockk(), mockk())
+    MediaItemProvider(
+        mockk(),
+        ApplicationProvider.getApplicationContext(),
+        mockk { every { uri(any<String>()) } returns Uri.EMPTY },
+        mockk(),
+      )
       .playbackItems(book)
 
   // platform: Unlike TestScope.backgroundScope, it doesn't fail the test when a future fails.

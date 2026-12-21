@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.isAudioSeries
+import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
@@ -356,7 +357,10 @@ class LibrarySessionCallback(
         player.setSkipSilenceEnabled(command.skipSilence)
       }
       is CustomCommand.RefreshSeries -> {
-        if (command.id.isAudioSeries && controller.packageName == context.packageName) {
+        if (
+          (command.id.isAudioSeries || command.id.isRemote) &&
+            controller.packageName == context.packageName
+        ) {
           scope.launch {
             val book =
               bookRepository.get(command.id)?.takeIf { it.content.isActive } ?: return@launch
