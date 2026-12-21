@@ -7,7 +7,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.snapshotFlow
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -34,9 +33,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.RecentBookSearchRepo
 import voice.core.data.seriesName
 import voice.core.data.store.CurrentBookStore
-import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
-import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchField
@@ -48,6 +45,7 @@ import voice.features.bookOverview.overview.authorKey
 import voice.features.bookOverview.overview.authorName
 import voice.features.bookOverview.overview.byAuthorKey
 import voice.features.bookOverview.overview.libraryEntries
+import voice.features.bookOverview.overview.liveBook
 import voice.features.bookOverview.overview.rememberServerBookStates
 import voice.features.bookOverview.overview.series
 import voice.features.bookOverview.overview.toItemViewState
@@ -114,24 +112,17 @@ class BookSearchViewModel(
     if (results == null) return BookSearchViewState.Idle(recentSearches)
     if (results.results.isEmpty()) return BookSearchViewState.NoResults(results.query)
 
-    val livePlaybackState = livePlaybackState(currentBookId)
-    val topResult = results.results.first().toViewState(livePlaybackState, serverStates)
+    val matches = results.results
+    val live = matches.liveBook(currentBookId, playerController) { it.book }
+    val stored = remember(matches, serverStates) { matches.map { it.toViewState(serverStates) } }
+    val rows =
+      live?.replaceIn(stored, matches[live.index].toViewState(serverStates, live.book)) ?: stored
     return BookSearchViewState.Results(
-      topResult = topResult,
-      topResultPlaying = playState == PlayStateManager.PlayState.Playing(topResult.id),
+      topResult = rows.first(),
+      topResultPlaying = playState == PlayStateManager.PlayState.Playing(rows.first().id),
       groups = results.groups,
-      otherResults =
-        results.results.drop(1).map { it.toViewState(livePlaybackState, serverStates) },
+      otherResults = rows.subList(1, rows.size),
     )
-  }
-
-  // ux: the stored position of the playing book lags behind
-  @Composable
-  private fun livePlaybackState(currentBookId: BookId?): LivePlaybackState? {
-    if (currentBookId == null) return null
-    return remember(currentBookId) { playerController.livePlaybackStateFlow(currentBookId) }
-      .collectAsStateWithLifecycle(initialValue = null)
-      .value
   }
 
   @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -303,10 +294,9 @@ private val TagFields =
   )
 
 private fun BookSearchResult.toViewState(
-  livePlaybackState: LivePlaybackState?,
   serverStates: ServerBookStates,
+  book: Book = this.book,
 ): SearchResultViewState {
-  val book = livePlaybackState?.let(book::overlay) ?: book
   val item = book.toItemViewState(serverStates)
   return SearchResultViewState(
     id = book.id,

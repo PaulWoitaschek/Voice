@@ -17,6 +17,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -378,6 +379,39 @@ class BookSearchViewModelTest {
 
       assertEquals(expected = listOf(author("J.R.R. Tolkien", bookCount = 3)), actual = state.rows)
     }
+
+  @Test
+  fun `search only follows playback while the current book is in the results`() = runTest {
+    val playback = MutableStateFlow<LivePlaybackState?>(null)
+    every { playerController.livePlaybackStateFlow(carrie.id) } returns playback
+    currentBookStore.updateData { carrie.id }
+    coEvery { search.search("wind") } returns listOf(kingkiller.result(BookSearchField.Title))
+    val viewModel = viewModel()
+
+    testState(viewModel) {
+      viewModel.onRecentSearchClick("wind")
+      awaitState<BookSearchViewState.Results>()
+      verify { playerController wasNot Called }
+
+      viewModel.onRecentSearchClick("king")
+      val before = awaitState<BookSearchViewState.Results> { it.topResult.id == shining.id }
+      val live = LivePlaybackState(carrie.id, carrie.currentChapter.id, 5_000, true, 1F)
+      playback.value = live
+      val during =
+        awaitState<BookSearchViewState.Results> {
+          it.otherResults.first().progress == carrie.overlay(live).toItemViewState().progress
+        }
+      assertSame(before.topResult, during.topResult)
+      assertSame(before.otherResults.last(), during.otherResults.last())
+
+      playback.value = live.copy(bookId = shining.id)
+      assertEquals(expected = before, actual = awaitItem())
+
+      viewModel.onRecentSearchClick("wind")
+      awaitState<BookSearchViewState.Results> { it.topResult.id == kingkiller.id }
+      assertEquals(expected = 0, actual = playback.subscriptionCount.value)
+    }
+  }
 
   @Test
   fun `the playing book shows its live progress`() = runTest {
