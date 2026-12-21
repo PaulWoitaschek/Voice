@@ -33,7 +33,7 @@ internal fun freeBook(identifier: String = "emma"): Book =
     chapter = "https://host.test/$identifier/1.mp3",
   )
 
-private fun streamedBook(
+internal fun streamedBook(
   id: String,
   chapter: String,
 ): Book {

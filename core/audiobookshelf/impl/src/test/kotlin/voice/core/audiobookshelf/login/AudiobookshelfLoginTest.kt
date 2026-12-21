@@ -10,6 +10,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
@@ -119,15 +120,14 @@ class AudiobookshelfLoginTest {
   }
 
   @Test
-  fun `reading a saved account preserves its books and starts a fresh login`() {
+  fun `reading a saved account keeps its login across updates`() {
     val first = account()
     val saved = audiobookshelfJson.encodeToString(first)
     val restored = audiobookshelfJson.decodeFromString<Account>(saved)
 
-    assertFalse(saved.contains("loginId"))
     assertFalse(saved.contains("ownerKey"))
     assertTrue(first.sameOwner(restored))
-    assertFalse(first.sameLogin(restored))
+    assertTrue(first.sameLogin(restored))
   }
 
   @Test
@@ -179,6 +179,7 @@ class AudiobookshelfLoginTest {
     Account(
       serverUrl = server.url("/").toString(),
       userId = "1",
+      loginId = Uuid.random(),
       username = "paul",
       accessToken = "old",
       refreshToken = "old",
@@ -229,12 +230,14 @@ class AudiobookshelfLoginTest {
     )
     val stored = account().copy(libraryNames = mapOf("library" to "Kids"), needsLogin = true)
     val accountStore = MemoryDataStore<Account?>(stored)
-    val serverLogin = serverLogin(accountStore)
+    val serverAccount = mockk<AudiobookshelfAccount>(relaxUnitFun = true)
+    val serverLogin = serverLogin(accountStore, serverAccount)
 
     val found = assertIs<FindServerResult.Found>(serverLogin.findServer(server.url("/").toString()))
     val login = assertIs<LoginResult.Success>(serverLogin.login(found.server, "paul", "voice"))
 
     assertTrue(serverLogin.renewLogin(login.login))
+    coVerify { serverAccount.stopPlaybackAndSync() }
     val renewed = accountStore.data.first()!!
     assertNotEquals(stored.loginId, renewed.loginId)
     assertEquals(

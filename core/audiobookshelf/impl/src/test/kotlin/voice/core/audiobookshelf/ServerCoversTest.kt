@@ -18,7 +18,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -27,11 +29,14 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.Headers.Companion.headersOf
+import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import voice.core.audiobookshelf.account.AccountStore
+import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.audiobookshelf.login.LibrariesPreviews
 
 @RunWith(AndroidJUnit4::class)
 class ServerCoversTest {
@@ -78,10 +83,13 @@ class ServerCoversTest {
   }
 
   @Test
-  fun `a cover seen before loads from the cache offline`() = runTest {
+  fun `a cover seen before sign-out still loads offline for the same account`() = runTest {
     server.enqueue(cover())
     assertEquals(DataSource.NETWORK, fetch().dataSource)
     server.close()
+    val account = accountStore.data.first()!!
+    val _ = accountStore.updateData { null }
+    val _ = accountStore.updateData { account.copy(loginId = Uuid.random()) }
 
     assertEquals(DataSource.DISK, fetch().dataSource)
   }
@@ -97,7 +105,8 @@ class ServerCoversTest {
   }
 
   @Test
-  fun `a cover that arrives after sign-out does not show`() = runTest {
+  fun `a cover that arrives after sign-out stays out of the cache on the next login`() = runTest {
+    val account = accountStore.data.first()!!
     server.dispatcher =
       object : Dispatcher() {
         override fun dispatch(request: RecordedRequest): MockResponse {
@@ -107,6 +116,42 @@ class ServerCoversTest {
       }
 
     assertFailsWith<IOException> { fetch() }
+    server.close()
+    val _ = accountStore.updateData { account.copy(loginId = Uuid.random()) }
+    assertFailsWith<IOException> { fetch() }
+  }
+
+  @Test
+  fun `a late preview cannot supply the cover for the next login of the same account`() = runTest {
+    val previews = LibrariesPreviews(AudiobookshelfHttp(accountStore, OkHttpClient()), context)
+    val account = accountStore.data.first()!!
+    server.dispatcher =
+      object : Dispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse {
+          val body =
+            when (request.url.encodedPath) {
+              "/api/libraries" ->
+                """{"libraries":[{"id":"lib","name":"Books","mediaType":"book"}]}"""
+              "/api/libraries/lib/items" ->
+                """{"results":[{"id":"item","libraryId":"lib","mediaType":"book","media":{"metadata":{},"coverPath":"cover.jpg"}}]}"""
+              "/api/items/item/cover" -> {
+                if (request.headers["Authorization"] == "Bearer ${account.accessToken}") {
+                  val _ = runBlocking { accountStore.updateData { null } }
+                  "late"
+                } else "fresh"
+              }
+              else -> return MockResponse(code = 404)
+            }
+          return MockResponse(body = body)
+        }
+      }
+
+    val _ = previews.load(account, stored = true)
+    assertNull(accountStore.data.first())
+    val next = account.copy(loginId = Uuid.random(), accessToken = "new")
+    val _ = accountStore.updateData { next }
+
+    assertEquals("fresh", previews.load(next, stored = true)!!.covers.single().readText())
   }
 
   @Test

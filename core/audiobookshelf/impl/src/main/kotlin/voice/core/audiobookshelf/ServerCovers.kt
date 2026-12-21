@@ -2,6 +2,7 @@ package voice.core.audiobookshelf
 
 import coil3.ImageLoader
 import coil3.Uri
+import coil3.decode.DataSource
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
@@ -42,7 +43,12 @@ public class ServerCovers internal constructor(private val accountStore: Account
         throw IOException("The server sent no image")
       }
       if (!account.sameLogin(accountStore.data.first())) {
-        if (result is SourceFetchResult) result.source.close()
+        if (result is SourceFetchResult) {
+          result.source.close()
+          if (result.dataSource == DataSource.NETWORK) {
+            imageLoader.diskCache?.remove(cacheOptions.diskCacheKey!!)
+          }
+        }
         throw IOException("The login changed")
       }
       result

@@ -40,7 +40,8 @@ internal data class Account(
   val libraryNames: Map<String, String> = emptyMap(),
   val serverVersion: String,
   val needsLogin: Boolean = false,
-  @Transient val loginId: Uuid = Uuid.random(),
+  // compat: DataStore reads the file again before each write, including for older accounts
+  val loginId: Uuid = Uuid.NIL,
 ) {
   @Transient
   val ownerKey: String =

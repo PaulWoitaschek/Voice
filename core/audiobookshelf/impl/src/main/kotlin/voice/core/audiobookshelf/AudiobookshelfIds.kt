@@ -5,7 +5,7 @@ import voice.core.data.AUDIOBOOKSHELF_SCHEME
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 
-// guard: older ids have no owner. No account can claim their unsent changes.
+// guard: Voice cannot tell which account owns unsent changes for older ids
 private val Account.itemPrefix: String
   get() = "$AUDIOBOOKSHELF_SCHEME://item/$ownerKey/"
 

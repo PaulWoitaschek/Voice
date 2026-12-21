@@ -119,6 +119,7 @@ class AudiobookshelfHttpTest {
     Account(
       serverUrl = server.url("/").toString(),
       userId = "first",
+      loginId = Uuid.random(),
       username = "first",
       accessToken = "access",
       refreshToken = "refresh",

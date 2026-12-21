@@ -9,7 +9,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import mockwebserver3.Dispatcher
@@ -85,6 +87,19 @@ class LibrarySyncTest {
     coVerify { contentRepo.put(listOf(stored.copy(serverLibraryId = "library"))) }
     assertEquals(mapOf("library" to "Kids"), accountStore.data.first()?.libraryNames)
   }
+
+  @Test
+  fun `a late library response cannot rename libraries after the same listener signs in again`() =
+    runTest {
+      val next = account.copy(loginId = Uuid.random(), libraryNames = mapOf("library" to "New"))
+
+      syncLargeLibrary(emptyContentRepo(), emptyList()) {
+        val _ = runBlocking { accountStore.updateData { next } }
+        LibrariesResponse(listOf(AbsLibrary("library", "Old", "book")))
+      }
+
+      assertEquals(next, accountStore.data.first())
+    }
 
   @Test
   fun `a free book stays in the library when the server doesn't have it`() = runTest {
@@ -347,6 +362,7 @@ class LibrarySyncTest {
     contentRepo: BookContentRepo,
     items: List<AbsLibraryItem>,
     failure: MockResponse? = null,
+    libraries: () -> LibrariesResponse = { LibrariesResponse(emptyList()) },
   ) {
     val itemsById = items.associateBy { it.id }
     var batches = 0
@@ -373,7 +389,7 @@ class LibrarySyncTest {
                   .libraryItemIds
               json(BatchGetResponse(ids.map(itemsById::getValue)))
             }
-            path == "/api/libraries" -> json(LibrariesResponse(emptyList()))
+            path == "/api/libraries" -> json(libraries())
             else -> MockResponse(code = 404)
           }
         }

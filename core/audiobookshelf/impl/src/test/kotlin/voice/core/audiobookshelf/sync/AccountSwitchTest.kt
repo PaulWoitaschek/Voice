@@ -25,6 +25,7 @@ import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.AudiobookshelfAccount
 import voice.core.audiobookshelf.account.SyncedBookmarksStore
+import voice.core.audiobookshelf.account.SyncedProgress
 import voice.core.audiobookshelf.account.SyncedProgressStore
 import voice.core.audiobookshelf.api.AbsBookmark
 import voice.core.audiobookshelf.api.AbsMediaProgress
@@ -35,6 +36,7 @@ import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.audiobookshelf.streamedBook
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
 import voice.core.data.BookContent
@@ -58,11 +60,19 @@ class AccountSwitchTest {
   private val server = MockWebServer().apply { start() }
   private val first = testAccount.copy(serverUrl = server.url("/").toString())
   private val second = first.copy(userId = "second", accessToken = "second")
+  private val otherServer = MockWebServer().apply { start() }
+  private val elsewhere = first.copy(serverUrl = otherServer.url("/").toString())
   private val item = item(listOf(track(1, 0.0, 600.0, "book.mp3")))
   private val accounts = AccountStore(MemoryDataStore<Account?>(null))
   private val current = CurrentBookStore(MemoryDataStore<BookId?>(null))
   private val http = AudiobookshelfHttp(accounts, OkHttpClient())
-  private val stored = MemoryBookRepository(book(first), book(second))
+  private val legacy =
+    streamedBook("abs://item/item", "abs://item/item/track/1/ino1").update {
+      it.copy(isActive = false, positionInChapter = 25_000)
+    }
+  private val progress = SyncedProgressStore(MemoryDataStore(emptyMap()))
+  private val titles = SyncedBookmarksStore(MemoryDataStore(emptyMap()))
+  private val stored = MemoryBookRepository(book(first), book(second), book(elsewhere), legacy)
   private val books =
     object : BookRepository by stored {
       override suspend fun all(): List<Book> = stored.all().filter { it.content.isActive }
@@ -111,7 +121,7 @@ class AccountSwitchTest {
       ProgressSync(
         http,
         books,
-        SyncedProgressStore(MemoryDataStore(emptyMap())),
+        progress,
         state,
         player,
         RemoteProgressImpl(
@@ -122,7 +132,7 @@ class AccountSwitchTest {
         ),
         accounts,
       ),
-      BookmarkSync(http, books, bookmarks, SyncedBookmarksStore(MemoryDataStore(emptyMap()))),
+      BookmarkSync(http, books, bookmarks, titles),
       downloads,
       mockk(),
       mockk(relaxUnitFun = true),
@@ -156,6 +166,54 @@ class AccountSwitchTest {
   @After
   fun close() {
     server.close()
+    otherServer.close()
+  }
+
+  @Test
+  fun `unowned changes and comparison data stay local even before the old book is hidden`() =
+    runTest {
+      stored.updateBook(legacy.id) { it.copy(isActive = true) }
+      val local =
+        Bookmark(
+          legacy.id,
+          legacy.content.currentChapter,
+          "Private",
+          40_000,
+          legacy.content.addedAt,
+          Bookmark.Id.random(),
+        )
+      notes[local.id] = local
+      val previous = SyncedProgress(10_000, false, 1)
+      progress.updateData { mapOf(legacy.id.value to previous) }
+      titles.updateData { mapOf("item@40" to "Old") }
+
+      assertTrue(syncAs(first, original).isEmpty())
+      sync.hideOtherAccounts(first)
+      assertTrue(syncAs(first, original).isEmpty())
+
+      assertEquals(legacy, stored.get(legacy.id))
+      assertEquals(previous, progress.data.first()[legacy.id.value])
+      assertEquals("Old", titles.data.first()["item@40"])
+      assertEquals(local, notes[local.id])
+      assertEquals("First", notes.values.single { it.bookId == first.bookId(item.id) }.title)
+    }
+
+  @Test
+  fun `the same listener and item on a different server cannot claim offline changes`() = runTest {
+    leaveFirst {
+      val saved = notes.values.single()
+      notes[saved.id] = saved.copy(title = "Edited")
+    }
+    assertTrue(
+      syncAs(elsewhere, original.copy(mediaProgress = emptyList(), bookmarks = emptyList()))
+        .isEmpty(),
+    )
+    assertEquals(0, books.get(elsewhere.bookId(item.id))!!.position)
+    leave()
+    assertEquals("PATCH", syncAs(first, original).single().method)
+    assertTrue(
+      syncAs(first, original.copy(bookmarks = listOf(note.copy(title = "Edited")))).isEmpty(),
+    )
   }
 
   @Test
@@ -254,11 +312,16 @@ class AccountSwitchTest {
   }
 
   private suspend fun leave() {
+    val server = server(accounts.data.first()!!)
     connection.signOut()
     assertEquals("/logout", server.takeRequest(1, TimeUnit.SECONDS)!!.url.encodedPath)
   }
 
+  private fun server(account: Account) =
+    if (account.serverUrl == elsewhere.serverUrl) otherServer else server
+
   private suspend fun syncAs(account: Account, user: AbsUser): List<RecordedRequest> {
+    val server = server(account)
     val login = accounts.updateData { it ?: account.copy(loginId = Uuid.random()) }!!
     server.dispatcher =
       object : Dispatcher() {

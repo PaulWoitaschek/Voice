@@ -71,7 +71,9 @@ internal class LibrariesPreviews(
     stored: Boolean,
   ): File? {
     val folder =
-      File(context.cacheDir, "audiobookshelfPreview/${account.ownerKey}").apply { mkdirs() }
+      File(context.cacheDir, "audiobookshelfPreview/${account.ownerKey}/${account.loginId}").apply {
+        mkdirs()
+      }
     val file = File(folder, "$itemId.jpg")
     if (file.exists()) return file
     val url = "${account.serverUrl}api/items/$itemId/cover?width=400&format=jpeg"

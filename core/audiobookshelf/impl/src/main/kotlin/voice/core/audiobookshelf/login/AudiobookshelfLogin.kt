@@ -100,6 +100,7 @@ internal constructor(
             refreshToken = refreshToken,
             libraryIds = emptyList(),
             serverVersion = server.version,
+            loginId = Uuid.random(),
           ),
           previousLoginId,
         ),
@@ -133,7 +134,7 @@ internal constructor(
       } else current
     accountStore.withLoginLock {
       if (accountStore.data.first()?.loginId != expected?.loginId) return@withLoginLock
-      if (expected != null) sync.cancel()
+      if (expected != null) serverAccount.stopPlaybackAndSync()
       analytics.event("audiobookshelf_connected", mapOf("libraries" to libraryIds.size.toString()))
       accountStore.updateData { pending.account.copy(libraryIds = libraryIds) }
       sync.sync(force = true)
@@ -146,7 +147,7 @@ internal constructor(
     if (current.loginId != pending.previousLoginId || !current.sameOwner(pending.account)) {
       return@withLoginLock false
     }
-    sync.cancel()
+    serverAccount.stopPlaybackAndSync()
     accountStore.updateData {
       pending.account.copy(libraryIds = current.libraryIds, libraryNames = current.libraryNames)
     }

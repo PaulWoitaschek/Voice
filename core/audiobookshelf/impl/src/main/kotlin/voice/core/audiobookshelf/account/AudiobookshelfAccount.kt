@@ -57,6 +57,12 @@ internal constructor(
     sync.sync(force = true)
   }
 
+  internal suspend fun stopPlaybackAndSync() {
+    sync.cancel()
+    val loaded = playerController.livePlaybackState()?.bookId ?: currentBookStore.data.first()
+    if (loaded?.isRemote == true) playerController.unload(loaded)
+  }
+
   override suspend fun signOut() {
     signOut(accountStore.data.first() ?: return)
   }
@@ -69,9 +75,7 @@ internal constructor(
         analytics.event("audiobookshelf_signed_out")
         withContext(NonCancellable) {
           accountStore.updateData { null }
-          sync.cancel()
-          val loaded = playerController.livePlaybackState()?.bookId ?: currentBookStore.data.first()
-          if (loaded?.isRemote == true) playerController.unload(loaded)
+          stopPlaybackAndSync()
           sync.hideOtherAccounts(null)
           downloads.removeServerDownloads()
           sync.onSignedOut()
