@@ -69,10 +69,7 @@ class MediaItemProvider(
       is MediaId.ChapterMark -> {
         val book = bookRepository.get(mediaId.bookId) ?: return null
         val playbackItems = book.playbackItems()
-        val playbackItem =
-          playbackItems.firstOrNull {
-            it.chapter.id == mediaId.chapterId && it.markIndex == mediaId.markIndex
-          } ?: return null
+        val playbackItem = playbackItems.findMark(mediaId) ?: return null
         mediaItem(playbackItem, book, playbackItems.size)
       }
       MediaId.Recent -> recent()
@@ -80,7 +77,18 @@ class MediaItemProvider(
     }
   }
 
-  fun mediaItemsWithStartPosition(book: Book): MediaItemsWithStartPosition {
+  // compat: A car can keep a mark after a scan changes its end or removes it.
+  private fun List<PlaybackItem>.findMark(mark: MediaId.ChapterMark): PlaybackItem? = firstOrNull {
+    it.chapter.id == mark.chapterId && it.markIndex == mark.markIndex
+  }
+
+  fun mediaItemsWithStartPosition(
+    book: Book,
+    mark: MediaId.ChapterMark? = null,
+  ): MediaItemsWithStartPosition {
+    val requested = mark?.let { book.playbackItems().findMark(it) }
+    if (requested != null)
+      return MediaItemsWithStartPosition(playbackItems(book), requested.index, 0)
     val startItem =
       book.playbackItemForPosition(
         chapterId = book.content.currentChapter,
@@ -91,30 +99,6 @@ class MediaItemProvider(
       startItem?.index ?: 0,
       startItem?.positionInMediaItem(book.content.positionInChapter) ?: 0,
     )
-  }
-
-  suspend fun mediaItemsWithStartPosition(id: String): MediaItemsWithStartPosition? {
-    return when (val mediaId = id.toMediaIdOrNull()) {
-      is MediaId.Book -> {
-        val book = bookRepository.get(mediaId.id) ?: return null
-        mediaItemsWithStartPosition(book)
-      }
-      is MediaId.ChapterMark -> {
-        val book = bookRepository.get(mediaId.bookId) ?: return null
-        // compat: Not the whole id: the end of a mark moves when a file duration is corrected, so a
-        // car can still hold an id with the old end, or the id of a mark that a rescan removed.
-        val startItem =
-          book.playbackItems().firstOrNull {
-            it.chapter.id == mediaId.chapterId && it.markIndex == mediaId.markIndex
-          } ?: return mediaItemsWithStartPosition(book)
-        MediaItemsWithStartPosition(playbackItems(book), startItem.index, 0)
-      }
-      is MediaId.Chapter,
-      is MediaId.Category,
-      MediaId.Root,
-      MediaId.Recent,
-      null -> null
-    }
   }
 
   suspend fun chapters(bookId: BookId): List<MediaItem>? {
@@ -262,3 +246,7 @@ private fun Book.completionExtras(): Bundle =
         putInt(EXTRAS_KEY_COMPLETION_STATUS, EXTRAS_VALUE_COMPLETION_STATUS_FULLY_PLAYED)
     }
   }
+
+internal fun Book.startForPlay(): Book =
+  if (position < duration - 1) this
+  else update { it.copy(currentChapter = it.chapters.first(), positionInChapter = 0) }

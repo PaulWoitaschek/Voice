@@ -7,7 +7,6 @@ import voice.core.data.ListeningEvent
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
-import voice.core.playback.awaitState
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
@@ -31,13 +30,14 @@ class ActivePlayback(
   }
 
   fun detach() {
+    player.cancelPendingSeeks()
     if (coordinator.session === this) coordinator.session = null
     app.livePlayback.detach(player)
   }
 
   internal fun position(): PlaybackPosition? = player.playbackPosition()
 
-  internal suspend fun applyMarkIfLoaded(book: Book) {
+  internal fun applyMarkIfLoaded(book: Book) {
     if (player.currentBookId() != book.id) return
     val target =
       PlaybackPosition(book.id, book.content.currentChapter, book.content.positionInChapter)
@@ -50,14 +50,6 @@ class ActivePlayback(
       val items = mediaItemProvider.mediaItemsWithStartPosition(book)
       player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
       player.prepare()
-    }
-    // order: Next and history read the controller, which can still report the previous chapter.
-    val controller = app.connection.connected ?: return
-    val applied = position()
-    val _ = controller.awaitState {
-      controller.currentBookId() != book.id ||
-        (!controller.playWhenReady && controller.playbackPosition() == applied) ||
-        position() != applied
     }
   }
 
@@ -77,9 +69,7 @@ class ActivePlayback(
           player.getMediaItemAt(target.index).mediaId.toMediaIdOrNull() != target.mediaId)
     )
       return false
-    // order: A local command can reach the player or the controller first.
-    val controller = app.connection.connected ?: return true
-    return !controller.playbackFacts().wantsPlayback && controller.playbackPosition() == from
+    return true
   }
 
   internal fun seek(position: RemotePosition, from: PlaybackPosition, target: PlaybackItem) {

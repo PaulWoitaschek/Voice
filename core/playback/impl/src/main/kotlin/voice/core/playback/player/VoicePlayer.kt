@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
+import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.ListeningEvent
 import voice.core.data.isAudioSeries
@@ -38,6 +39,7 @@ import voice.core.playback.history.playbackPosition
 import voice.core.playback.loadForCommand
 import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
+import voice.core.playback.needsDefaultSpeed
 import voice.core.playback.nextChapterTarget
 import voice.core.playback.playbackFacts
 import voice.core.playback.playstate.PositionUpdater
@@ -176,9 +178,22 @@ class VoicePlayer(
     seekForward()
   }
 
-  override fun seekBack() = skip(ListeningEvent.Type.SkipBack)
+  override fun seekBack() {
+    skip(ListeningEvent.Type.SkipBack, commandSourceResolver.current())
+  }
 
-  override fun seekForward() = skip(ListeningEvent.Type.SkipForward)
+  override fun seekForward() {
+    skip(ListeningEvent.Type.SkipForward, commandSourceResolver.current())
+  }
+
+  internal suspend fun skipFrom(type: ListeningEvent.Type, source: ListeningEvent.Source) {
+    val job = skip(type, CommandSource(source))
+    try {
+      job.join()
+    } finally {
+      job.cancel()
+    }
+  }
 
   internal var pendingSeeks = 0
     private set
@@ -186,7 +201,7 @@ class VoicePlayer(
   private var seekGeneration = 0
   private var pendingRestart: Job? = null
 
-  private fun cancelPendingSeeks() {
+  internal fun cancelPendingSeeks() {
     seekGeneration++
     pendingSeeks = 0
   }
@@ -214,12 +229,12 @@ class VoicePlayer(
     }
   }
 
-  private fun skip(type: ListeningEvent.Type) {
+  @IgnorableReturnValue
+  private fun skip(type: ListeningEvent.Type, source: CommandSource?): Job {
     localCommand()
-    val source = commandSourceResolver.current()
-    val position = player.playbackPosition()
-    launchSeek({ seekTimeStore.data.first() }) { skipAmount ->
-      recordExternalCommand(source, type, position)
+    return launchSeek({ seekTimeStore.data.first() }, start = CoroutineStart.UNDISPATCHED) {
+      skipAmount ->
+      recordCommand(source, type, player.playbackPosition())
       val facts = player.playbackFacts()
       if (facts.actionFor(type) == PlaybackAction.Pause) player.pause()
       if (facts.failed) player.prepare()
@@ -286,7 +301,7 @@ class VoicePlayer(
         ListeningEvent.Type.ChapterChange
       }
     if (player.playbackFacts().actionFor(type) == PlaybackAction.Pause) player.pause()
-    recordExternalCommand(
+    recordCommand(
       source = source,
       type = type,
       position = player.playbackPosition(),
@@ -294,7 +309,7 @@ class VoicePlayer(
     )
   }
 
-  private fun recordExternalCommand(
+  private fun recordCommand(
     source: CommandSource?,
     type: ListeningEvent.Type,
     position: PlaybackPosition?,
@@ -355,10 +370,18 @@ class VoicePlayer(
     super.setMediaItems(mediaItems, startIndex, startPositionMs)
   }
 
-  override fun setPlayWhenReady(playWhenReady: Boolean) {
+  internal fun playFrom(source: ListeningEvent.Source) =
+    setPlayWhenReady(true, CommandSource(source))
+
+  internal fun pauseFrom(source: ListeningEvent.Source) =
+    setPlayWhenReady(false, CommandSource(source))
+
+  override fun setPlayWhenReady(playWhenReady: Boolean) =
+    setPlayWhenReady(playWhenReady, commandSourceResolver.current())
+
+  private fun setPlayWhenReady(playWhenReady: Boolean, source: CommandSource?) {
     localCommand()
     Logger.d("setPlayWhenReady=$playWhenReady")
-    val source = commandSourceResolver.current()
     val type = if (playWhenReady) ListeningEvent.Type.Play else ListeningEvent.Type.Pause
     val action = player.playbackFacts().actionFor(type, stopped)
     if (action == PlaybackAction.Restart) {
@@ -383,10 +406,13 @@ class VoicePlayer(
   ) {
     val playWhenReady = type == ListeningEvent.Type.Play
     if (action != PlaybackAction.Keep) {
-      recordExternalCommand(source, type, player.playbackPosition())
+      // mirror: [SleepTimerImpl] already records the shake that resumes playback.
+      if (!playWhenReady || source?.source != ListeningEvent.Source.SleepTimer) {
+        recordCommand(source, type, player.playbackPosition())
+      }
       if (playWhenReady) {
         stopped = false
-        trackPlay(source)
+        trackPlay(source?.source)
       }
     }
 
@@ -399,11 +425,8 @@ class VoicePlayer(
     super.setPlayWhenReady(playWhenReady)
   }
 
-  private fun trackPlay(commandSource: CommandSource?) {
+  private fun trackPlay(source: ListeningEvent.Source?) {
     val bookId = player.currentBookId() ?: return
-    // mirror: [CommandSourceResolver] gives no source for the app's own controllers, which
-    // record theirs right before they play
-    val source = commandSource?.source ?: historyRecorder.lastSource
     listeningSessionRecorder.playPressed(source)
     analytics.event(
       "play",
@@ -444,6 +467,17 @@ class VoicePlayer(
     // one
     val bookId = player.currentBookId() ?: return
     positionUpdater.updateBook(bookId, effect, update)
+  }
+
+  internal suspend fun saveDefaultSpeed(book: Book) {
+    if (!book.content.needsDefaultSpeed) return
+    val speed = lastPlaybackSpeedStore.data.first()
+    if (speed == book.content.playbackSpeed) return
+    // order: After Play, [needsDefaultSpeed] is false even if we did not save the speed.
+    repo.updateBook(book.id) { current ->
+      if (current.isActive && current.needsDefaultSpeed) current.copy(playbackSpeed = speed)
+      else current
+    }
   }
 
   fun applySettings(content: BookContent) {
