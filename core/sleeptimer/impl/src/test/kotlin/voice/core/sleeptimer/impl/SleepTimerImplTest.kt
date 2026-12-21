@@ -74,7 +74,7 @@ class SleepTimerImplTest {
         }
       every { record(any(), any()) } just Runs
       every {
-        play(any())
+        resumeLoadedBook()
       } answers
         {
           playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
@@ -243,7 +243,7 @@ class SleepTimerImplTest {
 
     shakeDetector.shake()
     runCurrent()
-    verify(exactly = 1) { playerController.play(source = null) }
+    verify(exactly = 1) { playerController.resumeLoadedBook() }
     assertEquals(
       expected = SleepTimerState.Enabled.WithDuration(longDuration),
       actual = sleepTimer.state.value,
@@ -274,7 +274,7 @@ class SleepTimerImplTest {
     )
     assertEquals(expected = 1F, actual = setVolumeSlots.last())
     verify(exactly = 0) { playerController.pauseWithRewind(any()) }
-    verify(exactly = 0) { playerController.play(any()) }
+    verify(exactly = 0) { playerController.resumeLoadedBook() }
     verify {
       playerController.record(
         ListeningEvent.Type.SleepTimerExtended,
@@ -314,7 +314,7 @@ class SleepTimerImplTest {
       expected = SleepTimerState.Enabled.WithDuration(5.seconds),
       actual = sleepTimer.state.value,
     )
-    verify(exactly = 0) { playerController.play(any()) }
+    verify(exactly = 0) { playerController.resumeLoadedBook() }
     verify {
       playerController.record(
         ListeningEvent.Type.SleepTimerStarted,

@@ -43,7 +43,9 @@ interface PlayerController {
 
   fun next(bookId: BookId)
 
-  fun play(source: ListeningEvent.Source? = ListeningEvent.Source.App)
+  fun playSelected(bookId: BookId, source: ListeningEvent.Source = ListeningEvent.Source.App)
+
+  fun resumeLoadedBook()
 
   fun playPause(bookId: BookId)
 

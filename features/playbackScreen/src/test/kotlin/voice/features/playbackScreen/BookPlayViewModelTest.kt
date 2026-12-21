@@ -333,31 +333,37 @@ class BookPlayViewModelTest {
       expected =
         listOf(
           BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[0].id, 0),
             number = 1,
             name = "Chapter Start",
             time = "0:00",
           ),
           BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[0].id, 120000),
             number = 2,
             name = "Middle Section",
             time = "2:00",
           ),
           BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[0].id, 240000),
             number = 3,
             name = null,
             time = "4:00",
           ),
           BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[1].id, 0),
             number = 4,
             name = "Chapter Start",
             time = "5:00",
           ),
           BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[1].id, 120000),
             number = 5,
             name = "Middle Section",
             time = "7:00",
           ),
           BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[1].id, 240000),
             number = 6,
             name = null,
             time = "9:00",
@@ -793,7 +799,8 @@ class BookPlayViewModelTest {
 
   @Test
   fun `a seek in the current mark reaches the player before the next tap`() = scope.runTest {
-    viewModel.seekTo(10.seconds)
+    val start = PlaybackPosition(book.id, book.currentChapter.id, 120_000)
+    viewModel.seekTo(start, 10.seconds)
     viewModel.playPause()
     runCurrent()
 
@@ -805,6 +812,8 @@ class BookPlayViewModelTest {
 
   @Test
   fun `a chapter that no longer exists sends no seek`() = scope.runTest {
+    viewModel.onCurrentChapterClick()
+    runCurrent()
     viewModel.onChapterClick(number = 99)
     runCurrent()
 
@@ -826,7 +835,7 @@ class BookPlayViewModelTest {
   @Test
   fun `volume gain and skip silence target the open book`() = scope.runTest {
     viewModel.onVolumeGainChanged(Decibel(3F))
-    viewModel.toggleSkipSilence()
+    viewModel.skipSilence(true)
     runCurrent()
 
     verify {

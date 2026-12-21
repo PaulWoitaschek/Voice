@@ -122,7 +122,7 @@ internal constructor(
             ListeningEvent.Type.SleepTimerExtended,
             ListeningEvent.Source.SleepTimer,
           )
-          playerController.play(source = null)
+          playerController.resumeLoadedBook()
         }
         RestartTrigger.Play -> {
           playerController.record(

@@ -19,7 +19,7 @@ import voice.core.playback.target
 @Inject
 class ActivePlayback(
   private val app: PlayerControllerImpl,
-  private val player: VoicePlayer,
+  internal val player: VoicePlayer,
   internal val positionUpdater: PositionUpdater,
   private val mediaItemProvider: MediaItemProvider,
   private val historyRecorder: ListeningHistoryRecorder,

@@ -20,6 +20,8 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import voice.core.data.BookId
+import voice.core.data.ChapterId
+import voice.core.playback.history.PlaybackPosition
 import voice.core.ui.AuroraBackground
 import voice.core.ui.CoverTheme
 import voice.core.ui.LocalSharedTransitionScope
@@ -159,6 +161,7 @@ private class BookPlayViewStatePreviewProvider : PreviewParameterProvider<BookPl
   override val values = sequence {
     val initial =
       BookPlayViewState(
+        chapterStart = PlaybackPosition(BookId("book"), ChapterId("chapter"), 0),
         chapterName = "The Signal",
         showPreviousNextButtons = true,
         cover = null,

@@ -24,8 +24,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerLibrary
 import voice.core.common.DispatcherProvider
@@ -34,6 +32,7 @@ import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Bookmark
+import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
 import voice.core.data.category
 import voice.core.data.displayName
@@ -52,6 +51,7 @@ import voice.core.playback.PlayerController
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.Jump
 import voice.core.playback.history.ListeningHistoryRecorder
+import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
@@ -92,7 +92,6 @@ class BookPlayViewModel(
 ) {
 
   private val scope = MainScope(dispatcherProvider)
-  private val commands = Mutex()
 
   private val viewEffectChannel = Channel<BookPlayViewEffect>(Channel.UNLIMITED)
   internal val viewEffects: Flow<BookPlayViewEffect> = viewEffectChannel.receiveAsFlow()
@@ -181,6 +180,7 @@ class BookPlayViewModel(
       title = book.name,
       author = book.author,
       showPreviousNextButtons = hasMoreThanOneChapter,
+      chapterStart = PlaybackPosition(bookId, book.currentChapter.id, currentMark.startMs),
       chapterName = currentMark.displayName(chapterNumber, chapterCount),
       duration = currentMark.durationMs.milliseconds,
       playedTime = positionInCurrentMark.milliseconds,
@@ -241,6 +241,7 @@ class BookPlayViewModel(
       title = currentlyPlaying.title,
       author = currentlyPlaying.author,
       showPreviousNextButtons = true,
+      chapterStart = PlaybackPosition(bookId, ChapterId(bookId.value), 0L),
       chapterName = currentlyPlaying.chapter,
       duration = 14.hours + 27.minutes,
       playedTime = 10.hours + 24.minutes,
@@ -318,51 +319,47 @@ class BookPlayViewModel(
 
   fun onPlaybackSpeedChanged(speed: Float) {
     dialogState.value = BookPlayDialogViewState.SpeedDialog(speed)
-    inOrder { player.setSpeed(bookId, speed) }
+    player.setSpeed(bookId, speed)
   }
 
   fun onVolumeGainChanged(gain: Decibel) {
     dialogState.value = volumeGainDialogViewState(gain)
-    inOrder { player.setGain(bookId, gain) }
+    player.setGain(bookId, gain)
   }
 
   fun next() {
-    inOrder { player.next(bookId) }
+    player.next(bookId)
   }
 
   fun previous() {
-    inOrder { player.previous(bookId) }
+    player.previous(bookId)
   }
 
   fun playPause() {
-    inOrder {
-      val startsPlaying = playStateManager.playState != PlayStateManager.PlayState.Playing(bookId)
-      player.playPause(bookId)
-      if (startsPlaying) {
-        scope.launch {
-          if (batteryOptimization.shouldRequest()) {
-            viewEffectChannel.trySend(BookPlayViewEffect.RequestIgnoreBatteryOptimization)
-            batteryOptimization.onBatteryOptimizationsRequested()
-          }
+    val startsPlaying = playStateManager.playState != PlayStateManager.PlayState.Playing(bookId)
+    player.playPause(bookId)
+    if (startsPlaying) {
+      scope.launch {
+        if (batteryOptimization.shouldRequest()) {
+          viewEffectChannel.trySend(BookPlayViewEffect.RequestIgnoreBatteryOptimization)
+          batteryOptimization.onBatteryOptimizationsRequested()
         }
       }
     }
   }
 
   fun rewind() {
-    inOrder { player.rewind(bookId) }
+    player.rewind(bookId)
   }
 
   fun onUpNextClick(id: BookId) {
-    inOrder {
-      player.playBook(id)
-      navigator.goTo(Destination.Playback(id))
-      navigator.remove(Destination.Playback(bookId))
-    }
+    player.playBook(id)
+    navigator.goTo(Destination.Playback(id))
+    navigator.remove(Destination.Playback(bookId))
   }
 
   fun fastForward() {
-    inOrder { player.fastForward(bookId) }
+    player.fastForward(bookId)
   }
 
   fun onCloseClick() {
@@ -389,6 +386,7 @@ class BookPlayViewModel(
                 val previousChapters = book.chapters.take(chapterIndex)
                 val number = previousChapters.sumOf { it.chapterMarks.count() } + markIndex + 1
                 BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+                  start = PlaybackPosition(bookId, chapter.id, chapterMark.startMs),
                   number = number,
                   name = chapterMark.displayName(number, chapterCount),
                   time = formatTime(previousChapters.sumOf { it.duration } + chapterMark.startMs),
@@ -400,20 +398,10 @@ class BookPlayViewModel(
   }
 
   fun onChapterClick(number: Int) {
-    inOrder {
-      val book = currentBook() ?: return@inOrder
-      var currentIndex = -1
-      book.chapters.forEach { chapter ->
-        chapter.chapterMarks.forEach { mark ->
-          currentIndex++
-          if (currentIndex == number - 1) {
-            player.setPosition(bookId, mark.startMs, chapter.id, ListeningEvent.Type.ChapterChange)
-            dialogState.value = null
-            return@inOrder
-          }
-        }
-      }
-    }
+    val dialog = dialogState.value as? BookPlayDialogViewState.SelectChapterDialog ?: return
+    val target = dialog.items.getOrNull(number - 1)?.start ?: return
+    player.setPosition(bookId, target.time, target.chapterId, ListeningEvent.Type.ChapterChange)
+    dialogState.value = null
   }
 
   fun onPlaybackSpeedIconClick() {
@@ -465,9 +453,7 @@ class BookPlayViewModel(
 
   fun onJumpBackClick(id: Long) {
     val jump = jump(id) ?: return
-    inOrder {
-      player.setPosition(bookId, jump.from.time, jump.from.chapterId, ListeningEvent.Type.JumpBack)
-    }
+    player.setPosition(bookId, jump.from.time, jump.from.chapterId, ListeningEvent.Type.JumpBack)
   }
 
   fun onJumpBackExpire(id: Long) {
@@ -478,17 +464,8 @@ class BookPlayViewModel(
   private fun jump(id: Long): Jump? =
     historyRecorder.lastJump.value?.takeIf { it.at.toEpochMilliseconds() == id }
 
-  fun seekTo(position: Duration) {
-    inOrder {
-      val book = currentBook() ?: return@inOrder
-      val currentChapter = book.currentChapter
-      val currentMark = currentChapter.markForPosition(book.content.positionInChapter)
-      player.setPosition(
-        bookId,
-        currentMark.startMs + position.inWholeMilliseconds,
-        currentChapter.id,
-      )
-    }
+  fun seekTo(start: PlaybackPosition, position: Duration) {
+    player.setPosition(bookId, start.time + position.inWholeMilliseconds, start.chapterId)
   }
 
   fun toggleSleepTimer() {
@@ -512,22 +489,12 @@ class BookPlayViewModel(
     navigator.goTo(Destination.BatteryOptimization)
   }
 
-  fun toggleSkipSilence() {
-    inOrder {
-      val skipSilence = currentBook()?.content?.skipSilence ?: return@inOrder
-      player.skipSilence(bookId, !skipSilence)
-    }
+  fun skipSilence(skip: Boolean) {
+    player.skipSilence(bookId, skip)
   }
 
   private suspend fun currentBook(): Book? {
     return currentBookResolver.book(bookId)
-  }
-
-  // order: a later tap must wait while a seek reads the current chapter
-  private fun inOrder(action: suspend () -> Unit) {
-    scope.launch {
-      commands.withLock { action() }
-    }
   }
 
   @AssistedFactory
