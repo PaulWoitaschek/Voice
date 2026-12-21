@@ -155,19 +155,26 @@ internal constructor(
   internal suspend fun syncNow(account: Account) {
     try {
       val api = http.authenticatedApi(account)
+      val beforeFirstRead = progressSync.beginRead()
       val userBeforeLibrary = api.me()
       if (userBeforeLibrary.id != account.userId || !accountStore.isCurrent(account)) return
       reachability.value = ServerReachability.Reachable
       // order: the library sync can take a while, and a book that starts to play before its place
       // arrived overwrites the place of the other device
-      progressSync.syncAll(account, userBeforeLibrary.mediaProgress, beforeLibrary = true)
+      progressSync.syncAll(
+        account,
+        userBeforeLibrary.mediaProgress,
+        beforeFirstRead,
+        beforeLibrary = true,
+      )
       syncLibrary(account)
       // order: this covers the books the library sync just fetched and what moved during it
+      val beforeSecondRead = progressSync.beginRead()
       val user = api.me()
       if (user.id != account.userId || !accountStore.isCurrent(account)) return
       val books = bookRepository.all()
-      progressSync.syncAll(account, user.mediaProgress)
-      bookmarkSync.sync(account, user.bookmarks, books)
+      progressSync.syncAll(account, user.mediaProgress, beforeSecondRead)
+      user.bookmarks?.let { bookmarkSync.sync(account, it, books) }
       lastSyncAt = SystemClock.elapsedRealtime()
       try {
         listeningSessionSync.sync(account, api, user.mediaProgress)

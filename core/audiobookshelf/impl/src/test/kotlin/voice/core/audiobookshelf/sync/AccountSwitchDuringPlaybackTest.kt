@@ -7,11 +7,16 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -28,11 +33,14 @@ import voice.core.audiobookshelf.account.SyncedProgressStore
 import voice.core.audiobookshelf.api.AbsMediaProgress
 import voice.core.audiobookshelf.api.AudiobookshelfApi
 import voice.core.audiobookshelf.api.PlaybackSessionResponse
+import voice.core.audiobookshelf.api.SessionSyncRequest
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.serverBook
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.playback.ListeningTime
+import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
@@ -50,12 +58,16 @@ class AccountSwitchDuringPlaybackTest {
     }
   private val http = mockk<AudiobookshelfHttp> { every { authenticatedApi(any()) } returns api }
   private val book = serverBook("item")
-  private val repo = MemoryBookRepository(book)
+  private val second = serverBook("second")
+  private val repo = MemoryBookRepository(book, second)
   private val synced = SyncedProgressStore(MemoryDataStore(emptyMap()))
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val states = PlayStateManager(playState)
-  private val player = mockk<PlayerController> { coEvery { livePlaybackState(any()) } returns null }
+  private val player =
+    mockk<PlayerController>(relaxUnitFun = true) {
+      coEvery { livePlaybackState(any()) } returns null
+    }
   private val progress =
     ProgressSync(
       http,
@@ -73,6 +85,259 @@ class AccountSwitchDuringPlaybackTest {
       ),
       accounts,
     )
+
+  @Test
+  fun `a read that predates a confirmed rewind checks the server again`() = runTest {
+    val reply = CompletableDeferred<Response<AbsMediaProgress>>()
+    coEvery { api.progress("item") } coAnswers
+      {
+        reply.await()
+      } andThen
+      Response.success(AbsMediaProgress(currentTime = 30.0, lastUpdate = 20))
+    coEvery { api.syncSession(any(), any()) } returns Response.success(Unit)
+
+    val read = launch { progress.pull(testAccount, book.id) }
+    runCurrent()
+    playAndPause()
+    val confirmed = synced.data.first()[book.id.value]
+    reply.complete(Response.success(AbsMediaProgress(currentTime = 40.0, lastUpdate = 10)))
+    read.join()
+
+    assertEquals(30_000, confirmed?.positionMs)
+    assertEquals(30_000, repo.get(book.id)!!.position)
+    assertEquals(20, synced.data.first().getValue(book.id.value).serverLastUpdate)
+    coVerify(exactly = 2) {
+      val _ = api.progress("item")
+    }
+  }
+
+  @Test
+  fun `a full read checks only the book whose position was confirmed again`() = runTest {
+    repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    assertTrue(progress.push(testAccount, book.id))
+    val beforeRead = progress.beginRead()
+    coEvery { api.syncSession(any(), any()) } returns Response.success(Unit)
+    coEvery { api.progress("item") } returns
+      Response.success(AbsMediaProgress(currentTime = 30.0, lastUpdate = 20))
+    playAndPause()
+
+    progress.syncAll(
+      testAccount,
+      listOf(
+        AbsMediaProgress(libraryItemId = "item", currentTime = 40.0, lastUpdate = 10),
+        AbsMediaProgress(libraryItemId = "second", currentTime = 50.0, lastUpdate = 15),
+      ),
+      beforeRead,
+    )
+
+    assertEquals(30_000, repo.get(book.id)!!.position)
+    assertEquals(50_000, repo.get(second.id)!!.position)
+    assertEquals(20, synced.data.first().getValue(book.id.value).serverLastUpdate)
+    coVerify(exactly = 1) {
+      val _ = api.progress("item")
+    }
+  }
+
+  @Test
+  fun `a late upload only confirms the position that it sent`() = runTest {
+    repo.updateBook(book.id) { it.copy(positionInChapter = 45_000) }
+    coEvery { api.updateProgress("item", match { it.currentTime == 45.0 }) } coAnswers
+      {
+        repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+        Response.success(Unit)
+      }
+
+    assertTrue(progress.push(testAccount, book.id))
+    assertEquals(45_000, synced.data.first().getValue(book.id.value).positionMs)
+    assertTrue(progress.push(testAccount, book.id))
+    assertEquals(30_000, synced.data.first().getValue(book.id.value).positionMs)
+
+    coVerify(exactly = 1) {
+      val _ = api.updateProgress("item", match { it.currentTime == 30.0 })
+    }
+  }
+
+  @Test
+  fun `a seek waits for a pause report and then sends its own position`() = runTest {
+    val reply = CompletableDeferred<Unit>()
+    coEvery { api.syncSession(any(), any()) } coAnswers
+      {
+        reply.await()
+        Response.success(Unit)
+      }
+
+    playAndPause()
+    repo.updateBook(book.id) { it.copy(positionInChapter = 45_000) }
+    val push = async { progress.push(testAccount, book.id) }
+    runCurrent()
+    val sentBeforeReply = push.isCompleted
+    reply.complete(Unit)
+    assertTrue(push.await())
+    runCurrent()
+
+    assertFalse(sentBeforeReply)
+    assertEquals(45_000, synced.data.first().getValue(book.id.value).positionMs)
+    coVerify(exactly = 1) {
+      val _ = api.updateProgress("item", match { it.currentTime == 45.0 })
+    }
+  }
+
+  @Test
+  fun `a slow upload leaves other books free to send their positions`() = runTest {
+    val reply = CompletableDeferred<Unit>()
+    coEvery { api.updateProgress("item", any()) } coAnswers
+      {
+        reply.await()
+        Response.success(Unit)
+      }
+    repo.updateBooks(setOf(book.id, second.id)) { it.copy(positionInChapter = 30_000) }
+
+    val slow = async { progress.push(testAccount, book.id) }
+    runCurrent()
+    val fast = async { progress.push(testAccount, second.id) }
+    runCurrent()
+    val confirmed = synced.data.first().keys
+    reply.complete(Unit)
+    assertTrue(slow.await())
+    assertTrue(fast.await())
+
+    assertEquals(setOf(second.id.value), confirmed)
+  }
+
+  @Test
+  fun `thirty seconds of listening exclude buffering interruptions and seeks`() = runTest {
+    val reports = mutableListOf<SessionSyncRequest>()
+    coEvery { api.syncSession(any(), capture(reports)) } returns Response.success(Unit)
+    val listening = startReporting()
+    advanceTimeBy(5_000)
+    listening.start(book.id)
+    advanceTimeBy(10_000)
+    listening.stop()
+    repo.updateBook(book.id) { it.copy(positionInChapter = 45_000) }
+    advanceTimeBy(40_000)
+    listening.start(book.id)
+    advanceTimeBy(20_000)
+    assertTrue(reports.isEmpty())
+    runCurrent()
+    assertEquals(listOf(30.0), reports.map { it.timeListened })
+
+    advanceTimeBy(2_500)
+    listening.stop()
+    advanceTimeBy(601_000)
+    playState.value = PlayStateManager.PlayState.Paused
+    runCurrent()
+    assertEquals(listOf(30.0, 2.5), reports.map { it.timeListened })
+    assertEquals(45.0, reports.last().currentTime)
+    advanceTimeBy(600_000)
+    coVerify(exactly = 0) {
+      val _ = api.closeSession(any(), any())
+    }
+    runCurrent()
+    coVerify(exactly = 1) {
+      val _ = api.closeSession("session", any())
+    }
+  }
+
+  @Test
+  fun `a second pause reports the time heard while the first pause waits for a reply`() = runTest {
+    val reports = mutableListOf<SessionSyncRequest>()
+    val reply = CompletableDeferred<Unit>()
+    coEvery { api.syncSession(any(), capture(reports)) } coAnswers
+      {
+        reply.await()
+        Response.success(Unit)
+      } andThen
+      Response.success(Unit)
+    val listening = startReporting()
+    listening.start(book.id)
+    advanceTimeBy(5_000)
+    listening.stop()
+    playState.value = PlayStateManager.PlayState.Paused
+    runCurrent()
+    playState.value = PlayStateManager.PlayState.Playing(book.id)
+    listening.start(book.id)
+    advanceTimeBy(10_000)
+    listening.stop()
+    playState.value = PlayStateManager.PlayState.Paused
+    runCurrent()
+    val beforeReply = reports.map { it.timeListened }
+    reply.complete(Unit)
+    runCurrent()
+
+    assertEquals(listOf(5.0), beforeReply)
+    assertEquals(listOf(5.0, 10.0), reports.map { it.timeListened })
+    advanceTimeBy(601_000)
+    coVerify(exactly = 1) {
+      val _ = api.startSession(any(), any())
+      val _ = api.closeSession("session", any())
+    }
+  }
+
+  @Test
+  fun `a pause keeps listening time while a report waits for another upload`() = runTest {
+    val reply = CompletableDeferred<Unit>()
+    coEvery { api.updateProgress("item", any()) } coAnswers
+      {
+        reply.await()
+        Response.success(Unit)
+      }
+    coEvery { api.syncSession(any(), any()) } returns Response.success(Unit)
+    repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    val push = async { progress.push(testAccount, book.id) }
+    val listening = startReporting()
+    listening.start(book.id)
+    advanceTimeBy(32_000)
+    listening.stop()
+    playState.value = PlayStateManager.PlayState.Paused
+    runCurrent()
+    reply.complete(Unit)
+    assertTrue(push.await())
+    runCurrent()
+
+    coVerify(exactly = 1) {
+      val _ = api.syncSession("session", match { it.timeListened == 32.0 })
+    }
+  }
+
+  @Test
+  fun `a pause does not repeat listening time sent before the reply arrives`() = runTest {
+    val reports = mutableListOf<SessionSyncRequest>()
+    coEvery { api.syncSession(any(), capture(reports)) } coAnswers
+      {
+        awaitCancellation()
+      } andThen
+      Response.success(Unit)
+    val listening = startReporting()
+    listening.start(book.id)
+    advanceTimeBy(32_000)
+    listening.stop()
+    playState.value = PlayStateManager.PlayState.Paused
+    runCurrent()
+
+    assertEquals(listOf(30.0, 2.0), reports.map { it.timeListened })
+  }
+
+  @Test
+  fun `a pause sends the final position as soon as the save completes`() = runTest {
+    coEvery { api.syncSession(any(), any()) } returns Response.success(Unit)
+    coEvery { player.livePlaybackState(book.id) } returns
+      LivePlaybackState(
+        bookId = book.id,
+        chapterId = book.content.currentChapter,
+        positionMs = 37_000,
+        isPlaying = false,
+        wantsPlayback = false,
+        playbackSpeed = 1F,
+      )
+
+    coEvery { player.awaitPositionSave(book.id) } coAnswers
+      {
+        repo.updateBook(book.id) { it.copy(positionInChapter = 37_000) }
+      }
+    playAndPause()
+
+    assertEquals(37_000, synced.data.first().getValue(book.id.value).positionMs)
+  }
 
   @Test
   fun `a response after sign out cannot move the book or confirm its place`() = runTest {
@@ -128,7 +393,7 @@ class AccountSwitchDuringPlaybackTest {
 
     progress.pull(other, book.id)
     val _ = progress.push(other, book.id)
-    progress.syncAll(other, emptyList())
+    progress.syncAll(other, emptyList(), progress.beginRead())
 
     coVerify(exactly = 0) {
       val _ = api.progress(any())
@@ -212,21 +477,26 @@ class AccountSwitchDuringPlaybackTest {
 
   private suspend fun TestScope.playAndPause() {
     repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    val _ = startReporting()
+    playState.value = PlayStateManager.PlayState.Paused
+    runCurrent()
+  }
+
+  private fun TestScope.startReporting(): ListeningTime {
+    val listening = ListeningTime { testScheduler.currentTime }
     playState.value = PlayStateManager.PlayState.Playing(book.id)
     ListeningSessionReporter(
         http,
         accounts,
         PreferencesStore(MemoryDataStore(Preferences(deviceId = "local"))),
         CurrentBookStore(MemoryDataStore(book.id)),
-        repo,
         states,
+        listening,
         progress,
         mockk { every { versionName } returns "test" },
-        player,
       )
       .start(backgroundScope)
     runCurrent()
-    playState.value = PlayStateManager.PlayState.Paused
-    advanceTimeBy(501)
+    return listening
   }
 }

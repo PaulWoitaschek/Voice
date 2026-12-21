@@ -139,10 +139,14 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     write()
   }
 
+  internal suspend fun awaitPositionSave(bookId: BookId) {
+    writes[bookId]?.join()
+  }
+
   internal suspend fun <T> loadBook(bookId: BookId, load: suspend () -> T): T {
     remoteWrite.withLock { loading += bookId }
     try {
-      writes[bookId]?.join()
+      awaitPositionSave(bookId)
       return load()
     } finally {
       loading -= bookId

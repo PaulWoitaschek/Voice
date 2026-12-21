@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.Response
 import voice.core.audiobookshelf.account.Account
+import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.SyncedBookmarksStore
 import voice.core.audiobookshelf.api.AbsBookmark
 import voice.core.audiobookshelf.api.AudiobookshelfApi
@@ -34,6 +35,7 @@ internal class BookmarkSync(
   private val bookRepository: BookRepository,
   private val bookmarkRepo: BookmarkRepo,
   private val syncedBookmarksStore: SyncedBookmarksStore,
+  private val accountStore: AccountStore,
 ) {
 
   private val mutex = Mutex()
@@ -43,6 +45,7 @@ internal class BookmarkSync(
     serverBookmarks: List<AbsBookmark>,
     books: List<Book>? = null,
   ) = mutex.withLock {
+    if (!accountStore.isCurrent(account)) return@withLock
     val api = http.authenticatedApi(account)
     val remoteBooks = books ?: bookRepository.all()
     val serverByItem = serverBookmarks.groupBy { it.libraryItemId }
@@ -53,14 +56,17 @@ internal class BookmarkSync(
         val itemId = account.itemId(book.id) ?: return@forEach
         val server = serverByItem[itemId].orEmpty()
         val previousKeys = syncedByBook[book.id.value].orEmpty()
-        syncBook(api, book, itemId, server, previousKeys, synced)
+        syncBook(account, api, book, itemId, server, previousKeys, synced)
       }
     } catch (_: IOException) {} finally {
-      syncedBookmarksStore.updateData { synced.toMap() }
+      accountStore.withLoginLock {
+        if (accountStore.isCurrent(account)) syncedBookmarksStore.updateData { synced.toMap() }
+      }
     }
   }
 
   private suspend fun syncBook(
+    account: Account,
     api: AudiobookshelfApi,
     book: Book,
     itemId: String,
@@ -68,68 +74,88 @@ internal class BookmarkSync(
     previousKeys: List<String>,
     synced: MutableMap<String, String>,
   ) {
-    val local = bookmarkRepo.bookmarks(book.content).associateBy { book.key(book.secondOf(it)) }
-    val onServer = server.associateBy { book.key(it.time.toLong()) }
-
-    previousKeys.forEach { key ->
+    val local = bookmarkRepo.bookmarks(book.content).groupBy { book.key(book.secondOf(it)) }
+    val onServer = server.groupBy { book.key(it.time.toLong()) }
+    for (key in previousKeys) {
       if (key !in local && key !in onServer) synced -= key
     }
-
-    onServer.forEach { (key, bookmark) ->
-      if (key in local) return@forEach
-      if (key in synced) {
-        if (api.deleteBookmark(itemId, bookmark.time.asPathSegment()).isSuccessfulOrGone())
-          synced -= key
-      } else {
-        bookmarkRepo.addBookmark(book.bookmarkAt(bookmark))
-        synced[key] = bookmark.title.orEmpty()
+    for (key in onServer.keys + local.keys) {
+      val here = local[key].orEmpty()
+      val there = onServer[key].orEmpty()
+      // guard: after a collision, the surviving note can be a different one with the same title.
+      if (here.size > 1 || there.size > 1) {
+        synced -= key
+        continue
       }
-    }
-
-    local.forEach { (key, bookmark) ->
-      val serverBookmark = onServer[key]
-      val title = bookmark.title?.takeIf { it.isNotBlank() } ?: book.markNameAt(bookmark)
-      val syncedTitle = synced[key]
-      when {
-        serverBookmark != null -> {
-          val serverTitle = serverBookmark.title.orEmpty()
-          synced[key] =
-            when {
-              syncedTitle == null || serverTitle == title -> title
-              title == syncedTitle -> {
-                bookmarkRepo.addBookmark(bookmark.copy(title = serverTitle))
-                serverTitle
+      val change = book.change(here.singleOrNull(), there.singleOrNull(), synced[key]) ?: continue
+      if (!accountStore.isCurrent(account)) return
+      val title =
+        when (change) {
+          is BookmarkChange.Receive -> {
+            val replacement =
+              change.remote?.let { remote ->
+                change.local?.copy(title = remote.title) ?: book.bookmarkAt(remote)
               }
-              serverTitle == syncedTitle -> {
-                // format: the server finds the bookmark by its exact time, which other apps store
-                // with a fraction
-                val request = BookmarkRequest(time = serverBookmark.time, title = title)
-                if (!api.updateBookmark(itemId, request).isSuccessful) return@forEach
-                title
-              }
-              // product: both renamed it, and this device is where the listener is right now
-              else -> {
-                // format: the server finds the bookmark by its exact time, which other apps store
-                // with a fraction
-                val request = BookmarkRequest(time = serverBookmark.time, title = title)
-                if (!api.updateBookmark(itemId, request).isSuccessful) return@forEach
-                title
-              }
+            val saved = accountStore.withLoginLock {
+              accountStore.isCurrent(account) &&
+                bookmarkRepo.replaceBookmark(change.local, replacement)
             }
+            if (!saved) continue
+            change.remote?.let { it.title.orEmpty() }
+          }
+          is BookmarkChange.Send -> {
+            val response =
+              if (change.update) api.updateBookmark(itemId, change.request)
+              else api.addBookmark(itemId, change.request)
+            if (!response.isSuccessful) continue
+            change.request.title
+          }
+          is BookmarkChange.Delete -> {
+            if (!api.deleteBookmark(itemId, change.time.asPathSegment()).isSuccessfulOrGone())
+              continue
+            null
+          }
+          is BookmarkChange.Agreed -> change.title
         }
-        syncedTitle != null -> {
-          bookmarkRepo.deleteBookmark(bookmark.id)
-          synced -= key
-        }
-        else -> {
-          val request = BookmarkRequest(time = book.secondOf(bookmark).toDouble(), title = title)
-          if (api.addBookmark(itemId, request).isSuccessful) synced[key] = title
-        }
-      }
+      if (title == null) synced -= key else synced[key] = title
     }
   }
 
   private fun Book.key(second: Long): String = "${id.value}@$second"
+}
+
+private sealed interface BookmarkChange {
+  data class Receive(val local: Bookmark?, val remote: AbsBookmark?) : BookmarkChange
+
+  data class Send(val request: BookmarkRequest, val update: Boolean) : BookmarkChange
+
+  data class Delete(val time: Double) : BookmarkChange
+
+  data class Agreed(val title: String) : BookmarkChange
+}
+
+private fun Book.change(
+  local: Bookmark?,
+  remote: AbsBookmark?,
+  previous: String?,
+): BookmarkChange? {
+  if (local == null) {
+    if (remote == null) return null
+    return if (previous == remote.title.orEmpty()) BookmarkChange.Delete(remote.time)
+    else BookmarkChange.Receive(null, remote)
+  }
+  val title = local.title?.takeIf { it.isNotBlank() } ?: markNameAt(local)
+  if (remote == null) {
+    return if (previous == title) BookmarkChange.Receive(local, null)
+    else BookmarkChange.Send(BookmarkRequest(secondOf(local).toDouble(), title), update = false)
+  }
+  return when {
+    title == remote.title.orEmpty() -> BookmarkChange.Agreed(title)
+    previous == null -> null
+    title == previous -> BookmarkChange.Receive(local, remote)
+    // product: when both sides rename the note, the local title wins.
+    else -> BookmarkChange.Send(BookmarkRequest(remote.time, title), update = true)
+  }
 }
 
 private fun Response<Unit>.isSuccessfulOrGone(): Boolean = isSuccessful || code() == 404

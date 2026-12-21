@@ -330,6 +330,9 @@ class PlayerControllerImpl(
       it.volume = volume
     }
 
+  override suspend fun awaitPositionSave(bookId: BookId) =
+    withContext(Dispatchers.Main.immediate) { coordinator.awaitPositionSave(bookId) }
+
   override suspend fun livePlaybackState(bookId: BookId?): LivePlaybackState? =
     livePlayback.snapshot(bookId)
 

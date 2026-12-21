@@ -25,7 +25,7 @@ internal data class AbsUser(
   val accessToken: String? = null,
   val refreshToken: String? = null,
   val mediaProgress: List<AbsMediaProgress> = emptyList(),
-  val bookmarks: List<AbsBookmark> = emptyList(),
+  val bookmarks: List<AbsBookmark>? = null,
 )
 
 @Serializable internal data class LibrariesResponse(val libraries: List<AbsLibrary>)

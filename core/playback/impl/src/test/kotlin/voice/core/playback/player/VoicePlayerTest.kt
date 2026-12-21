@@ -2637,6 +2637,26 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a pause report waits only for the save of its own book`() = scope.runTest {
+    withPausedBook { app, book ->
+      val finish = CompletableDeferred<Unit>()
+      afterPositionWrite(book) { finish.await() }
+      player.seekTo(0, 20_000)
+      runCurrent()
+      val report = async { app.awaitPositionSave(book.id) }
+      runCurrent()
+      try {
+        app.awaitPositionSave(BookId("other"))
+        assertFalse(report.isCompleted)
+      } finally {
+        finish.complete(Unit)
+      }
+      report.await()
+      assertEquals(20_000, currentBook.position)
+    }
+  }
+
+  @Test
   fun `a delayed shortcut does not start a later selection`() = scope.runTest {
     withPausedBook { app, first ->
       val other = BookId("other")

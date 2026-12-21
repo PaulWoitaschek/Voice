@@ -96,6 +96,15 @@ class AccountSwitchTest {
           val chapters = firstArg<BookContent>().chapters
           notes.values.filter { it.chapterId in chapters }
         }
+      coEvery { replaceBookmark(any(), any()) } coAnswers
+        {
+          val expected = firstArg<Bookmark?>()
+          val replacement = secondArg<Bookmark?>()
+          val id = (expected ?: checkNotNull(replacement)).id
+          if (notes[id] != expected) return@coAnswers false
+          if (replacement == null) notes.remove(id) else notes[id] = replacement
+          true
+        }
       coEvery { addBookmark(any()) } coAnswers
         {
           val note = firstArg<Bookmark>()
@@ -132,7 +141,7 @@ class AccountSwitchTest {
         ),
         accounts,
       ),
-      BookmarkSync(http, books, bookmarks, titles),
+      BookmarkSync(http, books, bookmarks, titles, accounts),
       downloads,
       mockk(),
       mockk(relaxUnitFun = true),
