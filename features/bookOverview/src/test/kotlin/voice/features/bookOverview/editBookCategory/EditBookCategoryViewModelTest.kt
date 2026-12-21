@@ -1,6 +1,6 @@
 package voice.features.bookOverview.editBookCategory
 
-import io.mockk.coVerify
+import io.mockk.coVerifySequence
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
@@ -20,7 +20,7 @@ class EditBookCategoryViewModelTest {
     viewModel.onItemClick(book, BottomSheetItem.BookCategoryMarkAsCurrent)
     viewModel.onItemClick(book, BottomSheetItem.BookCategoryMarkAsCompleted)
 
-    coVerify(exactly = 1) {
+    coVerifySequence {
       player.markBook(book, BookCategory.NOT_STARTED)
       player.markBook(book, BookCategory.CURRENT)
       player.markBook(book, BookCategory.FINISHED)

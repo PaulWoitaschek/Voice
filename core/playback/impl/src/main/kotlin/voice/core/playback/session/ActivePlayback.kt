@@ -53,10 +53,11 @@ class ActivePlayback(
     }
     // order: Next and history read the controller, which can still report the previous chapter.
     val controller = app.connection.connected ?: return
+    val applied = position()
     val _ = controller.awaitState {
       controller.currentBookId() != book.id ||
-        (!controller.playWhenReady && controller.playbackPosition() == target) ||
-        position() != target
+        (!controller.playWhenReady && controller.playbackPosition() == applied) ||
+        position() != applied
     }
   }
 

@@ -113,13 +113,9 @@ class PlayerControllerImpl(
 
   private suspend fun saveMark(bookId: BookId, category: BookCategory) = saveProgress {
     val defaultSpeed = lastPlaybackSpeedStore.data.first()
-    val end =
-      if (category == BookCategory.FINISHED) {
-        bookRepository.get(bookId)?.chapters?.last() ?: return@saveProgress false
-      } else null
     var applied = false
-    bookRepository.updateBook(bookId) { content ->
-      if (end != null && end.id != content.chapters.last()) return@updateBook content
+    bookRepository.updateWithLastChapter(bookId) { content, last ->
+      val end = last.takeIf { category == BookCategory.FINISHED }
       val now = Clock.System.now()
       val started = content.currentChapterIndex > 0 || content.positionInChapter > 0
       applied = true

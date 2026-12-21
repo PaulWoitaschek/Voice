@@ -202,6 +202,13 @@ class VoicePlayerTest {
   private val repository =
     mockk<BookRepository> {
       coEvery { get(bookId) } answers { currentBook }
+      coEvery { updateWithLastChapter(any(), any()) } coAnswers
+        {
+          val update = secondArg<(BookContent, Chapter) -> BookContent>()
+          (self as BookRepository).updateBook(firstArg()) {
+            update(it, currentBook.chapters.last())
+          }
+        }
       coEvery { updateBook(any(), any()) } answers
         {
           currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
@@ -1675,6 +1682,35 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `marking finished uses the last chapter at the time of the write`() = scope.runTest {
+    withPausedBook { app, saved ->
+      val longer = book(saved.chapters + oneChapter(), saved.id)
+      beforePositionWrite(saved) { currentBook = longer }
+
+      app.markBook(saved.id, BookCategory.FINISHED)
+
+      assertEquals(longer.duration, currentBook.position)
+      assertEquals(longer.chapters.last().id, currentBook.content.currentChapter)
+    }
+  }
+
+  @Test
+  fun `next immediately after marking finished keeps the book at its end`() = scope.runTest {
+    withPausedBook { app, book ->
+      app.connection.withController {}
+      val next = async {
+        app.markBook(book.id, BookCategory.FINISHED)
+        app.next()
+      }
+      runControllerCommands()
+      next.await()
+      runControllerCommands()
+      player.shouldHavePosition(1, 59_999)
+      assertEquals(book.duration, currentBook.position)
+    }
+  }
+
+  @Test
   fun `marking the loaded book finished keeps another book selected`() = scope.runTest {
     withPausedBook { app, book ->
       seekToChapterTwo()
@@ -1704,12 +1740,16 @@ class VoicePlayerTest {
       withPausedBook { app, book ->
         activePlayback.detach()
         lastPlaybackSpeedStore.updateData { 1.5F }
+        val beforeFinish = Clock.System.now()
         app.markBook(book.id, BookCategory.FINISHED)
+        assertTrue(currentBook.content.lastPlayedAt in beforeFinish..Clock.System.now())
         assertFalse(currentBook.content.startedBeforeMark)
         assertEquals(1.5F, currentBook.content.playbackSpeed)
         assertEquals(book.duration, currentBook.position)
 
+        val beforeCurrent = Clock.System.now()
         app.markBook(book.id, BookCategory.CURRENT)
+        assertTrue(currentBook.content.lastPlayedAt in beforeCurrent..Clock.System.now())
         assertEquals(1L, currentBook.position)
         assertNull(currentBook.content.markedCompletedAt)
         assertFalse(currentBook.content.startedBeforeMark)
@@ -2044,9 +2084,13 @@ class VoicePlayerTest {
       player.seekTo(1, 20_000)
       awaitReady()
 
-      val other = book(oneChapter())
-      coEvery { repository.updateBook(other.id, any()) } just Runs
+      var other = book(oneChapter(), positionInChapter = 5_000)
+      coEvery { repository.updateBook(other.id, any()) } answers
+        {
+          other = other.update(secondArg<(BookContent) -> BookContent>())
+        }
       app.markBook(other.id, BookCategory.NOT_STARTED)
+      assertEquals(0L, other.position)
 
       player.shouldHavePosition(1, 20_000)
       assertEquals(loaded.id, player.currentBookId())
