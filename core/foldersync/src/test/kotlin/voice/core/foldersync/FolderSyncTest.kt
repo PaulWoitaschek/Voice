@@ -48,7 +48,7 @@ class FolderSyncTest {
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val playStateManager = PlayStateManager(playState)
-  private val coordinator = PlaybackCoordinator(playStateManager)
+  private val coordinator = PlaybackCoordinator(playStateManager, mockk(relaxUnitFun = true))
   private val loadedProgress =
     mockk<LoadedBookProgress> {
       coEvery { applyIfLoaded(any()) } returns null

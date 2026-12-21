@@ -42,6 +42,8 @@ import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
+import voice.core.playback.FileChangeResult
+import voice.core.playback.awaitPause
 import voice.core.playback.playstate.PlayStateManager
 
 private val MIN_SYNC_INTERVAL = 1.minutes
@@ -76,6 +78,8 @@ internal constructor(
     )
   private val mutex = Mutex()
   private var syncJob: Job? = null
+  private var retryOnPause: Job? = null
+  @Volatile private var pendingFiles: Set<BookId> = emptySet()
   private var started = false
   private var lastSyncAt: Long? = null
 
@@ -137,12 +141,14 @@ internal constructor(
 
   internal suspend fun refreshProgress(bookId: BookId) {
     val account = accountStore.activeLogin.first() ?: return
+    if (bookId in pendingFiles) return
     progressSync.pull(account, bookId)
   }
 
   internal suspend fun cancel() {
     resyncRequested = false
     syncJob?.cancelAndJoin()
+    retryOnPause?.cancelAndJoin()
   }
 
   internal suspend fun hideOtherAccounts(account: Account?) {
@@ -166,14 +172,21 @@ internal constructor(
         userBeforeLibrary.mediaProgress,
         beforeFirstRead,
         beforeLibrary = true,
+        pendingFiles = pendingFiles,
       )
       syncLibrary(account)
       // order: this covers the books the library sync just fetched and what moved during it
       val beforeSecondRead = progressSync.beginRead()
       val user = api.me()
       if (user.id != account.userId || !accountStore.isCurrent(account)) return
-      val books = bookRepository.all()
-      progressSync.syncAll(account, user.mediaProgress, beforeSecondRead)
+      // guard: A bookmark in a longer replacement would move to the end of the old files.
+      val books = bookRepository.all().filterNot { it.id in pendingFiles }
+      progressSync.syncAll(
+        account,
+        user.mediaProgress,
+        beforeSecondRead,
+        pendingFiles = pendingFiles,
+      )
       user.bookmarks?.let { bookmarkSync.sync(account, it, books) }
       lastSyncAt = SystemClock.elapsedRealtime()
       try {
@@ -227,14 +240,40 @@ internal constructor(
   }
 
   private suspend fun syncLibrary(account: Account) {
+    val pending = mutableMapOf<BookId, FileChangeResult>()
+    var complete = false
     try {
-      librarySync.sync(account)
-      downloads.reconcile()
+      librarySync.sync(account, pending)
+      complete = true
     } catch (e: HttpException) {
-      // guard: the progress and the bookmarks still go both ways
       Logger.w(e, "Could not sync the library: HTTP ${e.code()}")
     } catch (e: SerializationException) {
       Logger.w(e, "The server answered the library sync in an unexpected way")
+    } finally {
+      if (accountStore.isCurrent(account)) {
+        rememberPendingFiles(account, pending, complete)
+        if (complete) downloads.reconcile()
+      }
+    }
+  }
+
+  private fun rememberPendingFiles(
+    account: Account,
+    pending: Map<BookId, FileChangeResult>,
+    complete: Boolean,
+  ) {
+    val previous = pendingFiles
+    // guard: a later batch can fail after playback deferred a replacement.
+    pendingFiles = if (complete) pending.keys else previous + pending.keys
+    val deferred = pending.filterValues { it == FileChangeResult.Deferred }.keys
+    val playing = (playStateManager.playState as? PlayStateManager.PlayState.Playing)?.bookId
+    val retry = playing in deferred || deferred.any { it !in previous }
+    if (complete || retry) retryOnPause?.cancel()
+    if (retry) {
+      retryOnPause = scope.launch {
+        playStateManager.awaitPause(deferred)
+        if (accountStore.isCurrent(account)) sync(force = true)
+      }
     }
   }
 
@@ -272,6 +311,7 @@ internal constructor(
   }
 
   internal fun onSignedOut() {
+    pendingFiles = emptySet()
     lastSyncAt = null
     reachability.value = ServerReachability.Unknown
   }

@@ -83,6 +83,11 @@ class ListeningHistoryRecorder(
     }
   }
 
+  fun clearJumpFor(ids: Set<BookId>) {
+    val jump = lastJump.value ?: return
+    if (jump.from.bookId in ids) clearJump(jump)
+  }
+
   fun clearJump(jump: Jump) {
     lastJump.compareAndSet(jump, null)
   }

@@ -74,7 +74,7 @@ class AccountSwitchDuringPlaybackTest {
       player,
       RemoteProgressImpl(
         repo,
-        PlaybackCoordinator(states),
+        PlaybackCoordinator(states, mockk(relaxUnitFun = true)),
         mockk {
           coEvery { applyIfLoaded(any()) } returns null
         },
@@ -125,6 +125,7 @@ class AccountSwitchDuringPlaybackTest {
         AbsMediaProgress(libraryItemId = "second", currentTime = 50.0, lastUpdate = 15),
       ),
       beforeRead,
+      pendingFiles = emptySet(),
     )
 
     assertEquals(30_000, repo.get(book.id)!!.position)
@@ -483,7 +484,7 @@ class AccountSwitchDuringPlaybackTest {
 
     progress.pull(other, book.id)
     val _ = progress.push(other, book.id)
-    progress.syncAll(other, emptyList(), progress.beginRead())
+    progress.syncAll(other, emptyList(), progress.beginRead(), pendingFiles = emptySet())
 
     coVerify(exactly = 0) {
       val _ = api.progress(any())

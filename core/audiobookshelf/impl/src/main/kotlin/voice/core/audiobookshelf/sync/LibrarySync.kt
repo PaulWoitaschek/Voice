@@ -15,6 +15,7 @@ import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.itemId
 import voice.core.data.Book
 import voice.core.data.BookContent
+import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookContentRepo
@@ -22,6 +23,8 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.FileChangeRepo
 import voice.core.logging.api.Logger
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 
 private const val PAGE_SIZE = 200
 private const val DETAILS_CHUNK_SIZE = 50
@@ -35,9 +38,10 @@ internal class LibrarySync(
   private val chapterRepo: ChapterRepo,
   private val fileChanges: FileChangeRepo,
   private val accountStore: AccountStore,
+  private val playback: FileChangePlayback,
 ) {
 
-  suspend fun sync(account: Account) {
+  suspend fun sync(account: Account, pending: MutableMap<BookId, FileChangeResult>) {
     val api = http.authenticatedApi(account)
     val books =
       account.libraryIds
@@ -71,13 +75,13 @@ internal class LibrarySync(
         }
       } catch (e: IOException) {
         // guard: on a weak connection, the next sync continues from the books that got through
-        store(account, fetched)
+        store(account, fetched, pending)
         throw e
       } catch (e: HttpException) {
-        store(account, fetched)
+        store(account, fetched, pending)
         throw e
       }
-      store(account, fetched)
+      store(account, fetched, pending)
     }
 
     val onServer = items.map { account.bookId(it.id) }.toSet()
@@ -130,7 +134,11 @@ internal class LibrarySync(
     return items
   }
 
-  private suspend fun store(account: Account, items: List<AbsLibraryItem>) {
+  private suspend fun store(
+    account: Account,
+    items: List<AbsLibraryItem>,
+    pending: MutableMap<BookId, FileChangeResult>,
+  ) {
     val books = items.mapNotNull { item ->
       val chapters =
         skipBroken { item.chapters(account) }?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
@@ -152,16 +160,19 @@ internal class LibrarySync(
       known.forEach { it.existing!!.metadata.cover?.delete() }
     }
     for (book in replaced) {
-      val saved =
-        fileChanges.replace(
-          previous = book.existing!!,
-          files = book.chapters,
-          remap = { id, time ->
-            book.previousChapters.positionInBook(id, time)?.let(book.chapters::positionAt)
-          },
-          update = book::content,
-        )
-      if (saved) book.existing.metadata.cover?.delete()
+      val result =
+        playback.changeFiles(setOf(book.id)) {
+          fileChanges.replace(
+            previous = book.existing!!,
+            files = book.chapters,
+            remap = { id, time ->
+              book.previousChapters.positionInBook(id, time)?.let(book.chapters::positionAt)
+            },
+            update = book::content,
+          )
+        }
+      if (result == FileChangeResult.Saved) book.existing!!.metadata.cover?.delete()
+      else pending[book.id] = result
     }
   }
 

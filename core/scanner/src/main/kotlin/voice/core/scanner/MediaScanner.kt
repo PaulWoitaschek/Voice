@@ -17,6 +17,7 @@ import voice.core.data.repo.withFiles
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.walk
 import voice.core.logging.api.Logger
+import voice.core.playback.FileChangeResult
 
 @Inject
 internal class MediaScanner(
@@ -30,7 +31,7 @@ internal class MediaScanner(
   private val bookFinder: BookFinder,
 ) {
 
-  suspend fun scan(folders: Map<FolderType, List<CachedDocumentFile>>) {
+  suspend fun scan(folders: Map<FolderType, List<CachedDocumentFile>>): Set<BookId> {
     val books = folders.flatMap { (folderType, files) ->
       files.flatMap { bookFinder.books(folderType, it) }
     }
@@ -49,7 +50,7 @@ internal class MediaScanner(
     if (probeFile != null) {
       if (deviceHasPermissionBug.checkForBugAndSet(probeFile)) {
         Logger.w("Device has permission bug, aborting scan!")
-        return
+        return emptySet()
       }
     }
 
@@ -59,8 +60,9 @@ internal class MediaScanner(
         launch { parallelBooks.withPermit { scan(book, previousBooks) } }
       }
     }
-    contentRepo.setAllInactiveExcept(bookIds)
+    contentRepo.setAllInactiveExcept(bookIds + previousBooks.skipped.keys)
     progressCarryOver.repairSelection(contentRepo.all(), chapterRepo)
+    return previousBooks.skipped.filterValues { it == FileChangeResult.Deferred }.keys
   }
 
   private fun List<CachedDocumentFile>.findProbeFile(): CachedDocumentFile? {
@@ -105,6 +107,6 @@ internal class MediaScanner(
         stored.withFiles(chapterIds, metadata)
       }
     validateIntegrity(content, chapters)
-    progressCarryOver.save(stored, content, previousBooks)
+    progressCarryOver.save(stored, content, previousBooks, parseResult)
   }
 }

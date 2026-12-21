@@ -23,15 +23,23 @@ class RemoteProgressImpl(
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
 ) : RemoteProgress {
 
-  override suspend fun apply(positions: List<RemotePosition>): Map<BookId, RemotePositionResult> {
+  override suspend fun apply(positions: List<RemotePosition>): Map<BookId, RemotePositionResult> =
+    coordinator.writeRemotePositions {
+      applyLocked(positions)
+    }
+
+  private suspend fun applyLocked(
+    positions: List<RemotePosition>,
+  ): Map<BookId, RemotePositionResult> {
     val results = mutableMapOf<BookId, RemotePositionResult>()
     val unloaded = mutableMapOf<BookId, RemotePosition>()
     for (position in positions) {
       val id = position.book.id
-      val current = bookRepository.get(id)?.content
+      val current = bookRepository.get(id)
       val result =
-        current?.let { position.check(it, blocked = coordinator.busy(id)) }
-          ?: RemotePositionResult.Retry
+        if (current == null || current.chapters != position.book.chapters)
+          RemotePositionResult.Retry
+        else position.check(current.content, blocked = coordinator.busy(id))
       results[id] = result
       if (result != RemotePositionResult.Applied) continue
       val loaded = loadedProgress.applyIfLoaded(position)
@@ -46,19 +54,17 @@ class RemoteProgressImpl(
           if (unloaded.values.any { it.book.content.needsFolderSpeed })
             lastPlaybackSpeedStore.data.first()
           else null
-        coordinator.writeRemotePositions {
-          bookRepository.updateBooks(unloaded.keys) { current ->
-            val position = unloaded.getValue(current.id)
-            val result = position.check(current, blocked = coordinator.loadedOrBusy(current))
-            saved[current.id] = result
-            if (result != RemotePositionResult.Applied) return@updateBooks current
-            // order: Once sync sets lastPlayedAt, Play can no longer choose the default speed.
-            val local =
-              if (defaultSpeed != null && current.needsFolderSpeed)
-                current.copy(playbackSpeed = defaultSpeed)
-              else current
-            position.applyTo(local)
-          }
+        bookRepository.updateBooks(unloaded.keys) { current ->
+          val position = unloaded.getValue(current.id)
+          val result = position.check(current, blocked = coordinator.loadedOrBusy(current))
+          saved[current.id] = result
+          if (result != RemotePositionResult.Applied) return@updateBooks current
+          // order: Once sync sets lastPlayedAt, Play can no longer choose the default speed.
+          val local =
+            if (defaultSpeed != null && current.needsFolderSpeed)
+              current.copy(playbackSpeed = defaultSpeed)
+            else current
+          position.applyTo(local)
         }
         results.putAll(saved)
       }

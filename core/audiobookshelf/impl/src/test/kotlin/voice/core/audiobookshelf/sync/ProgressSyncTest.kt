@@ -63,7 +63,7 @@ class ProgressSyncTest {
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val playStateManager = PlayStateManager(playState)
-  private val coordinator = PlaybackCoordinator(playStateManager)
+  private val coordinator = PlaybackCoordinator(playStateManager, mockk(relaxUnitFun = true))
   private val loadedProgress =
     mockk<LoadedBookProgress> {
       coEvery { applyIfLoaded(any()) } returns null
@@ -628,6 +628,29 @@ class ProgressSyncTest {
   }
 
   @Test
+  fun `a pending replacement neither imports nor sends a position while other books sync`() =
+    runTest {
+      val waiting = book(positionMs = 30_000)
+      val other = book(positionMs = 0, itemId = "other")
+      val repo = MemoryBookRepository(waiting, other)
+      val sync = progressSync(repo)
+      server.enqueue(MockResponse(code = 200))
+      val progress =
+        listOf(
+          serverProgress(currentTime = 80.0, lastUpdate = 10, duration = 180.0),
+          serverProgress(currentTime = 50.0, lastUpdate = 20, itemId = "other"),
+        )
+
+      sync.syncAll(account, progress, sync.beginRead(), pendingFiles = setOf(waiting.id))
+      sync.syncAll(account, progress.drop(1), sync.beginRead(), pendingFiles = setOf(waiting.id))
+
+      assertEquals(30_000L, repo.get(waiting.id)!!.position)
+      assertNull(syncedProgress.data.first()[waiting.id.value])
+      assertEquals(50_000L, repo.get(other.id)!!.position)
+      assertEquals(0, server.requestCount)
+    }
+
+  @Test
   fun `a book with another length on the server gets its place after the library`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 0))
     val progress = listOf(serverProgress(currentTime = 80.0, lastUpdate = 10, duration = 180.0))
@@ -641,7 +664,7 @@ class ProgressSyncTest {
     account: Account,
     serverProgress: List<AbsMediaProgress>,
     beforeLibrary: Boolean = false,
-  ) = syncAll(account, serverProgress, beginRead(), beforeLibrary)
+  ) = syncAll(account, serverProgress, beginRead(), beforeLibrary, pendingFiles = emptySet())
 
   private fun progressSync(
     repo: BookRepository,

@@ -26,10 +26,13 @@ import voice.core.data.ListeningEvent
 import voice.core.data.ListeningSession
 import voice.core.data.repo.BookContentRepoImpl
 import voice.core.data.repo.ChapterRepo
+import voice.core.data.repo.ChapterRepoImpl
 import voice.core.data.repo.CustomMetadataRepoImpl
 import voice.core.data.repo.ScannedBookRepoImpl
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 
 @RunWith(AndroidJUnit4::class)
 class ProgressCarryOverTest {
@@ -43,8 +46,11 @@ class ProgressCarryOverTest {
   private val currentBookStore = MemoryDataStore<BookId?>(null)
   private val progressCarryOver =
     ProgressCarryOver(
-      ScannedBookRepoImpl(db, contents, customs),
+      ScannedBookRepoImpl(db, contents, customs, ChapterRepoImpl(db.chapterDao())),
       CurrentBookStore(currentBookStore),
+      FileChangePlayback { _, save ->
+        if (save()) FileChangeResult.Saved else FileChangeResult.Rejected
+      },
     )
 
   @After
@@ -678,6 +684,12 @@ class ProgressCarryOverTest {
     progressCarryOver.save(
       stored = content.takeIf { inLibrary },
       content = content,
+      parseResult =
+        ChapterParseResult(
+          chapters = chapterRepo.get(content.chapters),
+          firstChapterMetadata = null,
+          replacements = emptyList(),
+        ),
       previousBooks =
         PreviousBooks(
           library = library,

@@ -18,13 +18,13 @@ class LoadedBookProgress(
   private val bookRepository: BookRepository,
   private val coordinator: PlaybackCoordinator,
 ) {
-  suspend fun applyIfLoaded(position: RemotePosition): RemotePositionResult? =
-    withContext(Dispatchers.Main.immediate) {
-      coordinator.writeRemotePositions {
-        val session = coordinator.session ?: return@writeRemotePositions null
-        applyLoaded(session, position)
-      }
+  suspend fun applyIfLoaded(position: RemotePosition): RemotePositionResult? {
+    if (!coordinator.loadedOrBusy(position.book.content)) return null
+    return withContext(Dispatchers.Main.immediate) {
+      val session = coordinator.session ?: return@withContext null
+      applyLoaded(session, position)
     }
+  }
 
   private suspend fun applyLoaded(
     session: ActivePlayback,

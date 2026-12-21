@@ -67,6 +67,7 @@ internal class ProgressSync(
     serverProgress: List<AbsMediaProgress>,
     beforeRead: Long,
     beforeLibrary: Boolean = false,
+    pendingFiles: Set<BookId>,
   ) {
     val byItem =
       serverProgress
@@ -78,6 +79,7 @@ internal class ProgressSync(
       val current = syncedProgressStore.data.first()
       val changes = Changes()
       for (book in bookRepository.all()) {
+        if (book.id in pendingFiles) continue
         val itemId = account.itemId(book.id) ?: continue
         val server = byItem[itemId]
         val synced = current[book.id.value]

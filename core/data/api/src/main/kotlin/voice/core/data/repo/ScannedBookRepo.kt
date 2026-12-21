@@ -3,6 +3,7 @@ package voice.core.data.repo
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
+import voice.core.data.Chapter
 import voice.core.data.ChapterId
 
 public fun interface ScannedBookRepo {
@@ -10,7 +11,8 @@ public fun interface ScannedBookRepo {
     previous: BookContent?,
     scanned: BookContent,
     move: BookMove?,
-  ): Set<BookId>
+    replacements: List<Chapter>,
+  ): Set<BookId>?
 }
 
 public class BookMove(

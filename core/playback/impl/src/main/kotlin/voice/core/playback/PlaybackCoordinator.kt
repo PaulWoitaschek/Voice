@@ -2,20 +2,25 @@ package voice.core.playback
 
 import androidx.media3.common.MediaItem
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.session.ActivePlayback
 import voice.core.playback.session.MediaId
@@ -29,8 +34,12 @@ internal enum class CommandEffect {
 }
 
 @SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class)
 @Inject
-class PlaybackCoordinator(private val state: PlayStateManager) {
+class PlaybackCoordinator(
+  private val state: PlayStateManager,
+  private val history: ListeningHistoryRecorder,
+) : FileChangePlayback {
   private val scope = MainScope()
   private val writes = ConcurrentHashMap<BookId, Job>()
   private val remoteWrite = Mutex()
@@ -50,6 +59,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
   private val operations = CopyOnWriteArrayList<Operation>()
   private val loading = CopyOnWriteArrayList<BookId>()
   @Volatile private var loaded: MediaId? = null
+  private var changingFiles: BookId? = null
   internal var session: ActivePlayback? = null
 
   internal suspend fun command(
@@ -63,6 +73,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
       return
     val previous = if (controllerJob == null) null else pendingControllerJob(bookId)
     track(command) {
+      if (changingFiles == bookId) writes[bookId]?.join()
       action(previous)
     }
   }
@@ -104,14 +115,61 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     enqueue(Mark(bookId)) {
         if (!save()) return@enqueue
         val book = if (session?.position()?.bookId == bookId) read() else null
-        // order: Until the player moves, even a new reading still reports the old position.
-        for (write in operations) {
-          if (write is Write && write.changesPositionOf(bookId)) write.superseded = true
-        }
+        supersedePositions(bookId)
         if (book != null) session?.applyMarkIfLoaded(book)
       }
       .join()
   }
+
+  // order: Until the player moves, even a new reading still reports the old position.
+  private fun supersedePositions(bookId: BookId) {
+    for (write in operations) {
+      if (write is Write && write.changesPositionOf(bookId)) write.superseded = true
+    }
+  }
+
+  override suspend fun changeFiles(
+    ids: Set<BookId>,
+    save: suspend () -> Boolean,
+  ): FileChangeResult =
+    withContext(Dispatchers.Main.immediate) {
+      for (id in ids) writes[id]?.join()
+      remoteWrite.withLock {
+        fun blocked() = ids.any(::busy) || session?.playingOrSeeking(ids) == true
+        if (blocked()) return@withLock FileChangeResult.Deferred
+        val id = loaded?.bookId
+        if (id == null || id !in ids) {
+          if (!save()) return@withLock FileChangeResult.Rejected
+          history.clearJumpFor(ids)
+          return@withLock FileChangeResult.Saved
+        }
+        val active = session ?: return@withLock FileChangeResult.Deferred
+        if (active.position()?.bookId != id) return@withLock FileChangeResult.Deferred
+        if (!active.positionUpdater.flushForFileChange()) return@withLock FileChangeResult.Rejected
+        if (blocked() || session !== active || active.position()?.bookId != id)
+          return@withLock FileChangeResult.Deferred
+
+        // order: Position callbacks from the old playlist must wait for the outcome of the write.
+        val job = coroutineContext.job
+        changingFiles = id
+        writes[id] = job
+        try {
+          withContext(NonCancellable) {
+            val saved =
+              active.player.replaceFiles(id) {
+                if (!save()) return@replaceFiles false
+                history.clearJumpFor(ids)
+                supersedePositions(id)
+                true
+              }
+            if (saved) FileChangeResult.Saved else FileChangeResult.Rejected
+          }
+        } finally {
+          changingFiles = null
+          writes.remove(id, job)
+        }
+      }
+    }
 
   internal fun save(bookId: BookId, effect: CommandEffect, write: suspend () -> Unit): Job {
     val pending = Write(bookId, effect)

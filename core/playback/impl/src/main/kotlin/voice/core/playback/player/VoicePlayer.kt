@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.data.Book
 import voice.core.data.BookContent
+import voice.core.data.BookId
 import voice.core.data.ListeningEvent
 import voice.core.data.isAudioSeries
 import voice.core.data.isRemote
@@ -46,6 +47,8 @@ import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.session.MediaItemProvider
 import voice.core.playback.session.bookId
 import voice.core.playback.session.currentBookId
+import voice.core.playback.session.playbackItemForPosition
+import voice.core.playback.session.positionInMediaItem
 import voice.core.playback.session.toMediaIdOrNull
 import voice.core.playback.stats.ListeningSessionRecorder
 import voice.core.sleeptimer.SleepTimer
@@ -178,12 +181,13 @@ class VoicePlayer(
     seekForward()
   }
 
-  override fun seekBack() {
-    skip(ListeningEvent.Type.SkipBack, commandSourceResolver.current())
-  }
+  override fun seekBack() = externalSkip(ListeningEvent.Type.SkipBack)
 
-  override fun seekForward() {
-    skip(ListeningEvent.Type.SkipForward, commandSourceResolver.current())
+  override fun seekForward() = externalSkip(ListeningEvent.Type.SkipForward)
+
+  private fun externalSkip(type: ListeningEvent.Type) {
+    val source = commandSourceResolver.current()
+    afterReplacement { skip(type, source) }
   }
 
   internal suspend fun skipFrom(type: ListeningEvent.Type, source: ListeningEvent.Source) {
@@ -192,6 +196,41 @@ class VoicePlayer(
       job.join()
     } finally {
       job.cancel()
+    }
+  }
+
+  // order: Headset commands can reach Media3 while Room commits the replacement.
+  private var fileCommands: MutableList<(Book?) -> Unit>? = null
+
+  private fun afterReplacement(command: (Book?) -> Unit) {
+    val pending = fileCommands
+    if (pending == null) command(null) else pending.add(command)
+  }
+
+  internal suspend fun replaceFiles(id: BookId, save: suspend () -> Boolean): Boolean {
+    val pending = mutableListOf<(Book?) -> Unit>()
+    fileCommands = pending
+    var replacement: Book? = null
+    try {
+      if (!save()) return false
+      positionUpdater.applySavedPosition {
+        val book = repo.get(id)?.takeIf { it.content.isActive }
+        if (!scope.isActive || currentBookId() != id) return true
+        replacement = book
+        if (playWhenReady) super.setPlayWhenReady(false)
+        if (book == null) {
+          stop()
+          clearMediaItems()
+        } else {
+          val items = mediaItemProvider.mediaItemsWithStartPosition(book)
+          setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+          prepare()
+        }
+      }
+      return true
+    } finally {
+      fileCommands = null
+      if (scope.isActive && currentBookId() == id) pending.forEach { it(replacement) }
     }
   }
 
@@ -261,18 +300,30 @@ class VoicePlayer(
   }
 
   override fun seekTo(positionMs: Long) {
-    localCommand()
-    beforeExternalSeek(currentMediaItemIndex, positionMs)
-    super.seekTo(positionMs)
+    seekTo(currentMediaItemIndex, positionMs)
   }
 
   override fun seekTo(
     mediaItemIndex: Int,
     positionMs: Long,
   ) {
-    localCommand()
-    beforeExternalSeek(mediaItemIndex, positionMs)
-    super.seekTo(mediaItemIndex, positionMs)
+    val source = commandSourceResolver.current()
+    val target =
+      if (fileCommands != null) player.playbackPosition(mediaItemIndex, positionMs) else null
+    afterReplacement { book ->
+      localCommand()
+      if (book != null) {
+        if (target == null) return@afterReplacement
+        val item =
+          book.playbackItemForPosition(target.chapterId, target.time) ?: return@afterReplacement
+        val offset = item.positionInMediaItem(target.time)
+        beforeExternalSeek(item.index, offset, source)
+        super.seekTo(item.index, offset)
+      } else {
+        beforeExternalSeek(mediaItemIndex, positionMs, source)
+        super.seekTo(mediaItemIndex, positionMs)
+      }
+    }
   }
 
   // platform: Media3 asks for the default position before Play.
@@ -280,20 +331,20 @@ class VoicePlayer(
     if (
       player.playbackFacts().actionFor(ListeningEvent.Type.Play, stopped) != PlaybackAction.Restart
     ) {
-      super.seekToDefaultPosition()
+      if (fileCommands == null) super.seekToDefaultPosition() else seekTo(0L)
     }
   }
 
   override fun seekToDefaultPosition(mediaItemIndex: Int) {
-    beforeExternalSeek(mediaItemIndex, 0)
-    super.seekToDefaultPosition(mediaItemIndex)
+    seekTo(mediaItemIndex, 0)
   }
 
   private fun beforeExternalSeek(
     mediaItemIndex: Int,
     positionMs: Long,
+    source: CommandSource?,
   ) {
-    val source = commandSourceResolver.current() ?: return
+    if (source == null) return
     val type =
       if (mediaItemIndex == currentMediaItemIndex) {
         ListeningEvent.Type.Seek
@@ -376,8 +427,10 @@ class VoicePlayer(
   internal fun pauseFrom(source: ListeningEvent.Source) =
     setPlayWhenReady(false, CommandSource(source))
 
-  override fun setPlayWhenReady(playWhenReady: Boolean) =
-    setPlayWhenReady(playWhenReady, commandSourceResolver.current())
+  override fun setPlayWhenReady(playWhenReady: Boolean) {
+    val source = commandSourceResolver.current()
+    afterReplacement { setPlayWhenReady(playWhenReady, source) }
+  }
 
   private fun setPlayWhenReady(playWhenReady: Boolean, source: CommandSource?) {
     localCommand()

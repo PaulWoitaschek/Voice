@@ -52,6 +52,8 @@ import voice.core.data.toUri
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.FileBasedDocumentFactory
 import voice.core.documentfile.FileBasedDocumentFile
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 
 @RunWith(AndroidJUnit4::class)
 class MediaScannerTest {
@@ -499,6 +501,78 @@ class MediaScannerTest {
     val content = bookContentRepo.get(BookId(book.toUri()))!!
     assertEquals(expected = ChapterId(chapter2.toUri()), actual = content.currentChapter)
     assertEquals(expected = 300, actual = content.positionInChapter)
+  }
+
+  @Test
+  fun `a rename waits for pause without hiding the playing book or delaying other books`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "old")
+    audioFile(old, "1.mp3")
+    scan(FolderType.Root, library)
+    val id = BookId(old.toUri())
+    playing = id
+    currentBookStore.updateData { id }
+    val renamed = File(library, "new")
+    check(old.renameTo(renamed))
+    val other = audioFile(library, "other.mp3")
+
+    scan(FolderType.Root, library)
+    assertEquals(id, currentBookStore.data.first())
+    assertEquals(true, bookContentRepo.get(id)?.isActive)
+    assertEquals(null, bookContentRepo.get(BookId(renamed.toUri())))
+    assertEquals(true, bookContentRepo.get(BookId(other.toUri()))?.isActive)
+
+    playing = null
+    rejectSave = true
+    scan(FolderType.Root, library)
+    assertEquals(id, currentBookStore.data.first())
+    assertEquals(true, bookContentRepo.get(id)?.isActive)
+
+    rejectSave = false
+    bookRepo.updateBook(id) { it.copy(positionInChapter = 350) }
+    scan(FolderType.Root, library)
+    val newId = BookId(renamed.toUri())
+    assertEquals(newId, currentBookStore.data.first())
+    assertEquals(350L, bookContentRepo.get(newId)?.positionInChapter)
+  }
+
+  @Test
+  fun `a rename to a previewed folder uses the files that replaced the preview`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "A")
+    val chapter = audioFile(old, "1.mp3")
+    scan(FolderType.Root, library)
+    val id = BookId(old.toUri())
+    val at = Instant.parse("2026-01-01T10:00:00Z")
+    play(id, chapter, 800, at)
+    currentBookStore.updateData { id }
+    val note = Bookmark(id, ChapterId(chapter.toUri()), "Note", 700, at, Bookmark.Id.random())
+    db.bookmarkDao().addBookmark(note)
+
+    val renamed = File(library, "B")
+    val previewed = audioFile(renamed, "1.mp3")
+    previewed.appendText("different file")
+    duration = 500L
+    val _ = previewer.preview(FoundBook(FileBasedDocumentFile(renamed)))
+    check(renamed.deleteRecursively())
+    check(old.renameTo(renamed))
+    duration = 1000L
+
+    playing = id
+    scan(FolderType.Root, library)
+    assertEquals(id, currentBookStore.data.first())
+    assertEquals(500L, chapter(previewed).duration)
+
+    playing = null
+    scan(FolderType.Root, library)
+    val newId = BookId(renamed.toUri())
+    assertEquals(newId, currentBookStore.data.first())
+    assertEquals(800L, bookRepo.get(newId)!!.content.positionInChapter)
+    assertEquals(1000L, chapter(previewed).duration)
+    assertEquals(
+      listOf(note.copy(bookId = newId, chapterId = ChapterId(previewed.toUri()))),
+      db.bookmarkDao().all(),
+    )
   }
 
   @Test
@@ -990,6 +1064,62 @@ class MediaScannerTest {
   }
 
   @Test
+  fun `a shorter file keeps the old length until pause and limits the last position on the same file`() =
+    test {
+      val book = folder("audiobooks")
+      val id = BookId(book.toUri())
+      audioFile(book, "1.mp3")
+      val second = audioFile(book, "2.mp3")
+      scan(FolderType.SingleFolder, book)
+      play(id, second, 100, Instant.parse("2026-01-01T10:00:00Z"))
+      val old = chapter(second)
+      duration = 600L
+      changed(second)
+      playing = id
+
+      val _ = previewer.preview(FoundBook(FileBasedDocumentFile(book)))
+      assertEquals(old, chapter(second))
+      assertEquals(setOf(id), scan(FolderType.SingleFolder, book))
+      assertEquals(old, chapter(second))
+      playing = null
+      rejectSave = true
+      assertEquals(emptySet(), scan(FolderType.SingleFolder, book))
+      assertEquals(old, db.chapterDao().chapter(old.id))
+      assertEquals(old, chapter(second))
+
+      rejectSave = false
+      beforeSave = { bookRepo.updateBook(id) { it.copy(positionInChapter = 800) } }
+      scan(FolderType.SingleFolder, book)
+      val updated = bookRepo.get(id)!!
+      assertEquals(old.id, updated.content.currentChapter)
+      assertEquals(600L, updated.content.positionInChapter)
+      assertEquals(600L, updated.currentChapter.duration)
+      assertEquals(updated.currentChapter, db.chapterDao().chapter(old.id))
+    }
+
+  @Test
+  fun `new marks on a later file wait for pause even when the chapter ids and lengths stay the same`() =
+    test {
+      val book = folder("audiobooks")
+      val id = BookId(book.toUri())
+      audioFile(book, "1.mp3")
+      val second = audioFile(book, "2.mp3")
+      scan(FolderType.SingleFolder, book)
+      val before = bookRepo.get(id)!!
+      readBeforeTheUpdate(second)
+      val old = chapter(second)
+      playing = id
+
+      assertEquals(setOf(id), scan(FolderType.SingleFolder, book))
+      assertEquals(old, chapter(second))
+
+      playing = null
+      scan(FolderType.SingleFolder, book)
+      assertEquals(before.content, bookRepo.get(id)!!.content)
+      assertEquals(emptyList(), chapter(second).markData)
+    }
+
+  @Test
   fun `a book whose files didn't change isn't analyzed again`() = test {
     val audiobookFolder = folder("audiobooks")
     audioFile(File(audiobookFolder, "book"), "1.mp3")
@@ -1346,6 +1476,32 @@ class MediaScannerTest {
     }
 
   @Test
+  fun `a repeated split leaves both playlists alone and can repair an interrupted selection`() =
+    test {
+      val book = folder("audiobooks")
+      val first = audioFile(book, "1.mp3")
+      val second = audioFile(book, "2.mp3")
+      val old = BookId(book.toUri())
+      val selected = BookId(second.toUri())
+      scan(FolderType.SingleFolder, book)
+      play(old, second, 400, Instant.parse("2026-01-01T10:00:00Z"))
+      currentBookStore.updateData { old }
+      scan(FolderType.SingleFile, first, second)
+      assertEquals(selected, currentBookStore.data.first())
+
+      currentBookStore.updateData { old }
+      scan(FolderType.SingleFile, first, second)
+      assertEquals(selected, currentBookStore.data.first())
+
+      beforeSave = { error("unchanged split") }
+      playing = selected
+      assertEquals(emptySet(), scan(FolderType.SingleFile, first, second))
+      playing = null
+      scan(FolderType.SingleFile, first, second)
+      assertEquals(400L, bookRepo.get(selected)!!.content.positionInChapter)
+    }
+
+  @Test
   fun `a split and a repeated merge keep both notes and count each night once`() = test {
     val library = folder("audiobooks")
     val book = File(library, "Emma")
@@ -1658,6 +1814,7 @@ class MediaScannerTest {
     private val chapterRepo = ChapterRepoImpl(db.chapterDao())
     private val mediaAnalyzer = mockk<MediaAnalyzer>()
     var analyzeCalls = 0
+    var duration = 1000L
     var album = "Book Name"
     var artist: String? = "Author"
     var series: String? = "Series"
@@ -1669,7 +1826,10 @@ class MediaScannerTest {
     var filesReadable = true
     var beforeRead: suspend (File) -> Unit = {}
     var beforeSave: suspend () -> Unit = {}
-    private val scannedBooksRepo = ScannedBookRepoImpl(db, bookContentRepo, customMetadataRepo)
+    var playing: BookId? = null
+    var rejectSave = false
+    private val scannedBooksRepo =
+      ScannedBookRepoImpl(db, bookContentRepo, customMetadataRepo, chapterRepo)
     val currentBookStore = MemoryDataStore<BookId?>(null)
     private val scannedRepo = ScannedBooksRecordingRepo(bookContentRepo)
     val bookRepo = BookRepositoryImpl(chapterRepo, bookContentRepo, customMetadataRepo)
@@ -1694,11 +1854,20 @@ class MediaScannerTest {
         progressCarryOver =
           ProgressCarryOver(
             scannedBooks =
-              ScannedBookRepo { previous, scanned, move ->
+              ScannedBookRepo { previous, scanned, move, replacements ->
                 beforeSave()
-                scannedBooksRepo.save(previous, scanned, move)
+                scannedBooksRepo.save(previous, scanned, move, replacements)
               },
             currentBookStore = CurrentBookStore(currentBookStore),
+            playback =
+              FileChangePlayback { ids, save ->
+                when {
+                  playing in ids -> FileChangeResult.Deferred
+                  rejectSave -> FileChangeResult.Rejected
+                  save() -> FileChangeResult.Saved
+                  else -> FileChangeResult.Rejected
+                }
+              },
           ),
         chapterRepo = chapterRepo,
         bookFinder = BookFinder(folderContents),
@@ -1722,12 +1891,11 @@ class MediaScannerTest {
 
     private val root: File = Files.createTempDirectory(this::class.java.canonicalName!!).toFile()
 
+    @IgnorableReturnValue
     suspend fun scan(
       type: FolderType = FolderType.Root,
       vararg roots: File,
-    ) {
-      scanner.scan(mapOf(type to roots.map(::FileBasedDocumentFile)))
-    }
+    ): Set<BookId> = scanner.scan(mapOf(type to roots.map(::FileBasedDocumentFile)))
 
     suspend fun migrated(
       book: File,
@@ -1761,7 +1929,7 @@ class MediaScannerTest {
           beforeRead(read)
           if (!filesReadable) return@coAnswers null
           Metadata(
-            duration = 1000L,
+            duration = duration,
             artist = artist,
             album = if (read.name in albums) albums[read.name] else album,
             fileName = read.nameWithoutExtension,
