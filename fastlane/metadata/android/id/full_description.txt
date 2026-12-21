@@ -21,7 +21,7 @@ Pilih folder berisi buku audio Anda. Voice menampilkan buku yang ditemukan, mena
 • Tandai markah sebagai favorit, kutipan, catatan, atau “Dengar lagi”
 • Riwayat mendengarkan menampilkan setiap pemutaran, jeda, dan lompatan, jadi Anda selalu bisa kembali ke posisi semula
 • Lihat kapan mobil, headphone, atau jam tangan Anda memulai buku, lalu kembali ke posisi sebelumnya dengan sekali ketuk
-• Sinkronkan folder buku audio Anda, misalnya dengan Syncthing, dan posisi, kecepatan, serta markah Anda ikut ke perangkat lain
+• Sinkronkan folder buku audio Anda, misalnya dengan Syncthing, agar posisi dan markah Anda ikut ke perangkat lain
 
 <b>Pustaka Anda, sesuai keinginan Anda</b>
 

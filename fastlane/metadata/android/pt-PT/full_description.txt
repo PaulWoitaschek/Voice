@@ -21,7 +21,7 @@ Escolha a pasta com os seus audiolivros. O Voice mostra-lhe os livros que encont
 • Classifique os marcadores como favoritos, citações, notas ou para ouvir de novo
 • O histórico de audição mostra cada reprodução, pausa e salto, para encontrar sempre o caminho de volta
 • Veja quando o carro, os auscultadores ou o relógio iniciaram um livro e volte ao ponto onde estava com um toque
-• Sincronize as pastas de audiolivros, por exemplo com o Syncthing, e a posição, a velocidade e os marcadores passam para os seus outros dispositivos
+• Sincronize as pastas de audiolivros, por exemplo com o Syncthing, para que a posição e os marcadores passem para os seus outros dispositivos
 
 <b>A sua biblioteca, à sua maneira</b>
 

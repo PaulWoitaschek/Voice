@@ -56,7 +56,6 @@ internal fun BookContent.place(): SyncedPlace? {
   return SyncedPlace(
     file = currentChapterIndex,
     position = positionInChapter,
-    speed = playbackSpeed,
     playedAt = lastPlayedAt.toEpochMilliseconds(),
   )
 }

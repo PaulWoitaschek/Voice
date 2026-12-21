@@ -37,36 +37,24 @@ class PositionUpdater(
   private var updateJob: Job? = null
   private var applying = false
   private var ignoredPosition: PlaybackPosition? = null
-  private var changes = LocalChanges()
-
-  internal class LocalChanges {
-    @Volatile var positionChanged = false
-    @Volatile var speedChanged = false
-  }
+  @Volatile
+  internal var positionChanged = false
+    private set
 
   internal fun localCommand() {
     if (applying) return
-    changes.positionChanged = true
+    positionChanged = true
     ignoredPosition = null
   }
 
-  internal fun speedChanged() {
-    changes.speedChanged = true
-  }
-
-  internal fun trackChanges(): LocalChanges {
+  internal fun trackPositionChanges() {
     ignoredPosition = player?.playbackPosition()
-    changes = LocalChanges()
-    return changes
+    positionChanged = false
   }
 
   internal fun saveCurrentPosition() {
     ignoredPosition = null
     flushPosition()
-  }
-
-  internal fun saveSpeed(bookId: BookId, speed: Float) {
-    updateBook(bookId, CommandEffect.Speed) { it.copy(playbackSpeed = speed) }
   }
 
   internal fun applySavedPosition(seek: () -> Unit) {
@@ -112,6 +100,8 @@ class PositionUpdater(
     playWhenReady: Boolean,
     reason: Int,
   ) {
+    // platform: Media3 can clear the play request after STATE_ENDED already saved the end.
+    if (!playWhenReady && player?.playbackState == Player.STATE_ENDED) return
     flushPosition()
   }
 

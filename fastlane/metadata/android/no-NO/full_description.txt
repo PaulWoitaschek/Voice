@@ -21,7 +21,7 @@ Velg mappen med lydbøkene dine. Voice viser deg bøkene den finner, legger dem 
 • Merk bokmerker som favoritt, sitat, notat eller «Lytt igjen»
 • Lyttehistorikken viser alle avspillinger, pauser og hopp, så du alltid finner tilbake
 • Se når bilen, hodetelefonene eller klokken startet en bok, og hopp tilbake dit du var med ett trykk
-• Synkroniser lydbokmappene dine, for eksempel med Syncthing, så følger lytteposisjonen, hastigheten og bokmerkene med til de andre enhetene dine
+• Synkroniser lydbokmappene dine, for eksempel med Syncthing, så følger lytteposisjonen og bokmerkene med til de andre enhetene dine
 
 <b>Ditt bibliotek, ditt opplegg</b>
 

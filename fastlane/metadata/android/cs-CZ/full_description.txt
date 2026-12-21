@@ -21,7 +21,7 @@ Vyberte složku se svými audioknihami. Voice vám ukáže knihy, které v ní n
 • Označte záložky jako oblíbené, citáty, poznámky nebo místa, která si chcete poslechnout znovu
 • Historie poslechu ukazuje každé přehrání, pozastavení i skok, takže vždy najdete cestu zpět
 • Uvidíte, kdy knihu spustilo auto, sluchátka nebo hodinky, a jedním klepnutím se vrátíte tam, kde jste byli
-• Synchronizujte složky s audioknihami, třeba pomocí Syncthingu, a místo, kde jste skončili, rychlost i záložky vás budou čekat i na dalších zařízeních
+• Synchronizujte složky s audioknihami, třeba pomocí Syncthingu, a místo, kde jste skončili, i záložky vás budou čekat na dalších zařízeních
 
 <b>Knihovna podle vás</b>
 

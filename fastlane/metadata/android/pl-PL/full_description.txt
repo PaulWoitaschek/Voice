@@ -21,7 +21,7 @@ Wybierz folder ze swoimi audiobookami. Voice pokaże ci znalezione książki, do
 • Oznaczaj zakładki jako ulubione, cytaty, notatki albo fragmenty do powtórki
 • Historia słuchania pokazuje każde odtworzenie, pauzę i skok, więc zawsze odnajdziesz drogę powrotną
 • Widzisz, kiedy samochód, słuchawki albo zegarek włączyły książkę, i jednym dotknięciem wracasz do poprzedniego miejsca
-• Synchronizuj foldery z audiobookami, na przykład przez Syncthing, a miejsce, w którym jesteś, szybkość i zakładki przejdą z tobą na inne urządzenia
+• Synchronizuj foldery z audiobookami, na przykład przez Syncthing, a miejsce, w którym jesteś, i zakładki przejdą z tobą na inne urządzenia
 
 <b>Biblioteka po twojemu</b>
 

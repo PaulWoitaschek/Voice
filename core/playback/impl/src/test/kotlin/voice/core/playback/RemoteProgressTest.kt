@@ -27,18 +27,32 @@ class RemoteProgressTest {
       fileSize = 0,
     )
   private val original = book(listOf(chapter))
-  private val proposal =
-    RemotePosition(original, chapter.id, 30_000, Instant.fromEpochSeconds(42), 1.5F)
+  private val proposal = RemotePosition(original, chapter.id, 30_000, Instant.fromEpochSeconds(42))
 
   @Test
-  fun `only commands for the same book and field conflict`() {
-    val id = original.id
-    val other = BookId("other")
-    assertTrue(CommandEffect.Position.conflictsWith(proposal, id))
-    assertFalse(CommandEffect.Position.conflictsWith(proposal, other))
-    assertFalse(CommandEffect.Settings.conflictsWith(proposal, id))
-    assertTrue(CommandEffect.Speed.conflictsWith(proposal, id))
-    assertFalse(CommandEffect.Speed.conflictsWith(proposal.copy(speed = null), id))
+  fun `only a position change for the same book blocks an import`() = runTest {
+    val coordinator = PlaybackCoordinator(PlayStateManager())
+    coordinator.command(original.id, CommandEffect.Settings) {
+      assertFalse(coordinator.busy(original.id))
+    }
+    coordinator.command(original.id, CommandEffect.Position) {
+      assertTrue(coordinator.busy(original.id))
+      assertFalse(coordinator.busy(BookId("other")))
+    }
+  }
+
+  @Test
+  fun `a local speed change leaves the position import independent of speed`() {
+    val local = original.content.copy(playbackSpeed = 1.25F)
+    assertEquals(RemotePositionResult.Applied, proposal.check(local, blocked = false))
+    val saved = proposal.applyTo(local)
+    assertEquals(1.25F, saved.playbackSpeed)
+    assertEquals(30_000L, saved.positionInChapter)
+    val samePlace = proposal.copy(book = original.update { saved })
+    assertEquals(
+      RemotePositionResult.AlreadyCurrent,
+      samePlace.check(saved.copy(playbackSpeed = 2F), blocked = false),
+    )
   }
 
   @Test
@@ -51,15 +65,15 @@ class RemoteProgressTest {
       }
       runCurrent()
       coordinator.command(original.id, CommandEffect.Position) {}
-      assertTrue(coordinator.conflictsWith(proposal))
+      assertTrue(coordinator.hasPositionChange(original.id))
       pending.cancel()
       pending.join()
-      assertFalse(coordinator.conflictsWith(proposal))
+      assertFalse(coordinator.hasPositionChange(original.id))
     }
 
   @Test
   fun `a local seek wins even if it went back to the same time`() {
     val local = original.content.copy(lastPlayedAt = proposal.playedAt + 1.seconds)
-    assertEquals(RemotePositionResult.LocalChange, proposal.check(local))
+    assertEquals(RemotePositionResult.LocalChange, proposal.check(local, blocked = false))
   }
 }

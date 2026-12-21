@@ -21,7 +21,7 @@ Vyberte priečinok so zvukovými knihami. Voice vám ukáže knihy, ktoré v ňo
 • Označte záložky ako obľúbené, citáty, poznámky alebo miesta na neskôr
 • História počúvania ukazuje každé prehratie, pozastavenie aj skok, takže vždy nájdete cestu späť
 • Uvidíte, kedy knihu spustilo auto, slúchadlá alebo hodinky, a jedným ťuknutím sa vrátite tam, kde ste boli
-• Synchronizujte priečinky so zvukovými knihami, napríklad cez Syncthing, a miesto, kde ste skončili, rýchlosť a záložky budete mať aj na ďalších zariadeniach
+• Synchronizujte priečinky so zvukovými knihami, napríklad cez Syncthing, a miesto, kde ste skončili, aj záložky budete mať na ďalších zariadeniach
 
 <b>Vaša knižnica, vaše podmienky</b>
 

@@ -3,6 +3,7 @@ package voice.core.foldersync
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import voice.core.data.Book
 import voice.core.data.Bookmark
@@ -11,7 +12,7 @@ import voice.core.data.Bookmark
 class SyncedBooksTest {
 
   @Test
-  fun `the place of the newest copy is written with its speed`() {
+  fun `the newest copy writes its place with a speed older apps ignore`() {
     val older = book(path = "Book", currentFile = 0, position = 5, lastPlayedAt = 1000)
     val newer =
       book(
@@ -22,10 +23,10 @@ class SyncedBooksTest {
         playbackSpeed = 1.5F,
       )
 
-    assertEquals(
-      expected = SyncedPlace(file = 1, position = 7, speed = 1.5F, playedAt = 2000),
-      actual = listOf(older, newer).synced().place,
-    )
+    val file = SyncFile(mapOf("a" to listOf(older, newer).synced()))
+    val expected =
+      """{"books":{"a":{"place":{"file":1,"position":7,"speed":0.0,"playedAt":2000}}}}"""
+    assertEquals(Json.parseToJsonElement(expected), Json.parseToJsonElement(file.encode()))
   }
 
   @Test
