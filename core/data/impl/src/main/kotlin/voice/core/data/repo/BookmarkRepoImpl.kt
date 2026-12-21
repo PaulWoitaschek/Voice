@@ -1,5 +1,6 @@
 package voice.core.data.repo
 
+import androidx.room.withTransaction
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import kotlin.time.Clock
@@ -12,7 +13,6 @@ import voice.core.data.BookContent
 import voice.core.data.Bookmark
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.repo.internals.dao.BookmarkDao
-import voice.core.data.repo.internals.transaction
 import voice.core.data.runForMaxSqlVariableNumber
 
 @ContributesBinding(AppScope::class)
@@ -29,6 +29,19 @@ internal constructor(
 
   override suspend fun addBookmark(bookmark: Bookmark) {
     dao.addBookmark(bookmark)
+  }
+
+  override suspend fun replaceBookmark(
+    expected: Bookmark?,
+    replacement: Bookmark?,
+  ): Boolean {
+    val id = expected?.id ?: requireNotNull(replacement).id
+    require(replacement == null || replacement.id == id)
+    return appDb.withTransaction {
+      if (dao.get(id) != expected) return@withTransaction false
+      if (replacement == null) dao.deleteBookmark(id) else dao.addBookmark(replacement)
+      true
+    }
   }
 
   override suspend fun addBookmarkAtBookPosition(
@@ -52,7 +65,7 @@ internal constructor(
 
   override suspend fun bookmarks(book: BookContent): List<Bookmark> {
     val chapters = book.chapters
-    return appDb.transaction {
+    return appDb.withTransaction {
       chapters.runForMaxSqlVariableNumber {
         dao.allForChapters(it)
       }

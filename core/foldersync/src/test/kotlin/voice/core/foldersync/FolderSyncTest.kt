@@ -508,6 +508,27 @@ class FolderSyncTest {
   }
 
   @Test
+  fun `a rename during sync keeps the local title and takes the remote author`() = scope.runTest {
+    val book = book()
+    val renamed = book(customName = "Mine")
+    val repo = spyk(MemoryBookRepository(renamed))
+    coEvery { repo.all() } returns listOf(book) andThenAnswer { callOriginal() }
+    val author = SyncedText("Author", changedAt = 2000)
+    otherDevice(book, SyncedBook(name = SyncedText("Other", changedAt = 1000), author = author))
+    val sync = folderSync(repo)
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    assertEquals(renamed.custom.copy(author = "Author"), repo.get(book.id)!!.custom)
+    assertEquals(
+      SyncedBook(name = SyncedText("Mine", changedAt = NOW), author = author),
+      written.single().books.getValue(book.key()),
+    )
+  }
+
+  @Test
   fun `a name from another device is taken, and not sent back`() = scope.runTest {
     val book = book()
     val repo = MemoryBookRepository(book)
@@ -746,12 +767,67 @@ class FolderSyncTest {
       folderSync.sync()
 
       assertEquals(listOf(bookmark), bookmarkRepo.bookmarks.value)
-      coVerify(exactly = 1) { bookmarkRepo.addBookmark(any()) }
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(null, bookmark)
+      }
       assertEquals(
         bookmark.synced(changedAt = 1500),
         written.single().books[newer.key()]!!.bookmarks[bookmark.id.value],
       )
     }
+
+  @Test
+  fun `a bookmark for a missing chapter does not become a deletion`() = scope.runTest {
+    val book = book()
+    val bookmark = book.bookmark()
+    otherDevice(book, SyncedBook(bookmarks = mapOf(bookmark.id.value to bookmark.synced(file = 2))))
+
+    folderSync(MemoryBookRepository(book)).sync()
+
+    assertEquals(emptyList(), written)
+  }
+
+  @Test
+  fun `a bookmark edited during sync survives a remote deletion`() = scope.runTest {
+    val book = book()
+    val bookmark = book.bookmark()
+    val edited = bookmark.copy(title = "Mine")
+    val repo = spyk(MemoryBookmarkRepo(edited))
+    every { repo.flow() } returns flowOf(listOf(bookmark)) andThenAnswer { callOriginal() }
+    otherDevice(book, SyncedBook(deletedBookmarks = mapOf(bookmark.id.value to 2000)))
+    val sync = folderSync(MemoryBookRepository(book), repo)
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    assertEquals(listOf(edited), repo.bookmarks.value)
+    assertEquals(
+      SyncedBook(bookmarks = mapOf(bookmark.id.value to edited.synced(changedAt = NOW))),
+      written.single().books.getValue(book.key()),
+    )
+  }
+
+  @Test
+  fun `a bookmark deleted during sync stays deleted after a remote edit`() = scope.runTest {
+    val book = book()
+    val bookmark = book.bookmark()
+    val repo = spyk(MemoryBookmarkRepo())
+    every { repo.flow() } returns flowOf(listOf(bookmark)) andThenAnswer { callOriginal() }
+    val edited = bookmark.copy(title = "Other").synced(changedAt = 2000)
+    otherDevice(book, SyncedBook(bookmarks = mapOf(bookmark.id.value to edited)))
+    val sync = folderSync(MemoryBookRepository(book), repo)
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    assertEquals(emptyList(), repo.bookmarks.value)
+    assertEquals(
+      SyncedBook(deletedBookmarks = mapOf(bookmark.id.value to NOW)),
+      written.single().books.getValue(book.key()),
+    )
+  }
 
   @Test
   fun `a bookmark deleted on another device is deleted here`() = scope.runTest {
