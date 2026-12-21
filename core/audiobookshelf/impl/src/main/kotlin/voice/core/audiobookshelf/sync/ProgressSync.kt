@@ -28,7 +28,6 @@ import voice.core.playback.PlayerController
 import voice.core.playback.RemotePosition
 import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgress
-import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 
 /**
@@ -139,7 +138,7 @@ internal class ProgressSync(
         val action = book.decide(synced, latest, wantsPlayback(id), beforeLibrary)
         when (action) {
           is ProgressAction.Send ->
-            send(account, book, action.serverLastUpdate)?.let { remember(account, id, it) }
+            send(account, book.id, action.serverLastUpdate)?.let { remember(account, id, it) }
           is ProgressAction.Local -> {
             val changes = Changes()
             changes.add(book, action)
@@ -193,7 +192,7 @@ internal class ProgressSync(
       val book = bookRepository.get(bookId) ?: return@withBook true
       if (!book.movedAwayFrom(synced)) return@withBook true
       val sent =
-        send(account, book, serverLastUpdate = synced?.serverLastUpdate ?: 0)
+        send(account, bookId, serverLastUpdate = synced?.serverLastUpdate ?: 0)
           ?: return@withBook false
       remember(account, bookId, sent)
       true
@@ -202,11 +201,8 @@ internal class ProgressSync(
   suspend fun report(account: Account, bookId: BookId, send: suspend (Book) -> Boolean) {
     val success =
       withBook(account, bookId) { synced ->
-        val live = playerController.livePlaybackState(bookId)?.takeIf { it.wantsPlayback }
-        // order: The pause starts a save. Confirming it before the save can undo it on restart.
-        if (live == null) playerController.awaitPositionSave(bookId)
-        val stored = bookRepository.get(bookId) ?: return@withBook true
-        val book = live?.let(stored::overlay) ?: stored
+        val book = savedBook(bookId) ?: return@withBook true
+        if (!accountStore.isCurrent(account)) return@withBook true
         if (!send(book)) return@withBook false
         remember(account, bookId, book.syncedProgress(synced?.serverLastUpdate ?: 0))
         true
@@ -216,19 +212,20 @@ internal class ProgressSync(
     }
   }
 
+  private suspend fun savedBook(id: BookId): Book? {
+    // order: A restart can undo a seek if the server confirms the position before Voice saves it.
+    playerController.savePositionForSync(id)
+    return bookRepository.get(id)
+  }
+
   private suspend fun send(
     account: Account,
-    stored: Book,
+    bookId: BookId,
     serverLastUpdate: Long,
   ): SyncedProgress? {
-    val itemId = account.itemId(stored.id) ?: return null
+    val itemId = account.itemId(bookId) ?: return null
+    val book = savedBook(bookId) ?: return null
     if (!accountStore.isCurrent(account)) return null
-    // guard: while the book plays, the stored position lags behind
-    val book =
-      playerController
-        .livePlaybackState(stored.id)
-        ?.takeIf { it.wantsPlayback }
-        ?.let(stored::overlay) ?: stored
     val durationSeconds = book.duration / 1000.0
     val finished = book.isFinished
     val update =

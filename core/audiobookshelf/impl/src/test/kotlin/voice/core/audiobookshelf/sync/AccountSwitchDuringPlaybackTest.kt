@@ -40,7 +40,6 @@ import voice.core.audiobookshelf.testAccount
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.ListeningTime
-import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
@@ -59,15 +58,13 @@ class AccountSwitchDuringPlaybackTest {
   private val http = mockk<AudiobookshelfHttp> { every { authenticatedApi(any()) } returns api }
   private val book = serverBook("item")
   private val second = serverBook("second")
+  private val selection = CurrentBookStore(MemoryDataStore(book.id))
   private val repo = MemoryBookRepository(book, second)
   private val synced = SyncedProgressStore(MemoryDataStore(emptyMap()))
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val states = PlayStateManager(playState)
-  private val player =
-    mockk<PlayerController>(relaxUnitFun = true) {
-      coEvery { livePlaybackState(any()) } returns null
-    }
+  private val player = mockk<PlayerController>(relaxUnitFun = true)
   private val progress =
     ProgressSync(
       http,
@@ -136,6 +133,40 @@ class AccountSwitchDuringPlaybackTest {
     coVerify(exactly = 1) {
       val _ = api.progress("item")
     }
+  }
+
+  @Test
+  fun `a server restart during a pause sends the rejected interval to a new session`() = runTest {
+    coEvery { api.startSession("item", any()) } returns
+      PlaybackSessionResponse("first") andThen
+      PlaybackSessionResponse("second")
+    coEvery { api.syncSession("first", any()) } returns
+      Response.success(Unit) andThen
+      Response.error(404, "".toResponseBody())
+    coEvery { api.syncSession("second", any()) } returns Response.success(Unit)
+    val listening = startReporting()
+    listening.start(book.id)
+    advanceTimeBy(5_000)
+    listening.stop()
+    playState.value = PlayStateManager.PlayState.Paused
+    advanceTimeBy(360_000)
+
+    playState.value = PlayStateManager.PlayState.Playing(book.id)
+    listening.start(book.id)
+    advanceTimeBy(15_000)
+    repo.updateBook(book.id) { it.copy(positionInChapter = 20_000) }
+    listening.stop()
+    playState.value = PlayStateManager.PlayState.Paused
+    runCurrent()
+
+    coVerify(exactly = 1) {
+      val _ = api.syncSession("first", match { it.timeListened == 15.0 })
+      val _ = api.syncSession("second", match { it.timeListened == 15.0 && it.currentTime == 20.0 })
+    }
+    coVerify(exactly = 0) {
+      val _ = api.updateProgress(any(), any())
+    }
+    assertEquals(20_000, synced.data.first().getValue(book.id.value).positionMs)
   }
 
   @Test
@@ -239,6 +270,75 @@ class AccountSwitchDuringPlaybackTest {
   }
 
   @Test
+  fun `a new book reports while the previous book waits for its final reply`() = runTest {
+    val reply = CompletableDeferred<Unit>()
+    coEvery { api.syncSession("session", any()) } coAnswers
+      {
+        reply.await()
+        Response.success(Unit)
+      }
+    coEvery { api.startSession("second", any()) } returns PlaybackSessionResponse("next")
+    coEvery { api.syncSession("next", any()) } returns Response.success(Unit)
+    val listening = startReporting()
+    listening.start(book.id)
+    advanceTimeBy(5_000)
+    listening.stop()
+    playState.value = PlayStateManager.PlayState.Paused
+    runCurrent()
+    coVerify(exactly = 1) {
+      val _ = api.syncSession("session", match { it.timeListened == 5.0 })
+    }
+
+    val _ = selection.updateData { second.id }
+    playState.value = PlayStateManager.PlayState.Playing(second.id)
+    listening.start(second.id)
+    advanceTimeBy(30_000)
+    runCurrent()
+
+    coVerify(exactly = 1) {
+      val _ = api.syncSession("next", match { it.timeListened == 30.0 })
+    }
+    coVerify(exactly = 0) {
+      val _ = api.closeSession(any(), any())
+    }
+    assertEquals(setOf(second.id.value), synced.data.first().keys)
+    reply.complete(Unit)
+    runCurrent()
+
+    assertEquals(setOf(book.id.value, second.id.value), synced.data.first().keys)
+    coVerify(exactly = 1) {
+      val _ = api.closeSession("session", any())
+    }
+  }
+
+  @Test
+  fun `a six minute pause keeps the session open and adds no listening time`() = runTest {
+    val reports = mutableListOf<SessionSyncRequest>()
+    coEvery { api.syncSession("session", capture(reports)) } returns Response.success(Unit)
+    val listening = startReporting()
+    listening.start(book.id)
+    advanceTimeBy(5_000)
+    listening.stop()
+    playState.value = PlayStateManager.PlayState.Paused
+    advanceTimeBy(360_000)
+
+    playState.value = PlayStateManager.PlayState.Playing(book.id)
+    listening.start(book.id)
+    advanceTimeBy(10_000)
+    listening.stop()
+    playState.value = PlayStateManager.PlayState.Paused
+    runCurrent()
+
+    assertEquals(listOf(5.0, 10.0), reports.map { it.timeListened })
+    coVerify(exactly = 1) {
+      val _ = api.startSession("item", any())
+    }
+    coVerify(exactly = 0) {
+      val _ = api.closeSession(any(), any())
+    }
+  }
+
+  @Test
   fun `a second pause reports the time heard while the first pause waits for a reply`() = runTest {
     val reports = mutableListOf<SessionSyncRequest>()
     val reply = CompletableDeferred<Unit>()
@@ -320,17 +420,7 @@ class AccountSwitchDuringPlaybackTest {
   @Test
   fun `a pause sends the final position as soon as the save completes`() = runTest {
     coEvery { api.syncSession(any(), any()) } returns Response.success(Unit)
-    coEvery { player.livePlaybackState(book.id) } returns
-      LivePlaybackState(
-        bookId = book.id,
-        chapterId = book.content.currentChapter,
-        positionMs = 37_000,
-        isPlaying = false,
-        wantsPlayback = false,
-        playbackSpeed = 1F,
-      )
-
-    coEvery { player.awaitPositionSave(book.id) } coAnswers
+    coEvery { player.savePositionForSync(book.id) } coAnswers
       {
         repo.updateBook(book.id) { it.copy(positionInChapter = 37_000) }
       }
@@ -489,7 +579,7 @@ class AccountSwitchDuringPlaybackTest {
         http,
         accounts,
         PreferencesStore(MemoryDataStore(Preferences(deviceId = "local"))),
-        CurrentBookStore(MemoryDataStore(book.id)),
+        selection,
         states,
         listening,
         progress,

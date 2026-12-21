@@ -294,6 +294,21 @@ class AudiobookshelfSyncTest {
   }
 
   @Test
+  fun `each server request captures its own revision before reading`() = runTest {
+    every { progressSync.beginRead() } returnsMany listOf(10L, 15L)
+    sync.syncNow(account)
+
+    coVerifyOrder {
+      val _ = progressSync.beginRead()
+      val _ = api.me()
+      progressSync.syncAll(account, firstProgress, 10L, beforeLibrary = true)
+      val _ = progressSync.beginRead()
+      val _ = api.me()
+      progressSync.syncAll(account, secondProgress, 15L, beforeLibrary = false)
+    }
+  }
+
+  @Test
   fun `server finishes arrive even when all listening was local`() = runTest {
     coEvery { api.me() } returns
       audiobookshelfJson.decodeFromString<AbsUser>(

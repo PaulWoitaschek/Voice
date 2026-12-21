@@ -39,7 +39,6 @@ import voice.core.data.Book
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
 import voice.core.playback.LastPlaybackSpeedStore
-import voice.core.playback.LivePlaybackState
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
@@ -174,34 +173,35 @@ class ProgressSyncTest {
   }
 
   @Test
-  fun `a book that plays sends the position of the player`() = sendLivePosition(isPlaying = true)
-
-  @Test
-  fun `a call stops the clock but keeps the live position for sync`() =
-    sendLivePosition(isPlaying = false)
-
-  private fun sendLivePosition(isPlaying: Boolean) = runTest {
+  fun `a book that plays sends the saved checkpoint and keeps it after a restart`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 30_000))
     syncedProgress.updateData {
       mapOf(bookId.value to SyncedProgress(0, finished = false, serverLastUpdate = 10))
     }
     server.enqueue(MockResponse(code = 200))
 
-    progressSync(repo, player(positionMs = 40_000, isPlaying = isPlaying, wantsPlayback = true))
+    val player = mockk<PlayerController>()
+    coEvery { player.savePositionForSync(bookId) } coAnswers {
+      repo.updateBook(bookId) { it.copy(positionInChapter = 40_000) }
+    }
+    progressSync(repo, player)
       .syncAll(account, listOf(serverProgress(currentTime = 0.0, lastUpdate = 10)))
 
     val body =
       Json.parseToJsonElement(server.takeRequest(1, TimeUnit.SECONDS)!!.body!!.utf8()).jsonObject
     assertEquals(40.0, body.getValue("currentTime").jsonPrimitive.double)
     assertEquals(40_000, syncedProgress.data.first()[bookId.value]!!.positionMs)
+    server.enqueue(MockResponse(code = 200))
+    progressSync(repo).syncAll(account, listOf(serverProgress(currentTime = 40.0, lastUpdate = 20)))
+    assertEquals(1, server.requestCount)
   }
 
   @Test
   fun `a pause waits for storage and stays confirmed after a restart`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 30_000))
-    val player = player(positionMs = 37_000, isPlaying = false)
+    val player = mockk<PlayerController>()
     val save = CompletableDeferred<Unit>()
-    coEvery { player.awaitPositionSave(bookId) } coAnswers { save.await() }
+    coEvery { player.savePositionForSync(bookId) } coAnswers { save.await() }
     val sync = progressSync(repo, player)
     server.enqueue(MockResponse(code = 200))
 
@@ -231,11 +231,11 @@ class ProgressSyncTest {
   @Test
   fun `a failed pause report sends the final position until a new seek is saved`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 30_000))
-    val player = player(positionMs = 37_000, isPlaying = false)
-    coEvery { player.awaitPositionSave(bookId) } coAnswers
+    val player = mockk<PlayerController>()
+    coEvery { player.savePositionForSync(bookId) } coAnswers
       {
         repo.updateBook(bookId) { it.copy(positionInChapter = 37_000) }
-      }
+      } andThen Unit
     val sync = progressSync(repo, player)
     repeat(2) { server.enqueue(MockResponse(code = 200)) }
 
@@ -255,7 +255,7 @@ class ProgressSyncTest {
     }
     server.enqueue(MockResponse(code = 200))
 
-    progressSync(repo, player(positionMs = 40_000, isPlaying = false))
+    progressSync(repo)
       .syncAll(account, listOf(serverProgress(currentTime = 0.0, lastUpdate = 10)))
 
     val body =
@@ -642,27 +642,9 @@ class ProgressSyncTest {
     beforeLibrary: Boolean = false,
   ) = syncAll(account, serverProgress, beginRead(), beforeLibrary)
 
-  private fun player(
-    positionMs: Long,
-    isPlaying: Boolean,
-    wantsPlayback: Boolean = isPlaying,
-  ): PlayerController = mockk {
-    coEvery { livePlaybackState(bookId) } returns
-      LivePlaybackState(
-        bookId = bookId,
-        chapterId = chapters[0].id,
-        positionMs = positionMs,
-        isPlaying = isPlaying,
-        wantsPlayback = wantsPlayback,
-        playbackSpeed = 1F,
-      )
-  }
-
   private fun progressSync(
     repo: BookRepository,
-    playerController: PlayerController = mockk {
-      coEvery { livePlaybackState(any()) } returns null
-    },
+    playerController: PlayerController = mockk(relaxUnitFun = true),
   ): ProgressSync {
     val accountStore = AccountStore(MemoryDataStore(account))
     return ProgressSync(

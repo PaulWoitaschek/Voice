@@ -105,8 +105,8 @@ internal class BookmarkSync(
           }
           is BookmarkChange.Send -> {
             val response =
-              if (change.update) api.updateBookmark(itemId, change.request)
-              else api.addBookmark(itemId, change.request)
+              if (there.isEmpty()) api.addBookmark(itemId, change.request)
+              else api.updateBookmark(itemId, change.request)
             if (!response.isSuccessful) continue
             change.request.title
           }
@@ -127,7 +127,7 @@ internal class BookmarkSync(
 private sealed interface BookmarkChange {
   data class Receive(val local: Bookmark?, val remote: AbsBookmark?) : BookmarkChange
 
-  data class Send(val request: BookmarkRequest, val update: Boolean) : BookmarkChange
+  data class Send(val request: BookmarkRequest) : BookmarkChange
 
   data class Delete(val time: Double) : BookmarkChange
 
@@ -144,17 +144,20 @@ private fun Book.change(
     return if (previous == remote.title.orEmpty()) BookmarkChange.Delete(remote.time)
     else BookmarkChange.Receive(null, remote)
   }
-  val title = local.title?.takeIf { it.isNotBlank() } ?: markNameAt(local)
+  val title =
+    local.title?.takeIf { it.isNotBlank() }
+      ?: previous?.takeIf { it.isBlank() }
+      ?: markNameAt(local)
   if (remote == null) {
     return if (previous == title) BookmarkChange.Receive(local, null)
-    else BookmarkChange.Send(BookmarkRequest(secondOf(local).toDouble(), title), update = false)
+    else BookmarkChange.Send(BookmarkRequest(secondOf(local).toDouble(), title))
   }
   return when {
     title == remote.title.orEmpty() -> BookmarkChange.Agreed(title)
     previous == null -> null
     title == previous -> BookmarkChange.Receive(local, remote)
     // product: when both sides rename the note, the local title wins.
-    else -> BookmarkChange.Send(BookmarkRequest(remote.time, title), update = true)
+    else -> BookmarkChange.Send(BookmarkRequest(remote.time, title))
   }
 }
 

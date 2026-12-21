@@ -126,22 +126,30 @@ internal class ListeningSessionReporter(
     private suspend fun send(book: Book, takeListeningTime: () -> Duration): Boolean {
       val itemId = account.itemId(book.id) ?: return false
       val api = http.authenticatedApi(account)
+      suspend fun startSession(): String? {
+        val id = api.startSession(itemId, startSessionRequest()).id
+        if (!accountStore.isCurrent(account)) return null
+        session = id
+        return id
+      }
+
       try {
-        val sessionId =
-          session
-            ?: api.startSession(itemId, startSessionRequest()).id.also {
-              if (!accountStore.isCurrent(account)) return false
-              session = it
-            }
+        val previous = session
+        val sessionId = previous ?: startSession() ?: return false
         val request =
           SessionSyncRequest(
             currentTime = book.position / 1000.0,
             timeListened = takeListeningTime() / 1.seconds,
             duration = book.duration / 1000.0,
           )
-        val response = api.syncSession(sessionId, request)
+        var response = api.syncSession(sessionId, request)
+        // guard: only a missing session confirms that the server did not count the interval.
+        if (previous != null && response.code() == 404) {
+          session = null
+          if (!accountStore.isCurrent(account)) return false
+          response = api.syncSession(startSession() ?: return false, request)
+        }
         if (response.isSuccessful) return true
-        // format: the server forgets sessions when it restarts
         if (response.code() == 404) session = null
         Logger.w("Could not sync the listening session: ${response.code()}")
       } catch (_: IOException) {} catch (e: HttpException) {

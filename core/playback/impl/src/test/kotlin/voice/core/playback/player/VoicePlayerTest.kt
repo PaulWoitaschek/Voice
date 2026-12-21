@@ -2637,16 +2637,31 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a report checkpoints the playing book before its scheduled save`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.play()
+      player.seekTo(0, 20_000)
+      awaitReady()
+      runCurrent()
+      currentBook = book
+      app.savePositionForSync(BookId("other"))
+      assertEquals(0L, currentBook.position)
+      app.savePositionForSync(book.id)
+      assertTrue(currentBook.position >= 20_000L)
+    }
+  }
+
+  @Test
   fun `a pause report waits only for the save of its own book`() = scope.runTest {
     withPausedBook { app, book ->
       val finish = CompletableDeferred<Unit>()
       afterPositionWrite(book) { finish.await() }
       player.seekTo(0, 20_000)
       runCurrent()
-      val report = async { app.awaitPositionSave(book.id) }
+      val report = async { app.savePositionForSync(book.id) }
       runCurrent()
       try {
-        app.awaitPositionSave(BookId("other"))
+        app.savePositionForSync(BookId("other"))
         assertFalse(report.isCompleted)
       } finally {
         finish.complete(Unit)

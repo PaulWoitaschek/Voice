@@ -230,6 +230,31 @@ class BookmarkSyncTest {
   }
 
   @Test
+  fun `an untitled server bookmark stays untitled until the server deletes it`() = runTest {
+    val sync = bookmarkSync()
+    val remote = listOf(AbsBookmark("item", null, 30.0))
+    server.enqueue(MockResponse(code = 200))
+    sync.sync(account, remote)
+    val added = slot<Bookmark>()
+    coVerify(exactly = 1) {
+      val _ = bookmarkRepo.replaceBookmark(null, capture(added))
+    }
+    assertNull(added.captured.title)
+    hasBookmarks(added.captured)
+
+    sync.sync(account, remote)
+    assertEquals(0, server.requestCount)
+    assertEquals(mapOf("${book.id.value}@30" to ""), synced.data.first())
+
+    sync.sync(account, serverBookmarks = emptyList())
+    coVerify(exactly = 1) {
+      val _ = bookmarkRepo.replaceBookmark(added.captured, null)
+    }
+    assertEquals(0, server.requestCount)
+    assertEquals(emptyMap(), synced.data.first())
+  }
+
+  @Test
   fun `a bookmark deleted here is deleted on the server`() = runTest {
     synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     server.enqueue(MockResponse(code = 200))
