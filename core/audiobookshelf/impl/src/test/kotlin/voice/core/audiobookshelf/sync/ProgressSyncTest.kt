@@ -181,9 +181,10 @@ class ProgressSyncTest {
     server.enqueue(MockResponse(code = 200))
 
     val player = mockk<PlayerController>()
-    coEvery { player.savePositionForSync(bookId) } coAnswers {
-      repo.updateBook(bookId) { it.copy(positionInChapter = 40_000) }
-    }
+    coEvery { player.savePositionForSync(bookId) } coAnswers
+      {
+        repo.updateBook(bookId) { it.copy(positionInChapter = 40_000) }
+      }
     progressSync(repo, player)
       .syncAll(account, listOf(serverProgress(currentTime = 0.0, lastUpdate = 10)))
 
@@ -235,7 +236,8 @@ class ProgressSyncTest {
     coEvery { player.savePositionForSync(bookId) } coAnswers
       {
         repo.updateBook(bookId) { it.copy(positionInChapter = 37_000) }
-      } andThen Unit
+      } andThen
+      Unit
     val sync = progressSync(repo, player)
     repeat(2) { server.enqueue(MockResponse(code = 200)) }
 
@@ -255,8 +257,7 @@ class ProgressSyncTest {
     }
     server.enqueue(MockResponse(code = 200))
 
-    progressSync(repo)
-      .syncAll(account, listOf(serverProgress(currentTime = 0.0, lastUpdate = 10)))
+    progressSync(repo).syncAll(account, listOf(serverProgress(currentTime = 0.0, lastUpdate = 10)))
 
     val body =
       Json.parseToJsonElement(server.takeRequest(1, TimeUnit.SECONDS)!!.body!!.utf8()).jsonObject
