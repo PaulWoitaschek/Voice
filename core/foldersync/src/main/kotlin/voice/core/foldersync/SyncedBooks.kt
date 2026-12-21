@@ -173,7 +173,9 @@ internal fun CustomMetadata.merge(
   newest: SyncedBook,
 ): CustomMetadata {
   fun String?.merge(before: String?, local: SyncedText?, incoming: SyncedText?): String? =
-    if (this == before && incoming != local) incoming?.value else this
+    if (this == before && (before == null || before == local?.value) && incoming != local) {
+      incoming?.value
+    } else this
 
   return copy(
     name = name.merge(original.name, mine.name, newest.name),

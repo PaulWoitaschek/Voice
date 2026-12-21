@@ -205,8 +205,7 @@ internal constructor(
           id = Bookmark.Id(id),
           kind = bookmark.kind,
         )
-      val expected = if (id in mine.bookmarks) byId.getValue(id) else null
-      if (bookmarkRepo.replaceBookmark(expected, replacement)) byId[id] = replacement
+      if (bookmarkRepo.replaceBookmark(byId[id], replacement)) byId[id] = replacement
     }
   }
 

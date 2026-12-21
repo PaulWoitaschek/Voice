@@ -849,6 +849,24 @@ class FolderSyncTest {
     }
 
   @Test
+  fun `a different title on a second copy survives a remote rename`() = scope.runTest {
+    val first = book(path = "First", lastPlayedAt = 1000, customName = "Old")
+    val second = book(path = "Second", lastPlayedAt = 1000, customName = "Mine")
+    val repo = MemoryBookRepository(first, second)
+    val sync = folderSync(repo)
+    otherDevice(first, SyncedBook(name = SyncedText("Other", changedAt = 2000)))
+    val old = SyncedBook(name = SyncedText("Old", changedAt = 1000))
+    ownFile(sync, SyncFile(mapOf(first.key() to old)))
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    assertEquals("Other", repo.get(first.id)!!.custom.name)
+    assertEquals("Mine", repo.get(second.id)!!.custom.name)
+  }
+
+  @Test
   fun `a bookmark beyond the end keeps the remote time of the edit`() = scope.runTest {
     val book = book()
     val note = book.bookmark(time = 61_000)
