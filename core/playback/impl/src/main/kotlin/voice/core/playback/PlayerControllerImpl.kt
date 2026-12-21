@@ -113,8 +113,7 @@ class PlayerControllerImpl(
   ) {
     scope.launch {
       opening?.cancel()
-      val selected = currentBookStoreId.data.first()
-      withBook(bookId, selected, effect) {
+      withBook(bookId, effect, switch = true) { selected ->
         val book = bookRepository.get(bookId) ?: return@withBook
         if (!book.content.isActive || (chapter != null && chapter !in book.content.chapters))
           return@withBook
@@ -212,8 +211,6 @@ class PlayerControllerImpl(
 
   override fun playSelected(bookId: BookId, source: ListeningEvent.Source) {
     scope.launch {
-      if (currentBookStoreId.data.first() != bookId || coordinator.targetsAnotherBook(bookId))
-        return@launch
       withBook(bookId) { play(source, toggle = false) }
     }
   }
@@ -355,14 +352,20 @@ class PlayerControllerImpl(
 
   internal suspend fun withBook(
     bookId: BookId,
-    selected: BookId? = bookId,
     effect: CommandEffect = CommandEffect.Position,
-    action: suspend BookCommands.() -> Unit,
+    switch: Boolean = false,
+    checkActive: Boolean = false,
+    action: suspend BookCommands.(BookId?) -> Unit,
   ) = coroutineScope {
+    if (!switch && coordinator.targetsAnotherBook(bookId)) return@coroutineScope
     coordinator.command(bookId, effect, currentCoroutineContext().job) {
+      val selected = currentBookStoreId.data.first()
+      if (!switch && selected != bookId) return@command
+      if (checkActive && bookRepository.get(bookId)?.content?.isActive != true) return@command
       connection.withController { controller ->
         val current = currentBookStoreId.data.first()
-        if (current == selected || current == bookId) BookCommands(controller, bookId).action()
+        if (current == selected || current == bookId)
+          BookCommands(controller, bookId).action(selected)
       }
     }
   }

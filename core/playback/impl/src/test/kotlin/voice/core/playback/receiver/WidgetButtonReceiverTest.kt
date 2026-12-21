@@ -150,6 +150,36 @@ class WidgetButtonReceiverTest {
   }
 
   @Test
+  fun `a delayed start over cannot cancel a later switch`() {
+    val read = CompletableDeferred<Unit>()
+    coEvery { bookRepository.get(book.id) } coAnswers
+      {
+        read.await()
+        book
+      }
+    val other = book(book.chapters, BookId("other"))
+    coEvery { bookRepository.get(other.id) } returns other
+    val target = listOf(item(other.id))
+    every { provider.mediaItemsWithStartPosition(other) } returns
+      MediaItemsWithStartPosition(target, 0, 0)
+    pending = CompletableDeferred()
+
+    send(intents.startOver())
+    assertTrue(coordinator.hasPositionChange(book.id))
+    send(intents.playBook(other.id))
+    read.complete(Unit)
+    shadowOf(Looper.getMainLooper()).idle()
+    pending.complete(controller)
+    shadowOf(Looper.getMainLooper()).idle()
+
+    verifyOrder {
+      controller.setMediaItems(target, 0, 0)
+      controller.play()
+    }
+    verify(exactly = 0) { controller.seekTo(any(), any()) }
+  }
+
+  @Test
   fun `widget commands stay with the book selected before the connection`() = runTest {
     pending = CompletableDeferred()
     send(intents.startOver())
