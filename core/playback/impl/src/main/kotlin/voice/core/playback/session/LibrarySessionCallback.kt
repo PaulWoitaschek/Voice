@@ -365,7 +365,11 @@ class LibrarySessionCallback(
             val book =
               bookRepository.get(command.id)?.takeIf { it.content.isActive } ?: return@launch
             val live = player.livePlaybackStateSnapshot(command.id) ?: return@launch
-            val updated = mediaItemProvider.mediaItemsWithStartPosition(book.overlay(live))
+            val atStart =
+              book.position == 0L && player.currentMediaItemIndex == 0 && live.positionMs == 0L
+            val atEnd = book.position == book.duration && player.playbackFacts().atBookEnd
+            val current = if (atStart || atEnd) book else book.overlay(live)
+            val updated = mediaItemProvider.mediaItemsWithStartPosition(current)
             if (
               updated.mediaItems.size != player.mediaItemCount ||
                 updated.mediaItems.indices.any {

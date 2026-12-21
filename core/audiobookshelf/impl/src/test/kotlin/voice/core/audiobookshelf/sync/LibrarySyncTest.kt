@@ -103,6 +103,20 @@ class LibrarySyncTest {
   }
 
   @Test
+  fun `replacing an audio file requests new downloads`() = runTest {
+    val track = track(1, 0.0, 60.0, "book.m4b")
+    val before = item(listOf(track))
+    val old = before.chapters()!!
+    val content = before.toBookContent(old, existing = null)
+    val after = item(listOf(track), audioFiles = listOf(audioFile(track, "replacement")))
+    server.enqueue(json(BatchGetResponse(listOf(after))))
+
+    val change = librarySync(contentRepo(content), chapterRepo(old)).refreshBook(content.id)
+
+    assertEquals(BookChange.Files, change)
+  }
+
+  @Test
   fun `reordered tracks keep downloads, position and bookmarks with their files`() = runTest {
     val first = track(1, 0.0, 30.0, "a.mp3")
     val second = track(2, 30.0, 60.0, "b.mp3")

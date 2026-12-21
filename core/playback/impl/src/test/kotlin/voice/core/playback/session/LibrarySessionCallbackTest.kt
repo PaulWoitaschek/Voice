@@ -123,6 +123,26 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
+  fun `a loaded book at the start follows the new first file`() = scope.runTest {
+    val id = BookId("abs://item/book")
+    val old = book(addBook().chapters + addBook().chapters, id)
+    val reordered = book(old.chapters.reversed(), id)
+    books[id] = reordered
+    val updated = MediaItemsWithStartPosition(playbackItems(reordered), 0, 0)
+    every { voicePlayer.currentMediaItem } returns playbackItems(old).first()
+    every { voicePlayer.currentMediaItemIndex } returns 0
+    every { voicePlayer.currentPosition } returns 0L
+    every { voicePlayer.playbackParameters } returns PlaybackParameters.DEFAULT
+    every { voicePlayer.playerError } returns null
+    every { mediaItemProvider.mediaItemsWithStartPosition(reordered) } returns updated
+
+    val _ = callback.onCustomCommand(session, app, customCommand, refreshArgs(id)).get()
+    runCurrent()
+
+    verify { voicePlayer.refreshSeries(updated) }
+  }
+
+  @Test
   fun `refreshed server chapters keep the live playback position`() = scope.runTest {
     val id = BookId("abs://item/book")
     val book = book(addBook().chapters, id)
@@ -138,13 +158,7 @@ class LibrarySessionCallbackTest {
         book.update { it.copy(positionInChapter = 10_500) },
       )
     } returns updated
-    val args =
-      Bundle().apply {
-        putString(
-          CustomCommand.CUSTOM_COMMAND_EXTRA,
-          Json.encodeToString<CustomCommand>(CustomCommand.RefreshSeries(id)),
-        )
-      }
+    val args = refreshArgs(id)
 
     val _ = callback.onCustomCommand(session, app, customCommand, args).get()
     runCurrent()
@@ -550,6 +564,14 @@ class LibrarySessionCallbackTest {
     runCurrent()
     val _ = result.get()
   }
+
+  private fun refreshArgs(id: BookId) =
+    Bundle().apply {
+      putString(
+        CustomCommand.CUSTOM_COMMAND_EXTRA,
+        Json.encodeToString<CustomCommand>(CustomCommand.RefreshSeries(id)),
+      )
+    }
 
   private fun TestScope.setChapterMarksFromApp(book: Book) {
     val marks = playbackItems(book)

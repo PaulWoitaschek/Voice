@@ -132,7 +132,8 @@ internal constructor(
 
   internal fun refreshBook(bookId: BookId): Job = bookRefreshes.launch {
     mutex.withLock {
-      val change = librarySync.refreshBook(bookId) ?: return@withLock
+      val change = librarySync.refreshBook(bookId)
+      // order: a library sync can update the stored chapters before the player opens offline
       playerController.refreshSeries(bookId)
       if (change == BookChange.Files) downloads.reconcile(bookId)
     }

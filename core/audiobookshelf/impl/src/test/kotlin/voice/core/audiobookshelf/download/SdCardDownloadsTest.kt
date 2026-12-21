@@ -218,6 +218,32 @@ class SdCardDownloadsTest {
   }
 
   @Test
+  fun `replacing a downloaded file keeps the downloads of other books`() {
+    val book = books.first()
+    val other = books[1]
+    downloaded(book)
+    downloaded(other)
+    start()
+    val _ = await { downloads.states.first { it.size == 2 } }
+    val old = book.chapters.single()
+    val replacement = old.copy(id = AudiobookshelfIds.chapterId("item0", 1, "new"))
+    every { book.content.isActive } returns true
+    every { book.chapters } returns listOf(replacement)
+
+    await { downloads.reconcile(book.id) }
+
+    val index = downloads.downloadManager.downloadIndex
+    eventually {
+      index.getDownload(old.id.value) == null && index.getDownload(replacement.id.value) != null
+    }
+    assertEquals(
+      Download.STATE_COMPLETED,
+      index.getDownload(other.chapters.single().id.value)?.state,
+    )
+    assertContentEquals(AUDIO, play(other))
+  }
+
+  @Test
   fun `switching to the SD card removes the 3 downloaded books`() {
     books.forEach { downloaded(it) }
     start()

@@ -74,7 +74,6 @@ internal class LibrarySync(
     val updated =
       skipBroken { item.toBookContent(book.chapters, existing, book.previousChapters) }
         ?: return null
-    // order: a library sync can update the stored chapters while the player still has the old ones
     if (book.chapters == book.previousChapters && updated == existing) return BookChange.Details
     if (!updated.chapters.fitIntoOneBook()) return null
     storeBooks(listOf(book))

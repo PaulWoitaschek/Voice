@@ -132,6 +132,17 @@ class AudiobookshelfSyncTest {
   }
 
   @Test
+  fun `opening offline refreshes the player from the last library sync`() = runTest {
+    val id = AudiobookshelfIds.bookId("item")
+    coEvery { librarySync.refreshBook(id) } returns null
+
+    sync.refreshBook(id).join()
+
+    verify { player.refreshSeries(id) }
+    coVerify(exactly = 0) { downloads.reconcile(any()) }
+  }
+
+  @Test
   fun `signing out cancels the request for the open book`() = runTest {
     val id = AudiobookshelfIds.bookId("item")
     coEvery { librarySync.refreshBook(id) } coAnswers { awaitCancellation() }

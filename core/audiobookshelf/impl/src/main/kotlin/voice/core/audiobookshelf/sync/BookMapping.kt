@@ -83,13 +83,19 @@ internal fun AbsLibraryItem.toBookContent(
   val series = metadata.series?.shown(existing?.metadata?.series)
   val position =
     existing?.let { content ->
-      if (content.currentChapter in chapterIds) {
-        BookPosition(content.currentChapter, content.positionInChapter)
-      } else {
-        // guard: the server replaced the files, the place in the book stays
-        previousChapters
-          .positionInBook(content.currentChapter, content.positionInChapter)
-          ?.let(chapters::positionAt)
+      when {
+        content.currentChapterIndex == 0 && content.positionInChapter == 0L ->
+          BookPosition(chapterIds.first(), 0L)
+        content.currentChapter == previousChapters.lastOrNull()?.id &&
+          content.positionInChapter == previousChapters.last().duration &&
+          chapterIds.toSet() == content.chapters.toSet() ->
+          BookPosition(chapterIds.last(), chapters.last().duration)
+        content.currentChapter in chapterIds ->
+          BookPosition(content.currentChapter, content.positionInChapter)
+        else ->
+          previousChapters
+            .positionInBook(content.currentChapter, content.positionInChapter)
+            ?.let(chapters::positionAt)
       }
     } ?: BookPosition(chapterIds.first(), 0L)
   return BookContent(

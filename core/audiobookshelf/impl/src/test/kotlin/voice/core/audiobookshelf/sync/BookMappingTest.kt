@@ -206,6 +206,22 @@ class BookMappingTest {
   }
 
   @Test
+  fun `reordering files leaves unplayed books at the start and finished books at the end`() {
+    val item = item(listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 30.0, "b.mp3")))
+    val old = item.chapters()!!
+    val start = item.toBookContent(old, existing = null)
+    val end = start.copy(currentChapter = old.last().id, positionInChapter = 30_000)
+
+    val unplayed = item.toBookContent(old.reversed(), start, old)
+    val finished = item.toBookContent(old.reversed(), end, old)
+
+    assertEquals(old.last().id, unplayed.currentChapter)
+    assertEquals(0, unplayed.positionInChapter)
+    assertEquals(old.first().id, finished.currentChapter)
+    assertEquals(60_000, finished.positionInChapter)
+  }
+
+  @Test
   fun `files replaced on the server keep the place in the book`() {
     val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 60.0, "b.mp3")))
     val previousChapters = before.chapters()!!
