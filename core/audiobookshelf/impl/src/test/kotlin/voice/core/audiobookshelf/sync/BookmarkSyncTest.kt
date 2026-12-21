@@ -233,7 +233,6 @@ class BookmarkSyncTest {
   fun `a server bookmark beyond the old files arrives once when the longer files arrive`() =
     runTest {
       val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
-      val longer = book.copy(chapters = chapters.map { it.copy(duration = 50_000) })
       val remote = listOf(AbsBookmark("item", "Later", 80.0))
       val sync = bookmarkSync()
       server.enqueue(MockResponse(code = 200))
@@ -245,16 +244,16 @@ class BookmarkSyncTest {
         val _ = bookmarkRepo.replaceBookmark(any(), any())
       }
 
-      sync.sync(account, remote, books = listOf(longer))
+      sync.sync(account, remote, books = listOf(book))
 
       val added = slot<Bookmark>()
       coVerify(exactly = 1) {
         val _ = bookmarkRepo.replaceBookmark(null, capture(added))
       }
       assertEquals(chapters[1].id, added.captured.chapterId)
-      assertEquals(30_000, added.captured.time)
+      assertEquals(20_000, added.captured.time)
       hasBookmarks(added.captured)
-      sync.sync(account, remote, books = listOf(longer))
+      sync.sync(account, remote, books = listOf(book))
 
       assertEquals(0, server.requestCount)
       assertEquals(mapOf("${book.id.value}@80" to "Later"), synced.data.first())
