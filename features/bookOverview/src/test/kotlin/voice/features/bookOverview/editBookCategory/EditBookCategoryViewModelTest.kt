@@ -44,13 +44,10 @@ class EditBookCategoryViewModelTest {
 
   private val playerController =
     mockk<PlayerController> {
-      coEvery { livePlaybackState(book.id) } returns null
+      coEvery { livePlaybackState(any()) } returns null
       every { setPosition(any(), any(), any()) } just runs
       coEvery { resetBook(any(), any()) } just runs
-      coEvery { replaceBookPosition(any(), any()) } coAnswers
-        {
-          repo.updateBook(firstArg(), secondArg())
-        }
+      coEvery { replaceBookPosition(any(), any()) } just runs
     }
 
   private val currentBookStore = MemoryDataStore<BookId?>(book.id)
@@ -167,9 +164,26 @@ class EditBookCategoryViewModelTest {
 
   @Test
   fun `marking an unloaded book as completed leaves the player alone`() = runTest {
+    currentBookStore.updateData { BookId("other") }
+
     viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
 
+    coVerify { repo.updateBook(book.id, any()) }
+    coVerify(exactly = 0) { playerController.replaceBookPosition(any(), any()) }
     verify(exactly = 0) { playerController.setPosition(any(), any(), any()) }
+  }
+
+  @Test
+  fun `completion skips a book if a scan removed its last chapter before the save`() = runTest {
+    playerHoldsBook(isPlaying = false)
+    currentBookStore.updateData { BookId("other") }
+
+    viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
+
+    val update = slot<(BookContent) -> BookContent>()
+    coVerify { playerController.replaceBookPosition(book.id, capture(update)) }
+    val scanned = book.content.copy(chapters = listOf(book.chapters.first().id))
+    assertEquals(scanned, update.captured(scanned))
   }
 
   @Test

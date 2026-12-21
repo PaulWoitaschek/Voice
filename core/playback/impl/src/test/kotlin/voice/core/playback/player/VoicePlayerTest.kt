@@ -1784,7 +1784,9 @@ class VoicePlayerTest {
         currentBookStore.updateData { other }
         val last = book.chapters.last()
 
-        app.complete(book)
+        app.replaceBookPosition(book.id) {
+          it.copy(currentChapter = last.id, positionInChapter = last.duration)
+        }
         awaitReady()
         updater.flushPositionNow()
 
@@ -1811,24 +1813,14 @@ class VoicePlayerTest {
     }
 
   @Test
-  fun `completing another book keeps the paused book at its position`() = scope.runTest {
-    withPausedBook { app, loaded ->
+  fun `a skipped position update leaves the paused book and history alone`() = scope.runTest {
+    withPausedBook { app, book ->
       seekToChapterTwo()
-      val other = book(oneChapter())
-      coEvery { repository.updateBook(other.id, any()) } just Runs
 
-      app.complete(other)
+      app.replaceBookPosition(book.id) { it }
 
       player.shouldHavePosition(1, 20_000)
-      assertEquals(loaded.id, player.currentBookId())
       assertTrue(historyEvents.isEmpty())
-    }
-  }
-
-  private suspend fun PlayerControllerImpl.complete(book: Book) {
-    val last = book.chapters.last()
-    replaceBookPosition(book.id) {
-      it.copy(currentChapter = last.id, positionInChapter = last.duration)
     }
   }
 
@@ -1913,10 +1905,14 @@ class VoicePlayerTest {
       player.seekTo(1, 20_000)
       awaitReady()
 
-      val other = book(oneChapter())
-      coEvery { repository.updateBook(other.id, any()) } just Runs
+      var other = book(oneChapter()).update { it.copy(positionInChapter = 5_000) }
+      coEvery { repository.updateBook(other.id, any()) } answers
+        {
+          other = other.update(secondArg<(BookContent) -> BookContent>())
+        }
       app.resetBook(other.id, 1F)
 
+      assertEquals(0L, other.position)
       player.shouldHavePosition(1, 20_000)
       assertEquals(loaded.id, player.currentBookId())
       assertFalse(player.playWhenReady)

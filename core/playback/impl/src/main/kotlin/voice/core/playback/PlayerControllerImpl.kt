@@ -103,7 +103,15 @@ class PlayerControllerImpl(
     withContext(Dispatchers.Main.immediate) {
       coordinator.reset(
         bookId,
-        save = { saveProgress { bookRepository.updateBook(bookId, update) } != null },
+        save = {
+          saveProgress {
+            var changed = false
+            bookRepository.updateBook(bookId) { current ->
+              update(current).also { changed = it != current }
+            }
+            changed
+          } == true
+        },
         read = { bookRepository.get(bookId) },
       )
     }

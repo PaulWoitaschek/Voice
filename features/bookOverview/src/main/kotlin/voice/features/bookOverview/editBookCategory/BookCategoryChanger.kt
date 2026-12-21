@@ -48,8 +48,14 @@ class BookCategoryChanger(
       )
     }
     // order: The selected book must reach the end while playing so its chapter timer stops.
-    if (completed && currentBookStore.data.first() != book.id) {
-      playerController.replaceBookPosition(book.id, update)
+    if (
+      completed &&
+        currentBookStore.data.first() != book.id &&
+        playerController.livePlaybackState(book.id) != null
+    ) {
+      playerController.replaceBookPosition(book.id) { content ->
+        if (content.chapters.last() == chapter.id) update(content) else content
+      }
       return
     }
     repo.updateBook(book.id, update)
