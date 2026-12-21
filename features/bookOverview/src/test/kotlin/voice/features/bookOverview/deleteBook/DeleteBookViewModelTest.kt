@@ -46,7 +46,7 @@ class DeleteBookViewModelTest {
     )
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = CurrentBookStore(MemoryDataStore(book.id))
+  private val currentBookStore = CurrentBookStore(MemoryDataStore(book.id)) { true }
 
   private val viewModel =
     DeleteBookViewModel(

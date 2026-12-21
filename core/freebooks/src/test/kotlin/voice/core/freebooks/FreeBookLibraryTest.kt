@@ -36,7 +36,7 @@ class FreeBookLibraryTest {
   private val chapterRepo = mockk<ChapterRepo>(relaxUnitFun = true)
   private val downloads = mockk<ServerDownloads>(relaxUnitFun = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
 
   // mirror: writes like [BookRepositoryImpl.updateBooks]
   private val bookRepository =

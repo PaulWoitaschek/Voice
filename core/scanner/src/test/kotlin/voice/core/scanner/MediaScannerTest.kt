@@ -1858,7 +1858,7 @@ class MediaScannerTest {
                 beforeSave()
                 scannedBooksRepo.save(previous, scanned, move, replacements)
               },
-            currentBookStore = CurrentBookStore(currentBookStore),
+            currentBookStore = CurrentBookStore(currentBookStore) { true },
             playback =
               FileChangePlayback { ids, save ->
                 when {

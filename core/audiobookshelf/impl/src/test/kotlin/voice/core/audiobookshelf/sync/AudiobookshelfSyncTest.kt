@@ -116,7 +116,7 @@ class AudiobookshelfSyncTest {
       coEvery { all() } returns emptyList()
       every { flow() } returns flowOf(emptyList())
     }
-  private val current = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val current = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
   private val contents = mockk<BookContentRepo> { coEvery { all() } returns emptyList() }
   private val sync = createSync(bookmarkSync)
 

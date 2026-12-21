@@ -60,7 +60,7 @@ class AccountSwitchDuringPlaybackTest {
   private val http = mockk<AudiobookshelfHttp> { every { authenticatedApi(any()) } returns api }
   private val book = serverBook("item")
   private val second = serverBook("second")
-  private val selection = CurrentBookStore(MemoryDataStore(book.id))
+  private val selection = CurrentBookStore(MemoryDataStore(book.id)) { true }
   private val repo = MemoryBookRepository(book, second)
   private val synced = spyk(SyncedProgressStore(MemoryDataStore(emptyMap())))
   private val playState =

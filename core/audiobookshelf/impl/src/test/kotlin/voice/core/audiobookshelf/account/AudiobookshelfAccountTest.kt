@@ -34,7 +34,7 @@ class AudiobookshelfAccountTest {
     mockk<PlayerController>(relaxUnitFun = true) {
       coEvery { livePlaybackState() } returns null
     }
-  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
 
   private val account =
     AudiobookshelfAccount(

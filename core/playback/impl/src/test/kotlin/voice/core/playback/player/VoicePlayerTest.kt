@@ -163,7 +163,8 @@ class VoicePlayerTest {
       ),
     )
   private val bookId = BookId(Uuid.random().toString())
-  private val currentBookStore = spyk(MemoryDataStore<BookId?>(bookId))
+  private val currentBookStore = MemoryDataStore<BookId?>(bookId)
+  private var beforeSelection: () -> Unit = {}
   private lateinit var currentBook: Book
   private val sleepTimer = FakeSleepTimer()
   private val historyEvents = mutableListOf<ListeningEvent>()
@@ -3060,14 +3061,40 @@ class VoicePlayerTest {
       }
     }
 
+  @Test
+  fun `resuming while opening another book preserves the playing book`() = scope.runTest {
+    withPausedBook { app, first ->
+      val other = book(first.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      beforeSelection = { player.play() }
+
+      app.openBook(other.id)
+      runCurrent()
+
+      assertEquals(first.id, currentBookStore.data.first())
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a service that disconnects during Play cannot select another book`() = scope.runTest {
+    withPausedBook { app, first ->
+      val other = book(first.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      beforeSelection = { activePlayback.detach() }
+
+      app.playBook(other.id)
+      runControllerCommands()
+
+      assertEquals(first.id, currentBookStore.data.first())
+      assertFalse(player.playWhenReady)
+    }
+  }
+
   private fun bookHiddenBeforeSelection(first: Book): BookId {
     var target = book(first.chapters, BookId("target"))
     coEvery { repository.get(target.id) } answers { target }
-    coEvery { currentBookStore.updateData(any()) } answers
-      {
-        target = target.update { it.copy(isActive = false) }
-        callOriginal()
-      }
+    beforeSelection = { target = target.update { it.copy(isActive = false) } }
     return target.id
   }
 
@@ -3752,7 +3779,11 @@ class VoicePlayerTest {
         spyk(
           PlayerControllerImpl(
             context = context,
-            currentBookStoreId = CurrentBookStore(currentBookStore),
+            currentBookStoreId =
+              CurrentBookStore(currentBookStore) {
+                beforeSelection()
+                repository.get(it)?.content?.isActive == true
+              },
             lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
             bookRepository = repository,
             coordinator = coordinator,

@@ -101,8 +101,7 @@ class PlayerControllerImpl(
       val selected = currentBookStoreId.data.first()
       if (selected == bookId) return@launch
       currentBookStoreId.replaceIfCurrent(selected, bookId) {
-        bookRepository.get(bookId)?.content?.isActive == true &&
-          livePlayback.snapshot(null)?.wantsPlayback != true
+        livePlayback.snapshot(null)?.wantsPlayback != true
       }
     }
   }
@@ -436,8 +435,7 @@ class PlayerControllerImpl(
     suspend fun select(previous: BookId?, source: ListeningEvent.Source) {
       val selected =
         currentBookStoreId.replaceIfCurrent(previous, bookId) {
-          bookRepository.get(bookId)?.content?.isActive == true &&
-            coordinator.session?.player === player
+          coordinator.session?.player === player
         }
       if (selected == bookId && coordinator.session?.player === player) {
         player.pauseForSwitch(bookId, source)

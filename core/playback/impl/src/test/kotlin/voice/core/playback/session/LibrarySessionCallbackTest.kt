@@ -70,7 +70,8 @@ class LibrarySessionCallbackTest {
   private val session = MediaSession.Builder(context, player).build()
   private val scope = TestScope()
   private val lockScreenSliderStore = MemoryDataStore(true)
-  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val currentBookStore =
+    CurrentBookStore(MemoryDataStore<BookId?>(null)) { books[it]?.content?.isActive == true }
   private val books = mutableMapOf<BookId, Book>()
   private val bookRepository =
     mockk<BookRepository> {

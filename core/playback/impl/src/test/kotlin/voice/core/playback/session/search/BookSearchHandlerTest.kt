@@ -33,7 +33,7 @@ class BookSearchHandlerTest {
   init {
     coEvery { repo.all() } coAnswers { listOf(anotherBook, bookToFind) }
 
-    searchHandler = BookSearchHandler(repo, CurrentBookStore(currentBookId))
+    searchHandler = BookSearchHandler(repo, CurrentBookStore(currentBookId) { true })
   }
 
   @Test

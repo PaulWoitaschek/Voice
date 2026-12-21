@@ -31,9 +31,11 @@ class PlayStateDelegatingListenerTest {
   private val currentBookStore = MemoryDataStore<BookId?>(BookId("opened"))
   private val dune = BookId("dune")
   private val player = FakePlayer(dune)
+  private val hidden = mutableSetOf<BookId>()
 
   init {
-    PlayStateDelegatingListener(source, CurrentBookStore(currentBookStore), scope).attachTo(player)
+    PlayStateDelegatingListener(source, CurrentBookStore(currentBookStore) { it !in hidden }, scope)
+      .attachTo(player)
   }
 
   @Test
@@ -67,6 +69,21 @@ class PlayStateDelegatingListenerTest {
 
       assertEquals(dune, currentBookStore.data.first())
     }
+
+  @Test
+  fun `a headset cannot reselect a book hidden while paused`() = scope.runTest {
+    runCurrent()
+    player.update { it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
+    hidden.add(dune)
+    val other = BookId("other")
+    currentBookStore.updateData { other }
+
+    player.update { it.setPlayWhenReady(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
+    runCurrent()
+
+    assertEquals(other, currentBookStore.data.first())
+    assertEquals(PlayState.Playing(dune), playStateManager.playState)
+  }
 
   @Test
   fun `a pause is paused`() {

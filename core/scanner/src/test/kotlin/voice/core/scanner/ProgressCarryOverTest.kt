@@ -47,7 +47,7 @@ class ProgressCarryOverTest {
   private val progressCarryOver =
     ProgressCarryOver(
       ScannedBookRepoImpl(db, contents, customs, ChapterRepoImpl(db.chapterDao())),
-      CurrentBookStore(currentBookStore),
+      CurrentBookStore(currentBookStore) { true },
       FileChangePlayback { _, save ->
         if (save()) FileChangeResult.Saved else FileChangeResult.Rejected
       },

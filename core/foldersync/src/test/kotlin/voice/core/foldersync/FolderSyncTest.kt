@@ -496,6 +496,18 @@ class FolderSyncTest {
   }
 
   @Test
+  fun `a stale list cannot select a book hidden during sync`() = scope.runTest {
+    val book = book(lastPlayedAt = 1000)
+    val repo = spyk(MemoryBookRepository(book))
+    every { syncFiles.canWrite(any()) } returns false
+    coEvery { repo.get(book.id) } returns book.copy(content = book.content.copy(isActive = false))
+
+    folderSync(repo).sync()
+
+    assertNull(currentBookStore.data.first())
+  }
+
+  @Test
   fun `no book becomes the current one while the library is scanned`() = scope.runTest {
     val book = book()
     otherDevice(book, SyncedBook(place = place(playedAt = 2000)))
@@ -1129,7 +1141,8 @@ class FolderSyncTest {
           LastPlaybackSpeedStore(MemoryDataStore(1.25F)),
         ),
       mediaScanTrigger = mediaScanTrigger,
-      currentBookStore = CurrentBookStore(currentBookStore),
+      currentBookStore =
+        CurrentBookStore(currentBookStore) { repo.get(it)?.content?.isActive == true },
       clock =
         object : Clock {
           override fun now(): Instant = Instant.fromEpochMilliseconds(NOW)

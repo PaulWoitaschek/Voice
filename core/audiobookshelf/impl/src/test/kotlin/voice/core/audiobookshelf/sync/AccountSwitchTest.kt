@@ -64,7 +64,7 @@ class AccountSwitchTest {
   private val elsewhere = first.copy(serverUrl = otherServer.url("/").toString())
   private val item = item(listOf(track(1, 0.0, 600.0, "book.mp3")))
   private val accounts = AccountStore(MemoryDataStore<Account?>(null))
-  private val current = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val current = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
   private val http = AudiobookshelfHttp(accounts, OkHttpClient())
   private val legacy =
     streamedBook("abs://item/item", "abs://item/item/track/1/ino1").update {
