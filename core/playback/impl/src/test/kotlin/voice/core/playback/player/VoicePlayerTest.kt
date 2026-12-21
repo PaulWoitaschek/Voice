@@ -163,7 +163,7 @@ class VoicePlayerTest {
       ),
     )
   private val bookId = BookId(Uuid.random().toString())
-  private val currentBookStore = MemoryDataStore<BookId?>(bookId)
+  private val currentBookStore = spyk(MemoryDataStore<BookId?>(bookId))
   private lateinit var currentBook: Book
   private val sleepTimer = FakeSleepTimer()
   private val historyEvents = mutableListOf<ListeningEvent>()
@@ -2607,6 +2607,7 @@ class VoicePlayerTest {
       withPausedBook { app, book ->
         val state = app.livePlaybackStateFlow(book.id).stateIn(backgroundScope)
         app.playSelected(bookId, ListeningEvent.Source.Widget)
+        TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 100)
         shadowOf(Looper.getMainLooper()).idle()
         runCurrent()
         advanceTimeBy(5.seconds)
@@ -3033,6 +3034,41 @@ class VoicePlayerTest {
         val _ = app.connection
       }
     }
+  }
+
+  @Test
+  fun `opening a book that a scan hides before selection keeps the paused book selected`() =
+    scope.runTest {
+      withPausedBook { app, first ->
+        app.openBook(bookHiddenBeforeSelection(first))
+        runCurrent()
+        assertEquals(first.id, currentBookStore.data.first())
+      }
+    }
+
+  @Test
+  fun `playing a book that a scan hides before selection leaves the first book playing`() =
+    scope.runTest {
+      withPausedBook { app, first ->
+        player.play()
+        shadowOf(Looper.getMainLooper()).idle()
+        app.playBook(bookHiddenBeforeSelection(first))
+        runControllerCommands()
+        assertEquals(first.id, currentBookStore.data.first())
+        assertEquals(first.id, player.currentBookId())
+        assertTrue(player.playWhenReady)
+      }
+    }
+
+  private fun bookHiddenBeforeSelection(first: Book): BookId {
+    var target = book(first.chapters, BookId("target"))
+    coEvery { repository.get(target.id) } answers { target }
+    coEvery { currentBookStore.updateData(any()) } answers
+      {
+        target = target.update { it.copy(isActive = false) }
+        callOriginal()
+      }
+    return target.id
   }
 
   @Test

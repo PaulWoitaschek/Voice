@@ -66,10 +66,10 @@ class FreeBookListeningTrackerTest {
 
   @Test
   fun `an audio series that plays after a book from a folder counts`() = runTest {
-    currentBookStore.updateData { BookId("content://folder/book") }
+    currentBookStore.selectPlaying(BookId("content://folder/book"))
     start()
 
-    currentBookStore.updateData { emma }
+    currentBookStore.selectPlaying(emma)
     listened(session(emma, 20.minutes))
     listened(session(emma, 31.minutes))
 
@@ -80,7 +80,7 @@ class FreeBookListeningTrackerTest {
 
   @Test
   fun `a book from a folder that plays doesn't read the sessions`() = runTest {
-    currentBookStore.updateData { BookId("content://folder/book") }
+    currentBookStore.selectPlaying(BookId("content://folder/book"))
     start()
 
     verify(exactly = 0) {

@@ -130,7 +130,7 @@ class FreeBookLibrary(
 
   suspend fun remove(bookId: BookId) {
     // order: first, so that the player cannot load the book again before it unloads it
-    currentBookStore.updateData { if (it == bookId) null else it }
+    currentBookStore.clearIf { it == bookId }
     playerController.unload(bookId)
     bookRepository.updateBook(bookId) { it.copy(isActive = false) }
     downloads.remove(bookId)

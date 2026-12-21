@@ -119,7 +119,7 @@ class DeleteBookViewModelTest {
     runTest(dispatcher) {
       Robolectric.setupContentProvider(DocumentsProvider::class.java, AUTHORITY)
       val otherBook = BookId("other")
-      currentBookStore.updateData { otherBook }
+      currentBookStore.selectPlaying(otherBook)
 
       delete()
 

@@ -54,6 +54,21 @@ class PlayStateDelegatingListenerTest {
   }
 
   @Test
+  fun `resuming from the headset selects the loaded book after opening another one`() =
+    scope.runTest {
+      runCurrent()
+      player.update {
+        it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+      }
+      currentBookStore.updateData { BookId("other") }
+
+      player.update { it.setPlayWhenReady(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
+      runCurrent()
+
+      assertEquals(dune, currentBookStore.data.first())
+    }
+
+  @Test
   fun `a pause is paused`() {
     player.update { it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
 

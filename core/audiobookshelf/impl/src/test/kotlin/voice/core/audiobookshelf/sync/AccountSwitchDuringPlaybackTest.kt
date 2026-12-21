@@ -312,7 +312,7 @@ class AccountSwitchDuringPlaybackTest {
       val _ = api.syncSession("session", match { it.timeListened == 5.0 })
     }
 
-    val _ = selection.updateData { second.id }
+    selection.selectPlaying(second.id)
     playState.value = PlayStateManager.PlayState.Playing(second.id)
     listening.start(second.id)
     advanceTimeBy(30_000)

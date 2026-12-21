@@ -319,7 +319,7 @@ class AccountSwitchTest {
 
   private suspend fun leaveFirst(edit: () -> Unit = {}) {
     assertTrue(syncAs(first, original).isEmpty())
-    current.updateData { first.bookId(item.id) }
+    current.selectPlaying(first.bookId(item.id))
     assertEquals(120_000, books.get(first.bookId(item.id))!!.position)
     assertEquals("First", notes.values.single().title)
     edit()
