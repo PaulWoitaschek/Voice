@@ -85,6 +85,13 @@ class VoicePlayer(
       ) {
         if (reason == DISCONTINUITY_REASON_AUTO_TRANSITION) {
           pauseAndDisableSleepTimerIfEndOfChapter()
+        } else if (
+          reason == DISCONTINUITY_REASON_SEEK &&
+            !player.playWhenReady &&
+            sleepTimer.state.value is SleepTimerState.Enabled.WithEndOfChapter &&
+            player.playbackFacts().atBookEnd
+        ) {
+          sleepTimer.disable()
         }
       }
 

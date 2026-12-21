@@ -565,6 +565,28 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `last chapter, paused, next turns off the end of chapter sleep timer`() = scope.runTest {
+    setMediaItems(listOf(twelveChapters()))
+    player.seekTo(11, 5_000)
+    player.prepare()
+    awaitReady()
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+
+    player.next()
+    TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+    shadowOf(Looper.getMainLooper()).idle()
+
+    player.shouldHavePosition(11, 19_999)
+    assertFalse(player.playWhenReady)
+    assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
+    assertTrue(historyEvents.isEmpty())
+
+    player.play()
+    player.shouldHavePosition(0, 0)
+    assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
+  }
+
+  @Test
   fun `last chapter, end of chapter sleep timer on, next goes to the end, playback stops, the timer turns off`() =
     scope.runTest {
       setMediaItems(listOf(twelveChapters()))
@@ -633,6 +655,7 @@ class VoicePlayerTest {
       player.seekTo(1, 49_999)
       player.prepare()
       awaitReady()
+      sleepTimer.enable(SleepTimerMode.EndOfChapter)
 
       player.seekForward()
       player.shouldHavePosition(1, 59_999)
@@ -641,6 +664,7 @@ class VoicePlayerTest {
       shadowOf(Looper.getMainLooper()).idle()
       player.shouldHavePosition(1, 59_999)
       assertFalse(player.playWhenReady)
+      assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
     }
 
   @Test
@@ -3258,6 +3282,39 @@ class VoicePlayerTest {
     assertEquals(
       expected = PlaybackPosition(bookId, chapter.id, 1_000),
       actual = historyEvents.single().let { PlaybackPosition(it.bookId, it.chapterId, it.time) },
+    )
+  }
+
+  @Test
+  fun `paused, seeking to the last chapter turns off the chapter timer only at the end`() =
+    scope.runTest {
+      setMediaItems(twoChaptersOfAMinute())
+      player.prepare()
+      awaitReady()
+      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+
+      player.seekTo(1, 59_998)
+      assertEquals(
+        expected = SleepTimerState.Enabled.WithEndOfChapter,
+        actual = sleepTimer.state.value,
+      )
+
+      player.seekTo(1, 59_999)
+      assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
+    }
+
+  @Test
+  fun `paused, seeking to the end of the book keeps a timer with a duration`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    player.prepare()
+    awaitReady()
+    sleepTimer.enable(SleepTimerMode.TimedWithDuration(30.seconds))
+
+    player.seekTo(1, 59_999)
+
+    assertEquals(
+      expected = SleepTimerState.Enabled.WithDuration(30.seconds),
+      actual = sleepTimer.state.value,
     )
   }
 
