@@ -139,11 +139,15 @@ internal fun List<AbsSeries>.shown(current: String?): AbsSeries? {
 
 internal fun Book.positionAt(positionMs: Long): BookPosition = chapters.positionAt(positionMs)
 
-internal fun List<Chapter>.positionAt(positionMs: Long): BookPosition {
-  var remaining = positionMs.coerceIn(0, sumOf { it.duration })
+private fun List<Chapter>.positionAt(positionMs: Long): BookPosition =
+  entryAt(positionMs.coerceIn(0, sumOf { it.duration }))
+
+// guard: a shorter edition can be temporary. Moving entries to its end loses their original time.
+internal fun List<Chapter>.entryAt(positionMs: Long): BookPosition {
+  var remaining = positionMs
   forEachIndexed { index, chapter ->
     if (remaining < chapter.duration || index == lastIndex) {
-      return BookPosition(chapter.id, remaining.coerceAtMost(chapter.duration))
+      return BookPosition(chapter.id, remaining)
     }
     remaining -= chapter.duration
   }

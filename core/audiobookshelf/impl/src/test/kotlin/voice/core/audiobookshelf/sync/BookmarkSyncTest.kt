@@ -283,11 +283,51 @@ class BookmarkSyncTest {
         ),
       )
 
-    assertEquals(previous + ("${book.id.value}@30" to "Middle"), synced.data.first())
+    assertEquals(
+      mapOf("${book.id.value}@0" to "Start", "${book.id.value}@30" to "Middle"),
+      synced.data.first(),
+    )
     assertEquals(0, server.requestCount)
     coVerify(exactly = 0) {
       val _ = bookmarkRepo.replaceBookmark(any(), any())
     }
+  }
+
+  @Test
+  fun `a missing local note beyond the old end cannot delete the server note after a retry`() =
+    runTest {
+      val sync = bookmarkSync()
+      val key = "${book.id.value}@80"
+      synced.updateData { mapOf(key to "Later") }
+      val remote = listOf(AbsBookmark("item", "Later", 80.0))
+      val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
+      server.enqueue(MockResponse(code = 200))
+
+      sync.sync(account, remote, books = listOf(short))
+      sync.sync(account, remote, books = listOf(book))
+
+      assertEquals(0, server.requestCount)
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(null, any())
+      }
+      assertEquals(mapOf(key to "Later"), synced.data.first())
+    }
+
+  @Test
+  fun `a local note beyond a temporary end waits until both files return`() = runTest {
+    val sync = bookmarkSync()
+    val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
+    hasBookmarks(bookmark(1, 50_000, "Later"))
+    server.enqueue(MockResponse(code = 200))
+
+    sync.sync(account, emptyList(), books = listOf(short))
+
+    assertEquals(0, server.requestCount)
+    assertEquals(emptyMap(), synced.data.first())
+    hasBookmarks(bookmark(1, 20_000, "Later"))
+    sync.sync(account, listOf(AbsBookmark("item", "Later", 80.0)), books = listOf(book))
+    assertEquals(mapOf("${book.id.value}@80" to "Later"), synced.data.first())
+    assertEquals(0, server.requestCount)
   }
 
   @Test

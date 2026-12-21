@@ -309,6 +309,29 @@ class LibrarySyncTest {
   }
 
   @Test
+  fun `shorter files limit playback but preserve entry times for a later replacement`() = runTest {
+    val before = item(tracks = listOf(track(1, 0.0, 100.0, "a.mp3")), updatedAt = 1_000)
+    val old = before.chapters(account)!!
+    val content =
+      before.toBookContent(account, old, existing = null).copy(positionInChapter = 80_000)
+    val changed = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
+    server.enqueue(json(LibraryItemsResponse(results = listOf(changed), total = 1)))
+    server.enqueue(json(BatchGetResponse(listOf(changed))))
+    var bookmark: BookPosition? = null
+    var playback: BookContent? = null
+    val changes = FileChangeRepo { previous, _, remap, update ->
+      bookmark = remap(old.single().id, 80_000)
+      playback = update(previous)
+      true
+    }
+
+    sync(changed, contentRepo(content), chapterRepo(old), changes, listed = true)
+
+    assertEquals(BookPosition(old.single().id, 80_000), bookmark)
+    assertEquals(60_000, playback?.positionInChapter)
+  }
+
+  @Test
   fun `a seek while the sync stores a book keeps its place`() = runTest {
     val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")), updatedAt = 1_000)
     val previousChapters = before.chapters(account)!!

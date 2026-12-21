@@ -166,7 +166,7 @@ internal class LibrarySync(
             previous = book.existing!!,
             files = book.chapters,
             remap = { id, time ->
-              book.previousChapters.positionInBook(id, time)?.let(book.chapters::positionAt)
+              book.previousChapters.positionInBook(id, time)?.let(book.chapters::entryAt)
             },
             update = book::content,
           )
