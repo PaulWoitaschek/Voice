@@ -1,5 +1,6 @@
 package voice.core.playback.stats
 
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.every
@@ -7,6 +8,7 @@ import io.mockk.mockk
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -24,6 +26,7 @@ import voice.core.data.BookId
 import voice.core.data.ListeningEvent
 import voice.core.data.ListeningSession
 import voice.core.playback.FakePlayer
+import voice.core.playback.ListeningTime
 
 @RunWith(AndroidJUnit4::class)
 class ListeningSessionRecorderTest {
@@ -34,10 +37,12 @@ class ListeningSessionRecorderTest {
   private val repo = MemoryListeningStatsRepo()
   private val zone = { ZoneId.of("Europe/Berlin") }
   private var output = "speaker"
+  private val listeningTime = ListeningTime { scope.testScheduler.currentTime }
   private val recorder =
     ListeningSessionRecorder(
       repo = repo,
       clock = clock,
+      listeningTime = listeningTime,
       zone = zone,
       scope = scope.backgroundScope,
       tally = ListeningTallyRecorder(repo, clock, zone, scope.backgroundScope),
@@ -89,6 +94,20 @@ class ListeningSessionRecorderTest {
       actual = repo.all,
     )
   }
+
+  @Test
+  fun `ten minutes at double speed count as ten minutes listened and twenty minutes of audio`() =
+    scope.runTest {
+      recorder.playing(dune, speed = 2F)
+      advanceTimeBy(10.minutes)
+      recorder.stopped()
+      runCurrent()
+
+      assertEquals(
+        expected = listOf(session(0.minutes, 10.minutes, 10.minutes, audio = 20.minutes)),
+        actual = repo.all,
+      )
+    }
 
   @Test
   fun `the audio time follows the playback speed`() = scope.runTest {
@@ -177,7 +196,7 @@ class ListeningSessionRecorderTest {
   }
 
   @Test
-  fun `a changed clock only counts up to a short while`() = scope.runTest {
+  fun `moving the clock forward changes the end time but adds no listening time`() = scope.runTest {
     recorder.playing(dune, speed = 1F)
     advanceTimeBy(10.seconds)
     clock.moved = 3.hours
@@ -188,14 +207,48 @@ class ListeningSessionRecorderTest {
     assertEquals(
       expected =
         listOf(
-          session(
-            started = 0.minutes,
-            ended = 3.hours + 31.seconds,
-            listened = 2.minutes + 1.seconds,
-          ),
+          session(started = 0.minutes, ended = 3.hours + 31.seconds, listened = 31.seconds),
         ),
       actual = repo.all,
     )
+    assertEquals(
+      expected = mapOf("listened_from_app" to 31.seconds, "listened_on_speaker" to 31.seconds),
+      actual = counted(),
+    )
+  }
+
+  @Test
+  fun `moving the clock back loses no time and cannot shorten a break`() = scope.runTest {
+    recorder.playing(dune, speed = 1F)
+    advanceTimeBy(10.seconds)
+    clock.moved = -1.hours
+    recorder.stopped()
+    advanceTimeBy(6.minutes)
+    listen(20.seconds)
+
+    assertEquals(listOf(10.seconds, 20.seconds), repo.all.map { it.listenedMillis.milliseconds })
+  }
+
+  @Test
+  fun `moving the clock forward cannot end the session during a five minute break`() =
+    scope.runTest {
+      listen(10.seconds)
+      clock.moved = 1.hours
+      advanceTimeBy(5.minutes)
+      listen(20.seconds)
+
+      assertEquals(30.seconds, repo.all.single().listenedMillis.milliseconds)
+    }
+
+  @Test
+  fun `moving the clock back cannot mark an old session as finished`() = scope.runTest {
+    listen(10.seconds)
+    advanceTimeBy(6.minutes)
+    clock.moved = -1.hours
+    recorder.bookEnded(dune)
+    runCurrent()
+
+    assertFalse(repo.all.single().reachedEnd)
   }
 
   @Test
@@ -245,6 +298,56 @@ class ListeningSessionRecorderTest {
         actual = repo.all,
       )
     }
+
+  @Test
+  fun `a minute without audio focus costs no listening time at double speed`() = scope.runTest {
+    val player = FakePlayer(dune)
+    player.update {
+      it.setPlaybackState(Player.STATE_BUFFERING).setPlaybackParameters(PlaybackParameters(2F))
+    }
+    recorder.attachTo(player)
+    player.update { it.setPlaybackState(Player.STATE_READY) }
+    advanceTimeBy(10.seconds)
+    player.update {
+      it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS)
+    }
+    advanceTimeBy(1.minutes)
+    assertEquals(true, player.playWhenReady)
+    assertEquals(10.seconds, listeningTime.elapsed)
+    player.update { it.setPlaybackSuppressionReason(Player.PLAYBACK_SUPPRESSION_REASON_NONE) }
+    advanceTimeBy(5.seconds)
+    player.update { it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
+    runCurrent()
+
+    assertEquals(15.seconds, listeningTime.elapsed)
+    assertEquals(
+      expected = listOf(session(Duration.ZERO, 75.seconds, 15.seconds, audio = 30.seconds)),
+      actual = repo.all,
+    )
+  }
+
+  @Test
+  fun `buffering and seeking add no listening time`() = scope.runTest {
+    val player = FakePlayer(dune)
+    recorder.attachTo(player)
+    player.update { it.setPlaybackState(Player.STATE_BUFFERING) }
+    advanceTimeBy(20.seconds)
+    player.update { it.setPlaybackState(Player.STATE_READY) }
+    advanceTimeBy(10.seconds)
+    player.update { it.setContentPositionMs { 1.hours.inWholeMilliseconds } }
+    player.update { it.setPlaybackState(Player.STATE_BUFFERING) }
+    advanceTimeBy(2.minutes)
+    player.update { it.setPlaybackState(Player.STATE_READY) }
+    advanceTimeBy(5.seconds)
+    player.update { it.setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) }
+    runCurrent()
+
+    assertEquals(15.seconds, listeningTime.elapsed)
+    assertEquals(
+      expected = listOf(session(20.seconds, 2.minutes + 35.seconds, 15.seconds)),
+      actual = repo.all,
+    )
+  }
 
   @Test
   fun `the player's playback is recorded until the book ends`() = scope.runTest {

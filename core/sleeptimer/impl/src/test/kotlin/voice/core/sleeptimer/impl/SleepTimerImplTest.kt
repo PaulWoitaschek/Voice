@@ -26,6 +26,7 @@ import kotlinx.coroutines.yield
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
 import voice.core.data.ListeningEvent
+import voice.core.playback.ListeningTime
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.sleeptimer.FadeOutStore
@@ -60,8 +61,12 @@ private class TestShakeDetector : ShakeDetector {
 
 class SleepTimerImplTest {
 
+  private val bookId = BookId("book")
+  private val testDispatcher = StandardTestDispatcher()
+  private val testScope = TestScope(testDispatcher)
+  private val listeningTime = ListeningTime { testScope.testScheduler.currentTime }
   private val playState =
-    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(BookId("book")))
+    MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(bookId))
   private val shakeDetector = TestShakeDetector()
   private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
   private val setVolumeSlots = mutableListOf<Float>()
@@ -70,6 +75,7 @@ class SleepTimerImplTest {
       every { setVolume(capture(setVolumeSlots)) } just Runs
       every { pauseWithRewind(any()) } answers
         {
+          listeningTime.stop()
           playState.value = PlayStateManager.PlayState.Paused
         }
       every { record(any(), any()) } just Runs
@@ -77,22 +83,23 @@ class SleepTimerImplTest {
         resumeLoadedBook()
       } answers
         {
-          playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
+          playState.value = PlayStateManager.PlayState.Playing(bookId)
+          listeningTime.start(bookId)
         }
     }
 
   private val fadeOutStore = MemoryDataStore(2.seconds)
   private val tracker = mockk<SleepTimerTracker>(relaxed = true)
-  private val testDispatcher = StandardTestDispatcher()
-  private val testScope = TestScope(testDispatcher)
 
   private val sleepTimer: SleepTimer
 
   init {
+    listeningTime.start(bookId)
     val dispatcherProvider = DispatcherProvider(testDispatcher, testDispatcher, testDispatcher)
     sleepTimer =
       SleepTimerImpl(
         PlayStateManager(playState),
+        listeningTime,
         shakeDetector,
         SleepTimerPreferenceStore(sleepTimerPreferenceStore),
         playerController,
@@ -115,6 +122,45 @@ class SleepTimerImplTest {
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
     coVerify(exactly = 1) { playerController.pauseWithRewind(any()) }
   }
+
+  @Test
+  fun `buffering and interruptions do not use up the timer while play stays requested`() =
+    testScope.runTest {
+      advanceTimeBy(1.minutes)
+      listeningTime.stop()
+      sleepTimer.enable(SleepTimerMode.TimedWithDuration(5.seconds))
+      advanceTimeBy(1.minutes)
+      assertEquals(SleepTimerState.Enabled.WithDuration(5.seconds), sleepTimer.state.value)
+
+      listeningTime.start(bookId)
+      advanceTimeBy(1200.milliseconds)
+      listeningTime.stop()
+      advanceTimeBy(1.minutes)
+      assertEquals(SleepTimerState.Enabled.WithDuration(3800.milliseconds), sleepTimer.state.value)
+      verify(exactly = 0) { playerController.pauseWithRewind(any()) }
+
+      listeningTime.start(bookId)
+      advanceTimeBy(3800.milliseconds)
+      runCurrent()
+      assertEquals(SleepTimerState.Disabled, sleepTimer.state.value)
+      verify(exactly = 1) { playerController.pauseWithRewind(2.seconds) }
+    }
+
+  @Test
+  fun `a pause between two timer updates only counts the time spent listening`() =
+    testScope.runTest {
+      sleepTimer.enable(SleepTimerMode.TimedWithDuration(5.seconds))
+      advanceTimeBy(100.milliseconds)
+      playState.value = PlayStateManager.PlayState.Paused
+      listeningTime.stop()
+      advanceTimeBy(125.milliseconds)
+      playState.value = PlayStateManager.PlayState.Playing(bookId)
+      listeningTime.start(bookId)
+      advanceTimeBy(275.milliseconds)
+      runCurrent()
+
+      assertEquals(SleepTimerState.Enabled.WithDuration(4625.milliseconds), sleepTimer.state.value)
+    }
 
   @Test
   fun `a shake after the stop goes into the history between the two stops`() = testScope.runTest {
@@ -307,7 +353,8 @@ class SleepTimerImplTest {
     runCurrent()
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
-    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(bookId)
+    advanceTimeBy(1.seconds)
     runCurrent()
 
     assertEquals(
@@ -336,7 +383,7 @@ class SleepTimerImplTest {
     runCurrent()
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
-    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(bookId)
     runCurrent()
     assertEquals(
       expected = SleepTimerState.Enabled.WithDuration(5.seconds),
@@ -350,7 +397,7 @@ class SleepTimerImplTest {
     advanceTimeBy(6.seconds + SleepTimerImpl.SHAKE_TO_RESET_TIME)
     runCurrent()
 
-    playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
+    playState.value = PlayStateManager.PlayState.Playing(bookId)
     runCurrent()
 
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
