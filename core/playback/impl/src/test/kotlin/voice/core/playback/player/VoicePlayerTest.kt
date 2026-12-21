@@ -455,10 +455,10 @@ class VoicePlayerTest {
   }
 
   private suspend fun TestScope.failAtTwentySeconds() {
-    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
+    setMediaItems(twoChaptersOfAMinute())
     seekTimeStore.updateData { 20.seconds }
     player.prepare()
-    player.play()
+    TestPlayerRunHelper.play(internalPlayer).untilPosition(0, 20_000)
     val _ =
       internalPlayer
         .createMessage { _, _ ->
