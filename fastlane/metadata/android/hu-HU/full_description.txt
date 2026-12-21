@@ -21,7 +21,7 @@ Válassza ki a hangoskönyveit tartalmazó mappát. A Voice megmutatja a talált
 • Jelölje meg a könyvjelzőket kedvencként, idézetként, jegyzetként vagy újrahallgatásra
 • A hallgatási előzmények minden lejátszást, szünetet és ugrást mutatnak, így mindig visszatalál
 • Látja, mikor indított el egy könyvet az autója, a fejhallgatója vagy az órája, és egy koppintással visszatérhet oda, ahol tartott
-• Szinkronizálja a hangoskönyv-mappáit, például a Syncthinggel, és a többi eszközén is ott folytathatja, ahol tartott, ugyanazzal a sebességgel és könyvjelzőkkel
+• Szinkronizálja a hangoskönyv-mappáit, például a Syncthinggel, és a többi eszközén is ott folytathatja, ahol tartott, ugyanazokkal a könyvjelzőkkel
 
 <b>Könyvtár az Ön ízlése szerint</b>
 

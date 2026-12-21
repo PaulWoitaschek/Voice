@@ -59,12 +59,6 @@ class ActivePlayback(
     }
   }
 
-  internal fun matchesSpeed(speed: Float): Boolean {
-    val controller = app.connection.connected
-    return player.playbackParameters.speed == speed &&
-      (controller == null || controller.playbackParameters.speed == speed)
-  }
-
   internal fun target(position: RemotePosition): PlaybackItem? {
     val time = position.positionInChapter
     val item = position.book.playbackItemForPosition(position.chapterId, time) ?: return null
@@ -109,6 +103,4 @@ class ActivePlayback(
       positionUpdater.saveCurrentPosition()
     }
   }
-
-  internal fun applySpeed(speed: Float) = player.applySavedSpeed(speed)
 }

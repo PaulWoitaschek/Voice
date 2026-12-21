@@ -17,7 +17,6 @@ data class RemotePosition(
   val chapterId: ChapterId,
   val positionInChapter: Long,
   val playedAt: Instant,
-  val speed: Float? = null,
 )
 
 interface RemoteProgress {

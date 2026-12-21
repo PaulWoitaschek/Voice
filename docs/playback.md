@@ -22,7 +22,7 @@ The repository holds the position that Voice reads on the next start.
 | Moving the player after a save | [`ActivePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/ActivePlayback.kt) checks the playlist and records the jump. |
 | Local changes on disk | [`PositionUpdater`](../core/playback/impl/src/main/kotlin/voice/core/playback/playstate/PositionUpdater.kt) saves the loaded book through `BookRepository`. |
 | Server conflicts and uploads | [`ProgressSync`](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/sync/ProgressSync.kt) compares the server progress with the last sync. |
-| Folder copies | [`FolderSync`](../core/foldersync/src/main/kotlin/voice/core/foldersync/FolderSync.kt) matches files, validates speed and merges copies. |
+| Folder copies | [`FolderSync`](../core/foldersync/src/main/kotlin/voice/core/foldersync/FolderSync.kt) matches files and merges copies. |
 
 ## Commands
 
@@ -32,7 +32,7 @@ A headset skip moves by the configured time. The chapter buttons in the app move
 The app records its command with the original source. `CommandSourceResolver` excludes these controllers from external history.
 For an external command, `VoicePlayer` records the source from the session.
 Voice records one jump from `OtherDevice` when the player reaches the saved position.
-A failed write, a local command that prevents the jump or a speed change alone adds no jump.
+A failed write or a local command that prevents the jump adds no jump.
 
 The controller decides whether to prepare the book before it sends a command.
 The service applies the same rules to commands from other controllers.
@@ -88,8 +88,7 @@ A command for a different book can use the same connection.
 | --- | --- |
 | Play or skip in A | Use the visible position in A. |
 | Play in B | Keep the saved progress of A. |
-| Change speed in A | Keep the local speed. The position can still change. |
-| Change volume, gain or silence settings | Keep the imported position and speed. |
+| Change speed, volume, gain or silence settings | Keep the local settings and import the position. |
 
 ## Controller lifetime
 
@@ -146,16 +145,21 @@ The screen uses the live position only when the book matches and the chapter sti
 ## Progress from another device
 
 Both sources submit positions through [`RemoteProgress`](../core/playback/api/src/main/kotlin/voice/core/playback/RemoteProgress.kt) in `:core:playback:api`. The implementation lives in `:core:playback:impl`.
-A proposal contains the original book, target chapter, time in milliseconds, timestamp and optional speed.
+A proposal contains the original book, target chapter, time in milliseconds and timestamp.
 Audiobookshelf converts the time in the book. Folder sync resolves the file number.
 Only playback converts these coordinates to a Media3 item and an offset.
+
+Each device keeps its own speed for each book. A speed change alone never changes the sync file.
+Voice ignores speeds in older files. It writes zero because older versions require the field and ignore zero.
+When the app loads a paused folder book to change a setting, it keeps the saved timestamp.
+Play and seek still update the timestamp.
 
 ### Loaded book
 
 `PlaybackService` registers [`ActivePlayback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/ActivePlayback.kt) when it starts. The coordinator uses this handler until the service detaches it.
 `LoadedBookProgress` uses this handler to read the player and any connected controller. Sync cannot open or prolong a connection.
 
-1. Check the original chapter list, position and timestamp. Check the original speed if the proposal includes speed.
+1. Check the original chapter list, position and timestamp.
 2. Check pending saves, loads and conflicting commands for this book. Include commands that still wait for a connection.
    Protect pending skips for the current playlist while the service reads the skip interval.
    Check the player and any connected controller on Main. A command can reach either one first.
@@ -164,21 +168,16 @@ Only playback converts these coordinates to a Media3 item and an offset.
    Save the requested file time and timestamp before moving the player.
 5. Check the session, player, controller and playlist again. Seek only if the player is still paused at the original position.
    If the service stopped, the next load reads the saved position.
-6. Apply the speed if the book still matches. Keep any later local speed change.
 
 A rejected proposal or a storage error leaves the player and history unchanged.
 A local change or a write error can cause the next sync to submit the same proposal again.
 Each folder sync checks the current book independently. Voice keeps no record of earlier attempts.
-Before the write, Voice compares the speed with the value it read at the start of the sync.
-Changing the speed and restoring it before this check leaves the same value.
-During the write, a local speed command takes priority for that attempt.
-The next sync can import the other device's speed with its newer position, even after a local speed change.
 
 Cancellation before the final check stops the write.
 After that check, Voice finishes the write and updates the player even if sync stops.
 
 A local skip starts at the position the listener sees while the write waits.
-If a local command takes priority during the write, Voice saves the affected field again.
+If a local command takes priority during the write, Voice saves the local position again.
 `PositionUpdater` ignores duplicate reports from Media3. A new local seek counts even at the same position.
 
 ### Unloaded books
@@ -187,6 +186,10 @@ Audiobookshelf groups proposals by sync run. Folder sync groups them by folder.
 Use one `updateBooks` call per group. Check each book again under the repository lock.
 This path starts no service and adds no history.
 The book selected in the app can differ from the book in the player.
+
+When folder sync first sets `lastPlayedAt`, Voice uses the same local default speed as the first Play.
+Before the first Play, Voice treats 1× as unset. It cannot tell whether the listener chose 1×.
+Voice keeps other speeds and every speed on books with a playback timestamp. Audiobookshelf leaves the speed unchanged.
 
 `PlaybackCoordinator.loadBook` marks a load before Voice reads the start position.
 An import skips a book that already started loading.
@@ -198,7 +201,7 @@ Keep network and folder access outside this lock.
 | Result | Meaning |
 | --- | --- |
 | `Applied` | Voice saved the position. |
-| `AlreadyCurrent` | The stored position and requested speed already match. |
+| `AlreadyCurrent` | The stored position matches the requested position. |
 | `LocalChange` | Local playback or a data change blocked the proposal. |
 | `Retry` | Voice could not map or save the proposal. Read fresh data on the next sync. |
 

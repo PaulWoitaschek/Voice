@@ -92,9 +92,8 @@ fun book(
 internal fun place(
   file: Int = 1,
   position: Long = 3000,
-  speed: Float = 1F,
   playedAt: Long = 2000,
-): SyncedPlace = SyncedPlace(file = file, position = position, speed = speed, playedAt = playedAt)
+): SyncedPlace = SyncedPlace(file = file, position = position, playedAt = playedAt)
 
 internal fun Book.bookmark(
   file: Int = 1,

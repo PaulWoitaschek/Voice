@@ -21,6 +21,7 @@ import voice.core.data.BookContent
 import voice.core.data.ListeningEvent
 import voice.core.data.isAudioSeries
 import voice.core.data.isRemote
+import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
@@ -334,9 +335,22 @@ class VoicePlayer(
     startPositionMs: Long,
   ) {
     cancelPendingSeeks()
-    if (mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()?.bookId != player.currentBookId()) {
+    val bookId = mediaItems.firstOrNull()?.mediaId?.toMediaIdOrNull()?.bookId
+    if (bookId != player.currentBookId()) {
       localCommand()
       stopped = true
+      // product: A setting must not make an older position win the next folder sync.
+      if (
+        bookId != null &&
+          !bookId.isStreamed &&
+          !playWhenReady &&
+          commandSourceResolver.current() == null
+      ) {
+        positionUpdater.applySavedPosition {
+          super.setMediaItems(mediaItems, startIndex, startPositionMs)
+        }
+        return
+      }
     }
     super.setMediaItems(mediaItems, startIndex, startPositionMs)
   }
@@ -432,21 +446,16 @@ class VoicePlayer(
     positionUpdater.updateBook(bookId, effect, update)
   }
 
-  internal fun applySavedSpeed(speed: Float) {
-    player.setPlaybackSpeed(speed)
-  }
-
   fun applySettings(content: BookContent) {
-    applySavedSpeed(content.playbackSpeed)
+    player.setPlaybackSpeed(content.playbackSpeed)
     skipSilence = content.skipSilence
     player.setSkipSilenceEnabled(content.skipSilence)
     volumeGain.gain = Decibel(content.gain)
   }
 
   override fun setPlaybackSpeed(speed: Float) {
-    positionUpdater.speedChanged()
     super.setPlaybackSpeed(speed)
-    player.currentBookId()?.let { positionUpdater.saveSpeed(it, speed) }
+    updateLoadedBook(CommandEffect.Settings) { it.copy(playbackSpeed = speed) }
     rememberSpeed(speed)
   }
 

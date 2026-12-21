@@ -25,7 +25,6 @@ import voice.core.playback.session.toMediaIdOrNull
 
 internal enum class CommandEffect {
   Position,
-  Speed,
   Settings,
 }
 
@@ -74,12 +73,8 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     }
   }
 
-  internal fun hasCommand(bookId: BookId, effect: CommandEffect): Boolean = operations.any {
-    it.id == bookId && it.effect == effect
-  }
-
-  internal fun conflictsWith(position: RemotePosition): Boolean = operations.any {
-    it.effect.conflictsWith(position, it.id)
+  internal fun hasPositionChange(bookId: BookId): Boolean = operations.any {
+    it.changesPositionOf(bookId)
   }
 
   internal suspend fun reset(
@@ -143,7 +138,9 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
   }
 
   internal fun busy(id: BookId): Boolean =
-    id in loading || state.playState == PlayStateManager.PlayState.Playing(id)
+    id in loading ||
+      state.playState == PlayStateManager.PlayState.Playing(id) ||
+      hasPositionChange(id)
 
   internal fun loadedOrBusy(book: BookContent): Boolean {
     val chapter = loaded

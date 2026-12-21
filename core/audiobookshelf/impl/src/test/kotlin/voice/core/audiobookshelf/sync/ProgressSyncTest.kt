@@ -35,6 +35,7 @@ import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
+import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.PlaybackCoordinator
@@ -92,7 +93,7 @@ class ProgressSyncTest {
     val repo = spyk(MemoryBookRepository(book))
     val playedAt = Instant.fromEpochMilliseconds(10)
     coEvery {
-      loadedProgress.applyIfLoaded(RemotePosition(book, chapters[1].id, 20_000, playedAt, null))
+      loadedProgress.applyIfLoaded(RemotePosition(book, chapters[1].id, 20_000, playedAt))
     } coAnswers
       {
         repo.updateBook(bookId) {
@@ -119,6 +120,18 @@ class ProgressSyncTest {
       val _ = loadedProgress.applyIfLoaded(any())
     }
     assertEquals(0, server.requestCount)
+  }
+
+  @Test
+  fun `the first server position leaves the speed of the book alone`() = runTest {
+    val book = book(positionMs = 0)
+    val repo = MemoryBookRepository(book)
+
+    progressSync(repo).syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
+
+    val saved = repo.get(bookId)!!
+    assertEquals(80_000L, saved.position)
+    assertEquals(book.content.playbackSpeed, saved.content.playbackSpeed)
   }
 
   @Test
@@ -440,7 +453,7 @@ class ProgressSyncTest {
     val repo = MemoryBookRepository(book)
     coEvery {
       loadedProgress.applyIfLoaded(
-        RemotePosition(book, chapters[1].id, 20_000, Instant.fromEpochMilliseconds(10), null),
+        RemotePosition(book, chapters[1].id, 20_000, Instant.fromEpochMilliseconds(10)),
       )
     } coAnswers { apply(repo) }
     progressSync(repo).syncAll(account, listOf(serverProgress(currentTime = 80.0, lastUpdate = 10)))
@@ -577,7 +590,13 @@ class ProgressSyncTest {
       syncedProgressStore = SyncedProgressStore(syncedProgress),
       playStateManager = playStateManager,
       playerController = playerController,
-      remoteProgress = RemoteProgressImpl(repo, coordinator, loadedProgress),
+      remoteProgress =
+        RemoteProgressImpl(
+          repo,
+          coordinator,
+          loadedProgress,
+          LastPlaybackSpeedStore(MemoryDataStore(1.75F)),
+        ),
     )
   }
 

@@ -33,8 +33,6 @@ internal fun Book.positionFrom(remote: SyncedPlace): RemotePosition? {
     chapterId = chapter.id,
     positionInChapter = position,
     playedAt = Instant.fromEpochMilliseconds(remote.playedAt),
-    // guard: a speed of zero or less would prevent the player from loading the book
-    speed = remote.speed.takeIf { it > 0 },
   )
 }
 
