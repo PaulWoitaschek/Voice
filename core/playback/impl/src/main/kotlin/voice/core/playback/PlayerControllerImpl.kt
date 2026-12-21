@@ -358,8 +358,9 @@ class PlayerControllerImpl(
     action: suspend BookCommands.(BookId?) -> Unit,
   ) = coroutineScope {
     if (!switch && coordinator.targetsAnotherBook(bookId)) return@coroutineScope
-    coordinator.command(bookId, effect, currentCoroutineContext().job) {
+    coordinator.command(bookId, effect, currentCoroutineContext().job) { previous ->
       val selected = currentBookStoreId.data.first()
+      previous?.join()
       if (!switch && selected != bookId) return@command
       if (checkActive && bookRepository.get(bookId)?.content?.isActive != true) return@command
       connection.withController { controller ->

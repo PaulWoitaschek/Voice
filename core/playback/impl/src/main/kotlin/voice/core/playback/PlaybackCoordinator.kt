@@ -56,15 +56,14 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     bookId: BookId,
     effect: CommandEffect,
     controllerJob: Job? = null,
-    action: suspend () -> Unit,
+    action: suspend (previous: Job?) -> Unit,
   ) {
     val command = Command(bookId, effect, controllerJob)
     if (controllerJob != null && operations.any { it is Mark && command.changesPositionOf(it.id) })
       return
     val previous = if (controllerJob == null) null else pendingControllerJob(bookId)
     track(command) {
-      previous?.join()
-      action()
+      action(previous)
     }
   }
 
