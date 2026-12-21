@@ -317,17 +317,22 @@ class BookmarkSyncTest {
   fun `a local note beyond a temporary end waits until both files return`() = runTest {
     val sync = bookmarkSync()
     val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
-    hasBookmarks(bookmark(1, 50_000, "Later"))
+    val shared = mapOf("${book.id.value}@80" to "Later")
+    synced.updateData { shared }
+    hasBookmarks(bookmark(1, 50_000, "Later"), bookmark(1, 51_000, "New"))
     server.enqueue(MockResponse(code = 200))
 
     sync.sync(account, emptyList(), books = listOf(short))
 
     assertEquals(0, server.requestCount)
-    assertEquals(emptyMap(), synced.data.first())
-    hasBookmarks(bookmark(1, 20_000, "Later"))
+    assertEquals(shared, synced.data.first())
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
+    hasBookmarks(bookmark(1, 20_000, "Later"), bookmark(1, 21_000, "New"))
     sync.sync(account, listOf(AbsBookmark("item", "Later", 80.0)), books = listOf(book))
-    assertEquals(mapOf("${book.id.value}@80" to "Later"), synced.data.first())
-    assertEquals(0, server.requestCount)
+    assertEquals(shared + ("${book.id.value}@81" to "New"), synced.data.first())
+    assertEquals(1, server.requestCount)
   }
 
   @Test

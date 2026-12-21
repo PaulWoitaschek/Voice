@@ -1196,6 +1196,16 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a history jump beyond a shorter file records its new end`() = scope.runTest {
+    withPausedBook { app, book ->
+      app.jumpFromHistory(book.id, 80_000, book.chapters.last().id)
+      awaitSkip()
+      player.shouldHavePosition(1, 59_999)
+      assertEquals(player.currentPosition, historyEvents.single().toTime)
+    }
+  }
+
+  @Test
   fun `a delayed history jump cannot replace a later selection`() = scope.runTest {
     withPausedBook { app, first ->
       player.play()

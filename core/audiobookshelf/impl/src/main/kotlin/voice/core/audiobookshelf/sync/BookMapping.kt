@@ -142,7 +142,7 @@ internal fun Book.positionAt(positionMs: Long): BookPosition = chapters.position
 private fun List<Chapter>.positionAt(positionMs: Long): BookPosition =
   entryAt(positionMs.coerceIn(0, sumOf { it.duration }))
 
-// guard: a shorter edition can be temporary. Moving entries to its end loses their original time.
+// guard: A temporary shorter edition must preserve entry times until the original files return.
 internal fun List<Chapter>.entryAt(positionMs: Long): BookPosition {
   var remaining = positionMs
   forEachIndexed { index, chapter ->

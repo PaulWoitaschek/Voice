@@ -188,7 +188,7 @@ class BookmarkViewModel(
       showChapter = index.chapterCount > 1,
       time = location.time,
       percent = location.percent,
-      canMoveEarlier = draft.time > 0,
+      canMoveEarlier = draft.time in 1..chapterDuration,
       canMoveLater = draft.time < chapterDuration,
     )
   }
@@ -265,6 +265,7 @@ class BookmarkViewModel(
     val draft = draft ?: return
     val book = book ?: return
     val chapterDuration = BookIndex(book).chapterDuration(draft.bookmark.chapterId) ?: return
+    if (draft.time > chapterDuration) return
     this.draft = draft.copy(time = (draft.time + offset).coerceIn(0L, chapterDuration))
   }
 

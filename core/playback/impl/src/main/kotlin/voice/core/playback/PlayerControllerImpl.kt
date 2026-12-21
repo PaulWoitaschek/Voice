@@ -401,16 +401,18 @@ class PlayerControllerImpl(
       val book = bookRepository.get(bookId) ?: return
       if (!isCurrent()) return
       val target = book.playbackItemForPosition(id, time) ?: return
+      val offset = target.positionInMediaItem(time)
+      val destination = target.mark.startMs + offset
       val from = player.playbackPosition() ?: storedPosition()
       if (from != null) {
         historyRecorder.record(
-          type = type ?: target.historyJumpType(from, time),
+          type = type ?: target.historyJumpType(from, destination),
           source = source,
           position = from,
-          to = PlaybackPosition(bookId, id, time),
+          to = PlaybackPosition(bookId, id, destination),
         )
       }
-      player.seekTo(target.index, target.positionInMediaItem(time))
+      player.seekTo(target.index, offset)
     }
 
     suspend fun fastForward(source: ListeningEvent.Source) =

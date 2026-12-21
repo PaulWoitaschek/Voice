@@ -505,6 +505,25 @@ class BookmarkViewModelTest {
     }
 
   @Test
+  fun `editing a note beyond a shorter file keeps its original time`() {
+    val bookmark = testBookmark(signal, 11.minutes)
+    bookmarkRepo.bookmarks.value = listOf(bookmark)
+    val viewModel = viewModel()
+    viewModel.test {
+      awaitState { it.totalCount == 1 }
+      viewModel.onBookmarkLongClick(bookmark.id)
+      val editor = awaitState { it.editor != null }.editor!!
+      assertFalse(editor.canMoveEarlier)
+      assertFalse(editor.canMoveLater)
+      viewModel.onMoveEarlier()
+      viewModel.onNoteChange("Signal")
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(bookmark.copy(title = "Signal"), bookmarkRepo.bookmarks.value.single())
+    }
+  }
+
+  @Test
   fun `nudging stops at the start of the chapter`() {
     val bookmark = testBookmark(signal, 10.seconds)
     bookmarkRepo.bookmarks.value = listOf(bookmark)
