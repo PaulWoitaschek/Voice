@@ -6,6 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -51,9 +52,13 @@ public class BookRepositoryImpl(
   }
 
   override fun flow(id: BookId): Flow<Book?> {
-    return combine(contentRepo.flow(id), customMetadataRepo.flow(id)) { content, custom ->
-      content?.book(custom)
-    }
+    return combine(contentRepo.flow(id), customMetadataRepo.flow(id), chapterRepo.version) {
+        content,
+        custom,
+        _ ->
+        content?.book(custom)
+      }
+      .distinctUntilChanged()
   }
 
   override suspend fun get(id: BookId): Book? {
@@ -92,7 +97,7 @@ public class BookRepositoryImpl(
 
   private suspend fun BookContent.book(custom: CustomMetadata): Book? {
     warmUp()
-    val chapterVersion = chapterRepo.version
+    val chapterVersion = chapterRepo.version.value
     // perf: a position save replaces one content, so the others are the same objects as before
     built[id]?.let {
       if (

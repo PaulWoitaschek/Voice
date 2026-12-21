@@ -3,6 +3,7 @@ package voice.core.data.repo
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlin.test.Test
@@ -25,6 +26,7 @@ import voice.core.data.BookMetadata
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
+import voice.core.data.MarkData
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.repo.internals.dao.BookContentDao
 
@@ -154,6 +156,19 @@ class BookRepositoryImplTest {
       actual = after.single { it.id == dune.id },
     )
     assertEquals(expected = 5, actual = after.single { it.id == emma.id }.content.positionInChapter)
+  }
+
+  @Test
+  fun `an open player shows a chapter renamed on the server`() = runTest {
+    val book = content(name = "Book", author = "Author")
+    val track = chapter().copy(markData = listOf(MarkData(0, "Intro"), MarkData(500, "Two")))
+    contentRepo.put(book)
+    chapterRepo.put(track)
+    repo.flow(book.id).test {
+      assertEquals("Intro", awaitItem()!!.currentMark.name)
+      chapterRepo.put(track.copy(markData = listOf(MarkData(0, "Opening"), MarkData(500, "Two"))))
+      assertEquals("Opening", awaitItem()!!.currentMark.name)
+    }
   }
 
   @Test
