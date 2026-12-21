@@ -225,7 +225,13 @@ class SeriesActionsViewModelTest {
           bookHider,
           BookCategoryChanger(
             repo = repo,
-            playerController = mockk(),
+            playerController =
+              mockk {
+                coEvery { replaceBookPosition(any(), any()) } coAnswers
+                  {
+                    repo.updateBook(firstArg(), secondArg())
+                  }
+              },
             currentBookStore = CurrentBookStore(MemoryDataStore(null)),
             lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
           ),

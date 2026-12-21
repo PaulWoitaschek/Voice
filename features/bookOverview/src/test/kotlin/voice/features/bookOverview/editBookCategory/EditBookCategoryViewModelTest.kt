@@ -14,6 +14,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -46,6 +47,10 @@ class EditBookCategoryViewModelTest {
       coEvery { livePlaybackState(book.id) } returns null
       every { setPosition(any(), any(), any()) } just runs
       coEvery { resetBook(any(), any()) } just runs
+      coEvery { replaceBookPosition(any(), any()) } coAnswers
+        {
+          repo.updateBook(firstArg(), secondArg())
+        }
     }
 
   private val currentBookStore = MemoryDataStore<BookId?>(book.id)
@@ -131,12 +136,13 @@ class EditBookCategoryViewModelTest {
   }
 
   @Test
-  fun `marking the book the player holds moves the player too`() = runTest {
-    playerHoldsBook()
+  fun `completing the selected playing book seeks to the end without a reset`() = runTest {
+    playerHoldsBook(isPlaying = true)
 
     viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
 
     verify { playerController.setPosition(7_000, lastChapter.id, any()) }
+    coVerify(exactly = 0) { playerController.replaceBookPosition(any(), any()) }
     coVerify(exactly = 0) { playerController.resetBook(any(), any()) }
   }
 
@@ -167,23 +173,32 @@ class EditBookCategoryViewModelTest {
   }
 
   @Test
-  fun `the player is left alone when another book is the current one`() = runTest {
-    playerHoldsBook()
-    currentBookStore.updateData { BookId("other") }
+  fun `completing a paused book after opening another moves the player to the end and keeps the selection`() =
+    runTest {
+      playerHoldsBook(isPlaying = false)
+      val other = BookId("other")
+      currentBookStore.updateData { other }
 
-    viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
+      viewModel.onItemClick(book.id, BottomSheetItem.BookCategoryMarkAsCompleted)
 
-    verify(exactly = 0) { playerController.setPosition(any(), any(), any()) }
-    coVerify(exactly = 0) { playerController.resetBook(any(), any()) }
-  }
+      val update = slot<(BookContent) -> BookContent>()
+      coVerify { playerController.replaceBookPosition(book.id, capture(update)) }
+      verify(exactly = 0) { playerController.setPosition(any(), any(), any()) }
+      assertEquals(other, currentBookStore.data.first())
+      val updated = update.captured(book.content)
+      assertEquals(lastChapter.id, updated.currentChapter)
+      assertEquals(lastChapter.duration, updated.positionInChapter)
+      assertTrue(updated.startedBeforeMark)
+      assertEquals(updated.lastPlayedAt, updated.markedCompletedAt)
+    }
 
-  private fun playerHoldsBook() {
+  private fun playerHoldsBook(isPlaying: Boolean) {
     coEvery { playerController.livePlaybackState(book.id) } returns
       LivePlaybackState(
         bookId = book.id,
         chapterId = book.content.currentChapter,
         positionMs = 1_000,
-        isPlaying = true,
+        isPlaying = isPlaying,
         playbackSpeed = 1F,
       )
   }

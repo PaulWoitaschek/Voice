@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.first
 import voice.core.data.BookCategory
+import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
@@ -35,7 +36,7 @@ class BookCategoryChanger(
     val positionInChapter = if (completed) chapter.duration else 1L
     val speed = book.withDefaultSpeed { lastPlaybackSpeedStore.data.first() }.content.playbackSpeed
     val now = Clock.System.now()
-    repo.updateBook(book.id) {
+    val update: (BookContent) -> BookContent = {
       it.copy(
         currentChapter = chapter.id,
         positionInChapter = positionInChapter,
@@ -46,6 +47,12 @@ class BookCategoryChanger(
         startedBeforeMark = completed && book.category != BookCategory.NOT_STARTED,
       )
     }
+    // order: The selected book must reach the end while playing so its chapter timer stops.
+    if (completed && currentBookStore.data.first() != book.id) {
+      playerController.replaceBookPosition(book.id, update)
+      return
+    }
+    repo.updateBook(book.id, update)
     if (
       currentBookStore.data.first() == book.id &&
         playerController.livePlaybackState(book.id) != null

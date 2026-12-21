@@ -1775,6 +1775,64 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `completing a paused book after opening another keeps the selection and play restarts the completed book`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        seekToChapterTwo()
+        player.setPlaybackSpeed(1.5F)
+        val other = BookId("other")
+        currentBookStore.updateData { other }
+        val last = book.chapters.last()
+
+        app.complete(book)
+        awaitReady()
+        updater.flushPositionNow()
+
+        assertEquals(other, currentBookStore.data.first())
+        assertEquals(book.duration, currentBook.position)
+        assertEquals(1.5F, currentBook.content.playbackSpeed)
+        val live = checkNotNull(app.livePlaybackState(book.id))
+        assertEquals(last.id, live.chapterId)
+        assertEquals(last.chapterMarks.last().endMs, live.positionMs)
+        assertFalse(live.wantsPlayback)
+        assertEquals(1.5F, live.playbackSpeed)
+        assertEquals(
+          PlaybackPosition(book.id, last.id, last.duration),
+          historyRecorder.lastJump.value?.to,
+        )
+
+        currentBookStore.updateData { book.id }
+        app.play()
+        runControllerCommands()
+
+        player.shouldHavePosition(0, 0)
+        assertTrue(player.playWhenReady)
+      }
+    }
+
+  @Test
+  fun `completing another book keeps the paused book at its position`() = scope.runTest {
+    withPausedBook { app, loaded ->
+      seekToChapterTwo()
+      val other = book(oneChapter())
+      coEvery { repository.updateBook(other.id, any()) } just Runs
+
+      app.complete(other)
+
+      player.shouldHavePosition(1, 20_000)
+      assertEquals(loaded.id, player.currentBookId())
+      assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  private suspend fun PlayerControllerImpl.complete(book: Book) {
+    val last = book.chapters.last()
+    replaceBookPosition(book.id) {
+      it.copy(currentChapter = last.id, positionInChapter = last.duration)
+    }
+  }
+
+  @Test
   fun `resetting a paused book after opening another book keeps the other book selected`() =
     scope.runTest {
       withPausedBook { app, book ->

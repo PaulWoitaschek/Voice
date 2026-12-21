@@ -2,6 +2,7 @@ package voice.core.playback
 
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
+import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -19,6 +20,8 @@ interface PlayerController {
   fun jumpFromHistory(time: Long, id: ChapterId)
 
   suspend fun resetBook(bookId: BookId, defaultSpeed: Float)
+
+  suspend fun replaceBookPosition(bookId: BookId, update: (BookContent) -> BookContent)
 
   fun pauseIfCurrentBookDifferentFrom(
     id: BookId,

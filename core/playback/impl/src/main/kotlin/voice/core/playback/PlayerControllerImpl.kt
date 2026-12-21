@@ -25,6 +25,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -87,16 +88,7 @@ class PlayerControllerImpl(
   }
 
   override suspend fun resetBook(bookId: BookId, defaultSpeed: Float) =
-    withContext(Dispatchers.Main.immediate) {
-      coordinator.reset(
-        bookId,
-        save = { saveReset(bookId, defaultSpeed) != null },
-        read = { bookRepository.get(bookId) },
-      )
-    }
-
-  private suspend fun saveReset(bookId: BookId, defaultSpeed: Float) = saveProgress {
-    bookRepository.updateBook(bookId) { content ->
+    replaceBookPosition(bookId) { content ->
       content.copy(
         currentChapter = content.chapters.first(),
         positionInChapter = 0,
@@ -106,7 +98,15 @@ class PlayerControllerImpl(
         startedBeforeMark = false,
       )
     }
-  }
+
+  override suspend fun replaceBookPosition(bookId: BookId, update: (BookContent) -> BookContent) =
+    withContext(Dispatchers.Main.immediate) {
+      coordinator.reset(
+        bookId,
+        save = { saveProgress { bookRepository.updateBook(bookId, update) } != null },
+        read = { bookRepository.get(bookId) },
+      )
+    }
 
   override fun pauseIfCurrentBookDifferentFrom(
     id: BookId,
