@@ -230,6 +230,67 @@ class BookmarkSyncTest {
   }
 
   @Test
+  fun `a server bookmark beyond the old files arrives once when the longer files arrive`() =
+    runTest {
+      val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
+      val longer = book.copy(chapters = chapters.map { it.copy(duration = 50_000) })
+      val remote = listOf(AbsBookmark("item", "Later", 80.0))
+      val sync = bookmarkSync()
+      server.enqueue(MockResponse(code = 200))
+
+      sync.sync(account, remote, books = listOf(short))
+
+      assertEquals(emptyMap(), synced.data.first())
+      coVerify(exactly = 0) {
+        val _ = bookmarkRepo.replaceBookmark(any(), any())
+      }
+
+      sync.sync(account, remote, books = listOf(longer))
+
+      val added = slot<Bookmark>()
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(null, capture(added))
+      }
+      assertEquals(chapters[1].id, added.captured.chapterId)
+      assertEquals(30_000, added.captured.time)
+      hasBookmarks(added.captured)
+      sync.sync(account, remote, books = listOf(longer))
+
+      assertEquals(0, server.requestCount)
+      assertEquals(mapOf("${book.id.value}@80" to "Later"), synced.data.first())
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(any(), any())
+      }
+    }
+
+  @Test
+  fun `server times outside the book leave only their own seconds pending`() = runTest {
+    val previous = mapOf("${book.id.value}@0" to "Start", "${book.id.value}@120" to "End")
+    synced.updateData { previous }
+    hasBookmarks(
+      bookmark(chapter = 0, timeMs = 0, title = "Start"),
+      bookmark(chapter = 0, timeMs = 30_000, title = "Middle"),
+    )
+    server.enqueue(MockResponse(code = 200))
+
+    bookmarkSync()
+      .sync(
+        account,
+        listOf(
+          AbsBookmark("item", "Before", -0.1),
+          AbsBookmark("item", "Middle", 30.0),
+          AbsBookmark("item", "End", 120.1),
+        ),
+      )
+
+    assertEquals(previous + ("${book.id.value}@30" to "Middle"), synced.data.first())
+    assertEquals(0, server.requestCount)
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
+  }
+
+  @Test
   fun `an untitled server bookmark stays untitled until the server deletes it`() = runTest {
     val sync = bookmarkSync()
     val remote = listOf(AbsBookmark("item", null, 30.0))

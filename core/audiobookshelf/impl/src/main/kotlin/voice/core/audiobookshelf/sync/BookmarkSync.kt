@@ -76,6 +76,7 @@ internal class BookmarkSync(
   ) {
     val local = bookmarkRepo.bookmarks(book.content).groupBy { book.key(book.secondOf(it)) }
     val onServer = server.groupBy { book.key(it.time.toLong()) }
+    val validTimes = 0.0..book.duration / 1000.0
     for (key in previousKeys) {
       if (key !in local && key !in onServer) synced -= key
     }
@@ -87,6 +88,8 @@ internal class BookmarkSync(
         synced -= key
         continue
       }
+      // guard: clamping a note to the old files looks like a deletion at its original time.
+      if (there.any { it.time !in validTimes }) continue
       val change = book.change(here.singleOrNull(), there.singleOrNull(), synced[key]) ?: continue
       if (!accountStore.isCurrent(account)) return
       val title =
