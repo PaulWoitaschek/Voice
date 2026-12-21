@@ -13,8 +13,8 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
@@ -205,7 +205,12 @@ class ProgressSyncTest {
     val sync = progressSync(repo, player)
     server.enqueue(MockResponse(code = 200))
 
-    val report = async { sync.report(account, bookId) { assertEquals(37_000, it.position); true } }
+    val report = async {
+      sync.report(account, bookId) {
+        assertEquals(37_000, it.position)
+        true
+      }
+    }
     runCurrent()
     assertTrue(syncedProgress.data.first().isEmpty())
     repo.updateBook(bookId) { it.copy(positionInChapter = 37_000) }
@@ -227,9 +232,10 @@ class ProgressSyncTest {
   fun `a failed pause report sends the final position until a new seek is saved`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 30_000))
     val player = player(positionMs = 37_000, isPlaying = false)
-    coEvery { player.awaitPositionSave(bookId) } coAnswers {
-      repo.updateBook(bookId) { it.copy(positionInChapter = 37_000) }
-    }
+    coEvery { player.awaitPositionSave(bookId) } coAnswers
+      {
+        repo.updateBook(bookId) { it.copy(positionInChapter = 37_000) }
+      }
     val sync = progressSync(repo, player)
     repeat(2) { server.enqueue(MockResponse(code = 200)) }
 

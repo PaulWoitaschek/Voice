@@ -83,10 +83,7 @@ internal class ProgressSync(
         val synced = current[book.id.value]
         // order: a report in flight owns this book until its reply arrives.
         val queue = queues[book.id.value]
-        if (
-          queue != null &&
-            (queue.mutex.isLocked || queue.confirmedAt > beforeRead)
-        ) {
+        if (queue != null && (queue.mutex.isLocked || queue.confirmedAt > beforeRead)) {
           pending[book.id] = server
           continue
         }
