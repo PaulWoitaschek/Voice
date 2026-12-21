@@ -49,11 +49,12 @@ class WidgetButtonReceiver : BroadcastReceiver() {
   }
 
   private suspend fun execute(action: Action, requestedId: String?) {
-    val selected = if (action == Action.PlayBook) null else currentBookStore.data.first()
+    val id =
+      if (action == Action.PlayBook) BookId(requestedId ?: return)
+      else currentBookStore.data.first() ?: return
     val source = ListeningEvent.Source.Widget
     when (action) {
       Action.PlayBook -> {
-        val id = BookId(requestedId ?: return)
         player.withBook(id, switch = true, checkActive = true) { selected ->
           if (bookRepository.get(id)?.content?.isActive != true) return@withBook
           if (selected != id) select(selected, source)
@@ -61,7 +62,6 @@ class WidgetButtonReceiver : BroadcastReceiver() {
         }
       }
       Action.StartOver -> {
-        val id = selected ?: return
         player.withBook(id, checkActive = true) {
           val book = bookRepository.get(id)?.takeIf { it.content.isActive } ?: return@withBook
           seek(0, book.chapters.first().id, ListeningEvent.Type.Seek, source)
@@ -69,10 +69,9 @@ class WidgetButtonReceiver : BroadcastReceiver() {
         }
       }
       Action.PlayPause,
-      Action.Play ->
-        player.withBook(selected ?: return) { play(source, toggle = action == Action.PlayPause) }
-      Action.FastForward -> player.withBook(selected ?: return) { fastForward(source) }
-      Action.Rewind -> player.withBook(selected ?: return) { rewind(source) }
+      Action.Play -> player.withBook(id) { play(source, toggle = action == Action.PlayPause) }
+      Action.FastForward -> player.withBook(id) { fastForward(source) }
+      Action.Rewind -> player.withBook(id) { rewind(source) }
     }
   }
 

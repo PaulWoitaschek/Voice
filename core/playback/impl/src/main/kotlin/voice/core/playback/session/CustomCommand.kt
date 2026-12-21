@@ -7,16 +7,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import voice.core.data.BookId
 import voice.core.logging.api.Logger
-import voice.core.playback.misc.Decibel
 
 @Serializable
 internal sealed interface CustomCommand {
 
-  @Serializable data class SetSkipSilence(val skipSilence: Boolean) : CustomCommand
-
   @Serializable data class RefreshSeries(val id: BookId) : CustomCommand
-
-  @Serializable data class SetGain(val gain: Decibel) : CustomCommand
 
   companion object {
 

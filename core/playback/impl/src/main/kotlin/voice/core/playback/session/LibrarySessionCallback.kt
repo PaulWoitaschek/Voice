@@ -351,9 +351,6 @@ class LibrarySessionCallback(
       CustomCommand.parse(customCommand, args)
         ?: return super.onCustomCommand(session, controller, customCommand, args)
     when (command) {
-      is CustomCommand.SetSkipSilence -> {
-        player.setSkipSilenceEnabled(command.skipSilence)
-      }
       is CustomCommand.RefreshSeries -> {
         if (command.id.isAudioSeries && controller.packageName == context.packageName) {
           scope.launch {
@@ -363,9 +360,6 @@ class LibrarySessionCallback(
             player.refreshSeries(mediaItemProvider.mediaItemsWithStartPosition(book.overlay(live)))
           }
         }
-      }
-      is CustomCommand.SetGain -> {
-        player.setGain(command.gain)
       }
     }
 

@@ -31,9 +31,6 @@ internal class LivePlayback : Player.Listener {
       changes.tryEmit(Unit)
     }
 
-  val attached: Boolean
-    get() = player != null
-
   fun attach(player: Player) {
     this.player = player
   }
