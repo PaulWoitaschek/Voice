@@ -707,6 +707,44 @@ class MediaScannerTest {
     }
 
   @Test
+  fun `a returning card keeps the speed saved after a rename`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "A")
+    audioFile(old, "1.mp3")
+    scan(FolderType.Root, library)
+    val renamed = File(library, "B")
+    check(old.renameTo(renamed))
+    scan(FolderType.Root, library)
+    bookRepo.updateBook(BookId(renamed.toUri())) { it.copy(playbackSpeed = 1.8F) }
+
+    scan(FolderType.Root, folder("empty"))
+    scan(FolderType.Root, library)
+
+    assertEquals(1.8F, bookRepo.all().single().content.playbackSpeed)
+  }
+
+  @Test
+  fun `a later copy cannot claim a move after Room saved it`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "A")
+    val chapter = audioFile(old, "1.mp3")
+    scan(FolderType.Root, library)
+    val id = BookId(old.toUri())
+    play(id, chapter, 200, Instant.parse("2026-01-01T10:00:00Z"))
+    val renamed = File(library, "B")
+    check(old.renameTo(renamed))
+    scan(FolderType.Root, library)
+
+    currentBookStore.updateData { id }
+    audioFile(File(library, "C"), "1.mp3")
+    scan(FolderType.Root, library)
+
+    val owner = BookId(renamed.toUri())
+    assertEquals(owner, currentBookStore.data.first())
+    assertEquals(owner, bookRepo.all().single { it.content.positionInChapter == 200L }.id)
+  }
+
+  @Test
   fun `two new copies give the position and selection to the owner of the note`() = test {
     val library = folder("audiobooks")
     val old = File(library, "A")

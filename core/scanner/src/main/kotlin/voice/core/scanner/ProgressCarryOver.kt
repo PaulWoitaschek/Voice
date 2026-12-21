@@ -69,6 +69,7 @@ internal class PreviousBooks(
 ) {
 
   private val books = library.filter { it.id !in scanned }
+  private val returning = library.filter { it.id in scanned }.groupBy { it.addedAt }
   private val inLibrary = library.filter { it.isActive }.map { it.id }.toSet()
 
   private val byDocument: Map<String, List<BookContent>> =
@@ -127,6 +128,12 @@ internal class PreviousBooks(
   private suspend fun withSameFiles(chapters: List<ChapterId>): BookMove? {
     val files = chapterRepo.fingerprints(chapters) ?: return null
     val book = byFiles()[files] ?: return null
+    // guard: A previous scan may have already moved this book and left its old path inactive.
+    if (
+      !book.isActive &&
+        returning[book.addedAt].orEmpty().any { chapterRepo.fingerprints(it.chapters) == files }
+    )
+      return null
     return BookMove(
       books = mapOf(book.id to book.chapters),
       chapters = book.chapters.zip(chapters).toMap(),
