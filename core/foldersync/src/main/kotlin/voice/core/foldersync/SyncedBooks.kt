@@ -14,7 +14,7 @@ internal fun List<Book>.toSyncedBook(
   ownFileExists: Boolean,
   now: Long,
 ): SyncedBook {
-  val played = played()
+  val played = played(own)
   val files = played.content.metadata
   // guard: the bookmarks of every copy, so playing another copy doesn't look like deleting them
   val localBookmarks = flatMap { copy ->
@@ -38,7 +38,7 @@ internal fun List<Book>.toSyncedBook(
 
 // guard: not an edit, but a device whose folders have other names would take it as one
 internal fun SyncedBook.withoutFilesNames(copies: List<Book>): SyncedBook {
-  val files = copies.played().content.metadata
+  val files = copies.played(this).content.metadata
   return copy(
     name = name?.takeUnless { it.isFrom(files.name) },
     author = author?.takeUnless { it.isFrom(files.author) },
@@ -50,7 +50,20 @@ internal fun SyncedBook.withoutFilesNames(copies: List<Book>): SyncedBook {
 // guard: a null value goes back to the files, which still has to reach the other devices
 private fun SyncedText.isFrom(files: String?): Boolean = value != null && value == files
 
-private fun List<Book>.played(): Book = maxBy { it.content.lastPlayedAt }
+private fun List<Book>.played(own: SyncedBook?): Book {
+  val latest = maxBy { it.content.lastPlayedAt }
+  if (size == 1 || own == null) return latest
+  // guard: Importing a place can give every copy the same time. Keep the previous source of the
+  // title.
+  return firstOrNull {
+    it.content.lastPlayedAt == latest.content.lastPlayedAt &&
+      it.custom.name == own.name?.value &&
+      it.custom.author == own.author?.value &&
+      it.custom.series == own.series?.value &&
+      it.custom.part == own.part?.value &&
+      it.custom.hidden == (own.hidden?.value ?: false)
+  } ?: latest
+}
 
 internal fun BookContent.place(): SyncedPlace? {
   if (lastPlayedAt == Instant.fromEpochMilliseconds(0)) return null
@@ -110,6 +123,22 @@ private fun Bookmark.synced(
   val changed =
     if (known != null) synced != known else own?.deletedBookmarks?.containsKey(id.value) == true
   return if (changed) synced.copy(changedAt = now) else synced
+}
+
+internal fun SyncedBook.forBook(
+  book: Book,
+  mine: SyncedBook,
+  byId: Map<Uuid, Bookmark>,
+): SyncedBook {
+  // guard: A bookmark we cannot import would look deleted when we read back the book.
+  val valid = buildMap {
+    for ((id, note) in bookmarks) {
+      if (id !in mine.bookmarks && id in byId) continue
+      val chapter = book.chapters.getOrNull(note.file) ?: continue
+      put(id, note.copy(time = note.time.coerceIn(0, chapter.duration)))
+    }
+  }
+  return copy(bookmarks = valid)
 }
 
 internal fun SyncedBook.with(other: SyncedBook): SyncedBook {

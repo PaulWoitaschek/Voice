@@ -109,7 +109,7 @@ internal constructor(
     if (books.isEmpty()) return
     val bookmarks = bookmarkRepo.flow().first()
     val byChapter = bookmarks.groupBy { it.chapterId }
-    val byId by lazy { bookmarks.associateBy { it.id.value } }
+    val byId by lazy { bookmarks.associateByTo(mutableMapOf()) { it.id.value } }
     // guard: writing without its own file would lose the times in it, so the folder waits for the
     // next sync
     val files = syncFiles.read(folder) ?: return
@@ -128,13 +128,7 @@ internal constructor(
         others
           .mapNotNull { it.books[key] }
           .fold(mine) { local, other ->
-            // guard: A bookmark we cannot import would look deleted when we read back the book.
-            val valid =
-              other.bookmarks.filter { (id, bookmark) ->
-                bookmark.file in copies.first().chapters.indices &&
-                  (id in mine.bookmarks || id !in byId)
-              }
-            local.with(other.copy(bookmarks = valid))
+            local.with(other.forBook(copies.first(), mine, byId))
           }
       if (newest == mine) {
         synced[key] = mine.withoutFilesNames(copies)
@@ -159,7 +153,7 @@ internal constructor(
     if (positions.isNotEmpty()) {
       val _ = remoteProgress.apply(positions)
     }
-    // guard: A local change can prevent an import. Only share what Voice saved.
+    // guard: A local edit can prevent Voice from saving an imported change.
     val savedBookmarks =
       if (bookmarksChanged) bookmarkRepo.flow().first().groupBy { it.chapterId } else byChapter
     for ((key, copies) in changed) {
@@ -190,7 +184,7 @@ internal constructor(
     copies: List<Book>,
     mine: SyncedBook,
     newest: SyncedBook,
-    byId: Map<Uuid, Bookmark>,
+    byId: MutableMap<Uuid, Bookmark>,
   ) {
     (mine.bookmarks.keys - newest.bookmarks.keys).forEach { id ->
       val _ = bookmarkRepo.replaceBookmark(byId.getValue(id), null)
@@ -206,13 +200,13 @@ internal constructor(
           bookId = book.id,
           chapterId = chapter.id,
           title = bookmark.title,
-          time = bookmark.time.coerceIn(0, chapter.duration),
+          time = bookmark.time,
           addedAt = Instant.fromEpochMilliseconds(bookmark.addedAt),
           id = Bookmark.Id(id),
           kind = bookmark.kind,
         )
       val expected = if (id in mine.bookmarks) byId.getValue(id) else null
-      val _ = bookmarkRepo.replaceBookmark(expected, replacement)
+      if (bookmarkRepo.replaceBookmark(expected, replacement)) byId[id] = replacement
     }
   }
 

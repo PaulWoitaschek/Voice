@@ -226,8 +226,11 @@ class FolderSyncTest {
     coEvery { repo.all() } returns listOf(book)
     otherDevice(book, SyncedBook(place = place()))
 
-    folderSync(repo).sync()
+    val sync = folderSync(repo)
+    ownFile(sync, SyncFile(mapOf(book.key() to SyncedBook(place = book.content.place()))))
+    sync.sync()
 
+    assertEquals(emptyList(), written)
     assertEquals(changed, repo.get(book.id))
     coVerify(exactly = 0) {
       val _ = loadedProgress.applyIfLoaded(any())
@@ -243,8 +246,11 @@ class FolderSyncTest {
     coEvery { repo.get(book.id) } returns book andThenAnswer { callOriginal() }
     otherDevice(book, SyncedBook(place = place()))
 
-    folderSync(repo).sync()
+    val sync = folderSync(repo)
+    ownFile(sync, SyncFile(mapOf(book.key() to SyncedBook(place = book.content.place()))))
+    sync.sync()
 
+    assertEquals(emptyList(), written)
     assertEquals(changed, repo.get(book.id))
   }
 
@@ -775,6 +781,69 @@ class FolderSyncTest {
         written.single().books[newer.key()]!!.bookmarks[bookmark.id.value],
       )
     }
+
+  @Test
+  fun `a bookmark shared by two editions never turns into a deletion`() = scope.runTest {
+    val first = book(path = "First")
+    val second = book(path = "Second", fileSizes = listOf(30, 40))
+    val bookmark = first.bookmark()
+    val remote = SyncedBook(bookmarks = mapOf(bookmark.id.value to bookmark.synced()))
+    every { syncFiles.read(folder()) } returns
+      mapOf("sync-other.json" to SyncFile(mapOf(first.key() to remote, second.key() to remote)))
+    val repo = MemoryBookmarkRepo()
+    val sync = folderSync(MemoryBookRepository(first, second), repo)
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    assertEquals(1, repo.bookmarks.value.size)
+    assertTrue(written.single().books.values.all { it.deletedBookmarks.isEmpty() })
+  }
+
+  @Test
+  fun `a local bookmark in another edition keeps its ID`() = scope.runTest {
+    val first = book(path = "First")
+    val second = book(path = "Second", fileSizes = listOf(30, 40))
+    val bookmark = first.bookmark()
+    val repo = MemoryBookmarkRepo(bookmark)
+    otherDevice(second, SyncedBook(bookmarks = mapOf(bookmark.id.value to bookmark.synced())))
+
+    folderSync(MemoryBookRepository(first, second), repo).sync()
+
+    assertEquals(listOf(bookmark), repo.bookmarks.value)
+    assertEquals(setOf(first.key()), written.single().books.keys)
+  }
+
+  @Test
+  fun `a shared position keeps the custom title of the last played copy`() = scope.runTest {
+    val first = book(path = "First")
+    val second = book(path = "Second", lastPlayedAt = 1000, customName = "Mine")
+    otherDevice(first, SyncedBook(place = place()))
+    val sync = folderSync(MemoryBookRepository(first, second))
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    assertEquals("Mine", written.single().books.getValue(first.key()).name?.value)
+  }
+
+  @Test
+  fun `a bookmark beyond the end keeps the remote time of the edit`() = scope.runTest {
+    val book = book()
+    val note = book.bookmark(time = 61_000)
+    otherDevice(book, SyncedBook(bookmarks = mapOf(note.id.value to note.synced(changedAt = 1500))))
+    val sync = folderSync(MemoryBookRepository(book))
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    val saved = written.single().books.getValue(book.key()).bookmarks.getValue(note.id.value)
+    assertEquals(60_000, saved.time)
+    assertEquals(1500, saved.changedAt)
+  }
 
   @Test
   fun `a bookmark for a missing chapter does not become a deletion`() = scope.runTest {
