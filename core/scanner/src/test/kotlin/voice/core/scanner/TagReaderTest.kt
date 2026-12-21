@@ -11,6 +11,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
 import voice.core.data.MarkData
 
@@ -235,6 +236,21 @@ internal class TagReaderTest {
           text("MVIN", "3"),
         ),
     )
+  }
+
+  @Test
+  fun `blank mp3 title album and artist count as missing`() {
+    for (blank in listOf("", "  ")) {
+      val metadata =
+        id3(
+          textFrame("TIT2", 0, blank, Charsets.US_ASCII),
+          textFrame("TALB", 0, blank, Charsets.US_ASCII),
+          textFrame("TPE1", 0, blank, Charsets.US_ASCII),
+        )
+      assertNull(metadata.title)
+      assertNull(metadata.album)
+      assertNull(metadata.artist)
+    }
   }
 
   @Test
