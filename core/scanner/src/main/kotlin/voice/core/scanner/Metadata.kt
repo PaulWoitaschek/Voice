@@ -53,9 +53,9 @@ internal data class Metadata(
 
       return Metadata(
         duration = duration.inWholeMilliseconds,
-        artist = artist,
-        album = album,
-        title = title,
+        artist = artist?.ifBlank { null },
+        album = album?.ifBlank { null },
+        title = title?.ifBlank { null },
         fileName = fileName,
         chapters = chapters,
         genre = genre,

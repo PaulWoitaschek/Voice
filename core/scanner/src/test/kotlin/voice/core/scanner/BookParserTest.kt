@@ -6,6 +6,7 @@ import io.mockk.mockk
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
@@ -61,6 +62,26 @@ class BookParserTest {
       )
 
     assertEquals(expected = "Harry Potter 3", actual = content.metadata.name)
+  }
+
+  @Test
+  fun `a single file with blank album and title uses the file name without the extension`() {
+    val bookFile = testFolder.newFile("My Audiobook.mp3")
+    val tags =
+      Metadata.Builder(bookFile.nameWithoutExtension).apply {
+        album = ""
+        title = " "
+      }
+
+    val content =
+      parser.parse(
+        chapters = listOf(chapter(bookFile)),
+        id = BookId(bookFile.toUri()),
+        analyzed = tags.build(1.minutes),
+        book = FoundBook(FileBasedDocumentFile(bookFile)),
+      )
+
+    assertEquals(expected = "My Audiobook", actual = content.metadata.name)
   }
 
   @Test
