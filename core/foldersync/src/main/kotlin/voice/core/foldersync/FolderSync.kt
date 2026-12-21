@@ -117,18 +117,32 @@ internal constructor(
     val own = ownFile?.books.orEmpty()
     val others = (files - ownFileName).values
     val now = clock.now().toEpochMilliseconds()
+    val groups = books.groupBy({ it.key }, { it.book })
+    // guard: Another edition can still list a bookmark after the listener deletes it here.
+    val deletions by lazy {
+      buildMap<Uuid, Long> {
+        for ((key, book) in own) {
+          for ((id, at) in book.deletedBookmarks) put(id, maxOf(get(id) ?: Long.MIN_VALUE, at))
+          for (id in book.bookmarks.keys) {
+            if (id in byId) continue
+            val deleted = if (key in groups) now else Long.MAX_VALUE
+            put(id, maxOf(get(id) ?: Long.MIN_VALUE, deleted))
+          }
+        }
+      }
+    }
     val synced = mutableMapOf<String, SyncedBook>()
     val positions = mutableListOf<RemotePosition>()
     val changed = mutableMapOf<String, List<Book>>()
     var bookmarksChanged = false
-    for ((key, copies) in books.groupBy({ it.key }, { it.book })) {
+    for ((key, copies) in groups) {
       val mine =
         copies.toSyncedBook(byChapter, own[key], ownFileExists = ownFile != null, now = now)
       val newest =
         others
           .mapNotNull { it.books[key] }
           .fold(mine) { local, other ->
-            local.with(other.forBook(copies.first(), mine, byId))
+            local.with(other.forBook(copies.first(), mine, byId, deletions))
           }
       if (newest == mine) {
         synced[key] = mine.withoutFilesNames(copies)
@@ -154,8 +168,9 @@ internal constructor(
       val _ = remoteProgress.apply(positions)
     }
     // guard: A local edit can prevent Voice from saving an imported change.
-    val savedBookmarks =
-      if (bookmarksChanged) bookmarkRepo.flow().first().groupBy { it.chapterId } else byChapter
+    val savedBookmarks = if (bookmarksChanged) bookmarkRepo.flow().first() else bookmarks
+    val savedByChapter =
+      if (bookmarksChanged) savedBookmarks.groupBy { it.chapterId } else byChapter
     for ((key, copies) in changed) {
       val saved = copies.mapNotNull { copy ->
         bookRepository.get(copy.id)?.takeIf {
@@ -168,8 +183,28 @@ internal constructor(
       }
       synced[key] =
         saved
-          .toSyncedBook(savedBookmarks, synced.getValue(key), ownFileExists = true, now = now)
+          .toSyncedBook(savedByChapter, synced.getValue(key), ownFileExists = true, now = now)
           .withoutFilesNames(saved)
+    }
+    // guard: A copy can disappear or move while its bookmarks still exist on other chapters.
+    val retainedIds by lazy {
+      if (bookmarksChanged) {
+        val savedIds = savedBookmarks.mapTo(mutableSetOf()) { it.id.value }
+        bookmarks.mapNotNullTo(mutableSetOf()) { it.id.value.takeIf(savedIds::contains) }
+      } else byId.keys
+    }
+    for ((key, book) in synced) {
+      if (book.deletedBookmarks.isEmpty()) continue
+      val kept =
+        book.deletedBookmarks.keys.filterTo(mutableSetOf()) {
+          it in retainedIds && it !in own[key]?.deletedBookmarks.orEmpty()
+        }
+      if (kept.isEmpty()) continue
+      synced[key] =
+        book.copy(
+          bookmarks = book.bookmarks + own[key]?.bookmarks.orEmpty().filterKeys { it in kept },
+          deletedBookmarks = book.deletedBookmarks - kept,
+        )
     }
     // guard: books that are missing for now, like on an SD card that's out, keep their entry
     val file = SyncFile((own + synced).filterValues { it != SyncedBook() })

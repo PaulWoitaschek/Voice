@@ -756,6 +756,55 @@ class FolderSyncTest {
   }
 
   @Test
+  fun `a missing copy keeps its bookmark until the listener deletes it after the copy returns`() =
+    scope.runTest {
+      val first = book(path = "First")
+      val second = book(path = "Second")
+      val note = first.bookmark()
+      val notes = MemoryBookmarkRepo(note)
+      val sync = folderSync(MemoryBookRepository(second), notes)
+      val known = SyncedBook(bookmarks = mapOf(note.id.value to note.synced(changedAt = 1000)))
+      ownFile(sync, SyncFile(mapOf(first.key() to known)))
+
+      sync.sync()
+      sync.sync()
+
+      assertTrue(written.isEmpty())
+      val returned = folderSync(MemoryBookRepository(first, second), notes)
+      notes.deleteBookmark(note.id)
+      returned.sync()
+      ownFile(returned, written.single())
+      returned.sync()
+
+      assertEquals(
+        SyncedBook(deletedBookmarks = mapOf(note.id.value to NOW)),
+        written.single().books.getValue(first.key()),
+      )
+    }
+
+  @Test
+  fun `a bookmark moved to another book during sync does not become a deletion`() = scope.runTest {
+    val first = book(path = "First")
+    val note = first.bookmark()
+    val moved = book(path = "Second", fileSizes = listOf(30, 40)).bookmark(id = note.id.value)
+    val notes = spyk(MemoryBookmarkRepo(moved))
+    every { notes.flow() } returns flowOf(listOf(note)) andThenAnswer { callOriginal() }
+    val sync = folderSync(MemoryBookRepository(first), notes)
+    val known = SyncedBook(bookmarks = mapOf(note.id.value to note.synced()))
+    val renamed = note.copy(title = "Other").synced(changedAt = 2000)
+    val title = SyncedText("New title", changedAt = 2000)
+    otherDevice(first, SyncedBook(name = title, bookmarks = mapOf(note.id.value to renamed)))
+    ownFile(sync, SyncFile(mapOf(first.key() to known)))
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    assertEquals(listOf(moved), notes.bookmarks.value)
+    assertEquals(known.copy(name = title), written.single().books.getValue(first.key()))
+  }
+
+  @Test
   fun `a bookmark from another device goes into the copy played last, and is not sent back`() =
     scope.runTest {
       val older = book(path = "Book", lastPlayedAt = 1000)
@@ -799,6 +848,90 @@ class FolderSyncTest {
 
     assertEquals(1, repo.bookmarks.value.size)
     assertTrue(written.single().books.values.all { it.deletedBookmarks.isEmpty() })
+  }
+
+  @Test
+  fun `a newer edit restores a deleted note in the same edition`() = scope.runTest {
+    val book = book()
+    val note = book.bookmark(title = "Revised")
+    val notes = MemoryBookmarkRepo()
+    val sync = folderSync(MemoryBookRepository(book), notes)
+    val deleted = SyncedBook(deletedBookmarks = mapOf(note.id.value to 1000))
+    val edited = SyncedBook(bookmarks = mapOf(note.id.value to note.synced(changedAt = 2000)))
+    otherDevice(book, edited)
+    ownFile(sync, SyncFile(mapOf(book.key() to deleted)))
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    assertEquals(listOf(note), notes.bookmarks.value)
+    assertEquals(edited, written.single().books.getValue(book.key()))
+  }
+
+  @Test
+  fun `a newer local deletion also wins over an edit in a previously deleted edition`() =
+    scope.runTest {
+      val first = book(path = "First")
+      val second = book(path = "Second", fileSizes = listOf(30, 40))
+      val note = second.bookmark()
+      val deleted = SyncedBook(deletedBookmarks = mapOf(note.id.value to 1000))
+      val known = SyncedBook(bookmarks = mapOf(note.id.value to note.synced()))
+      val notes = MemoryBookmarkRepo()
+      val sync = folderSync(MemoryBookRepository(first, second), notes)
+      otherDevice(
+        first,
+        SyncedBook(bookmarks = mapOf(note.id.value to note.synced(changedAt = 2000))),
+      )
+      ownFile(sync, SyncFile(mapOf(first.key() to deleted, second.key() to known)))
+
+      sync.sync()
+      ownFile(sync, written.single())
+      sync.sync()
+
+      assertTrue(notes.bookmarks.value.isEmpty())
+      assertEquals(
+        NOW,
+        written.single().books.getValue(second.key()).deletedBookmarks[note.id.value],
+      )
+    }
+
+  @Test
+  fun `another edition cannot bring back a deleted bookmark on the next sync`() = scope.runTest {
+    val first = book(path = "First")
+    val second = book(path = "Second", fileSizes = listOf(30, 40))
+    val note = first.bookmark()
+    val remote = SyncedBook(bookmarks = mapOf(note.id.value to note.synced()))
+    every { syncFiles.read(folder()) } returns
+      mapOf("sync-other.json" to SyncFile(mapOf(first.key() to remote, second.key() to remote)))
+    val notes = MemoryBookmarkRepo(note)
+    val sync = folderSync(MemoryBookRepository(second, first), notes)
+    ownFile(sync, SyncFile(mapOf(first.key() to remote)))
+    notes.deleteBookmark(note.id)
+
+    sync.sync()
+    ownFile(sync, written.single())
+    sync.sync()
+
+    assertTrue(notes.bookmarks.value.isEmpty())
+    val deleted = SyncedBook(deletedBookmarks = mapOf(note.id.value to NOW))
+    assertEquals(mapOf(first.key() to deleted), written.single().books)
+  }
+
+  @Test
+  fun `a bookmark in another edition leaves an earlier deletion in place`() = scope.runTest {
+    val first = book(path = "First")
+    val second = book(path = "Second", fileSizes = listOf(30, 40))
+    val note = second.bookmark()
+    val deleted = SyncedBook(deletedBookmarks = mapOf(note.id.value to 1000))
+    val known = SyncedBook(bookmarks = mapOf(note.id.value to note.synced()))
+    val sync = folderSync(MemoryBookRepository(first, second), MemoryBookmarkRepo(note))
+    ownFile(sync, SyncFile(mapOf(first.key() to deleted, second.key() to known)))
+
+    sync.sync()
+    sync.sync()
+
+    assertTrue(written.isEmpty())
   }
 
   @Test
