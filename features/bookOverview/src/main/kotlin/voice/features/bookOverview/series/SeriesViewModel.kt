@@ -10,13 +10,9 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesTo
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.ServerLibrary
-import voice.core.common.DispatcherProvider
-import voice.core.common.MainScope
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.category
@@ -44,11 +40,8 @@ class SeriesViewModel(
   private val playStateManager: PlayStateManager,
   private val serverLibrary: ServerLibrary,
   private val serverDownloads: ServerDownloads,
-  dispatcherProvider: DispatcherProvider,
   @Assisted private val name: String,
 ) {
-
-  private val scope = MainScope(dispatcherProvider)
 
   @Composable
   internal fun viewState(): SeriesViewState? {
@@ -111,15 +104,7 @@ class SeriesViewModel(
   }
 
   internal fun onActionClick(id: BookId) {
-    scope.launch {
-      if (currentBookStore.data.first() == id) {
-        playerController.playPause()
-      } else {
-        playerController.pauseIfCurrentBookDifferentFrom(id)
-        currentBookStore.updateData { id }
-        playerController.play()
-      }
-    }
+    playerController.playPause(id)
   }
 
   // ux: the stored position of the playing book lags behind

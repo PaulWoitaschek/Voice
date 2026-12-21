@@ -1771,38 +1771,29 @@ class BookOverviewViewModelTest {
   fun `up next in the library, tap play, book 3 starts`() = runTest {
     val second = book(series = "Saga", part = "2", time = 20_000)
     val third = book(series = "Saga", part = "3", time = 0)
-    val currentBookStore = MemoryDataStore<BookId?>(second.id)
-    val playerController =
-      mockk<PlayerController> {
-        every { pauseIfCurrentBookDifferentFrom(third.id) } just Runs
-        every { play() } just Runs
-      }
+    val playerController = mockk<PlayerController>(relaxUnitFun = true)
     val viewModel =
       viewModel(
         books = listOf(second, third),
-        currentBookStore = currentBookStore,
+        currentBookId = second.id,
         playerController = playerController,
       )
 
     viewModel.onPlayClick(third.id)
 
-    verifyOrder {
-      playerController.pauseIfCurrentBookDifferentFrom(third.id)
-      playerController.play()
-    }
-    assertEquals(expected = third.id, actual = currentBookStore.data.first())
+    verify(exactly = 1) { playerController.playPause(third.id) }
   }
 
   @Test
   fun `continue listening, tap play, the current book plays or pauses`() = runTest {
     val book = book(time = 1_000)
-    val playerController = mockk<PlayerController> { every { playPause() } just Runs }
+    val playerController = mockk<PlayerController>(relaxUnitFun = true)
     val viewModel =
       viewModel(books = listOf(book), currentBookId = book.id, playerController = playerController)
 
     viewModel.onPlayClick(book.id)
 
-    verify { playerController.playPause() }
+    verify(exactly = 1) { playerController.playPause(book.id) }
   }
 
   @Test

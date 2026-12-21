@@ -12,7 +12,6 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
-import io.mockk.verifyOrder
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -78,7 +77,7 @@ class BookSearchViewModelTest {
       coEvery { clear() } just Runs
     }
   private val navigator = mockk<Navigator>(relaxed = true)
-  private val playerController = mockk<PlayerController>(relaxed = true)
+  private val playerController = mockk<PlayerController>(relaxUnitFun = true)
   private val currentBookStore = MemoryDataStore<BookId?>(null)
   private val lastResults = LastBookSearchResults()
   private val unavailable = MutableStateFlow<Set<BookId>>(emptySet())
@@ -540,28 +539,14 @@ class BookSearchViewModelTest {
   }
 
   @Test
-  fun `play click switches to the book and plays it`() = runTest {
-    currentBookStore.updateData { kingkiller.id }
+  fun `play saves the search and targets the chosen result`() = runTest {
     val viewModel = viewModel()
+    viewModel.query.setTextAndPlaceCursorAtEnd("king")
 
     viewModel.onPlayClick(shining.id)
 
-    assertEquals(expected = shining.id, actual = currentBookStore.data.first())
-    verifyOrder {
-      playerController.pauseIfCurrentBookDifferentFrom(shining.id)
-      playerController.play(any())
-    }
-  }
-
-  @Test
-  fun `play click on the current book toggles playback`() = runTest {
-    currentBookStore.updateData { shining.id }
-    val viewModel = viewModel()
-
-    viewModel.onPlayClick(shining.id)
-
-    verify { playerController.playPause(any()) }
-    verify(exactly = 0) { playerController.play(any()) }
+    coVerify { recentBookSearchRepo.add("king") }
+    verify(exactly = 1) { playerController.playPause(shining.id) }
   }
 
   @Test

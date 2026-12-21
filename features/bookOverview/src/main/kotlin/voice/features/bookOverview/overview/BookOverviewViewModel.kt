@@ -617,15 +617,7 @@ class BookOverviewViewModel(
   private fun selectedIds(): Set<BookId> = selection.orEmpty() intersect shownBookIds
 
   internal fun onPlayClick(id: BookId) {
-    scope.launch {
-      if (currentBookStoreDataStore.data.first() == id) {
-        playerController.playPause()
-      } else {
-        playerController.pauseIfCurrentBookDifferentFrom(id)
-        currentBookStoreDataStore.updateData { id }
-        playerController.play()
-      }
-    }
+    playerController.playPause(id)
   }
 
   fun onShowFoldersClick() {

@@ -78,26 +78,41 @@ class PlayerControllerImpl(
   }
 
   override fun setPosition(
+    bookId: BookId,
     time: Long,
     id: ChapterId,
     type: ListeningEvent.Type,
-    source: ListeningEvent.Source,
-  ) = withSelectedBook { seek(time, id, type, source) }
+  ) = withTargetBook(bookId, chapter = id) { seek(time, id, type, ListeningEvent.Source.App) }
 
   override fun jumpFromHistory(bookId: BookId, time: Long, id: ChapterId) =
-    jump(bookId, time, id, type = null)
+    withTargetBook(bookId, chapter = id) { seek(time, id, type = null, ListeningEvent.Source.App) }
 
   override fun jumpToBookmark(bookId: BookId, time: Long, id: ChapterId) =
-    jump(bookId, time, id, ListeningEvent.Type.BookmarkJump)
+    setPosition(bookId, time, id, ListeningEvent.Type.BookmarkJump)
 
-  private fun jump(bookId: BookId, time: Long, id: ChapterId, type: ListeningEvent.Type?) {
+  override fun openBook(bookId: BookId) {
     scope.launch {
       val selected = currentBookStoreId.data.first()
-      withBook(bookId, selected) {
+      if (selected == bookId || bookRepository.get(bookId)?.content?.isActive != true) return@launch
+      if (livePlayback.snapshot(null)?.wantsPlayback == true) return@launch
+      currentBookStoreId.updateData { if (it == selected) bookId else it }
+    }
+  }
+
+  private fun withTargetBook(
+    bookId: BookId,
+    effect: CommandEffect = CommandEffect.Position,
+    chapter: ChapterId? = null,
+    action: suspend BookCommands.(switched: Boolean) -> Unit,
+  ) {
+    scope.launch {
+      val selected = currentBookStoreId.data.first()
+      withBook(bookId, selected, effect) {
         val book = bookRepository.get(bookId) ?: return@withBook
-        if (!book.content.isActive || id !in book.content.chapters) return@withBook
+        if (!book.content.isActive || (chapter != null && chapter !in book.content.chapters))
+          return@withBook
         if (selected != bookId) select(selected, ListeningEvent.Source.App)
-        seek(time, id, type, ListeningEvent.Source.App)
+        if (currentBookStoreId.data.first() == bookId) action(selected != bookId)
       }
     }
   }
@@ -131,20 +146,6 @@ class PlayerControllerImpl(
     applied
   }
 
-  override fun pauseIfCurrentBookDifferentFrom(
-    id: BookId,
-    source: ListeningEvent.Source,
-  ) {
-    scope.launch {
-      if (!livePlayback.attached && !connection.inUse) return@launch
-      val loaded = loadedBookId() ?: return@launch
-      if (loaded == id) return@launch
-      connection.withController { controller ->
-        if (controller.currentBookId() == loaded) controller.pauseForSwitch(id, source)
-      }
-    }
-  }
-
   private suspend fun MediaController.pauseForSwitch(id: BookId, source: ListeningEvent.Source) {
     val loaded = currentBookId() ?: return
     if (loaded == id || !playbackFacts().wantsPlayback) return
@@ -167,47 +168,56 @@ class PlayerControllerImpl(
       if (controller.playWhenReady) controller.pause()
     }
 
-  override fun skipSilence(skip: Boolean) =
-    executeAfterPrepare(CommandEffect.Settings) { controller ->
+  override fun skipSilence(bookId: BookId, skip: Boolean) =
+    executeAfterPrepare(bookId, CommandEffect.Settings) { controller ->
       controller.sendCustomCommand(CustomCommand.SetSkipSilence(skip))
     }
 
-  override fun fastForward(source: ListeningEvent.Source) = withSelectedBook { fastForward(source) }
+  override fun fastForward(bookId: BookId) =
+    withTargetBook(bookId) { fastForward(ListeningEvent.Source.App) }
 
-  override fun rewind(source: ListeningEvent.Source) = withSelectedBook { rewind(source) }
+  override fun rewind(bookId: BookId) = withTargetBook(bookId) { rewind(ListeningEvent.Source.App) }
 
-  override fun previous() = executeAfterPrepare { controller ->
-    val currentIndex = controller.currentMediaItemIndex
-    val index = controller.previousChapterIndex()
-    val to = controller.playbackPosition(index, 0)
-    val type =
-      previousJumpType(
-        from = controller.playbackPosition(),
-        to = to,
-        sameItem = index == currentIndex,
-      )
-    if (type != null) {
-      controller.record(type, to = to)
+  override fun previous(bookId: BookId) =
+    executeAfterPrepare(bookId) { controller ->
+      val currentIndex = controller.currentMediaItemIndex
+      val index = controller.previousChapterIndex()
+      val to = controller.playbackPosition(index, 0)
+      val type =
+        previousJumpType(
+          from = controller.playbackPosition(),
+          to = to,
+          sameItem = index == currentIndex,
+        )
+      if (type != null) {
+        controller.record(type, to = to)
+      }
+      controller.seekTo(index, 0)
     }
-    controller.seekTo(index, 0)
-  }
 
-  override fun next() = executeAfterPrepare { controller ->
-    val (index, positionMs) = controller.nextChapterTarget() ?: return@executeAfterPrepare
-    controller.record(
-      ListeningEvent.Type.ChapterChange,
-      to = controller.playbackPosition(index, positionMs),
-    )
-    controller.seekTo(index, positionMs)
-  }
+  override fun next(bookId: BookId) =
+    executeAfterPrepare(bookId) { controller ->
+      val (index, positionMs) = controller.nextChapterTarget() ?: return@executeAfterPrepare
+      controller.record(
+        ListeningEvent.Type.ChapterChange,
+        to = controller.playbackPosition(index, positionMs),
+      )
+      controller.seekTo(index, positionMs)
+    }
 
   override fun play(source: ListeningEvent.Source?) = withSelectedBook {
     play(source, toggle = false)
   }
 
-  override fun playPause(source: ListeningEvent.Source) = withSelectedBook {
-    play(source, toggle = true)
-  }
+  override fun playPause(bookId: BookId) =
+    withTargetBook(bookId) { switched ->
+      play(ListeningEvent.Source.App, toggle = !switched)
+    }
+
+  override fun playBook(bookId: BookId) =
+    withTargetBook(bookId) {
+      play(ListeningEvent.Source.App, toggle = false)
+    }
 
   override fun record(
     type: ListeningEvent.Type,
@@ -269,7 +279,7 @@ class PlayerControllerImpl(
     }
   }
 
-  override fun pauseWithRewind(rewind: Duration) = executeAfterPrepare { controller ->
+  override fun pauseWithRewind(rewind: Duration) = withLoadedBook { controller ->
     // order: Seeking first lets the auto rewind of the pause go back from there, instead of racing
     // with it.
     controller.seekBackBy(
@@ -279,18 +289,18 @@ class PlayerControllerImpl(
     controller.pause()
   }
 
-  override fun setSpeed(speed: Float) =
-    executeAfterPrepare(CommandEffect.Settings) { controller ->
+  override fun setSpeed(bookId: BookId, speed: Float) =
+    executeAfterPrepare(bookId, CommandEffect.Settings) { controller ->
       controller.setPlaybackSpeed(speed)
     }
 
-  override fun setGain(gain: Decibel) =
-    executeAfterPrepare(CommandEffect.Settings) { controller ->
+  override fun setGain(bookId: BookId, gain: Decibel) =
+    executeAfterPrepare(bookId, CommandEffect.Settings) { controller ->
       controller.sendCustomCommand(CustomCommand.SetGain(gain))
     }
 
   override fun setVolume(volume: Float) =
-    executeAfterPrepare(CommandEffect.Settings) {
+    withLoadedBook(effect = CommandEffect.Settings) {
       require(volume in 0F..1F)
       it.volume = volume
     }
@@ -302,23 +312,23 @@ class PlayerControllerImpl(
     livePlayback.observe(bookId)
 
   private fun executeAfterPrepare(
+    bookId: BookId,
     effect: CommandEffect = CommandEffect.Position,
     action: suspend (MediaController) -> Unit,
   ) {
-    withSelectedBook(effect) {
+    withTargetBook(bookId, effect) {
       val settingsOnly = effect != CommandEffect.Position && controller.currentBookId() == bookId
-      if (settingsOnly || maybePrepare(controller, null, bookId) != Preparation.NoBook)
+      if (!settingsOnly && maybePrepare(controller, null, bookId) == Preparation.NoBook)
+        return@withTargetBook
+      if (currentBookStoreId.data.first() == bookId && controller.currentBookId() == bookId)
         action(controller)
     }
   }
 
-  private fun withSelectedBook(
-    effect: CommandEffect = CommandEffect.Position,
-    action: suspend BookCommands.() -> Unit,
-  ) {
+  private fun withSelectedBook(action: suspend BookCommands.() -> Unit) {
     scope.launch {
       val bookId = currentBookStoreId.data.first() ?: return@launch
-      withBook(bookId, effect = effect, action = action)
+      withBook(bookId, action = action)
     }
   }
 
@@ -341,10 +351,14 @@ class PlayerControllerImpl(
       ?: connection.connected?.currentBookId()
       ?: currentBookStoreId.data.first()
 
-  private fun withLoadedBook(id: BookId? = null, action: (MediaController) -> Unit) {
+  private fun withLoadedBook(
+    id: BookId? = null,
+    effect: CommandEffect = CommandEffect.Position,
+    action: (MediaController) -> Unit,
+  ) {
     scope.launch {
       val bookId = id ?: loadedBookId() ?: return@launch
-      coordinator.command(bookId, CommandEffect.Position) {
+      coordinator.command(bookId, effect) {
         connection.withController { controller ->
           if (controller.currentBookId() == bookId) action(controller)
         }
