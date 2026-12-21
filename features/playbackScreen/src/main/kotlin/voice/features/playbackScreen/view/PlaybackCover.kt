@@ -178,7 +178,8 @@ internal fun PlaybackCover(
           .sharedCoverElementModifier(bookId)
           // ux: the glow is part of the shared content so it travels with the cover
           .shadow(elevation = elevation, shape = shape, ambientColor = glow, spotColor = glow)
-          .clip(shape),
+          .clip(shape)
+          .background(MaterialTheme.colorScheme.surfaceContainerHighest),
       contentScale = ContentScale.Crop,
       model = rememberFullSizeCoverRequest(cover),
       error = painterResource(id = UiR.drawable.album_art),
