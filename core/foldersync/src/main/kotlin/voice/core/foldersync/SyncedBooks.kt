@@ -14,7 +14,7 @@ internal fun List<Book>.toSyncedBook(
   ownFileExists: Boolean,
   now: Long,
 ): SyncedBook {
-  val played = played(own)
+  val played = played()
   val files = played.content.metadata
   // guard: the bookmarks of every copy, so playing another copy doesn't look like deleting them
   val localBookmarks = flatMap { copy ->
@@ -38,7 +38,7 @@ internal fun List<Book>.toSyncedBook(
 
 // guard: not an edit, but a device whose folders have other names would take it as one
 internal fun SyncedBook.withoutFilesNames(copies: List<Book>): SyncedBook {
-  val files = copies.played(this).content.metadata
+  val files = copies.played().content.metadata
   return copy(
     name = name?.takeUnless { it.isFrom(files.name) },
     author = author?.takeUnless { it.isFrom(files.author) },
@@ -50,20 +50,16 @@ internal fun SyncedBook.withoutFilesNames(copies: List<Book>): SyncedBook {
 // guard: a null value goes back to the files, which still has to reach the other devices
 private fun SyncedText.isFrom(files: String?): Boolean = value != null && value == files
 
-private fun List<Book>.played(own: SyncedBook?): Book {
-  val latest = maxBy { it.content.lastPlayedAt }
-  if (size == 1 || own == null) return latest
-  // guard: Importing a place can give every copy the same time. Keep the previous source of the
-  // title.
-  return firstOrNull {
-    it.content.lastPlayedAt == latest.content.lastPlayedAt &&
-      it.custom.name == own.name?.value &&
-      it.custom.author == own.author?.value &&
-      it.custom.series == own.series?.value &&
-      it.custom.part == own.part?.value &&
-      it.custom.hidden == (own.hidden?.value ?: false)
-  } ?: latest
-}
+// guard: An imported position can tie the copies. An unedited copy must not clear a custom title.
+private fun List<Book>.played(): Book =
+  maxWith(
+    compareBy<Book> { it.content.lastPlayedAt }
+      .thenBy {
+        with(it.custom) {
+          name != null || author != null || series != null || part != null || hidden
+        }
+      },
+  )
 
 internal fun BookContent.place(): SyncedPlace? {
   if (lastPlayedAt == Instant.fromEpochMilliseconds(0)) return null

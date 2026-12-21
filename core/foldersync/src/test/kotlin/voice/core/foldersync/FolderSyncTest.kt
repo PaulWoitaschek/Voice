@@ -830,6 +830,25 @@ class FolderSyncTest {
   }
 
   @Test
+  fun `a local title change wins when a second copy still has the previous title`() =
+    scope.runTest {
+      val first = book(path = "First", lastPlayedAt = 1000, customName = "Mine")
+      val second = book(path = "Second", lastPlayedAt = 1000, customName = "Old")
+      val repo = MemoryBookRepository(first, second)
+      val sync = folderSync(repo)
+      otherDevice(first, SyncedBook(name = SyncedText("Other", changedAt = 2000)))
+      val old = SyncedBook(name = SyncedText("Old", changedAt = 1000))
+      ownFile(sync, SyncFile(mapOf(first.key() to old)))
+
+      sync.sync()
+      ownFile(sync, written.single())
+      sync.sync()
+
+      assertEquals("Mine", repo.get(first.id)!!.custom.name)
+      assertEquals("Mine", written.single().books.getValue(first.key()).name?.value)
+    }
+
+  @Test
   fun `a bookmark beyond the end keeps the remote time of the edit`() = scope.runTest {
     val book = book()
     val note = book.bookmark(time = 61_000)
