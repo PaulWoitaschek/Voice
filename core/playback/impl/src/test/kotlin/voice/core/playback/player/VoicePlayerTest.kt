@@ -3057,7 +3057,7 @@ class VoicePlayerTest {
     withPausedBook { app, first ->
       player.seekTo(0, 20_000)
       awaitReady()
-      player.play()
+      TestPlayerRunHelper.play(internalPlayer).untilPosition(0, 20_100)
       val other = BookId("other")
       currentBookStore.updateData { other }
       shadowOf(Looper.getMainLooper()).idle()
