@@ -2058,6 +2058,34 @@ class VoicePlayerTest {
     }
 
   @Test
+  fun `starting the sleep timer after a paused switch uses the selected book's saved position`() =
+    scope.runTest {
+      withPausedBook { app, _ ->
+        player.seekTo(1, 20_000)
+        val chapters = twoChaptersOfAMinute()
+        val selected =
+          book(chapters, positionInChapter = 40_000).update {
+            it.copy(currentChapter = chapters.last().id)
+          }
+        coEvery { repository.get(selected.id) } returns selected
+        currentBookStore.updateData { selected.id }
+
+        app.record(ListeningEvent.Type.SleepTimerStarted, ListeningEvent.Source.App)
+        runCurrent()
+
+        val start = historyEvents.single()
+        assertEquals(ListeningEvent.Type.SleepTimerStarted, start.type)
+        assertEquals(
+          PlaybackPosition(selected.id, chapters.last().id, 40_000),
+          PlaybackPosition(start.bookId, start.chapterId, start.time),
+        )
+        verify(exactly = 0) {
+          val _ = app.connection
+        }
+      }
+    }
+
+  @Test
   fun `sleep timer history uses live or saved progress without a controller`() = scope.runTest {
     withPausedBook { app, book ->
       player.seekTo(0, 25_000)
