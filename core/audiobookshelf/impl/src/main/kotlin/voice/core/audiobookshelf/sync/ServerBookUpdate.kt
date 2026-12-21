@@ -31,8 +31,7 @@ internal class ServerBookUpdate(
     bookId: BookId,
     edit: ServerBookEdit,
   ): ServerEdit {
-    val account =
-      accountStore.data.first()?.takeUnless { it.needsLogin } ?: return ServerEdit.Failed
+    val account = accountStore.activeLogin.first() ?: return ServerEdit.Failed
     val itemId = account.itemId(bookId) ?: return ServerEdit.Failed
     val title = edit.title?.trim()?.takeIf { it.isNotEmpty() }
     // format: the server sends the authors of a book joined by commas

@@ -86,7 +86,7 @@ internal class AudiobookshelfHttp(
     val api = retrofit(login.serverUrl, client)
 
     private fun currentAccount(): Account? = runBlocking {
-      accountStore.data.first()?.takeIf { login.sameLogin(it) && !it.needsLogin }
+      accountStore.activeLogin.first()?.takeIf(login::sameLogin)
     }
 
     override fun intercept(chain: Interceptor.Chain): Response {

@@ -125,7 +125,7 @@ internal constructor(
         try {
           do {
             resyncRequested = false
-            val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: break
+            val account = accountStore.activeLogin.first() ?: break
             syncNow(account)
           } while (resyncRequested)
         } finally {
@@ -136,7 +136,7 @@ internal constructor(
   }
 
   internal suspend fun refreshProgress(bookId: BookId) {
-    val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return
+    val account = accountStore.activeLogin.first() ?: return
     progressSync.pull(account, bookId)
   }
 

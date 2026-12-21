@@ -79,18 +79,14 @@ internal class AccountStore(store: DataStore<Account?>) : DataStore<Account?> by
 
   private val loginLock = Mutex()
 
-  val activeLogin: Flow<Account?>
-    get() =
-      data
-        .map { it?.takeUnless { it.needsLogin } }
-        .distinctUntilChanged { old, new -> old?.sameLogin(new) ?: (new == null) }
+  val activeLogin: Flow<Account?> =
+    store.data
+      .map { it?.takeUnless { it.needsLogin } }
+      .distinctUntilChanged { old, new -> old?.sameLogin(new) ?: (new == null) }
 
   suspend fun <T> withLoginLock(block: suspend () -> T): T = loginLock.withLock { block() }
 
-  suspend fun isCurrent(account: Account): Boolean {
-    val current = data.first() ?: return false
-    return !current.needsLogin && account.sameLogin(current)
-  }
+  suspend fun isCurrent(account: Account): Boolean = account.sameLogin(activeLogin.first())
 
   @Inject
   constructor(
