@@ -60,6 +60,7 @@ internal class MediaScanner(
       }
     }
     contentRepo.setAllInactiveExcept(bookIds)
+    progressCarryOver.repairSelection(contentRepo.all(), chapterRepo)
   }
 
   private fun List<CachedDocumentFile>.findProbeFile(): CachedDocumentFile? {

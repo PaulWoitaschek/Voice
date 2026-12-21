@@ -95,7 +95,10 @@ private fun BookMove.applyTo(
         addedAt = same.addedAt,
         metadata = content.metadata.copy(cover = content.metadata.cover ?: same.metadata.cover),
       )
-  val source = playedHere.maxByOrNull { it.lastPlayedAt } ?: return withEdits
+  val source =
+    playedHere.maxWithOrNull(
+      compareBy<BookContent> { it.lastPlayedAt }.thenBy { it.id == sameBook },
+    ) ?: return withEdits
   if (
     source.lastPlayedAt < content.lastPlayedAt ||
       (source.lastPlayedAt == content.lastPlayedAt && source != same)

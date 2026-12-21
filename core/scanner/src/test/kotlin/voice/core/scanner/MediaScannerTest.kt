@@ -632,7 +632,102 @@ class MediaScannerTest {
         restarted.assertStored(renamed)
       }
     }
-    TestEnvironment(database).use { it.assertStored(renamed) }
+    TestEnvironment(database).use { restarted ->
+      restarted.assertStored(renamed)
+      restarted.currentBookStore.updateData { oldId }
+      restarted.scan(FolderType.Root, library)
+      assertEquals(newId, restarted.currentBookStore.data.first())
+    }
+  }
+
+  @Test
+  fun `a rename back after a split and merge follows the active book`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "A")
+    val first = audioFile(old, "1.mp3")
+    val second = audioFile(old, "2.mp3")
+    scan(FolderType.Root, library)
+    scan(FolderType.SingleFile, first, second)
+    scan(FolderType.Root, library)
+    val renamed = File(library, "B")
+    check(old.renameTo(renamed))
+    scan(FolderType.Root, library)
+    val id = BookId(renamed.toUri())
+    val chapter = File(renamed, "2.mp3")
+    val at = Instant.parse("2026-01-01T10:00:00Z")
+    play(id, chapter, 200, at)
+    currentBookStore.updateData { id }
+    customMetadataRepo.put(CustomMetadata(id, name = "Mine"))
+    val note = Bookmark(id, ChapterId(chapter.toUri()), "Note", 100, at, Bookmark.Id.random())
+    db.bookmarkDao().addBookmark(note)
+
+    check(renamed.renameTo(old))
+    scan(FolderType.Root, library)
+
+    val book = bookRepo.all().single()
+    assertEquals(BookId(old.toUri()), book.id)
+    assertEquals(200, book.content.positionInChapter)
+    assertEquals("Mine", book.name)
+    assertEquals(book.id, currentBookStore.data.first())
+    assertEquals(
+      listOf(note.copy(bookId = book.id, chapterId = ChapterId(second.toUri()))),
+      db.bookmarkDao().all(),
+    )
+  }
+
+  @Test
+  fun `an unplayed book keeps its settings on rename but each split file starts with its own`() =
+    test {
+      val library = folder("audiobooks")
+      val old = File(library, "A")
+      audioFile(old, "1.mp3")
+      audioFile(old, "2.mp3")
+      scan(FolderType.Root, library)
+      bookRepo.updateBook(BookId(old.toUri())) {
+        it.copy(playbackSpeed = 1.8F, skipSilence = true, gain = 5F)
+      }
+      val renamed = File(library, "B")
+      check(old.renameTo(renamed))
+
+      scan(FolderType.Root, library)
+
+      val moved = bookRepo.all().single().content
+      assertEquals(1.8F, moved.playbackSpeed)
+      assertEquals(true, moved.skipSilence)
+      assertEquals(5F, moved.gain)
+
+      scan(FolderType.SingleFile, File(renamed, "1.mp3"), File(renamed, "2.mp3"))
+
+      assertEquals(2, bookRepo.all().size)
+      bookRepo.all().forEach {
+        assertEquals(1F, it.content.playbackSpeed)
+        assertEquals(false, it.content.skipSilence)
+        assertEquals(0F, it.content.gain)
+      }
+    }
+
+  @Test
+  fun `two new copies give the position and selection to the owner of the note`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "A")
+    val chapter = audioFile(old, "1.mp3")
+    scan(FolderType.Root, library)
+    val id = BookId(old.toUri())
+    val at = Instant.parse("2026-01-01T10:00:00Z")
+    play(id, chapter, 200, at)
+    currentBookStore.updateData { id }
+    db
+      .bookmarkDao()
+      .addBookmark(Bookmark(id, ChapterId(chapter.toUri()), "Note", 100, at, Bookmark.Id.random()))
+    check(old.renameTo(File(library, "B")))
+    audioFile(File(library, "C"), "1.mp3")
+
+    scan(FolderType.Root, library)
+
+    val owner = db.bookmarkDao().all().single().bookId
+    assertEquals(owner, currentBookStore.data.first())
+    assertEquals(2, bookRepo.all().size)
+    assertEquals(owner, bookRepo.all().single { it.content.positionInChapter == 200L }.id)
   }
 
   @Test

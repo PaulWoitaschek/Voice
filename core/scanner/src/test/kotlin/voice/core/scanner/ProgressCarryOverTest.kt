@@ -75,6 +75,30 @@ class ProgressCarryOverTest {
   }
 
   @Test
+  fun `the active folder supplies the title and settings when playback times tie`() = runTest {
+    fun through(tree: String): BookContent {
+      val folder = "primary:Library/Author/Book"
+      return bookContent(
+        id = BookId(documentUri(tree, folder)),
+        chapters = listOf(ChapterId(documentUri(tree, "$folder/1.mp3"))),
+      )
+    }
+    val original = through("primary:Library/Author/Book")
+    val parent = through("primary:Library/Author")
+    val active =
+      carryOver(parent, listOf(original)).copy(playbackSpeed = 1.6F, skipSilence = true, gain = 3F)
+    customs.put(CustomMetadata(parent.id, name = "Mine"))
+    val grandparent = through("primary:Library")
+
+    val moved = carryOver(grandparent, listOf(contents.get(original.id)!!, active))
+
+    assertEquals("Mine", customs.get(grandparent.id).name)
+    assertEquals(1.6F, moved.playbackSpeed)
+    assertEquals(true, moved.skipSilence)
+    assertEquals(3F, moved.gain)
+  }
+
+  @Test
   fun `a book added through another folder keeps its progress, name and bookmarks`() = runTest {
     val oldChapters =
       listOf("1.mp3", "2.mp3").map {

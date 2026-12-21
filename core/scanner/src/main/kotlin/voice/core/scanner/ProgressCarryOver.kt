@@ -4,6 +4,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import voice.core.data.BookContent
@@ -11,6 +12,7 @@ import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.FileFingerprint
 import voice.core.data.fingerprints
+import voice.core.data.isStreamed
 import voice.core.data.repo.BookMove
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.ScannedBookRepo
@@ -38,6 +40,26 @@ internal class ProgressCarryOver(
       if (current in movedIds) content.id else current
     }
   }
+
+  // order: the process can stop after Room commits and before DataStore saves the new selection
+  suspend fun repairSelection(library: List<BookContent>, chapterRepo: ChapterRepo) {
+    val selected = currentBookStore.data.first() ?: return
+    val old = library.find { it.id == selected && !it.isActive && !it.id.isStreamed } ?: return
+    val files = chapterRepo.fingerprints(old.chapters)
+    val moved = library.singleOrNull {
+      it.isActive &&
+        !it.id.isStreamed &&
+        it.addedAt == old.addedAt &&
+        files != null &&
+        chapterRepo.fingerprints(it.chapters) == files
+    }
+    currentBookStore.updateData { if (it == selected) moved?.id else it }
+  }
+}
+
+private suspend fun ChapterRepo.fingerprints(ids: List<ChapterId>): List<FileFingerprint>? {
+  val chapters = get(ids)
+  return if (chapters.size == ids.size) chapters.fingerprints() else null
 }
 
 internal class PreviousBooks(
@@ -55,13 +77,23 @@ internal class PreviousBooks(
       .groupBy(keySelector = { it.first }, valueTransform = { it.second })
 
   private val mutex = Mutex()
+  private val claimed = mutableSetOf<ChapterId>()
+  private val byPlayback = compareBy<BookContent> { it.lastPlayedAt }.thenBy { it.isActive }
   private var byFiles: Map<List<FileFingerprint>, BookContent>? = null
 
   suspend fun of(content: BookContent): BookMove? = mutex.withLock {
     val isNew = content.id !in inLibrary
-    sharingDocuments(content, isNew)
-      // guard: a book that was in the library already is a copy, not the one that moved
-      ?: if (isNew) withSameFiles(content.chapters) else null
+    val documents = sharingDocuments(content, isNew)
+    val hasActiveDocuments = documents?.books.orEmpty().keys.any { it in inLibrary }
+    val move =
+      if (isNew && !hasActiveDocuments) {
+        val files = withSameFiles(content.chapters)
+        if (documents == null || files?.sameBook in inLibrary) files else documents
+      } else documents
+    // guard: only one copy can take the notes, position and selection of each file
+    if (move == null || move.chapters.keys.any { it in claimed }) return@withLock null
+    claimed += move.chapters.keys
+    move
   }
 
   private fun sharingDocuments(
@@ -81,7 +113,7 @@ internal class PreviousBooks(
     val bookKey = content.id.toUri().documentKey()
     val sameBook =
       if (isNew) {
-        books.filter { it.id.toUri().documentKey() == bookKey }.maxByOrNull { it.lastPlayedAt }
+        books.filter { it.id.toUri().documentKey() == bookKey }.maxWithOrNull(byPlayback)
       } else {
         null
       }
@@ -93,9 +125,7 @@ internal class PreviousBooks(
   }
 
   private suspend fun withSameFiles(chapters: List<ChapterId>): BookMove? {
-    val stored = chapterRepo.get(chapters)
-    if (stored.size != chapters.size) return null
-    val files = stored.fingerprints() ?: return null
+    val files = chapterRepo.fingerprints(chapters) ?: return null
     val book = byFiles()[files] ?: return null
     return BookMove(
       books = mapOf(book.id to book.chapters),
@@ -111,7 +141,7 @@ internal class PreviousBooks(
     val chapters = chapterRepo.get(books.flatMap { it.chapters }).associateBy { it.id }
     return books
       // product: of copies with the same files, the one played last wins
-      .sortedBy { it.lastPlayedAt }
+      .sortedWith(byPlayback)
       .mapNotNull { book ->
         val files = book.chapters.map { chapters[it] ?: return@mapNotNull null }.fingerprints()
         files?.let { it to book }
