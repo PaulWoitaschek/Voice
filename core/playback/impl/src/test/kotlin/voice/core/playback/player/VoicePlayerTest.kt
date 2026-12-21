@@ -66,6 +66,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import voice.core.analytics.api.Analytics
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
@@ -1563,7 +1564,8 @@ class VoicePlayerTest {
         }
       beforePositionWrite(book) { currentBook = replacement }
 
-      app.resetBook(book.id, 1.25F)
+      lastPlaybackSpeedStore.updateData { 1.25F }
+      app.markBook(book.id, BookCategory.NOT_STARTED)
       awaitReady()
 
       assertEquals(replacement.chapters.first().id, currentBook.content.currentChapter)
@@ -1587,7 +1589,7 @@ class VoicePlayerTest {
         updater.saveAndRelease()
       }
 
-      app.resetBook(book.id, 1F)
+      app.markBook(book.id, BookCategory.NOT_STARTED)
       runCurrent()
 
       assertEquals(0L, currentBook.position)
@@ -1614,7 +1616,7 @@ class VoicePlayerTest {
           currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
         }
 
-      app.resetBook(book.id, 1F)
+      app.markBook(book.id, BookCategory.NOT_STARTED)
       runCurrent()
 
       assertEquals(80_000L, currentBook.position)
@@ -1636,7 +1638,7 @@ class VoicePlayerTest {
           )
       }
 
-      app.resetBook(book.id, 1F)
+      app.markBook(book.id, BookCategory.NOT_STARTED)
       awaitReady()
       runCurrent()
 
@@ -1660,7 +1662,7 @@ class VoicePlayerTest {
         throw FileNotFoundException()
       }
 
-      app.resetBook(book.id, 1F)
+      app.markBook(book.id, BookCategory.NOT_STARTED)
       awaitSkip()
       player.shouldHavePosition(1, 20_000)
       assertTrue(historyEvents.isEmpty())
@@ -1673,10 +1675,74 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `marking the loaded book finished keeps another book selected`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      val other = BookId("other")
+      currentBookStore.updateData { other }
+
+      app.markBook(book.id, BookCategory.FINISHED)
+      runCurrent()
+      shadowOf(Looper.getMainLooper()).idle()
+
+      assertEquals(other, currentBookStore.data.first())
+      assertEquals(book.duration, currentBook.position)
+      assertEquals(
+        PlaybackPosition(book.id, book.chapters.last().id, 59_999),
+        player.playbackPosition(),
+      )
+      assertFalse(player.playWhenReady)
+      assertEquals(currentBook.content.lastPlayedAt, currentBook.content.markedCompletedAt)
+      assertTrue(currentBook.content.startedBeforeMark)
+      assertEquals(60_000L, historyEvents.last().toTime)
+    }
+  }
+
+  @Test
+  fun `marking an unloaded book as current uses the default speed and clears its finish`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        activePlayback.detach()
+        lastPlaybackSpeedStore.updateData { 1.5F }
+        app.markBook(book.id, BookCategory.FINISHED)
+        assertFalse(currentBook.content.startedBeforeMark)
+        assertEquals(1.5F, currentBook.content.playbackSpeed)
+        assertEquals(book.duration, currentBook.position)
+
+        app.markBook(book.id, BookCategory.CURRENT)
+        assertEquals(1L, currentBook.position)
+        assertNull(currentBook.content.markedCompletedAt)
+        assertFalse(currentBook.content.startedBeforeMark)
+        verify(exactly = 0) {
+          val _ = app.connection
+        }
+        assertTrue(historyEvents.isEmpty())
+      }
+    }
+
+  @Test
+  fun `marking current keeps a concurrent change of speed and gain`() = scope.runTest {
+    withPausedBook { app, book ->
+      beforePositionWrite(book) {
+        currentBook = currentBook.update { it.copy(playbackSpeed = 1.75F, gain = 4F) }
+        player.seekTo(1, 25_000)
+      }
+      app.markBook(book.id, BookCategory.CURRENT)
+      awaitReady()
+      runCurrent()
+      assertEquals(1L, currentBook.position)
+      assertEquals(1.75F, currentBook.content.playbackSpeed)
+      assertEquals(4F, currentBook.content.gain)
+      player.shouldHavePosition(0, 1)
+    }
+  }
+
+  @Test
   fun `a reset does not connect to a stopped service`() = scope.runTest {
     withPausedBook { app, book ->
       activePlayback.detach()
-      app.resetBook(book.id, 1.25F)
+      lastPlaybackSpeedStore.updateData { 1.25F }
+      app.markBook(book.id, BookCategory.NOT_STARTED)
       assertEquals(1.25F, currentBook.content.playbackSpeed)
       verify(exactly = 0) {
         val _ = app.connection
@@ -1688,7 +1754,7 @@ class VoicePlayerTest {
   @Test
   fun `a reset while sync saves a new position keeps the book at the start`() = scope.runTest {
     withPausedBook { app, book ->
-      afterPositionWrite(book) { app.resetBook(book.id, 1F) }
+      afterPositionWrite(book) { app.markBook(book.id, BookCategory.NOT_STARTED) }
 
       assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
       runCurrent()
@@ -1709,7 +1775,7 @@ class VoicePlayerTest {
       runCurrent()
       assertTrue(app.connection.inUse)
 
-      app.resetBook(book.id, 1F)
+      app.markBook(book.id, BookCategory.NOT_STARTED)
       pending.complete(sessionController)
       runControllerCommands()
 
@@ -1741,7 +1807,7 @@ class VoicePlayerTest {
   fun `widget play after a reset starts at chapter one`() = scope.runTest {
     withPausedBook { app, book ->
       seekToChapterTwo()
-      app.resetBook(book.id, 1F)
+      app.markBook(book.id, BookCategory.NOT_STARTED)
 
       app.play(ListeningEvent.Source.Widget)
       runControllerCommands()
@@ -1776,7 +1842,7 @@ class VoicePlayerTest {
       seekToChapterTwo()
       app.connection.withController {}
       val next = async {
-        app.resetBook(book.id, 1F)
+        app.markBook(book.id, BookCategory.NOT_STARTED)
         app.next()
       }
       runControllerCommands()
@@ -1843,7 +1909,7 @@ class VoicePlayerTest {
   ) {
     val finish = CompletableDeferred<Unit>()
     afterPositionWrite(book) { finish.await() }
-    val reset = async { app.resetBook(book.id, 1F) }
+    val reset = async { app.markBook(book.id, BookCategory.NOT_STARTED) }
     runCurrent()
     try {
       assertFalse(reset.isCompleted)
@@ -1869,7 +1935,7 @@ class VoicePlayerTest {
       app.fastForward()
       runCurrent()
 
-      app.resetBook(book.id, 1F)
+      app.markBook(book.id, BookCategory.NOT_STARTED)
       pending.complete(sessionController)
       runControllerCommands()
       player.shouldHavePosition(0, 0)
@@ -1888,7 +1954,7 @@ class VoicePlayerTest {
       runCurrent()
       assertEquals(1, player.pendingSeeks)
 
-      app.resetBook(book.id, 1F)
+      app.markBook(book.id, BookCategory.NOT_STARTED)
       interval.complete(20.seconds)
       runCurrent()
       awaitReady()
@@ -1906,7 +1972,7 @@ class VoicePlayerTest {
         val other = BookId("other")
         currentBookStore.updateData { other }
 
-        app.resetBook(book.id, 1F)
+        app.markBook(book.id, BookCategory.NOT_STARTED)
 
         assertNull(app.connection.connected)
         assertFalse(app.connection.inUse)
@@ -1931,7 +1997,7 @@ class VoicePlayerTest {
     currentBookStore.updateData { other }
 
     withAppController { app ->
-      app.resetBook(currentBook.id, 1F)
+      app.markBook(currentBook.id, BookCategory.NOT_STARTED)
 
       awaitReady()
       assertEquals(startOfTheBook(), player.playbackPosition())
@@ -1945,7 +2011,7 @@ class VoicePlayerTest {
     withPausedBook { app, loaded ->
       currentBook = book(oneChapter() + loaded.chapters, loaded.id)
 
-      app.resetBook(currentBook.id, 1F)
+      app.markBook(currentBook.id, BookCategory.NOT_STARTED)
 
       awaitReady()
       assertEquals(startOfTheBook(), player.playbackPosition())
@@ -1960,7 +2026,7 @@ class VoicePlayerTest {
       awaitReady()
       player.play()
 
-      app.resetBook(book.id, 1F)
+      app.markBook(book.id, BookCategory.NOT_STARTED)
 
       awaitReady()
       player.shouldHavePosition(0, 0)
@@ -1980,7 +2046,7 @@ class VoicePlayerTest {
 
       val other = book(oneChapter())
       coEvery { repository.updateBook(other.id, any()) } just Runs
-      app.resetBook(other.id, 1F)
+      app.markBook(other.id, BookCategory.NOT_STARTED)
 
       player.shouldHavePosition(1, 20_000)
       assertEquals(loaded.id, player.currentBookId())
@@ -3081,6 +3147,7 @@ class VoicePlayerTest {
           PlayerControllerImpl(
             context = context,
             currentBookStoreId = CurrentBookStore(currentBookStore),
+            lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
             bookRepository = repository,
             coordinator = coordinator,
             mediaItemProvider = mediaItemProvider,

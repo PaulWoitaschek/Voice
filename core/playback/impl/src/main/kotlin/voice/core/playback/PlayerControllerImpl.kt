@@ -25,6 +25,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -59,6 +60,7 @@ class PlayerControllerImpl(
   private val mediaItemProvider: MediaItemProvider,
   private val historyRecorder: ListeningHistoryRecorder,
   private val coordinator: PlaybackCoordinator,
+  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
 ) : PlayerController {
 
   internal val livePlayback = LivePlayback()
@@ -100,26 +102,37 @@ class PlayerControllerImpl(
     }
   }
 
-  override suspend fun resetBook(bookId: BookId, defaultSpeed: Float) =
+  override suspend fun markBook(bookId: BookId, category: BookCategory) =
     withContext(Dispatchers.Main.immediate) {
-      coordinator.reset(
+      coordinator.mark(
         bookId,
-        save = { saveReset(bookId, defaultSpeed) != null },
+        save = { saveMark(bookId, category) == true },
         read = { bookRepository.get(bookId) },
       )
     }
 
-  private suspend fun saveReset(bookId: BookId, defaultSpeed: Float) = saveProgress {
+  private suspend fun saveMark(bookId: BookId, category: BookCategory) = saveProgress {
+    val defaultSpeed = lastPlaybackSpeedStore.data.first()
+    val end =
+      if (category == BookCategory.FINISHED) {
+        bookRepository.get(bookId)?.chapters?.last() ?: return@saveProgress false
+      } else null
+    var applied = false
     bookRepository.updateBook(bookId) { content ->
+      if (end != null && end.id != content.chapters.last()) return@updateBook content
+      val now = Clock.System.now()
+      val started = content.currentChapterIndex > 0 || content.positionInChapter > 0
+      applied = true
       content.copy(
-        currentChapter = content.chapters.first(),
-        positionInChapter = 0,
-        lastPlayedAt = Clock.System.now(),
+        currentChapter = end?.id ?: content.chapters.first(),
+        positionInChapter = end?.duration ?: if (category == BookCategory.CURRENT) 1L else 0L,
+        lastPlayedAt = now,
         playbackSpeed = if (content.needsDefaultSpeed) defaultSpeed else content.playbackSpeed,
-        markedCompletedAt = null,
-        startedBeforeMark = false,
+        markedCompletedAt = now.takeIf { end != null },
+        startedBeforeMark = end != null && started,
       )
     }
+    applied
   }
 
   override fun pauseIfCurrentBookDifferentFrom(

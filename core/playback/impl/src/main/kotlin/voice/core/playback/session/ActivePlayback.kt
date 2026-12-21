@@ -37,11 +37,12 @@ class ActivePlayback(
 
   internal fun position(): PlaybackPosition? = player.playbackPosition()
 
-  internal suspend fun resetIfLoaded(book: Book) {
+  internal suspend fun applyMarkIfLoaded(book: Book) {
     if (player.currentBookId() != book.id) return
-    val start = PlaybackPosition(book.id, book.content.currentChapter, 0)
+    val target =
+      PlaybackPosition(book.id, book.content.currentChapter, book.content.positionInChapter)
     position()?.let { from ->
-      historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, start)
+      historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, target)
     }
     positionUpdater.localCommand()
     positionUpdater.applySavedPosition {
@@ -54,8 +55,8 @@ class ActivePlayback(
     val controller = app.connection.connected ?: return
     val _ = controller.awaitState {
       controller.currentBookId() != book.id ||
-        (!controller.playWhenReady && controller.playbackPosition() == start) ||
-        position() != start
+        (!controller.playWhenReady && controller.playbackPosition() == target) ||
+        position() != target
     }
   }
 
