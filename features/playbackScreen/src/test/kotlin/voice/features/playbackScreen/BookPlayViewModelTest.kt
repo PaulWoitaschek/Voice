@@ -799,15 +799,23 @@ class BookPlayViewModelTest {
 
   @Test
   fun `a seek in the current mark reaches the player before the next tap`() = scope.runTest {
-    val start = PlaybackPosition(book.id, book.currentChapter.id, 120_000)
-    viewModel.seekTo(start, 10.seconds)
-    viewModel.playPause()
-    runCurrent()
+    val live = MutableStateFlow<LivePlaybackState?>(null)
+    val viewModel = viewModel(livePlaybackFlow = live)
+    val chapter = book.chapters.first().id
+    backgroundScope
+      .launchStartedMolecule { viewModel.viewState() }
+      .test {
+        assertNull(awaitItem())
+        assertEquals(book.currentChapter.id, awaitItem()!!.chapterStart.chapterId)
+        live.value = LivePlaybackState(book.id, chapter, 250_000, true, 1F)
+        viewModel.seekTo(awaitItem()!!.chapterStart, 10.seconds)
+        viewModel.playPause()
 
-    verifyOrder {
-      player.setPosition(book.id, 130_000, book.currentChapter.id)
-      player.playPause(book.id)
-    }
+        verifyOrder {
+          player.setPosition(book.id, 250_000, chapter)
+          player.playPause(book.id)
+        }
+      }
   }
 
   @Test

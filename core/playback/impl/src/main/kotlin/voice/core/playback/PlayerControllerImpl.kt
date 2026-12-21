@@ -212,7 +212,8 @@ class PlayerControllerImpl(
 
   override fun playSelected(bookId: BookId, source: ListeningEvent.Source) {
     scope.launch {
-      if (currentBookStoreId.data.first() != bookId) return@launch
+      if (currentBookStoreId.data.first() != bookId || coordinator.targetsAnotherBook(bookId))
+        return@launch
       withBook(bookId) { play(source, toggle = false) }
     }
   }

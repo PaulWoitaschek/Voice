@@ -68,6 +68,10 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     }
   }
 
+  internal fun targetsAnotherBook(bookId: BookId): Boolean = operations.any {
+    it is Command && it.job != null && it.id != bookId
+  }
+
   private fun pendingControllerJob(bookId: BookId): Job? {
     var previous: Job? = null
     for (command in operations) {
