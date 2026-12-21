@@ -9,7 +9,6 @@ import voice.core.data.BookId
 import voice.core.data.BookMetadata
 import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
-import voice.core.data.repo.CustomMetadataRepo
 import voice.core.data.toUri
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
@@ -17,7 +16,6 @@ import voice.core.logging.api.Logger
 
 @Inject
 internal class BookParser(
-  private val customMetadataRepo: CustomMetadataRepo,
   private val mediaAnalyzer: MediaAnalyzer,
   private val fileFactory: CachedDocumentFileFactory,
 ) {
@@ -37,11 +35,7 @@ internal class BookParser(
     // guard: a file that can't be read right now, like on an offline cloud, keeps what was read
     // before
     val analyzed = firstChapterMetadata ?: analyze(firstChapter) ?: return renamed
-    val metadata = metadata(chapters, book, analyzed)
-    val custom = customMetadataRepo.get(stored.id)
-    val updatedCustom = custom.followingFiles(metadata)
-    if (updatedCustom != custom) customMetadataRepo.put(updatedCustom)
-    return metadata
+    return metadata(chapters, book, analyzed)
   }
 
   suspend fun parse(

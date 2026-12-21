@@ -11,11 +11,9 @@ import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.FileFingerprint
 import voice.core.data.fingerprints
-import voice.core.data.repo.BookmarkRepo
+import voice.core.data.repo.BookMove
 import voice.core.data.repo.ChapterRepo
-import voice.core.data.repo.CustomMetadataRepo
-import voice.core.data.repo.ListeningHistoryRepo
-import voice.core.data.repo.ListeningStatsRepo
+import voice.core.data.repo.ScannedBookRepo
 import voice.core.data.store.CurrentBookStore
 
 // platform: Audio files show up under a new book id when a folder's mode changes, when a folder is
@@ -24,70 +22,21 @@ import voice.core.data.store.CurrentBookStore
 // moves.
 @Inject
 internal class ProgressCarryOver(
-  private val bookmarkRepo: BookmarkRepo,
-  private val listeningHistoryRepo: ListeningHistoryRepo,
-  private val listeningStatsRepo: ListeningStatsRepo,
+  private val scannedBooks: ScannedBookRepo,
   private val currentBookStore: CurrentBookStore,
-  private val customMetadataRepo: CustomMetadataRepo,
 ) {
-
-  // guard: books are scanned at once, and two copies of a book carrying over at the same time would
-  // split its bookmarks and history between them
-  private val mutex = Mutex()
-
-  suspend fun prepare(
+  suspend fun save(
+    stored: BookContent?,
     content: BookContent,
     previousBooks: PreviousBooks,
-  ): Predecessors? = mutex.withLock {
-    val predecessors = previousBooks.of(content) ?: return@withLock null
-    val previous = predecessors.books
-    val moved = predecessors.chapters
-
-    moveBookmarks(previous, content.id, moved)
-    listeningHistoryRepo.moveToBook(
-      from = previous.map { it.id },
-      to = content.id,
-      chapters = moved,
-    )
-
-    val playedHere = predecessors.playedHere
-    moveCurrentBook(playedHere, content.id)
-    // product: sessions don't know their chapters, so they go along with where the listener was
-    listeningStatsRepo.moveToBook(from = playedHere.map { it.id }, to = content.id)
-
-    predecessors.sameBook?.let { sameBook ->
-      val edits = customMetadataRepo.get(sameBook.id)
-      customMetadataRepo.put(edits.copy(bookId = content.id).followingFiles(content.metadata))
-    }
-    predecessors
-  }
-
-  private suspend fun moveCurrentBook(
-    playedHere: List<BookContent>,
-    bookId: BookId,
   ) {
-    if (playedHere.isEmpty()) return
-    val movedIds = playedHere.map { it.id }.toSet()
+    val move = previousBooks.of(content)
+    if (move == null && stored == content) return
+    val movedIds = scannedBooks.save(stored, content, move)
+    if (movedIds.isEmpty()) return
     currentBookStore.updateData { current ->
-      if (current in movedIds) bookId else current
+      if (current in movedIds) content.id else current
     }
-  }
-
-  private suspend fun moveBookmarks(
-    previous: List<BookContent>,
-    bookId: BookId,
-    chapters: Map<ChapterId, ChapterId>,
-  ) {
-    previous
-      .flatMap { bookmarkRepo.bookmarks(it) }
-      .distinctBy { it.id }
-      .forEach { bookmark ->
-        val chapter = chapters[bookmark.chapterId] ?: return@forEach
-        val moved = bookmark.copy(bookId = bookId, chapterId = chapter)
-        if (moved != bookmark) {
-          bookmarkRepo.addBookmark(moved)
-        }
-      }
   }
 }
 
@@ -105,11 +54,12 @@ internal class PreviousBooks(
       .flatMap { book -> book.chapters.map { it.documentKey() to book } }
       .groupBy(keySelector = { it.first }, valueTransform = { it.second })
 
+  private val mutex = Mutex()
   private var byFiles: Map<List<FileFingerprint>, BookContent>? = null
 
-  suspend fun of(content: BookContent): Predecessors? {
+  suspend fun of(content: BookContent): BookMove? = mutex.withLock {
     val isNew = content.id !in inLibrary
-    return sharingDocuments(content, isNew)
+    sharingDocuments(content, isNew)
       // guard: a book that was in the library already is a copy, not the one that moved
       ?: if (isNew) withSameFiles(content.chapters) else null
   }
@@ -117,7 +67,7 @@ internal class PreviousBooks(
   private fun sharingDocuments(
     content: BookContent,
     isNew: Boolean,
-  ): Predecessors? {
+  ): BookMove? {
     val chapterByKey = content.chapters.associateBy { it.documentKey() }
     val books = chapterByKey.keys.flatMap { byDocument[it].orEmpty() }.distinctBy { it.id }
     if (books.isEmpty()) return null
@@ -135,18 +85,22 @@ internal class PreviousBooks(
       } else {
         null
       }
-    return Predecessors(books = books, chapters = moved, sameBook = sameBook)
+    return BookMove(
+      books = books.associate { it.id to it.chapters },
+      chapters = moved,
+      sameBook = sameBook?.id,
+    )
   }
 
-  private suspend fun withSameFiles(chapters: List<ChapterId>): Predecessors? {
+  private suspend fun withSameFiles(chapters: List<ChapterId>): BookMove? {
     val stored = chapterRepo.get(chapters)
     if (stored.size != chapters.size) return null
     val files = stored.fingerprints() ?: return null
     val book = byFiles()[files] ?: return null
-    return Predecessors(
-      books = listOf(book),
+    return BookMove(
+      books = mapOf(book.id to book.chapters),
       chapters = book.chapters.zip(chapters).toMap(),
-      sameBook = book,
+      sameBook = book.id,
     )
   }
 
@@ -164,38 +118,6 @@ internal class PreviousBooks(
       }
       .toMap()
       .also { byFiles = it }
-  }
-}
-
-internal class Predecessors(
-  val books: List<BookContent>,
-  val chapters: Map<ChapterId, ChapterId>,
-  val sameBook: BookContent?,
-) {
-  val playedHere = books.filter { it.currentChapter in chapters }
-
-  fun applyTo(content: BookContent): BookContent {
-    val withEdits =
-      if (sameBook == null) content
-      else
-        content.copy(
-          addedAt = sameBook.addedAt,
-          metadata =
-            content.metadata.copy(cover = content.metadata.cover ?: sameBook.metadata.cover),
-        )
-    val source =
-      playedHere.maxByOrNull { it.lastPlayedAt }?.takeIf { it.lastPlayedAt > content.lastPlayedAt }
-        ?: return withEdits
-    return withEdits.copy(
-      currentChapter = chapters.getValue(source.currentChapter),
-      positionInChapter = source.positionInChapter,
-      lastPlayedAt = source.lastPlayedAt,
-      playbackSpeed = source.playbackSpeed,
-      skipSilence = source.skipSilence,
-      gain = source.gain,
-      markedCompletedAt = source.markedCompletedAt,
-      startedBeforeMark = source.startedBeforeMark,
-    )
   }
 }
 

@@ -5,10 +5,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import voice.core.data.BookContent
 import voice.core.data.BookId
-import voice.core.data.BookMetadata
-import voice.core.data.ChapterId
 import voice.core.data.fitIntoOneBook
 import voice.core.data.folders.FolderType
 import voice.core.data.isAudioFile
@@ -16,6 +13,7 @@ import voice.core.data.isStreamed
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
+import voice.core.data.repo.withFiles
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.walk
 import voice.core.logging.api.Logger
@@ -46,7 +44,6 @@ internal class MediaScanner(
         scanned = bookIds.toSet(),
         chapterRepo = chapterRepo,
       )
-    contentRepo.setAllInactiveExcept(bookIds)
 
     val probeFile = folders.values.flatten().findProbeFile()
     if (probeFile != null) {
@@ -62,6 +59,7 @@ internal class MediaScanner(
         launch { parallelBooks.withPermit { scan(book, previousBooks) } }
       }
     }
+    contentRepo.setAllInactiveExcept(bookIds)
   }
 
   private fun List<CachedDocumentFile>.findProbeFile(): CachedDocumentFile? {
@@ -99,39 +97,13 @@ internal class MediaScanner(
     val stored = contentRepo.get(id)
     val content =
       if (stored == null) {
-        bookParser.parse(chapters, book, parseResult.firstChapterMetadata).also {
-          contentRepo.put(it)
-        }
+        bookParser.parse(chapters, book, parseResult.firstChapterMetadata)
       } else {
         val metadata =
           bookParser.updatedMetadata(stored, chapters, book, parseResult.firstChapterMetadata)
         stored.withFiles(chapterIds, metadata)
       }
-    val predecessors = progressCarryOver.prepare(content, previousBooks)
-    if (predecessors == null && (stored == null || stored == content)) return
-
-    bookRepo.updateBook(id) { current ->
-      val scanned = current.withFiles(chapterIds, content.metadata)
-      val updated = predecessors?.applyTo(scanned) ?: scanned
-      validateIntegrity(updated, chapters)
-      updated
-    }
-  }
-
-  private fun BookContent.withFiles(ids: List<ChapterId>, scanned: BookMetadata): BookContent {
-    val missing = currentChapter !in ids
-    val sameFirstFile =
-      chapters.first() == ids.first() && metadata.fileLastModified == scanned.fileLastModified
-    return copy(
-      chapters = ids,
-      currentChapter = if (missing) ids.first() else currentChapter,
-      positionInChapter = if (missing) 0 else positionInChapter,
-      isActive = true,
-      metadata =
-        scanned.copy(
-          cover = metadata.cover,
-          noEmbeddedCover = metadata.noEmbeddedCover && sameFirstFile,
-        ),
-    )
+    validateIntegrity(content, chapters)
+    progressCarryOver.save(stored, content, previousBooks)
   }
 }
