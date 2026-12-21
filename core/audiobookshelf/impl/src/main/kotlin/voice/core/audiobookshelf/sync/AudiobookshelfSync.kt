@@ -20,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -34,10 +35,12 @@ import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.audiobookshelf.itemId
 import voice.core.data.BookId
 import voice.core.data.isRemote
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
+import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.playstate.PlayStateManager
 
@@ -59,6 +62,7 @@ internal constructor(
   private val contentRepo: BookContentRepo,
   private val playStateManager: PlayStateManager,
   private val context: Context,
+  private val currentBookStore: CurrentBookStore,
 ) {
 
   // guard: a sync must never take the app down, whatever the server answers
@@ -87,9 +91,15 @@ internal constructor(
   internal fun start() {
     if (started) return
     started = true
-    scope.launch { hideBooksWithoutAccount() }
+    scope.launch {
+      accountStore.withLoginLock { hideOtherAccounts(accountStore.data.first()) }
+    }
     listeningSessionReporter.start(scope)
-    pushLocalChanges()
+    scope.launch {
+      accountStore.activeLogin.collectLatest { account ->
+        if (account != null) pushLocalChanges(account)
+      }
+    }
     syncWhenOnline()
     sync(force = true)
   }
@@ -135,20 +145,18 @@ internal constructor(
     syncJob?.cancelAndJoin()
   }
 
-  // guard: the books of a server stay hidden while signed out, for example after a restore from a
-  // backup without the login
-  private suspend fun hideBooksWithoutAccount() {
-    if (accountStore.data.first() != null) return
-    contentRepo
-      .all()
-      .filter { it.isActive && it.id.isRemote }
-      .forEach { contentRepo.put(it.copy(isActive = false)) }
+  internal suspend fun hideOtherAccounts(account: Account?) {
+    fun BookId.hidden() = isRemote && account?.itemId(this) == null
+    val hidden = contentRepo.all().filter { it.isActive && it.id.hidden() }.map { it.id }.toSet()
+    if (hidden.isNotEmpty()) bookRepository.updateBooks(hidden) { it.copy(isActive = false) }
+    currentBookStore.updateData { it?.takeUnless { id -> id.hidden() } }
   }
 
   internal suspend fun syncNow(account: Account) {
     try {
-      val api = http.authenticatedApi(account.serverUrl)
+      val api = http.authenticatedApi(account)
       val userBeforeLibrary = api.me()
+      if (userBeforeLibrary.id != account.userId || !accountStore.isCurrent(account)) return
       reachability.value = ServerReachability.Reachable
       // order: the library sync can take a while, and a book that starts to play before its place
       // arrived overwrites the place of the other device
@@ -156,6 +164,7 @@ internal constructor(
       syncLibrary(account)
       // order: this covers the books the library sync just fetched and what moved during it
       val user = api.me()
+      if (user.id != account.userId || !accountStore.isCurrent(account)) return
       val books = bookRepository.all()
       progressSync.syncAll(account, user.mediaProgress)
       bookmarkSync.sync(account, user.bookmarks, books)
@@ -178,41 +187,36 @@ internal constructor(
   // guard: a book that moved since Voice started, like after a seek. What moved before goes through
   // the sync, which first
   // checks whether another device listened since.
-  private fun pushLocalChanges() {
-    scope.launch {
-      var previous: Map<BookId, Long>? = null
-      bookRepository
-        .flow()
-        .map { books ->
-          books.filter { it.id.isRemote }.associate { it.id to it.position }
+  private suspend fun pushLocalChanges(account: Account) {
+    var previous: Map<BookId, Long>? = null
+    bookRepository
+      .flow()
+      .map { books ->
+        books.filter { account.itemId(it.id) != null }.associate { it.id to it.position }
+      }
+      .distinctUntilChanged()
+      // perf: while playing the position changes all the time and the listening session sends it
+      .debounce(3.seconds)
+      .collect { positions ->
+        val before = previous
+        if (before == null) {
+          previous = positions
+          return@collect
         }
-        .distinctUntilChanged()
-        // perf: while playing the position changes all the time and the listening session sends it
-        .debounce(3.seconds)
-        .collect { positions ->
-          val before = previous
-          if (before == null) {
-            previous = positions
-            return@collect
-          }
-          // mirror: [ListeningSessionReporter] sends the position of the book that plays
-          val playing = (playStateManager.playState as? PlayStateManager.PlayState.Playing)?.bookId
-          val moved =
-            positions.keys.filter { it in before && before[it] != positions[it] && it != playing }
-          val pushed = mutableSetOf<BookId>()
-          val account = accountStore.data.first()?.takeUnless { it.needsLogin }
-          if (account != null) {
-            for (bookId in moved) {
-              if (!progressSync.push(account, bookId)) break
-              pushed += bookId
-            }
-          }
-          // guard: what couldn't go up stays moved, so it goes up with the next change
-          previous = positions.mapValues { (bookId, position) ->
-            if (bookId in moved && bookId !in pushed) before.getValue(bookId) else position
-          }
+        // mirror: [ListeningSessionReporter] sends the position of the book that plays
+        val playing = (playStateManager.playState as? PlayStateManager.PlayState.Playing)?.bookId
+        val moved =
+          positions.keys.filter { it in before && before[it] != positions[it] && it != playing }
+        val pushed = mutableSetOf<BookId>()
+        for (bookId in moved) {
+          if (!progressSync.push(account, bookId)) break
+          pushed += bookId
         }
-    }
+        // guard: what couldn't go up stays moved, so it goes up with the next change
+        previous = positions.mapValues { (bookId, position) ->
+          if (bookId in moved && bookId !in pushed) before.getValue(bookId) else position
+        }
+      }
   }
 
   private suspend fun syncLibrary(account: Account) {
@@ -261,6 +265,7 @@ internal constructor(
   }
 
   internal fun onSignedOut() {
+    lastSyncAt = null
     reachability.value = ServerReachability.Unknown
   }
 }

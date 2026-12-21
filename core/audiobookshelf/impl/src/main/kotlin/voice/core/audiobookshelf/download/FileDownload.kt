@@ -11,8 +11,6 @@ internal fun Int.isActive(): Boolean {
     this == Download.STATE_RESTARTING
 }
 
-// mirror: the chapter ids of [voice.core.audiobookshelf.AudiobookshelfIds], which are the ids of
-// the downloads
 internal fun isServerFile(downloadId: String): Boolean =
   downloadId.startsWith("$AUDIOBOOKSHELF_SCHEME:")
 

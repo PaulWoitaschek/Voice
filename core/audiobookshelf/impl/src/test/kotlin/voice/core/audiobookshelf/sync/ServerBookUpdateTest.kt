@@ -19,6 +19,7 @@ import voice.core.audiobookshelf.api.AbsBookMetadata
 import voice.core.audiobookshelf.api.AbsSeries
 import voice.core.audiobookshelf.api.BatchGetResponse
 import voice.core.audiobookshelf.audiobookshelfJson
+import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.Book
 import voice.core.data.BookId
@@ -28,7 +29,8 @@ class ServerBookUpdateTest {
 
   private val server = MockWebServer()
   private lateinit var account: Account
-  private val bookId = BookId("abs://item/item")
+  private val bookId
+    get() = account.bookId("item")
 
   @Before
   fun setUp() {
@@ -48,6 +50,18 @@ class ServerBookUpdateTest {
   @After
   fun tearDown() {
     server.close()
+  }
+
+  @Test
+  fun `an edit from another account cannot change this library`() = runTest {
+    val other = account.copy(userId = "other").bookId("item")
+    val update = bookUpdate(MemoryBookRepository())
+    assertEquals(ServerEdit.Failed, update.update(other, ServerBookEdit(title = "Other")))
+    assertEquals(
+      ServerEdit.Failed,
+      update.update(BookId("abs://item/item"), ServerBookEdit(title = "Old")),
+    )
+    assertEquals(0, server.requestCount)
   }
 
   @Test
@@ -291,8 +305,8 @@ class ServerBookUpdateTest {
 
   private fun book(series: List<AbsSeries>): Book {
     val item = item(series)
-    val chapters = item.chapters()!!
-    val content = item.toBookContent(chapters, existing = null)
+    val chapters = item.chapters(account)!!
+    val content = item.toBookContent(account, chapters, existing = null)
     return Book(content, chapters, CustomMetadata(content.id))
   }
 }

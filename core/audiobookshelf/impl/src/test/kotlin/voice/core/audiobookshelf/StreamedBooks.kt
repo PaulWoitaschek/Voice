@@ -1,6 +1,7 @@
 package voice.core.audiobookshelf
 
 import kotlin.time.Instant
+import voice.core.audiobookshelf.account.Account
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -9,8 +10,22 @@ import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
 
-internal fun serverBook(itemId: String = "dune"): Book =
-  streamedBook(id = "abs://item/$itemId", chapter = "abs://item/$itemId/track/1/ino")
+internal val testAccount =
+  Account(
+    serverUrl = "https://audiobooks.example.com/",
+    userId = "user",
+    username = "paul",
+    accessToken = "access",
+    refreshToken = "refresh",
+    libraryIds = listOf("library"),
+    serverVersion = "2.37.1",
+  )
+
+internal fun serverBook(itemId: String = "dune", account: Account = testAccount): Book =
+  streamedBook(
+    id = account.bookId(itemId).value,
+    chapter = account.chapterId(itemId, 1, "ino").value,
+  )
 
 internal fun freeBook(identifier: String = "emma"): Book =
   streamedBook(

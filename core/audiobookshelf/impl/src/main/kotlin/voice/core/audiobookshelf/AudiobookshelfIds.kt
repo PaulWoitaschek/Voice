@@ -1,47 +1,38 @@
 package voice.core.audiobookshelf
 
+import voice.core.audiobookshelf.account.Account
 import voice.core.data.AUDIOBOOKSHELF_SCHEME
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 
-private const val ITEM_PREFIX = "$AUDIOBOOKSHELF_SCHEME://item/"
+// guard: older ids have no owner. No account can claim their unsent changes.
+private val Account.itemPrefix: String
+  get() = "$AUDIOBOOKSHELF_SCHEME://item/$ownerKey/"
 
-/**
- * compat: Server books keep their ids whether they are streamed or downloaded, so progress,
- * bookmarks and the listening history stay with them. The track index comes first so the chapters
- * sort in the order of the book.
- */
-internal object AudiobookshelfIds {
+internal fun Account.bookId(itemId: String): BookId = BookId("$itemPrefix$itemId")
 
-  fun bookId(itemId: String): BookId = BookId("$ITEM_PREFIX$itemId")
+internal fun Account.chapterId(
+  itemId: String,
+  trackIndex: Int,
+  ino: String,
+): ChapterId = ChapterId("$itemPrefix$itemId/track/$trackIndex/$ino")
 
-  fun chapterId(
-    itemId: String,
-    trackIndex: Int,
-    ino: String,
-  ): ChapterId = ChapterId("$ITEM_PREFIX$itemId/track/$trackIndex/$ino")
-}
-
-internal val BookId.itemId: String?
-  get() =
-    value
-      .takeIf { it.startsWith(ITEM_PREFIX) }
-      ?.removePrefix(ITEM_PREFIX)
-      ?.takeIf { it.isNotEmpty() && '/' !in it }
+internal fun Account.itemId(bookId: BookId): String? =
+  bookId.value
+    .takeIf { it.startsWith(itemPrefix) }
+    ?.removePrefix(itemPrefix)
+    ?.takeIf { it.isNotEmpty() && '/' !in it }
 
 internal data class TrackRef(
   val itemId: String,
   val ino: String,
 )
 
-internal fun trackRef(uri: String): TrackRef? {
-  if (!uri.startsWith(ITEM_PREFIX)) return null
-  val segments = uri.removePrefix(ITEM_PREFIX).split('/')
+internal fun Account.trackRef(uri: String): TrackRef? {
+  if (!uri.startsWith(itemPrefix)) return null
+  val segments = uri.removePrefix(itemPrefix).split('/')
   if (segments.size != 4 || segments[1] != "track") return null
   val itemId = segments[0].takeIf { it.isNotEmpty() } ?: return null
   val ino = segments[3].takeIf { it.isNotEmpty() } ?: return null
   return TrackRef(itemId = itemId, ino = ino)
 }
-
-internal val ChapterId.trackRef: TrackRef?
-  get() = trackRef(value)

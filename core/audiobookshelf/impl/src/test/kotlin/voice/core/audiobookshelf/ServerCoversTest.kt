@@ -19,16 +19,18 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okhttp3.Headers.Companion.headersOf
 import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
-import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 
 @RunWith(AndroidJUnit4::class)
@@ -37,23 +39,18 @@ class ServerCoversTest {
   private val server = MockWebServer()
   private val context = ApplicationProvider.getApplicationContext<Context>()
   private val cacheDir = createTempDirectory().toFile()
+  private lateinit var accountStore: AccountStore
+  private lateinit var bookId: String
   private lateinit var covers: ServerCovers
   private lateinit var imageLoader: ImageLoader
 
   @Before
   fun setUp() {
     server.start()
-    val account =
-      Account(
-        serverUrl = server.url("/").toString(),
-        userId = "user",
-        username = "paul",
-        accessToken = "access",
-        refreshToken = "refresh",
-        libraryIds = listOf("library"),
-        serverVersion = "2.37.1",
-      )
-    covers = ServerCovers(AccountStore(MemoryDataStore<Account?>(account)))
+    val account = testAccount.copy(serverUrl = server.url("/").toString())
+    accountStore = AccountStore(MemoryDataStore(account))
+    bookId = account.bookId("item").value
+    covers = ServerCovers(accountStore)
     imageLoader =
       ImageLoader.Builder(context)
         .components {
@@ -90,6 +87,29 @@ class ServerCoversTest {
   }
 
   @Test
+  fun `the next account cannot fetch the previous cover from the cache or the server`() = runTest {
+    server.enqueue(cover())
+    assertEquals(DataSource.NETWORK, fetch().dataSource)
+    val _ = accountStore.updateData { it?.copy(userId = "another") }
+
+    assertFailsWith<IOException> { fetch() }
+    assertEquals(1, server.requestCount)
+  }
+
+  @Test
+  fun `a cover that arrives after sign-out does not show`() = runTest {
+    server.dispatcher =
+      object : Dispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse {
+          val _ = runBlocking { accountStore.updateData { null } }
+          return cover()
+        }
+      }
+
+    assertFailsWith<IOException> { fetch() }
+  }
+
+  @Test
   fun `a change of the book on the server loads its cover again`() = runTest {
     server.enqueue(cover())
     server.enqueue(cover())
@@ -102,7 +122,7 @@ class ServerCoversTest {
   @Test
   fun `a cover shown in the app is kept where the car reads it`() = runTest {
     server.enqueue(cover())
-    val cover = "abs://item/item/cover?ts=2000"
+    val cover = "$bookId/cover?ts=2000"
 
     withContext(Dispatchers.IO) {
       imageLoader.execute(ImageRequest.Builder(context).data(cover).build())
@@ -116,12 +136,11 @@ class ServerCoversTest {
     server.enqueue(
       MockResponse(code = 200, headers = headersOf("Content-Type", "text/html"), body = "Sign in"),
     )
-    val fetcher =
-      covers.create("abs://item/item/cover?ts=2000".toUri(), Options(context), imageLoader)!!
+    val fetcher = covers.create("$bookId/cover?ts=2000".toUri(), Options(context), imageLoader)!!
 
     assertFailsWith<IOException> { withContext(Dispatchers.IO) { fetcher.fetch() } }
 
-    assertNull(imageLoader.diskCache!!.openSnapshot("abs://item/item/cover?ts=2000"))
+    assertNull(imageLoader.diskCache!!.openSnapshot("$bookId/cover?ts=2000"))
   }
 
   private fun cover() =
@@ -129,7 +148,7 @@ class ServerCoversTest {
 
   private suspend fun fetch(updatedAt: Long = 2_000): SourceFetchResult {
     val fetcher =
-      covers.create("abs://item/item/cover?ts=$updatedAt".toUri(), Options(context), imageLoader)!!
+      covers.create("$bookId/cover?ts=$updatedAt".toUri(), Options(context), imageLoader)!!
     // platform: the image loader fetches on a background thread
     val result = withContext(Dispatchers.IO) { fetcher.fetch() }
     return (result as SourceFetchResult).also { it.source.close() }

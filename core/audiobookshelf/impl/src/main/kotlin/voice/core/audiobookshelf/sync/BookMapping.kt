@@ -2,11 +2,13 @@ package voice.core.audiobookshelf.sync
 
 import kotlin.math.roundToLong
 import kotlin.time.Instant
-import voice.core.audiobookshelf.AudiobookshelfIds
+import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.api.AbsChapter
 import voice.core.audiobookshelf.api.AbsLibraryItem
 import voice.core.audiobookshelf.api.AbsSeries
 import voice.core.audiobookshelf.api.AbsTrack
+import voice.core.audiobookshelf.bookId
+import voice.core.audiobookshelf.chapterId
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookMetadata
@@ -18,7 +20,7 @@ import voice.core.data.MarkData
 private const val BOUNDARY_TOLERANCE_SECONDS = 0.5
 
 // guard: null when the server couldn't read a file of the book, Voice can't play it then
-internal fun AbsLibraryItem.chapters(): List<Chapter>? {
+internal fun AbsLibraryItem.chapters(account: Account): List<Chapter>? {
   val bookChapters = media.chapters.orEmpty().sortedBy { it.start }
   // compat: only the audio files carry the file id on every server, like the official app reads it
   val inoByPath = media.audioFiles.orEmpty().associate { it.metadata?.path to it.ino }
@@ -31,7 +33,7 @@ internal fun AbsLibraryItem.chapters(): List<Chapter>? {
       val duration = track.duration ?: return null
       val marks = track.marks(duration, bookChapters)
       Chapter(
-        id = AudiobookshelfIds.chapterId(itemId = id, trackIndex = track.index, ino = ino),
+        id = account.chapterId(itemId = id, trackIndex = track.index, ino = ino),
         name = marks.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: track.name(),
         duration = (duration * 1000).roundToLong().coerceAtLeast(1),
         // mirror: [LibrarySync.sync] compares it with updatedAt to find the changed items
@@ -74,6 +76,7 @@ private fun AbsTrack.name(): String {
 }
 
 internal fun AbsLibraryItem.toBookContent(
+  account: Account,
   chapters: List<Chapter>,
   existing: BookContent?,
   previousChapters: List<Chapter> = emptyList(),
@@ -93,7 +96,7 @@ internal fun AbsLibraryItem.toBookContent(
       }
     } ?: BookPosition(chapterIds.first(), 0L)
   return BookContent(
-    id = AudiobookshelfIds.bookId(id),
+    id = account.bookId(id),
     playbackSpeed = existing?.playbackSpeed ?: 1F,
     skipSilence = existing?.skipSilence ?: false,
     isActive = true,

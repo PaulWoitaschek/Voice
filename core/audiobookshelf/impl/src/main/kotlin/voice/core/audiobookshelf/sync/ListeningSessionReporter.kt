@@ -18,11 +18,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
+import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.audiobookshelf.api.DeviceInfo
@@ -32,7 +31,6 @@ import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.itemId
 import voice.core.common.AppInfoProvider
 import voice.core.data.BookId
-import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
@@ -68,21 +66,25 @@ internal class ListeningSessionReporter(
     val bookId: BookId,
   )
 
-  private val mutex = Mutex()
-  private var session: Session? = null
-
   fun start(scope: CoroutineScope) {
     scope.launch {
+      accountStore.activeLogin.collectLatest { account ->
+        if (account != null) Reports(account).listen()
+      }
+    }
+  }
+
+  private inner class Reports(private val account: Account) {
+    private var session: Session? = null
+
+    suspend fun listen() {
       combine(playStateManager.playStateFlow, currentBookStore.data) { playState, bookId ->
           playState to bookId
         }
         .distinctUntilChanged()
         .collectLatest { (playState, bookId) ->
-          if (bookId == null || !bookId.isRemote) {
-            close()
-            return@collectLatest
-          }
           if (session?.bookId != bookId) close()
+          if (bookId == null || account.itemId(bookId) == null) return@collectLatest
 
           if (playState == PlayStateManager.PlayState.Playing(bookId)) {
             var reportedAt = SystemClock.elapsedRealtime()
@@ -107,55 +109,54 @@ internal class ListeningSessionReporter(
           }
         }
     }
-  }
 
-  private suspend fun report(
-    bookId: BookId,
-    listenedMs: Long,
-  ) = mutex.withLock {
-    val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return@withLock
-    val stored = bookRepository.get(bookId) ?: return@withLock
-    // guard: the stored position lags behind while the book plays
-    val book = playerController.livePlaybackState(bookId)?.let(stored::overlay) ?: stored
-    val itemId = bookId.itemId ?: return@withLock
-    val api = http.authenticatedApi(account.serverUrl)
-    val request =
-      SessionSyncRequest(
-        currentTime = book.position / 1000.0,
-        timeListened = listenedMs / 1000.0,
-        duration = book.duration / 1000.0,
-      )
-    try {
-      val sessionId =
-        session?.takeIf { it.bookId == bookId }?.id
-          ?: api.startSession(itemId, startSessionRequest()).id.also {
-            session = Session(it, bookId)
-          }
-      val response = api.syncSession(sessionId, request)
-      if (response.isSuccessful) {
-        progressSync.markSent(book)
-        return@withLock
+    private suspend fun report(
+      bookId: BookId,
+      listenedMs: Long,
+    ) {
+      if (!accountStore.isCurrent(account)) return
+      val itemId = account.itemId(bookId) ?: return
+      val stored = bookRepository.get(bookId) ?: return
+      // guard: the stored position lags behind while the book plays
+      val book = playerController.livePlaybackState(bookId)?.let(stored::overlay) ?: stored
+      val api = http.authenticatedApi(account)
+      val request =
+        SessionSyncRequest(
+          currentTime = book.position / 1000.0,
+          timeListened = listenedMs / 1000.0,
+          duration = book.duration / 1000.0,
+        )
+      try {
+        val sessionId =
+          session?.id
+            ?: api.startSession(itemId, startSessionRequest()).id.also {
+              if (!accountStore.isCurrent(account)) return
+              session = Session(it, bookId)
+            }
+        val response = api.syncSession(sessionId, request)
+        if (response.isSuccessful) {
+          progressSync.markSent(account, book)
+          return
+        }
+        // format: the server forgets sessions when it restarts
+        if (response.code() == 404) session = null
+        Logger.w("Could not sync the listening session: ${response.code()}")
+      } catch (_: IOException) {} catch (e: HttpException) {
+        Logger.w(e, "Could not start a listening session: HTTP ${e.code()}")
+      } catch (e: SerializationException) {
+        Logger.w(e, "Could not start a listening session")
       }
-      // format: the server forgets sessions when it restarts
-      if (response.code() == 404) session = null
-      Logger.w("Could not sync the listening session: ${response.code()}")
-    } catch (_: IOException) {} catch (e: HttpException) {
-      Logger.w(e, "Could not start a listening session: HTTP ${e.code()}")
-    } catch (e: SerializationException) {
-      Logger.w(e, "Could not start a listening session")
+      @Suppress("RETURN_VALUE_NOT_USED") progressSync.push(account, bookId)
     }
-    @Suppress("RETURN_VALUE_NOT_USED") progressSync.push(account, bookId)
-  }
 
-  // guard: the last report already sent the position, and by now another device may have moved on
-  private suspend fun close() = mutex.withLock {
-    val closing = session ?: return@withLock
-    session = null
-    val account = accountStore.data.first() ?: return@withLock
-    try {
-      @Suppress("RETURN_VALUE_NOT_USED")
-      http.authenticatedApi(account.serverUrl).closeSession(closing.id)
-    } catch (_: IOException) {}
+    // guard: the last report already sent the position, and by now another device may have moved on
+    private suspend fun close() {
+      val closing = session ?: return
+      session = null
+      try {
+        @Suppress("RETURN_VALUE_NOT_USED") http.authenticatedApi(account).closeSession(closing.id)
+      } catch (_: IOException) {}
+    }
   }
 
   private suspend fun startSessionRequest(): StartSessionRequest {
