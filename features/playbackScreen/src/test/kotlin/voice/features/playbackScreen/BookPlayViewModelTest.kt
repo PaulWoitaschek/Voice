@@ -196,6 +196,8 @@ class BookPlayViewModelTest {
   @Test
   fun `opening a local book or a free book skips Audiobookshelf`() = scope.runTest {
     val _ =
+      viewModel(book = book(id = BookId("content://local/book")), serverLibrary = serverLibrary)
+    val _ =
       viewModel(book = book(id = BookId("podcast://series/book")), serverLibrary = serverLibrary)
     runCurrent()
 
@@ -384,73 +386,50 @@ class BookPlayViewModelTest {
     }
 
   @Test
-  fun onCurrentChapterClickShowsDialogWithCorrectState() = scope.runTest {
-    viewModel.onCurrentChapterClick()
-    yield()
+  fun `the open chapter list follows the book and a tap seeks to the displayed chapter`() =
+    scope.runTest {
+      val books = MutableStateFlow(book)
+      coEvery { currentBookResolver.book(book.id) } answers { books.value }
+      every { player.setPosition(any(), any(), any()) } just Runs
+      val viewModel = viewModel(bookFlow = books, player = player)
+      viewModel.onCurrentChapterClick()
 
-    val dialogState =
-      assertIs<BookPlayDialogViewState.SelectChapterDialog>(viewModel.dialogState.value)
+      backgroundScope
+        .launchStartedMolecule { viewModel.viewState() }
+        .test {
+          runCurrent()
+          val choices = expectMostRecentItem()!!.chapterChoices
+          assertEquals(
+            listOf(
+              Triple(1, "Chapter Start", "0:00"),
+              Triple(2, "Middle Section", "2:00"),
+              Triple(3, null, "4:00"),
+              Triple(4, "Chapter Start", "5:00"),
+              Triple(5, "Middle Section", "7:00"),
+              Triple(6, null, "9:00"),
+            ),
+            choices.map { Triple(it.number, it.name, it.time) },
+          )
+          val first = book.chapters.first().copy(markData = listOf(MarkData(0L, "Opening")))
+          books.value = book.copy(chapters = listOf(first, book.chapters.last()))
+          runCurrent()
 
-    assertEquals(
-      expected =
-        listOf(
-          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
-            number = 1,
-            name = "Chapter Start",
-            time = "0:00",
-          ),
-          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
-            number = 2,
-            name = "Middle Section",
-            time = "2:00",
-          ),
-          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
-            number = 3,
-            name = null,
-            time = "4:00",
-          ),
-          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
-            number = 4,
-            name = "Chapter Start",
-            time = "5:00",
-          ),
-          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
-            number = 5,
-            name = "Middle Section",
-            time = "7:00",
-          ),
-          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
-            number = 6,
-            name = null,
-            time = "9:00",
-          ),
-        ),
-      actual = dialogState.items,
-    )
-  }
+          val updated = expectMostRecentItem()!!.chapterChoices
+          assertEquals("Opening", updated.first().name)
+          assertEquals("Chapter Start", updated[1].name)
+          viewModel.onChapterClick(choices[1])
+          runCurrent()
+          verify(exactly = 0) { player.setPosition(any(), any(), any()) }
+          viewModel.onChapterClick(updated[1])
+          runCurrent()
 
-  @Test
-  fun onChapterClickSetsPositionAndDismissesDialog() = scope.runTest {
-    every { player.setPosition(any(), any(), any()) } just Runs
-
-    viewModel.onCurrentChapterClick()
-    yield()
-
-    assertIs<BookPlayDialogViewState.SelectChapterDialog>(viewModel.dialogState.value)
-
-    viewModel.onChapterClick(number = 2)
-    runCurrent()
-
-    verify(exactly = 1) {
-      player.setPosition(
-        time = 2.minutes.inWholeMilliseconds,
-        id = book.chapters.first().id,
-        type = ListeningEvent.Type.ChapterChange,
-      )
+          verify(exactly = 1) {
+            player.setPosition(0L, book.chapters.last().id, ListeningEvent.Type.ChapterChange)
+          }
+          assertNull(viewModel.dialogState.value)
+          cancelAndIgnoreRemainingEvents()
+        }
     }
-
-    assertEquals(expected = null, actual = viewModel.dialogState.value)
-  }
 
   @Test
   fun `overlay prefers live controller position`() {
@@ -891,7 +870,9 @@ class BookPlayViewModelTest {
         playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(BookId("other"))),
       )
 
-    viewModel.onChapterClick(number = 99)
+    viewModel.onChapterClick(
+      BookPlayViewState.ChapterChoice(99, "Removed", "0:00", ChapterId("removed"), 0L),
+    )
     runCurrent()
 
     verify(exactly = 0) { player.pauseIfCurrentBookDifferentFrom(any()) }

@@ -285,12 +285,15 @@ internal constructor(
     notifications.cancelResults()
   }
 
-  internal suspend fun reconcile() {
+  internal suspend fun reconcile(bookId: BookId? = null) {
     // guard: the files on a missing SD card can't be removed or added to
     if (storage.first().sdCardMissing) return
-    val books = bookRepository.all().filter { it.id.isStreamed }
+    val books =
+      if (bookId == null) bookRepository.all().filter { it.id.isStreamed }
+      else listOf(bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return)
     val current = books.flatMap { book -> book.chapters.map { it.id.value } }.toSet()
-    val present = files.value
+    val present =
+      if (bookId == null) files.value else files.value.filterValues { it.bookId == bookId }
     // guard: by its book, as the server can replace all files of a book at once
     val downloadedBooks =
       present.values.filter { it.state != Download.STATE_REMOVING }.mapNotNull { it.bookId }.toSet()

@@ -15,6 +15,7 @@ import voice.core.audiobookshelf.api.AudiobookshelfApi
 import voice.core.audiobookshelf.api.BatchGetRequest
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.itemId
+import voice.core.audiobookshelf.trackRef
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -52,7 +53,11 @@ internal class LibrarySync(
     val itemId = bookId.itemId ?: return null
     val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return null
     val stored = contentRepo.get(bookId) ?: return null
-    if (!stored.isActive || stored.serverLibraryId !in account.libraryIds) return null
+    if (
+      !stored.isActive ||
+        (stored.serverLibraryId != null && stored.serverLibraryId !in account.libraryIds)
+    )
+      return null
     val item = details(account, itemId) ?: return null
     if (item.id != itemId || item.mediaType != "book" || item.isInvalid || item.isMissing)
       return null
@@ -69,10 +74,12 @@ internal class LibrarySync(
     val updated =
       skipBroken { item.toBookContent(book.chapters, existing, book.previousChapters) }
         ?: return null
-    if (book.chapters == book.previousChapters && updated == existing) return null
+    // order: a library sync can update the stored chapters while the player still has the old ones
+    if (book.chapters == book.previousChapters && updated == existing) return BookChange.Details
     if (!updated.chapters.fitIntoOneBook()) return null
     storeBooks(listOf(book))
-    return if (updated.chapters == existing.chapters) BookChange.Details else BookChange.Files
+    return if (updated.chapters.toSet() == existing.chapters.toSet()) BookChange.Details
+    else BookChange.Files
   }
 
   private suspend fun details(account: Account, itemId: String): AbsLibraryItem? {
@@ -190,7 +197,29 @@ internal class LibrarySync(
     val chapters = skipBroken { item.chapters() }?.takeIf { it.isNotEmpty() } ?: return null
     // order: read before the new chapters replace them under the same ids
     val previousChapters = existing?.chapters?.mapNotNull { chapterRepo.get(it) }.orEmpty()
-    return FetchedBook(item, chapters, existing, previousChapters)
+    if (previousChapters.isEmpty()) return FetchedBook(item, chapters, existing, previousChapters)
+    // compat: the track index can change, but downloads and playback still use the original id
+    val byFile = previousChapters.associateBy { it.id.trackRef?.ino }
+    if (
+      byFile.size != previousChapters.size ||
+        chapters.distinctBy { it.id.trackRef?.ino }.size != chapters.size
+    ) {
+      return FetchedBook(item, chapters, existing, previousChapters)
+    }
+    val tracks = chapters.map { chapter ->
+      val previous = byFile[chapter.id.trackRef?.ino] ?: return@map chapter
+      // platform: the player can measure a more accurate duration than the server
+      val duration =
+        if (
+          previous.fileLastModified == chapter.fileLastModified &&
+            previous.fileSize == chapter.fileSize
+        )
+          previous.duration
+        else chapter.duration
+      if (chapter.id == previous.id && duration == chapter.duration) chapter
+      else chapter.copy(id = previous.id, duration = duration)
+    }
+    return FetchedBook(item, tracks, existing, previousChapters)
   }
 
   private suspend fun storeBooks(books: List<FetchedBook>) {

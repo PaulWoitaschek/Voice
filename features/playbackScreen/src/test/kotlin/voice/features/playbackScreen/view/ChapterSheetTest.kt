@@ -19,8 +19,9 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import voice.core.data.ChapterId
 import voice.core.ui.VoiceTheme
-import voice.features.playbackScreen.BookPlayDialogViewState.SelectChapterDialog
+import voice.features.playbackScreen.BookPlayViewState.ChapterChoice
 import voice.features.playbackScreen.ChapterSheet
 
 @RunWith(AndroidJUnit4::class)
@@ -36,12 +37,10 @@ class ChapterSheetTest {
     compose.setContent {
       VoiceTheme {
         ChapterSheet(
-          dialogState =
-            SelectChapterDialog(
-              listOf(
-                SelectChapterDialog.ItemViewState(number = 1, name = "Arrival", time = "0:00"),
-                SelectChapterDialog.ItemViewState(number = 2, name = "Departure", time = "2:00"),
-              ),
+          items =
+            listOf(
+              ChapterChoice(1, "Arrival", "0:00", ChapterId("file"), 0L),
+              ChapterChoice(2, "Departure", "2:00", ChapterId("file"), 120_000L),
             ),
           currentChapterNumber = currentChapterNumber,
           playing = false,
@@ -81,12 +80,10 @@ class ChapterSheetTest {
     compose.setContent {
       VoiceTheme {
         ChapterSheet(
-          dialogState =
-            SelectChapterDialog(
-              listOf(
-                SelectChapterDialog.ItemViewState(number = 1, name = "Prologue", time = "0:00"),
-                SelectChapterDialog.ItemViewState(number = 2, name = name, time = "2:00"),
-              ),
+          items =
+            listOf(
+              ChapterChoice(1, "Prologue", "0:00", ChapterId("file"), 0L),
+              ChapterChoice(2, name, "2:00", ChapterId("file"), 120_000L),
             ),
           currentChapterNumber = 1,
           playing = false,

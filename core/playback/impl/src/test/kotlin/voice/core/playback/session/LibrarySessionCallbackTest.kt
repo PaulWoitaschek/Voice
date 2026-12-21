@@ -150,6 +150,13 @@ class LibrarySessionCallbackTest {
     runCurrent()
 
     verify { voicePlayer.refreshSeries(updated) }
+
+    every { voicePlayer.mediaItemCount } returns marks.size
+    every { voicePlayer.getMediaItemAt(any()) } answers { marks[firstArg<Int>()] }
+    val _ = callback.onCustomCommand(session, app, customCommand, args).get()
+    runCurrent()
+
+    verify(exactly = 1) { voicePlayer.refreshSeries(updated) }
   }
 
   @Test

@@ -130,13 +130,11 @@ internal constructor(
     }
   }
 
-  internal fun refreshBook(bookId: BookId) {
-    bookRefreshes.launch {
-      mutex.withLock {
-        val change = librarySync.refreshBook(bookId) ?: return@withLock
-        playerController.refreshSeries(bookId)
-        if (change == BookChange.Files) downloads.reconcile()
-      }
+  internal fun refreshBook(bookId: BookId): Job = bookRefreshes.launch {
+    mutex.withLock {
+      val change = librarySync.refreshBook(bookId) ?: return@withLock
+      playerController.refreshSeries(bookId)
+      if (change == BookChange.Files) downloads.reconcile(bookId)
     }
   }
 

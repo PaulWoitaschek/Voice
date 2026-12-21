@@ -125,9 +125,9 @@ fun BookPlayScreen(bookId: BookId) {
           onDismiss = viewModel::dismissDialog,
         )
       }
-      is BookPlayDialogViewState.SelectChapterDialog -> {
+      BookPlayDialogViewState.SelectChapterDialog -> {
         ChapterSheet(
-          dialogState = dialogState,
+          items = viewState.chapterChoices,
           currentChapterNumber = viewState.chapterNumber,
           playing = viewState.playing,
           onChapterClick = viewModel::onChapterClick,

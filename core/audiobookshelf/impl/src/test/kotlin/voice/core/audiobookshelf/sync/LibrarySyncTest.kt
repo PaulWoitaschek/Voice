@@ -103,7 +103,7 @@ class LibrarySyncTest {
   }
 
   @Test
-  fun `reordered tracks keep the place and bookmarks at their times in the book`() = runTest {
+  fun `reordered tracks keep downloads, position and bookmarks with their files`() = runTest {
     val first = track(1, 0.0, 30.0, "a.mp3")
     val second = track(2, 30.0, 60.0, "b.mp3")
     val before = item(listOf(first, second))
@@ -116,7 +116,6 @@ class LibrarySyncTest {
         audioFiles = before.media.audioFiles!!,
       )
     val old = before.chapters()!!
-    val reordered = after.chapters()!!
     val content =
       before
         .toBookContent(old, existing = null)
@@ -132,25 +131,33 @@ class LibrarySyncTest {
     server.enqueue(json(BatchGetResponse(listOf(after))))
 
     assertEquals(
-      BookChange.Files,
+      BookChange.Details,
       librarySync(contents, chapters, bookmarks).refreshBook(content.id),
     )
 
-    coVerify { chapters.put(reordered) }
-    coVerify {
-      contents.put(
-        listOf(
-          content.copy(
-            chapters = reordered.map { it.id },
-            currentChapter = reordered.first().id,
-            positionInChapter = 40_000,
-          ),
-        ),
-      )
-    }
-    coVerify {
-      bookmarks.addBookmark(bookmark.copy(chapterId = reordered.last().id, time = 15_000))
-    }
+    coVerify { chapters.put(old.reversed()) }
+    coVerify { contents.put(listOf(content.copy(chapters = content.chapters.reversed()))) }
+    coVerify(exactly = 0) { bookmarks.addBookmark(any()) }
+  }
+
+  @Test
+  fun `a chapter edit keeps the duration measured during playback`() = runTest {
+    val item = item(listOf(track(1, 0.0, 10.0, "book.m4b")))
+    val file = item.chapters()!!.single().copy(duration = 15_000)
+    val book =
+      item
+        .toBookContent(listOf(file), existing = null)
+        .copy(positionInChapter = 13_000, serverLibraryId = null)
+    val contents = contentRepo(book)
+    val chapters = chapterRepo(listOf(file))
+    val edited =
+      item.copy(media = item.media.copy(chapters = listOf(AbsChapter(0.0, 10.0, "Changed"))))
+    server.enqueue(json(BatchGetResponse(listOf(edited))))
+
+    assertEquals(BookChange.Details, librarySync(contents, chapters).refreshBook(book.id))
+
+    coVerify { chapters.put(listOf(edited.chapters()!!.single().copy(duration = 15_000))) }
+    coVerify { contents.put(listOf(book.copy(serverLibraryId = item.libraryId))) }
   }
 
   @Test
@@ -162,7 +169,7 @@ class LibrarySyncTest {
     val chapters = chapterRepo(item.chapters()!!)
     server.enqueue(json(BatchGetResponse(listOf(item))))
 
-    assertNull(librarySync(contents, chapters).refreshBook(stored.id))
+    assertEquals(BookChange.Details, librarySync(contents, chapters).refreshBook(stored.id))
 
     assertTrue(cover.exists())
     coVerify(exactly = 0) { chapters.put(any<List<Chapter>>()) }

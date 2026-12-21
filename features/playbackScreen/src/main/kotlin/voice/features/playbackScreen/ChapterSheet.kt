@@ -43,13 +43,12 @@ import voice.core.ui.segmentedShape
 
 @Composable
 internal fun ChapterSheet(
-  dialogState: BookPlayDialogViewState.SelectChapterDialog,
+  items: List<BookPlayViewState.ChapterChoice>,
   currentChapterNumber: Int,
   playing: Boolean,
-  onChapterClick: (number: Int) -> Unit,
+  onChapterClick: (BookPlayViewState.ChapterChoice) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  val items = dialogState.items
   val selectedIndex = items.indexOfFirst { it.number == currentChapterNumber }
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -89,7 +88,7 @@ internal fun ChapterSheet(
           played = selectedIndex >= 0 && index < selectedIndex,
           playing = playing,
           shape = segmentedShape(index = index, count = items.size),
-          onClick = { onChapterClick(chapter.number) },
+          onClick = { onChapterClick(chapter) },
         )
       }
     }
@@ -98,7 +97,7 @@ internal fun ChapterSheet(
 
 @Composable
 private fun ChapterItem(
-  chapter: BookPlayDialogViewState.SelectChapterDialog.ItemViewState,
+  chapter: BookPlayViewState.ChapterChoice,
   active: Boolean,
   played: Boolean,
   playing: Boolean,

@@ -365,7 +365,15 @@ class LibrarySessionCallback(
             val book =
               bookRepository.get(command.id)?.takeIf { it.content.isActive } ?: return@launch
             val live = player.livePlaybackStateSnapshot(command.id) ?: return@launch
-            player.refreshSeries(mediaItemProvider.mediaItemsWithStartPosition(book.overlay(live)))
+            val updated = mediaItemProvider.mediaItemsWithStartPosition(book.overlay(live))
+            if (
+              updated.mediaItems.size != player.mediaItemCount ||
+                updated.mediaItems.indices.any {
+                  updated.mediaItems[it] != player.getMediaItemAt(it)
+                }
+            ) {
+              player.refreshSeries(updated)
+            }
           }
         }
       }

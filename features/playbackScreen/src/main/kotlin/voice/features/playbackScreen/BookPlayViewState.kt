@@ -3,6 +3,7 @@ package voice.features.playbackScreen
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 import voice.core.data.BookId
+import voice.core.data.ChapterId
 import voice.core.playback.PlaybackFailure
 import voice.core.playback.misc.Decibel
 
@@ -27,11 +28,21 @@ data class BookPlayViewState(
   val chapterSegments: List<Float>,
   val skipAmount: Duration,
   val jumpBack: JumpBackViewState?,
+  val chapterChoices: List<ChapterChoice> = emptyList(),
   val unavailable: Boolean = false,
   val playbackFailure: PlaybackFailure? = null,
   val upNext: UpNextViewState? = null,
   val times: PlayerTimes = PlayerTimes(),
 ) {
+
+  @Immutable
+  data class ChapterChoice(
+    val number: Int,
+    val name: String?,
+    val time: String,
+    val chapterId: ChapterId,
+    val startMs: Long,
+  )
 
   @Immutable
   data class UpNextViewState(
@@ -84,14 +95,7 @@ internal sealed interface BookPlayDialogViewState {
     val maxGain: Decibel,
   ) : BookPlayDialogViewState
 
-  data class SelectChapterDialog(val items: List<ItemViewState>) : BookPlayDialogViewState {
-
-    data class ItemViewState(
-      val number: Int,
-      val name: String?,
-      val time: String,
-    )
-  }
+  data object SelectChapterDialog : BookPlayDialogViewState
 
   @JvmInline value class SleepTimer(val viewState: SleepTimerViewState) : BookPlayDialogViewState
 }
