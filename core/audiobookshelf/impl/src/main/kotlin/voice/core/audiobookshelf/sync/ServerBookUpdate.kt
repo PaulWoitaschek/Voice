@@ -31,14 +31,13 @@ internal class ServerBookUpdate(
     bookId: BookId,
     edit: ServerBookEdit,
   ): ServerEdit {
-    val itemId = bookId.itemId ?: return ServerEdit.Failed
-    val account =
-      accountStore.data.first()?.takeUnless { it.needsLogin } ?: return ServerEdit.Failed
+    val account = accountStore.activeLogin.first() ?: return ServerEdit.Failed
+    val itemId = account.itemId(bookId) ?: return ServerEdit.Failed
     val title = edit.title?.trim()?.takeIf { it.isNotEmpty() }
     // format: the server sends the authors of a book joined by commas
     val authors = edit.author?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
     return try {
-      val api = http.authenticatedApi(account.serverUrl)
+      val api = http.authenticatedApi(account)
       val series =
         edit.series?.let {
           series(api, itemId, bookId, name = it, part = edit.part.orEmpty())
@@ -50,20 +49,22 @@ internal class ServerBookUpdate(
           MediaUpdate(MetadataUpdate(title, authors?.map(::AbsAuthor), series)),
         )
       when {
-        response.isSuccessful -> {
-          bookRepository.updateBook(bookId) { content ->
-            var metadata = content.metadata
-            if (title != null) metadata = metadata.copy(name = title)
-            if (authors != null)
-              metadata = metadata.copy(author = authors.joinToString().ifEmpty { null })
-            if (series != null) {
-              val first = series.firstOrNull()
-              metadata = metadata.copy(series = first?.name, part = first?.sequence)
+        response.isSuccessful ->
+          accountStore.withLoginLock {
+            if (!accountStore.isCurrent(account)) return@withLoginLock ServerEdit.Failed
+            bookRepository.updateBook(bookId) { content ->
+              var metadata = content.metadata
+              if (title != null) metadata = metadata.copy(name = title)
+              if (authors != null)
+                metadata = metadata.copy(author = authors.joinToString().ifEmpty { null })
+              if (series != null) {
+                val first = series.firstOrNull()
+                metadata = metadata.copy(series = first?.name, part = first?.sequence)
+              }
+              content.copy(metadata = metadata)
             }
-            content.copy(metadata = metadata)
+            ServerEdit.Saved
           }
-          ServerEdit.Saved
-        }
         response.code() == 403 -> ServerEdit.NotAllowed
         else -> {
           Logger.w("Could not save the book: HTTP ${response.code()}")

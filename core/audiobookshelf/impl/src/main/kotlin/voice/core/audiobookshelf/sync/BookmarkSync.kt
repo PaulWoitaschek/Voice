@@ -19,7 +19,6 @@ import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.itemId
 import voice.core.data.Book
 import voice.core.data.Bookmark
-import voice.core.data.isRemote
 import voice.core.data.markForPosition
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
@@ -44,16 +43,16 @@ internal class BookmarkSync(
     serverBookmarks: List<AbsBookmark>,
     books: List<Book>? = null,
   ) = mutex.withLock {
-    val api = http.authenticatedApi(account.serverUrl)
-    val remoteBooks = (books ?: bookRepository.all()).filter { it.id.isRemote }
+    val api = http.authenticatedApi(account)
+    val remoteBooks = books ?: bookRepository.all()
     val serverByItem = serverBookmarks.groupBy { it.libraryItemId }
     val synced = syncedBookmarksStore.data.first().toMutableMap()
-    val syncedByItem = synced.keys.groupBy { it.substringBeforeLast('@') }
+    val syncedByBook = synced.keys.groupBy { it.substringBeforeLast('@') }
     try {
       remoteBooks.forEach { book ->
-        val itemId = book.id.itemId ?: return@forEach
+        val itemId = account.itemId(book.id) ?: return@forEach
         val server = serverByItem[itemId].orEmpty()
-        val previousKeys = syncedByItem[itemId].orEmpty()
+        val previousKeys = syncedByBook[book.id.value].orEmpty()
         syncBook(api, book, itemId, server, previousKeys, synced)
       }
     } catch (_: IOException) {} finally {
@@ -69,8 +68,8 @@ internal class BookmarkSync(
     previousKeys: List<String>,
     synced: MutableMap<String, String>,
   ) {
-    val local = bookmarkRepo.bookmarks(book.content).associateBy { key(itemId, book.secondOf(it)) }
-    val onServer = server.associateBy { key(itemId, it.time.toLong()) }
+    val local = bookmarkRepo.bookmarks(book.content).associateBy { book.key(book.secondOf(it)) }
+    val onServer = server.associateBy { book.key(it.time.toLong()) }
 
     previousKeys.forEach { key ->
       if (key !in local && key !in onServer) synced -= key
@@ -130,10 +129,7 @@ internal class BookmarkSync(
     }
   }
 
-  private fun key(
-    itemId: String,
-    second: Long,
-  ): String = "$itemId@$second"
+  private fun Book.key(second: Long): String = "${id.value}@$second"
 }
 
 private fun Response<Unit>.isSuccessfulOrGone(): Boolean = isSuccessful || code() == 404

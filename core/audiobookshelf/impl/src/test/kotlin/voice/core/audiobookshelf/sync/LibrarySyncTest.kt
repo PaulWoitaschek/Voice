@@ -9,7 +9,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import mockwebserver3.Dispatcher
@@ -30,6 +32,7 @@ import voice.core.audiobookshelf.api.BatchGetResponse
 import voice.core.audiobookshelf.api.LibrariesResponse
 import voice.core.audiobookshelf.api.LibraryItemsResponse
 import voice.core.audiobookshelf.audiobookshelfJson
+import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.BookContent
@@ -45,24 +48,22 @@ class LibrarySyncTest {
 
   private val server = MockWebServer()
   private lateinit var accountStore: AccountStore
+  private lateinit var account: Account
 
   @Before
   fun setUp() {
     server.start()
-    accountStore =
-      AccountStore(
-        MemoryDataStore<Account?>(
-          Account(
-            serverUrl = server.url("/").toString(),
-            userId = "user",
-            username = "paul",
-            accessToken = "access",
-            refreshToken = "refresh",
-            libraryIds = listOf("library"),
-            serverVersion = "2.37.1",
-          ),
-        ),
+    account =
+      Account(
+        serverUrl = server.url("/").toString(),
+        userId = "user",
+        username = "paul",
+        accessToken = "access",
+        refreshToken = "refresh",
+        libraryIds = listOf("library"),
+        serverVersion = "2.37.1",
       )
+    accountStore = AccountStore(MemoryDataStore<Account?>(account))
   }
 
   @After
@@ -73,8 +74,8 @@ class LibrarySyncTest {
   @Test
   fun `a book that didn't change gets its library, and the libraries their names`() = runTest {
     val item = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
-    val chapters = item.chapters()!!
-    val stored = item.toBookContent(chapters, existing = null).copy(serverLibraryId = null)
+    val chapters = item.chapters(account)!!
+    val stored = item.toBookContent(account, chapters, existing = null).copy(serverLibraryId = null)
     val contentRepo = contentRepo(stored)
     val chapterRepo =
       mockk<ChapterRepo> {
@@ -88,11 +89,24 @@ class LibrarySyncTest {
   }
 
   @Test
+  fun `a late library response cannot rename libraries after the same listener signs in again`() =
+    runTest {
+      val next = account.copy(loginId = Uuid.random(), libraryNames = mapOf("library" to "New"))
+
+      syncLargeLibrary(emptyContentRepo(), emptyList()) {
+        val _ = runBlocking { accountStore.updateData { next } }
+        LibrariesResponse(listOf(AbsLibrary("library", "Old", "book")))
+      }
+
+      assertEquals(next, accountStore.data.first())
+    }
+
+  @Test
   fun `a free book stays in the library when the server doesn't have it`() = runTest {
     val item = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
-    val chapters = item.chapters()!!
-    val stored = item.toBookContent(chapters, existing = null).copy(serverLibraryId = null)
-    val gone = stored.copy(id = BookId("abs://item/gone"))
+    val chapters = item.chapters(account)!!
+    val stored = item.toBookContent(account, chapters, existing = null).copy(serverLibraryId = null)
+    val gone = stored.copy(id = account.bookId("gone"))
     val freeBook = freeBook().content
     val contentRepo =
       mockk<BookContentRepo>(relaxUnitFun = true) {
@@ -112,7 +126,10 @@ class LibrarySyncTest {
   @Test
   fun `a book the server flags gets its library and stays as it is`() = runTest {
     val item = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
-    val stored = item.toBookContent(item.chapters()!!, existing = null).copy(serverLibraryId = null)
+    val stored =
+      item
+        .toBookContent(account, item.chapters(account)!!, existing = null)
+        .copy(serverLibraryId = null)
     val contentRepo = contentRepo(stored)
 
     sync(item.copy(isMissing = true), contentRepo, chapterRepo = mockk())
@@ -124,11 +141,11 @@ class LibrarySyncTest {
   fun `a cover file a backup left out goes, so the book loads its cover from the server`() =
     runTest {
       val item = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
-      val content = item.toBookContent(item.chapters()!!, existing = null)
+      val content = item.toBookContent(account, item.chapters(account)!!, existing = null)
       val stored = content.copy(metadata = content.metadata.copy(cover = File("missing.jpg")))
       val contentRepo = contentRepo(stored)
 
-      sync(item, contentRepo, chapterRepo(item.chapters()!!))
+      sync(item, contentRepo, chapterRepo(item.chapters(account)!!))
 
       coVerify { contentRepo.put(listOf(content)) }
     }
@@ -136,11 +153,11 @@ class LibrarySyncTest {
   @Test
   fun `a cover file of an older version stays, so a downloaded book keeps it offline`() = runTest {
     val item = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
-    val content = item.toBookContent(item.chapters()!!, existing = null)
+    val content = item.toBookContent(account, item.chapters(account)!!, existing = null)
     val cover = createTempFile().toFile()
     val contentRepo = contentRepo(content.copy(metadata = content.metadata.copy(cover = cover)))
 
-    sync(item, contentRepo, chapterRepo(item.chapters()!!))
+    sync(item, contentRepo, chapterRepo(item.chapters(account)!!))
 
     assertTrue(cover.exists())
     coVerify(exactly = 0) { contentRepo.put(match<List<BookContent>> { it.isNotEmpty() }) }
@@ -149,7 +166,7 @@ class LibrarySyncTest {
   @Test
   fun `a book that changed on the server drops its old cover file`() = runTest {
     val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")), updatedAt = 1_000)
-    val content = before.toBookContent(before.chapters()!!, existing = null)
+    val content = before.toBookContent(account, before.chapters(account)!!, existing = null)
     val cover = createTempFile().toFile()
     val stored = content.copy(metadata = content.metadata.copy(cover = cover))
     val written = mutableListOf<List<BookContent>>()
@@ -162,7 +179,7 @@ class LibrarySyncTest {
     sync(
       changed,
       contentRepo,
-      chapterRepo(before.chapters()!!),
+      chapterRepo(before.chapters(account)!!),
       bookmarkRepo = mockk { coEvery { bookmarks(any()) } returns emptyList() },
       listed = true,
     )
@@ -190,8 +207,8 @@ class LibrarySyncTest {
   @Test
   fun `a seek while the sync stores a book keeps its place`() = runTest {
     val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")), updatedAt = 1_000)
-    val previousChapters = before.chapters()!!
-    var current = before.toBookContent(previousChapters, existing = null)
+    val previousChapters = before.chapters(account)!!
+    var current = before.toBookContent(account, previousChapters, existing = null)
     val contentRepo =
       mockk<BookContentRepo> {
         coEvery { all() } answers { listOf(current) }
@@ -230,8 +247,8 @@ class LibrarySyncTest {
   @Test
   fun `a seek while the sync writes a batch of books keeps its place`() = runTest {
     val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")), updatedAt = 1_000)
-    val chapters = before.chapters()!!
-    var current = before.toBookContent(chapters, existing = null)
+    val chapters = before.chapters(account)!!
+    var current = before.toBookContent(account, chapters, existing = null)
     val added = item(tracks = listOf(track(1, 0.0, 60.0, "b.mp3")), id = "added")
     val contentRepo =
       mockk<BookContentRepo> {
@@ -240,7 +257,7 @@ class LibrarySyncTest {
         coEvery { put(any<List<BookContent>>()) } answers
           {
             val written = firstArg<List<BookContent>>()
-            if (written.any { it.id.value == "abs://item/added" }) {
+            if (written.any { it.id == account.bookId("added") }) {
               current = current.copy(positionInChapter = 20_000)
             }
             written.filter { it.id == current.id }.forEach { current = it }
@@ -293,7 +310,7 @@ class LibrarySyncTest {
   @Test
   fun `a book whose changed version has a track without a duration stays as it was`() = runTest {
     val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")), updatedAt = 1_000)
-    val stored = before.toBookContent(before.chapters()!!, existing = null)
+    val stored = before.toBookContent(account, before.chapters(account)!!, existing = null)
     val contentRepo = contentRepo(stored)
     val changed =
       before.copy(
@@ -303,7 +320,7 @@ class LibrarySyncTest {
     server.enqueue(json(LibraryItemsResponse(results = listOf(changed), total = 1)))
     server.enqueue(json(BatchGetResponse(listOf(changed))))
 
-    sync(changed, contentRepo, chapterRepo(before.chapters()!!), listed = true)
+    sync(changed, contentRepo, chapterRepo(before.chapters(account)!!), listed = true)
 
     coVerify(exactly = 0) { contentRepo.put(match<List<BookContent>> { it.isNotEmpty() }) }
   }
@@ -345,6 +362,7 @@ class LibrarySyncTest {
     contentRepo: BookContentRepo,
     items: List<AbsLibraryItem>,
     failure: MockResponse? = null,
+    libraries: () -> LibrariesResponse = { LibrariesResponse(emptyList()) },
   ) {
     val itemsById = items.associateBy { it.id }
     var batches = 0
@@ -371,7 +389,7 @@ class LibrarySyncTest {
                   .libraryItemIds
               json(BatchGetResponse(ids.map(itemsById::getValue)))
             }
-            path == "/api/libraries" -> json(LibrariesResponse(emptyList()))
+            path == "/api/libraries" -> json(libraries())
             else -> MockResponse(code = 404)
           }
         }

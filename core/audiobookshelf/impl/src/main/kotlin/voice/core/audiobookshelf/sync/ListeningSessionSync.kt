@@ -1,15 +1,14 @@
 package voice.core.audiobookshelf.sync
 
 import dev.zacsweers.metro.Inject
-import java.security.MessageDigest
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.first
-import voice.core.audiobookshelf.AudiobookshelfIds
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.audiobookshelf.api.AbsMediaProgress
 import voice.core.audiobookshelf.api.AudiobookshelfApi
+import voice.core.audiobookshelf.bookId
 import voice.core.data.ServerListeningSession
 import voice.core.data.repo.ListeningStatsRepo
 
@@ -23,10 +22,7 @@ internal class ListeningSessionSync(
     api: AudiobookshelfApi,
     progress: List<AbsMediaProgress>,
   ) {
-    val source =
-      MessageDigest.getInstance("SHA-256")
-        .digest("${account.serverUrl}\n${account.userId}".encodeToByteArray())
-        .toHexString()
+    val source = account.ownerKey
     val sessions = mutableListOf<ServerListeningSession>()
     val latest = System.currentTimeMillis() + 1.days.inWholeMilliseconds
     var page = 0
@@ -44,7 +40,7 @@ internal class ListeningSessionSync(
           ServerListeningSession(
             source = source,
             sessionId = session.id,
-            bookId = AudiobookshelfIds.bookId(itemId),
+            bookId = account.bookId(itemId),
             title = session.displayTitle.ifBlank { itemId },
             startedAtMillis = session.startedAt,
             listenedMillis = listened,
@@ -63,7 +59,7 @@ internal class ListeningSessionSync(
         ServerListeningSession(
           source = source,
           sessionId = "finish:$itemId",
-          bookId = AudiobookshelfIds.bookId(itemId),
+          bookId = account.bookId(itemId),
           title = "",
           startedAtMillis = finishedAt,
           listenedMillis = 0,

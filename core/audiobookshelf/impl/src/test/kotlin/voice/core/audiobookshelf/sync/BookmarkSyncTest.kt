@@ -44,9 +44,12 @@ class BookmarkSyncTest {
       chapters = listOf(AbsChapter(0.0, 60.0, "One"), AbsChapter(60.0, 120.0, "Two")),
       id = "item",
     )
-  private val chapters = item.chapters()!!
-  private val book =
-    item.toBookContent(chapters, existing = null).let { Book(it, chapters, CustomMetadata(it.id)) }
+  private val chapters by lazy { item.chapters(account)!! }
+  private val book by lazy {
+    item.toBookContent(account, chapters, existing = null).let {
+      Book(it, chapters, CustomMetadata(it.id))
+    }
+  }
   private val synced = MemoryDataStore<Map<String, String>>(emptyMap())
   private val bookmarkRepo =
     mockk<BookmarkRepo>(relaxUnitFun = true) {
@@ -86,7 +89,7 @@ class BookmarkSyncTest {
     val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
     assertEquals(80.0, body.getValue("time").jsonPrimitive.double)
     assertEquals("Two", body.getValue("title").jsonPrimitive.content)
-    assertEquals(mapOf("item@80" to "Two"), synced.data.first())
+    assertEquals(mapOf("${book.id.value}@80" to "Two"), synced.data.first())
     coVerify(exactly = 0) {
       bookmarkRepo.addBookmark(any())
       bookmarkRepo.deleteBookmark(any())
@@ -109,7 +112,7 @@ class BookmarkSyncTest {
 
   @Test
   fun `a bookmark deleted here is deleted on the server`() = runTest {
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     server.enqueue(MockResponse(code = 200))
 
     bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old", 30.0)))
@@ -122,7 +125,7 @@ class BookmarkSyncTest {
 
   @Test
   fun `a bookmark deleted on the server is deleted here`() = runTest {
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     val bookmark = bookmark(chapter = 0, timeMs = 30_000, title = "Old")
     hasBookmarks(bookmark)
 
@@ -135,7 +138,7 @@ class BookmarkSyncTest {
   @Test
   fun `a bookmark recreated here after both sides deleted it goes to the server`() = runTest {
     val sync = bookmarkSync()
-    synced.updateData { mapOf("item@30" to "Old", "other@30" to "Other") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old", "other@30" to "Other") }
     sync.sync(account, serverBookmarks = emptyList())
 
     val replacement = bookmark(chapter = 0, timeMs = 30_000, title = "New")
@@ -149,13 +152,13 @@ class BookmarkSyncTest {
     val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
     assertEquals(30.0, body.getValue("time").jsonPrimitive.double)
     assertEquals("New", body.getValue("title").jsonPrimitive.content)
-    assertEquals(mapOf("item@30" to "New", "other@30" to "Other"), synced.data.first())
+    assertEquals(mapOf("${book.id.value}@30" to "New", "other@30" to "Other"), synced.data.first())
   }
 
   @Test
   fun `a bookmark recreated on the server after both sides deleted it shows up here`() = runTest {
     val sync = bookmarkSync()
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     sync.sync(account, serverBookmarks = emptyList())
 
     server.enqueue(MockResponse(code = 200))
@@ -165,24 +168,24 @@ class BookmarkSyncTest {
     coVerify(exactly = 1) {
       bookmarkRepo.addBookmark(match { it.time == 30_000L && it.title == "New" })
     }
-    assertEquals(mapOf("item@30" to "New"), synced.data.first())
+    assertEquals(mapOf("${book.id.value}@30" to "New"), synced.data.first())
   }
 
   @Test
   fun `a title changed on the server comes over`() = runTest {
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     val bookmark = bookmark(chapter = 0, timeMs = 30_000, title = "Old")
     hasBookmarks(bookmark)
 
     bookmarkSync().sync(account, listOf(AbsBookmark("item", "New", 30.0)))
 
     coVerify { bookmarkRepo.addBookmark(bookmark.copy(title = "New")) }
-    assertEquals(mapOf("item@30" to "New"), synced.data.first())
+    assertEquals(mapOf("${book.id.value}@30" to "New"), synced.data.first())
   }
 
   @Test
   fun `when both sides renamed a bookmark, the title of this device wins`() = runTest {
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     hasBookmarks(bookmark(chapter = 0, timeMs = 30_000, title = "Here"))
     server.enqueue(MockResponse(code = 200))
 
@@ -202,13 +205,13 @@ class BookmarkSyncTest {
       bookmarkRepo.addBookmark(any())
       bookmarkRepo.deleteBookmark(any())
     }
-    assertEquals(mapOf("item@30" to "Here"), synced.data.first())
+    assertEquals(mapOf("${book.id.value}@30" to "Here"), synced.data.first())
   }
 
   @Test
   fun `a bookmark another app set at a fraction of a second is deleted at its exact time`() =
     runTest {
-      synced.updateData { mapOf("item@30" to "Old") }
+      synced.updateData { mapOf("${book.id.value}@30" to "Old") }
       server.enqueue(MockResponse(code = 200))
 
       bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old", 30.6)))

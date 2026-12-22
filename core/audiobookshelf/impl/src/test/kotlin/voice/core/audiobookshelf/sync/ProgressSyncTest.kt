@@ -30,9 +30,9 @@ import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.SyncedProgress
 import voice.core.audiobookshelf.account.SyncedProgressStore
 import voice.core.audiobookshelf.api.AbsMediaProgress
+import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.Book
-import voice.core.data.BookId
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
 import voice.core.playback.LastPlaybackSpeedStore
@@ -55,8 +55,8 @@ class ProgressSyncTest {
       tracks = listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 60.0, "b.mp3")),
       id = "item",
     )
-  private val chapters = item.chapters()!!
-  private val bookId = BookId("abs://item/item")
+  private val chapters by lazy { item.chapters(account)!! }
+  private val bookId by lazy { account.bookId("item") }
   private val syncedProgress = MemoryDataStore<Map<String, SyncedProgress>>(emptyMap())
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
@@ -579,13 +579,10 @@ class ProgressSyncTest {
       coEvery { livePlaybackState(any()) } returns null
     },
   ): ProgressSync {
-    val accountStore = MemoryDataStore<Account?>(account)
+    val accountStore = AccountStore(MemoryDataStore(account))
     return ProgressSync(
-      http =
-        AudiobookshelfHttp(
-          AccountStore(accountStore),
-          OkHttpClient(),
-        ),
+      http = AudiobookshelfHttp(accountStore, OkHttpClient()),
+      accountStore = accountStore,
       bookRepository = repo,
       syncedProgressStore = SyncedProgressStore(syncedProgress),
       playStateManager = playStateManager,
@@ -606,10 +603,10 @@ class ProgressSyncTest {
     itemId: String = "item",
   ): Book {
     val serverItem = item.copy(id = itemId)
-    val chapters = serverItem.chapters()!!
+    val chapters = serverItem.chapters(account)!!
     val content =
       serverItem
-        .toBookContent(chapters, existing = null)
+        .toBookContent(account, chapters, existing = null)
         .copy(lastPlayedAt = Instant.fromEpochMilliseconds(lastPlayedAt))
     return Book(content, chapters, CustomMetadata(content.id)).let { book ->
       val position = book.positionAt(positionMs)

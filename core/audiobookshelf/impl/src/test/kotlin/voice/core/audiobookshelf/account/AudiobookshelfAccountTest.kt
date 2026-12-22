@@ -16,11 +16,10 @@ import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.serverBook
 import voice.core.audiobookshelf.sync.AudiobookshelfSync
-import voice.core.audiobookshelf.sync.ProgressSync
-import voice.core.data.BookContent
+import voice.core.audiobookshelf.testAccount
 import voice.core.data.BookId
-import voice.core.data.repo.BookContentRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 
 class AudiobookshelfAccountTest {
@@ -28,27 +27,13 @@ class AudiobookshelfAccountTest {
   private val serverBook = serverBook().content
   private val freeBook = freeBook().content
 
-  private val accountStore =
-    AccountStore(
-      MemoryDataStore<Account?>(
-        Account(
-          serverUrl = "https://audiobooks.example.com/",
-          userId = "user",
-          username = "paul",
-          accessToken = "access",
-          refreshToken = "refresh",
-          libraryIds = listOf("library"),
-          serverVersion = "2.37.1",
-        ),
-      ),
-    )
+  private val accountStore = AccountStore(MemoryDataStore<Account?>(testAccount))
   private val downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true)
-  private val contentRepo =
-    mockk<BookContentRepo>(relaxUnitFun = true) {
-      coEvery { all() } returns listOf(serverBook, freeBook)
+  private val sync = mockk<AudiobookshelfSync>(relaxUnitFun = true)
+  private val playerController =
+    mockk<PlayerController>(relaxUnitFun = true) {
+      coEvery { livePlaybackState() } returns null
     }
-  private val progressSync = mockk<ProgressSync>(relaxUnitFun = true)
-  private val playerController = mockk<PlayerController>(relaxUnitFun = true)
   private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null))
 
   private val account =
@@ -59,10 +44,8 @@ class AudiobookshelfAccountTest {
           coEvery { api(any()).logout(any()) } throws IOException()
         },
       previews = mockk(),
-      sync = mockk<AudiobookshelfSync>(relaxUnitFun = true),
-      progressSync = progressSync,
+      sync = sync,
       downloads = downloads,
-      contentRepo = contentRepo,
       currentBookStore = currentBookStore,
       playerController = playerController,
       analytics = mockk(relaxUnitFun = true),
@@ -73,9 +56,7 @@ class AudiobookshelfAccountTest {
     account.signOut()
 
     assertNull(accountStore.data.first())
-    coVerify { contentRepo.put(serverBook.copy(isActive = false)) }
-    coVerify(exactly = 0) { contentRepo.put(match<BookContent> { it.id == freeBook.id }) }
-    coVerify { progressSync.forget(setOf(serverBook.id)) }
+    coVerify { sync.hideOtherAccounts(null) }
   }
 
   @Test
@@ -94,7 +75,7 @@ class AudiobookshelfAccountTest {
     account.signOut()
 
     assertEquals(freeBook.id, currentBookStore.data.first())
-    verify(exactly = 0) { playerController.pause() }
+    verify(exactly = 0) { playerController.unload(any()) }
   }
 
   @Test
@@ -103,7 +84,35 @@ class AudiobookshelfAccountTest {
 
     account.signOut()
 
-    assertNull(currentBookStore.data.first())
-    verify { playerController.pause() }
+    verify { playerController.unload(serverBook.id) }
+  }
+
+  @Test
+  fun `a loaded server book is unloaded even after the selection changes`() = runTest {
+    currentBookStore.updateData { freeBook.id }
+    coEvery { playerController.livePlaybackState() } returns
+      LivePlaybackState(
+        serverBook.id,
+        serverBook.currentChapter,
+        1000,
+        isPlaying = false,
+        playbackSpeed = 1F,
+      )
+
+    account.signOut()
+
+    verify { playerController.unload(serverBook.id) }
+    assertEquals(freeBook.id, currentBookStore.data.first())
+  }
+
+  @Test
+  fun `a delayed sign out cannot disconnect another login`() = runTest {
+    val next = testAccount.copy(userId = "other")
+    accountStore.updateData { next }
+
+    account.signOut(testAccount)
+
+    assertEquals(next, accountStore.data.first())
+    coVerify(exactly = 0) { downloads.removeServerDownloads() }
   }
 }

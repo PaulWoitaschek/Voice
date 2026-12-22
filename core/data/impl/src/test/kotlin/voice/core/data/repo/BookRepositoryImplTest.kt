@@ -7,6 +7,7 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -43,6 +44,23 @@ class BookRepositoryImplTest {
   @After
   fun tearDown() {
     db.close()
+  }
+
+  @Test
+  fun `a stored media id cannot reopen a server book after sign out`() = runTest {
+    val book =
+      content(name = "Dune", author = "Herbert")
+        .copy(id = BookId("abs://item/owner/item"), positionInChapter = 500)
+    chapterRepo.put(chapter())
+    contentRepo.put(book)
+    assertEquals(500, repo.get(book.id)?.position)
+
+    repo.updateBook(book.id) { it.copy(isActive = false) }
+
+    assertNull(repo.get(book.id))
+    assertNull(repo.flow(book.id).first())
+    repo.updateBook(book.id) { it.copy(isActive = true) }
+    assertEquals(500, repo.get(book.id)?.position)
   }
 
   @Test

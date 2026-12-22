@@ -23,7 +23,6 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.runner.RunWith
 import retrofit2.HttpException
 import retrofit2.Response
-import voice.core.audiobookshelf.AudiobookshelfIds
 import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.ServerReachability
 import voice.core.audiobookshelf.account.Account
@@ -36,11 +35,17 @@ import voice.core.audiobookshelf.api.AbsUser
 import voice.core.audiobookshelf.api.AudiobookshelfApi
 import voice.core.audiobookshelf.api.ListeningSessionsResponse
 import voice.core.audiobookshelf.audiobookshelfJson
+import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
+import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.audiobookshelf.serverBook
+import voice.core.data.BookId
 import voice.core.data.ServerListeningSession
+import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningStatsRepo
+import voice.core.data.store.CurrentBookStore
 
 @RunWith(AndroidJUnit4::class)
 class AudiobookshelfSyncTest {
@@ -80,7 +85,14 @@ class AudiobookshelfSyncTest {
   private val stats = mockk<ListeningStatsRepo>(relaxUnitFun = true)
   private val preferences = PreferencesStore(MemoryDataStore(Preferences(deviceId = "phone")))
   private val context = mockk<Context>()
-  private val accountStore = mockk<AccountStore> { every { data } returns flowOf(account) }
+  private val accountStore = AccountStore(MemoryDataStore<Account?>(account))
+  private val books =
+    mockk<BookRepository>(relaxUnitFun = true) {
+      coEvery { all() } returns emptyList()
+      every { flow() } returns flowOf(emptyList())
+    }
+  private val current = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val contents = mockk<BookContentRepo> { coEvery { all() } returns emptyList() }
   private val sync =
     AudiobookshelfSync(
       accountStore = accountStore,
@@ -91,15 +103,35 @@ class AudiobookshelfSyncTest {
       downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true),
       listeningSessionReporter = mockk(relaxUnitFun = true),
       listeningSessionSync = ListeningSessionSync(preferences, stats),
-      bookRepository =
-        mockk<BookRepository> {
-          coEvery { all() } returns emptyList()
-          every { flow() } returns flowOf(emptyList())
-        },
-      contentRepo = mockk(),
+      bookRepository = books,
+      contentRepo = contents,
+      currentBookStore = current,
       playStateManager = mockk(),
       context = context,
     )
+
+  @Test
+  fun `a restored library hides books without a matching owner and clears the old selection`() =
+    runTest {
+      val mine = serverBook(account = account).content
+      val other = serverBook(account = account.copy(userId = "other")).content
+      val legacy = mine.copy(id = BookId("abs://item/dune"))
+      coEvery { contents.all() } returns listOf(mine, other, legacy, freeBook().content)
+      current.updateData { legacy.id }
+
+      sync.hideOtherAccounts(account)
+
+      assertEquals(null, current.data.first())
+      coVerify { books.updateBooks(setOf(other.id, legacy.id), any()) }
+    }
+
+  @Test
+  fun `a server response for a different listener cannot start a sync`() = runTest {
+    coEvery { api.me() } returns AbsUser("other", "other", mediaProgress = firstProgress)
+    sync.syncNow(account)
+    coVerify(exactly = 0) { progressSync.syncAll(any(), any(), any()) }
+    coVerify(exactly = 0) { librarySync.sync(any()) }
+  }
 
   @Test
   fun `the initial sync runs when Android refuses to let Voice watch the network`() = runTest {
@@ -216,7 +248,7 @@ class AudiobookshelfSyncTest {
         ServerListeningSession(
           source.captured,
           "c",
-          AudiobookshelfIds.bookId("outside"),
+          account.bookId("outside"),
           "Second",
           200,
           30250,
@@ -225,7 +257,7 @@ class AudiobookshelfSyncTest {
         ServerListeningSession(
           source.captured,
           "d",
-          AudiobookshelfIds.bookId("book:older"),
+          account.bookId("book:older"),
           "Third",
           50,
           15000,
@@ -255,17 +287,24 @@ class AudiobookshelfSyncTest {
     coVerify { stats.saveServerSessions(any(), capture(sessions)) }
     val finish = sessions.captured.single()
     assertEquals("finish:item", finish.sessionId)
-    assertEquals(AudiobookshelfIds.bookId("item"), finish.bookId)
+    assertEquals(account.bookId("item"), finish.bookId)
     assertEquals(700L, finish.finishedAtMillis)
     assertEquals(0L, finish.listenedMillis)
   }
 
   @Test
   fun `listening history belongs to one server and user across logins`() = runTest {
-    sync.syncNow(account)
-    sync.syncNow(account.copy(accessToken = "new"))
-    sync.syncNow(account.copy(userId = "another"))
-    sync.syncNow(account.copy(serverUrl = "https://another.example.com/"))
+    for (login in
+      listOf(
+        account,
+        account.copy(accessToken = "new"),
+        account.copy(userId = "another"),
+        account.copy(serverUrl = "https://another.example.com/"),
+      )) {
+      accountStore.updateData { login }
+      coEvery { api.me() } returns AbsUser(login.userId, login.username)
+      sync.syncNow(login)
+    }
 
     val sources = mutableListOf<String>()
     coVerify { stats.saveServerSessions(capture(sources), any()) }
