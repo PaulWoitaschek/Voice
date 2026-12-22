@@ -420,7 +420,10 @@ class BookOverviewViewModel(
   }
 
   private fun sources(): Flow<List<Pair<LibrarySource, String>>> {
-    return combine(audiobookFolders.all(), serverLibrary.libraries) { folders, libraries ->
+    return combine(audiobookFolders.all(), serverLibrary.libraries, freeBookLibrary.rssSources) {
+      folders,
+      libraries,
+      feeds ->
       // product: a book that is a folder or a file of its own can be hidden on its own
       val sourceFolders =
         listOf(FolderType.Root, FolderType.Author, FolderType.Auto).flatMap {
@@ -429,7 +432,8 @@ class BookOverviewViewModel(
       sourceFolders
         .map { LibrarySource.Folder(it.uri.toString()) to it.documentFile.nameWithoutExtension() }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.second }) +
-        libraries.map { LibrarySource.ServerLibrary(it.id) to it.name }
+        libraries.map { LibrarySource.ServerLibrary(it.id) to it.name } +
+        feeds.map { (id, name) -> LibrarySource.RssFeed(id) to name }
     }
   }
 

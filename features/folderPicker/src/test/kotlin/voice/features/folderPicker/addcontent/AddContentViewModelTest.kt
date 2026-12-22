@@ -18,6 +18,8 @@ import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
+import voice.core.featureflag.FeatureFlagFactory
+import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.freebooks.FreeBooksExperiment
 import voice.features.folderPicker.findBooks.FindBooksExperiment
 import voice.features.folderPicker.folderPicker.FileTypeSelection
@@ -37,6 +39,36 @@ class AddContentViewModelTest {
       every { inTestGroup } returns this@AddContentViewModelTest.inTestGroup
     }
   private val uri = mockk<Uri>()
+  private val rssFeeds = MemoryFeatureFlag(false)
+
+  @Test
+  fun `RSS feeds are off by default`() {
+    val factory =
+      mockk<FeatureFlagFactory> {
+        every { boolean("rss_feeds", any(), any()) } answers
+          {
+            MemoryFeatureFlag(thirdArg<Boolean>())
+          }
+      }
+
+    assertEquals(false, RssFeedsFeatureFlag(factory).get())
+  }
+
+  @Test
+  fun `setup and add books open the RSS preview independently of free audio series`() = runTest {
+    for (origin in Origin.entries) {
+      val model = viewModel(origin)
+      rssFeeds.value = true
+      inTestGroup.value = false
+      assertEquals(true, model.showRssFeeds.first())
+      model.addRssFeed()
+      verify { navigator.goTo(Destination.AddRssFeed(origin)) }
+
+      inTestGroup.value = true
+      rssFeeds.value = false
+      assertEquals(false, model.showRssFeeds.first())
+    }
+  }
 
   @Test
   fun `onboarding, add books, test group, the screen shows find free audio series`() = runTest {
@@ -116,7 +148,7 @@ class AddContentViewModelTest {
     verify { navigator.goTo(destination) }
   }
 
-  private fun TestScope.viewModel() =
+  private fun TestScope.viewModel(origin: Origin = Origin.Onboarding) =
     AddContentViewModel(
       audiobookFolders = audiobookFolders,
       navigator = navigator,
@@ -124,7 +156,8 @@ class AddContentViewModelTest {
       analytics = analytics,
       findBooksExperiment = findBooksExperiment,
       freeBooksExperiment = freeBooksExperiment,
+      rssFeeds = RssFeedsFeatureFlag(rssFeeds),
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
-      origin = Origin.Onboarding,
+      origin = origin,
     )
 }

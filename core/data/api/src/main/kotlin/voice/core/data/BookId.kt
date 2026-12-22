@@ -22,6 +22,7 @@ public data class BookId(val value: String) {
 }
 
 public const val AUDIOBOOKSHELF_SCHEME: String = "abs"
+public const val RSS_SCHEME: String = "rss"
 
 public val BookId.isRemote: Boolean
   get() = value.startsWith("$AUDIOBOOKSHELF_SCHEME:")
@@ -40,6 +41,17 @@ public val BookId.audioSeriesIdentifier: String?
 
 public val BookId.isAudioSeries: Boolean
   get() = audioSeriesIdentifier != null
+
+public val BookId.rssFeedId: String?
+  get() =
+    audioSeriesIdentifier
+      ?.takeIf { it.startsWith("rss/") }
+      ?.removePrefix("rss/")
+      ?.substringBefore('/')
+      ?.takeIf { it.isNotEmpty() }
+
+public val BookId.isCatalogSeries: Boolean
+  get() = isAudioSeries && rssFeedId == null
 
 public val BookId.isStreamed: Boolean
   get() = isRemote || isAudioSeries

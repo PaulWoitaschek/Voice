@@ -33,9 +33,18 @@ class ContentTypeChoicesTest {
 
     compose.onNodeWithText("Connect Audiobookshelf").assertExists()
     compose.onAllNodesWithText("Find free audio series").assertCountEquals(0)
+    compose.onNodeWithText("Add RSS feed").assertDoesNotExist()
   }
 
-  private fun setContent(onFindFreeBooks: (() -> Unit)?) {
+  @Test
+  fun `listeners with just a feed link can skip the folder picker`() {
+    setContent(onFindFreeBooks = null, onAddRssFeed = {})
+
+    compose.onNodeWithText("Add RSS feed").assertExists()
+    compose.onNodeWithText("Find free audio series").assertDoesNotExist()
+  }
+
+  private fun setContent(onFindFreeBooks: (() -> Unit)?, onAddRssFeed: (() -> Unit)? = null) {
     compose.setContent {
       VoiceTheme {
         Column {
@@ -45,6 +54,7 @@ class ContentTypeChoicesTest {
             onNoPicker = {},
             onConnectAudiobookshelf = {},
             onFindFreeBooks = onFindFreeBooks,
+            onAddRssFeed = onAddRssFeed,
           )
         }
       }

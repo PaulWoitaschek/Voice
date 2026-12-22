@@ -89,6 +89,7 @@ class StartDestinationProvider(
       audiobookFolders.hasAnyFolders() -> false
       serverAccount.isConnected() -> false
       freeBookLibrary.hasBooks.first() -> false
+      freeBookLibrary.rssSources.first().isNotEmpty() -> false
       else -> true
     }
   }

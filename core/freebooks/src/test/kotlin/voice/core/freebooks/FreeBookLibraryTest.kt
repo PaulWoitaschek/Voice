@@ -314,7 +314,7 @@ class FreeBookLibraryTest {
 
     coVerifyOrder {
       chapterRepo.put(any<List<Chapter>>())
-      contentRepo.put(any<BookContent>())
+      contentRepo.put(any<List<BookContent>>())
     }
   }
 

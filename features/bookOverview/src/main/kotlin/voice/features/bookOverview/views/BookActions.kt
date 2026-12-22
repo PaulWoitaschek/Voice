@@ -203,6 +203,7 @@ private fun BookActions(
           needsSdCard = state.needsSdCard,
           category = state.category,
           items = state.items,
+          feedRefresh = state.feedRefresh,
           onItemClick = { item ->
             if (!closing) {
               if (item == BottomSheetItem.FileCover) {
@@ -217,7 +218,11 @@ private fun BookActions(
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 bottomSheetViewModel.onAskedForNotifications()
               }
-              hideThen(item)
+              if (item == BottomSheetItem.RefreshFeed) {
+                scope.launch { bottomSheetViewModel.onItemClick(item) }
+              } else {
+                hideThen(item)
+              }
             }
           },
           onStatusChange = { category ->

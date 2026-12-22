@@ -55,5 +55,7 @@ fun AddContent(origin: Origin) {
     onConnectAudiobookshelf = viewModel::connectAudiobookshelf,
     onFindFreeBooks = viewModel::findFreeBooks,
     showFreeBooks = remember(viewModel) { viewModel.showFreeBooks }.collectAsState(false).value,
+    onAddRssFeed =
+      if (viewModel.showRssFeeds.collectAsState(false).value) viewModel::addRssFeed else null,
   )
 }
