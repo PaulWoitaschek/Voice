@@ -10,6 +10,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -18,6 +19,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -99,11 +103,7 @@ internal constructor(
       accountStore.withLoginLock { hideOtherAccounts(accountStore.data.first()) }
     }
     listeningSessionReporter.start(scope)
-    scope.launch {
-      accountStore.activeLogin.collectLatest { account ->
-        if (account != null) pushLocalChanges(account)
-      }
-    }
+    scope.launch { pushLocalChanges() }
     syncWhenOnline()
     sync(force = true)
   }
@@ -204,38 +204,54 @@ internal constructor(
     }
   }
 
-  // guard: a book that moved since Voice started, like after a seek. What moved before goes through
-  // the sync, which first
-  // checks whether another device listened since.
-  private suspend fun pushLocalChanges(account: Account) {
-    var previous: Map<BookId, Long>? = null
+  internal suspend fun pushLocalChanges() {
+    accountStore.activeLogin.collectLatest { account ->
+      if (account != null) pushLocalChanges(account)
+    }
+  }
+
+  private suspend fun pushLocalChanges(account: Account) = coroutineScope {
+    class Watcher(bookId: BookId) {
+      val signals = Channel<Unit>(Channel.CONFLATED)
+      val retry = AtomicBoolean()
+      val job = launch {
+        signals.receiveAsFlow().debounce(3.seconds).collect {
+          // mirror: [ListeningSessionReporter] sends the position of the book that plays
+          val playing = playStateManager.playState == PlayStateManager.PlayState.Playing(bookId)
+          if (playing || bookId in pendingFiles) return@collect
+          val pushed =
+            try {
+              progressSync.push(account, bookId)
+            } catch (_: IOException) {
+              false
+            }
+          retry.set(!pushed)
+        }
+      }
+    }
+
+    var previous = emptyMap<BookId, Long>()
+    val watchers = mutableMapOf<BookId, Watcher>()
     bookRepository
       .flow()
       .map { books ->
-        books.filter { account.itemId(it.id) != null }.associate { it.id to it.position }
+        books
+          .filter { account.itemId(it.id) != null && it.id !in pendingFiles }
+          .associate { it.id to it.position }
       }
       .distinctUntilChanged()
-      // perf: while playing the position changes all the time and the listening session sends it
-      .debounce(3.seconds)
       .collect { positions ->
-        val before = previous
-        if (before == null) {
-          previous = positions
-          return@collect
+        for (removed in watchers.keys - positions.keys) {
+          watchers.remove(removed)?.job?.cancel()
         }
-        // mirror: [ListeningSessionReporter] sends the position of the book that plays
-        val playing = (playStateManager.playState as? PlayStateManager.PlayState.Playing)?.bookId
-        val moved =
-          positions.keys.filter { it in before && before[it] != positions[it] && it != playing }
-        val pushed = mutableSetOf<BookId>()
-        for (bookId in moved) {
-          if (!progressSync.push(account, bookId)) break
-          pushed += bookId
+        for ((bookId, position) in positions) {
+          // order: only the full sync can compare a stored position with the server on first read.
+          val before = previous[bookId] ?: continue
+          val retry = watchers[bookId]?.retry?.getAndSet(false) == true
+          if (!retry && before == position) continue
+          val _ = watchers.getOrPut(bookId) { Watcher(bookId) }.signals.trySend(Unit)
         }
-        // guard: what couldn't go up stays moved, so it goes up with the next change
-        previous = positions.mapValues { (bookId, position) ->
-          if (bookId in moved && bookId !in pushed) before.getValue(bookId) else position
-        }
+        previous = positions
       }
   }
 

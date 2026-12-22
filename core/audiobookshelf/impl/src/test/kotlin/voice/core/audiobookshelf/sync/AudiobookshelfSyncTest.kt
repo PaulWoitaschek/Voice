@@ -14,12 +14,20 @@ import io.mockk.slot
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.runner.RunWith
@@ -45,6 +53,7 @@ import voice.core.audiobookshelf.download.AudiobookshelfDownloads
 import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.serverBook
+import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.Bookmark
 import voice.core.data.ServerListeningSession
@@ -127,6 +136,204 @@ class AudiobookshelfSyncTest {
       playStateManager = PlayStateManager(state),
       context = context,
     )
+
+  private fun TestScope.observe(vararg initial: Book): MutableStateFlow<List<Book>> {
+    val library = MutableStateFlow(initial.toList())
+    every { books.flow() } returns library
+    coEvery { progressSync.push(account, any()) } returns true
+    backgroundScope.launch { sync.pushLocalChanges() }
+    runCurrent()
+    return library
+  }
+
+  private fun Book.at(position: Long) = update { it.copy(positionInChapter = position) }
+
+  @Test
+  fun `a seek right after startup goes up once and stored places wait for the full sync`() =
+    runTest {
+      val first = serverBook("first", account).at(5_000)
+      val second = serverBook("second", account).at(8_000)
+      val library = observe(first, second)
+      library.value = listOf(first.at(9_000), second)
+      advanceTimeBy(1_000)
+      library.value = listOf(first.at(11_000), second, serverBook("third", account).at(4_000))
+      advanceTimeBy(4_000)
+
+      coVerify(exactly = 1) {
+        val _ = progressSync.push(account, first.id)
+      }
+      coVerify(exactly = 1) {
+        val _ = progressSync.push(any(), any())
+      }
+    }
+
+  @Test
+  fun `a book that leaves and returns starts with a fresh position`() = runTest {
+    val book = serverBook("item", account)
+    val library = observe(book)
+    library.value = listOf(book.at(5_000))
+    advanceTimeBy(1_000)
+    library.value = emptyList()
+    runCurrent()
+    library.value = listOf(book.at(9_000))
+    advanceTimeBy(4_000)
+
+    coVerify(exactly = 0) {
+      val _ = progressSync.push(any(), any())
+    }
+  }
+
+  @Test
+  fun `a late failure cannot retry the stored position of a book that returns`() = runTest {
+    val first = serverBook("first", account)
+    val second = serverBook("second", account)
+    val library = observe(first, second)
+    val reply = CompletableDeferred<Boolean>()
+    coEvery { progressSync.push(account, first.id) } coAnswers
+      {
+        withContext(NonCancellable) { reply.await() }
+      }
+    library.value = listOf(first.at(5_000), second)
+    advanceTimeBy(4_000)
+    library.value = listOf(second)
+    runCurrent()
+    reply.complete(false)
+    runCurrent()
+    library.value = listOf(first.at(9_000), second)
+    runCurrent()
+    library.value = listOf(first.at(9_000), second.at(7_000))
+    advanceTimeBy(4_000)
+
+    coVerify(exactly = 1) {
+      val _ = progressSync.push(account, first.id)
+    }
+    coVerify(exactly = 1) {
+      val _ = progressSync.push(account, second.id)
+    }
+  }
+
+  @Test
+  fun `a slow push holds up only the next seek in the same book`() = runTest {
+    val first = serverBook("first", account)
+    val second = serverBook("second", account)
+    val library = observe(first, second)
+    val reply = CompletableDeferred<Boolean>()
+    coEvery { progressSync.push(account, first.id) } coAnswers { reply.await() }
+    advanceTimeBy(4_000)
+    library.value = listOf(first.at(5_000), second)
+    advanceTimeBy(4_000)
+    library.value = listOf(first.at(9_000), second.at(7_000))
+    advanceTimeBy(4_000)
+
+    coVerify(exactly = 1) {
+      val _ = progressSync.push(account, first.id)
+    }
+    coVerify(exactly = 1) {
+      val _ = progressSync.push(account, second.id)
+    }
+    reply.complete(true)
+    advanceTimeBy(4_000)
+    coVerify(exactly = 2) {
+      val _ = progressSync.push(account, first.id)
+    }
+  }
+
+  @Test
+  fun `one failed push leaves other books free and retries on the next change`() = runTest {
+    val first = serverBook("first", account)
+    val second = serverBook("second", account)
+    val library = observe(first, second)
+    coEvery { progressSync.push(account, first.id) } returnsMany listOf(false, true)
+    advanceTimeBy(4_000)
+    library.value = listOf(first.at(5_000), second.at(7_000))
+    advanceTimeBy(4_000)
+    coVerify(exactly = 1) {
+      val _ = progressSync.push(account, second.id)
+    }
+
+    library.value = listOf(first.at(5_000), second.at(9_000))
+    advanceTimeBy(4_000)
+    coVerify(exactly = 2) {
+      val _ = progressSync.push(account, first.id)
+    }
+    coVerify(exactly = 2) {
+      val _ = progressSync.push(account, second.id)
+    }
+  }
+
+  @Test
+  fun `a failed save after a push allows a retry and later pushes for other books`() = runTest {
+    val first = serverBook("first", account)
+    val second = serverBook("second", account)
+    val library = observe(first, second)
+    coEvery { progressSync.push(account, first.id) } throws IOException() andThen true
+    library.value = listOf(first.at(5_000), second)
+    advanceTimeBy(4_000)
+    library.value = listOf(first.at(5_000), second.at(7_000))
+    advanceTimeBy(4_000)
+
+    coVerify(exactly = 1) {
+      val _ = progressSync.push(account, second.id)
+    }
+    coVerify(exactly = 2) {
+      val _ = progressSync.push(account, first.id)
+    }
+  }
+
+  @Test
+  fun `playback and pending files leave a seek in another book free`() = runTest {
+    val playing = serverBook("playing", account)
+    val waiting = serverBook("waiting", account)
+    val other = serverBook("other", account)
+    coEvery { librarySync.sync(account, any()) } answers
+      {
+        secondArg<MutableMap<BookId, FileChangeResult>>()[waiting.id] = FileChangeResult.Rejected
+      }
+    sync.syncNow(account)
+    state.value = PlayStateManager.PlayState.Playing(playing.id)
+    val library = observe(playing, waiting, other)
+    advanceTimeBy(4_000)
+    for (second in 1..5) {
+      library.value = listOf(playing.at(second * 1_000L), waiting.at(5_000), other.at(8_000))
+      advanceTimeBy(1_000)
+    }
+
+    coVerify(exactly = 1) {
+      val _ = progressSync.push(account, other.id)
+    }
+    advanceTimeBy(4_000)
+    coVerify(exactly = 1) {
+      val _ = progressSync.push(any(), any())
+    }
+  }
+
+  @Test
+  fun `signing out cancels running and queued pushes`() = runTest {
+    val first = serverBook("first", account)
+    val second = serverBook("second", account)
+    val library = observe(first, second)
+    val cancelled = CompletableDeferred<Unit>()
+    coEvery { progressSync.push(account, first.id) } coAnswers
+      {
+        try {
+          awaitCancellation()
+        } finally {
+          cancelled.complete(Unit)
+        }
+      }
+    advanceTimeBy(4_000)
+    library.value = listOf(first.at(5_000), second)
+    advanceTimeBy(4_000)
+    library.value = listOf(first.at(5_000), second.at(7_000))
+    runCurrent()
+    accountStore.updateData { null }
+    advanceTimeBy(4_000)
+
+    assertTrue(cancelled.isCompleted)
+    coVerify(exactly = 0) {
+      val _ = progressSync.push(account, second.id)
+    }
+  }
 
   @Test
   fun `a restored library hides books without a matching owner and clears the old selection`() =
