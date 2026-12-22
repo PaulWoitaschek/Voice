@@ -263,8 +263,11 @@ class PlayerControllerImpl(
     source: ListeningEvent.Source,
   ) {
     scope.launch {
-      val position = livePlayback.position() ?: storedPosition() ?: return@launch
-      historyRecorder.record(type, source, position)
+      val live = livePlayback.position()
+      val manualStart =
+        type == ListeningEvent.Type.SleepTimerStarted && source == ListeningEvent.Source.App
+      val position = if (manualStart) selectedPosition(live) else live ?: selectedPosition()
+      historyRecorder.record(type, source, position ?: return@launch)
     }
   }
 
@@ -272,7 +275,7 @@ class PlayerControllerImpl(
     type: ListeningEvent.Type,
     to: PlaybackPosition?,
   ) {
-    val position = playbackPosition() ?: storedPosition() ?: return
+    val position = playbackPosition() ?: selectedPosition() ?: return
     historyRecorder.record(
       type = type,
       source = ListeningEvent.Source.App,
@@ -281,8 +284,9 @@ class PlayerControllerImpl(
     )
   }
 
-  private suspend fun storedPosition(): PlaybackPosition? {
+  private suspend fun selectedPosition(live: PlaybackPosition? = null): PlaybackPosition? {
     val bookId = currentBookStoreId.data.first() ?: return null
+    if (live?.bookId == bookId) return live
     val book = bookRepository.get(bookId) ?: return null
     return PlaybackPosition(bookId, book.currentChapter.id, book.positionInChapter)
   }
@@ -422,7 +426,7 @@ class PlayerControllerImpl(
       val target = book.playbackItemForPosition(id, time) ?: return
       val offset = target.positionInMediaItem(time)
       val destination = target.mark.startMs + offset
-      val from = player.playbackPosition() ?: storedPosition()
+      val from = player.playbackPosition() ?: selectedPosition()
       if (from != null) {
         historyRecorder.record(
           type = type ?: target.historyJumpType(from, destination),
