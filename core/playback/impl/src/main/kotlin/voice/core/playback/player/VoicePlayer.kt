@@ -240,6 +240,7 @@ class VoicePlayer(
     private set
 
   private var seekGeneration = 0
+  private var pendingAutoRewind: Job? = null
   private var pendingRestart: Job? = null
   private var restartOnPlay: BookId? = null
 
@@ -250,6 +251,7 @@ class VoicePlayer(
   internal fun cancelPendingSeeks() {
     seekGeneration++
     pendingSeeks = 0
+    pendingAutoRewind?.cancel()
   }
 
   private fun localCommand() {
@@ -265,18 +267,19 @@ class VoicePlayer(
   ): Job {
     val generation = seekGeneration
     pendingSeeks++
-    return scope.launch(start = start) {
-      try {
+    val job =
+      scope.launch(start = start) {
         val value = read()
         if (isActive && generation == seekGeneration) seek(value)
-      } finally {
-        if (generation == seekGeneration) pendingSeeks--
       }
-    }
+    // order: A jump can cancel the rewind before its coroutine starts.
+    job.invokeOnCompletion { if (generation == seekGeneration) pendingSeeks-- }
+    return job
   }
 
   @IgnorableReturnValue
   private fun skip(type: ListeningEvent.Type, source: CommandSource?): Job {
+    pendingAutoRewind?.cancel()
     localCommand()
     return launchSeek({ seekTimeStore.data.first() }, start = CoroutineStart.UNDISPATCHED) {
       skipAmount ->
@@ -319,6 +322,7 @@ class VoicePlayer(
     val target =
       if (fileCommands != null) player.playbackPosition(mediaItemIndex, positionMs) else null
     afterReplacement { book ->
+      pendingAutoRewind?.cancel()
       localCommand()
       restartOnPlay = null
       if (book != null) {
@@ -340,6 +344,7 @@ class VoicePlayer(
     if (
       player.playbackFacts().actionFor(ListeningEvent.Type.Play, stopped) != PlaybackAction.Restart
     ) {
+      pendingAutoRewind?.cancel()
       if (fileCommands == null) super.seekToDefaultPosition() else seekTo(0L)
     }
   }
@@ -515,9 +520,11 @@ class VoicePlayer(
     val currentPosition =
       player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: ZERO
     if (currentPosition > ZERO) {
-      launchSeek({ autoRewindAmountStore.data.first() }) { rewind ->
-        player.seekBackBy(rewind, crossMediaItems = false)
-      }
+      pendingAutoRewind?.cancel()
+      pendingAutoRewind =
+        launchSeek({ autoRewindAmountStore.data.first() }) { rewind ->
+          player.seekBackBy(rewind, crossMediaItems = false)
+        }
     }
   }
 
