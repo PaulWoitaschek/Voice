@@ -67,7 +67,11 @@ class AccountSwitchDuringPlaybackTest {
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val states = PlayStateManager(playState)
-  private val player = mockk<PlayerController>(relaxUnitFun = true)
+  private val player =
+    mockk<PlayerController>(relaxUnitFun = true) {
+      coEvery { livePlaybackState() } returns null
+      coEvery { savePositionForSync(any()) } returns true
+    }
   private val progress =
     ProgressSync(
       http,
@@ -453,6 +457,7 @@ class AccountSwitchDuringPlaybackTest {
         repo.updateBook(book.id) {
           it.copy(status = BookCategory.CURRENT, positionInChapter = 37_000)
         }
+        true
       }
     playAndPause()
 

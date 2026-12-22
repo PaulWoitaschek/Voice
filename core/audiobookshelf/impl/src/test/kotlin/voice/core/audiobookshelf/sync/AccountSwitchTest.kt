@@ -120,6 +120,7 @@ class AccountSwitchTest {
     mockk<PlayerController>(relaxUnitFun = true) {
       coEvery { livePlaybackState(any()) } returns null
       coEvery { livePlaybackState() } returns null
+      coEvery { savePositionForSync(any()) } returns true
     }
   private val state = PlayStateManager()
   private val downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true)
