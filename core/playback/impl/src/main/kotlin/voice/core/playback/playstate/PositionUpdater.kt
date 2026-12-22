@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
@@ -122,14 +123,24 @@ class PositionUpdater(
   @IgnorableReturnValue
   private fun flushPosition(): Job? {
     if (applying) return null
-    val position = player?.playbackPosition() ?: return null
+    val player = player ?: return null
+    val position = player.playbackPosition() ?: return null
+    val ended = player.playbackState == Player.STATE_ENDED
     if (position == ignoredPosition) return null
     localCommand()
     val (bookId, chapterId, positionInChapter) = position
     val at = Clock.System.now()
     return updateBook(bookId, CommandEffect.Position) { content ->
       if (chapterId in content.chapters) {
+        val status =
+          when {
+            ended -> BookCategory.FINISHED
+            content.currentChapter != chapterId || content.positionInChapter != positionInChapter ->
+              BookCategory.CURRENT
+            else -> content.status
+          }
         content.copy(
+          status = status,
           currentChapter = chapterId,
           positionInChapter = positionInChapter,
           lastPlayedAt = at,

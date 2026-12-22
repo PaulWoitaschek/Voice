@@ -25,7 +25,7 @@ class SyncedBooksTest {
 
     val file = SyncFile(mapOf("a" to listOf(older, newer).synced()))
     val expected =
-      """{"books":{"a":{"place":{"file":1,"position":7,"speed":0.0,"playedAt":2000}}}}"""
+      """{"books":{"a":{"place":{"file":1,"position":7,"speed":0.0,"playedAt":2000,"status":"CURRENT"}}}}"""
     assertEquals(Json.parseToJsonElement(expected), Json.parseToJsonElement(file.encode()))
   }
 

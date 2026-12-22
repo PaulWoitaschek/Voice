@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.update
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
-import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
 
@@ -30,14 +29,6 @@ class MemoryBookRepository(vararg books: Book) : BookRepository {
     books.update { books ->
       books.map { if (it.id == id) it.update(update) else it }
     }
-  }
-
-  override suspend fun updateWithLastChapter(
-    id: BookId,
-    update: (BookContent, Chapter) -> BookContent,
-  ) {
-    val book = get(id) ?: return
-    updateBook(id) { update(it, book.chapters.last()) }
   }
 
   override suspend fun updateBooks(

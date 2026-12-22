@@ -17,6 +17,7 @@ import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.chapterId
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookPosition
 import voice.core.data.ChapterMark
 import voice.core.data.CustomMetadata
@@ -199,6 +200,7 @@ class BookMappingTest {
         .copy(
           currentChapter = chapters[1].id,
           positionInChapter = 4_000,
+          status = BookCategory.FINISHED,
           playbackSpeed = 1.5F,
           lastPlayedAt = Instant.fromEpochMilliseconds(5_000),
           markedCompletedAt = Instant.fromEpochMilliseconds(6_000),
@@ -213,6 +215,7 @@ class BookMappingTest {
     assertEquals("Renamed", updated.metadata.name)
     assertEquals(chapters[1].id, updated.currentChapter)
     assertEquals(4_000, updated.positionInChapter)
+    assertEquals(BookCategory.FINISHED, updated.status)
     assertEquals(1.5F, updated.playbackSpeed)
     assertEquals(Instant.fromEpochMilliseconds(5_000), updated.lastPlayedAt)
     assertEquals(Instant.fromEpochMilliseconds(6_000), updated.markedCompletedAt)
@@ -229,6 +232,7 @@ class BookMappingTest {
         .copy(
           currentChapter = previousChapters[1].id,
           positionInChapter = 10_000,
+          status = BookCategory.CURRENT,
         )
     val merged = track(1, 0.0, 120.0, "book.m4b")
     val after = item(tracks = listOf(merged), audioFiles = listOf(audioFile(merged, "merged")))
@@ -247,7 +251,7 @@ class BookMappingTest {
     val existing =
       before
         .toBookContent(testAccount, old, existing = null)
-        .copy(currentChapter = old[1].id, positionInChapter = 10_000)
+        .copy(currentChapter = old[1].id, positionInChapter = 10_000, status = BookCategory.CURRENT)
     val after = item(tracks = listOf(track(1, 0.0, 80.0, "a.mp3"), track(2, 80.0, 40.0, "b.mp3")))
     val chapters = after.chapters(testAccount)!!
 
@@ -270,25 +274,18 @@ class BookMappingTest {
   }
 
   @Test
-  fun `the last ten seconds count as finished, like on the server`() {
+  fun `shorter files do not finish a book`() {
     val item = item(tracks = listOf(track(1, 0.0, 100.0, "a.mp3")))
     val chapters = item.chapters(testAccount)!!
     val content = item.toBookContent(testAccount, chapters, existing = null)
+    val started = content.copy(positionInChapter = 92_000, status = BookCategory.CURRENT)
 
-    assertEquals(
-      false,
-      Book(content.copy(positionInChapter = 89_000), chapters, CustomMetadata(content.id))
-        .isFinished,
-    )
-    assertEquals(
-      true,
-      Book(content.copy(positionInChapter = 92_000), chapters, CustomMetadata(content.id))
-        .isFinished,
-    )
-    assertEquals(
-      false,
-      Book(content.copy(positionInChapter = 0), chapters, CustomMetadata(content.id)).isFinished,
-    )
+    val shorter = chapters.map { it.copy(duration = 80_000) }
+    val updated = item.toBookContent(testAccount, shorter, started, chapters)
+
+    assertEquals(BookCategory.NOT_STARTED, content.status)
+    assertEquals(80_000L, updated.positionInChapter)
+    assertEquals(BookCategory.CURRENT, updated.status)
   }
 }
 

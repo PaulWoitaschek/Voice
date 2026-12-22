@@ -75,27 +75,34 @@ A car can request a mark by file and mark index. If the mark disappeared, Voice 
 | Play after the book ends | [Check the latest playlist](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadForCommand.kt). Restart only if the final item still matches. Keep the old position if files follow it. A changed mark uses the saved position. |
 | Pause during a call | Stay paused when audio focus returns. |
 
-The library shows a started book as finished with five seconds or less left.
-For a series this applies only in the last episode. Audiobookshelf uses positive progress and less than ten seconds left.
-Play still resumes with seven seconds left. A fresh load treats the final millisecond as the end.
+### Book status and position
 
-### Marking a book
+[`ReadingProgress`](../core/data/api/src/main/kotlin/voice/core/data/ReadingProgress.kt) has three states.
+Room stores the status and the position in the same row.
+Play sets the status to current. Pause keeps it. A rewind to zero keeps the book current.
+The player reports completion at the end of the last file. Pausing in the last seconds keeps the book current.
 
 The library passes the book ID and category to `markBook`.
-Read the latest active record and last file under the repository lock.
+Read the active record under the repository lock. Use the live position during playback.
 
-| Category | Saved position | Completion |
+| Category | Saved position after a manual change | Next Play |
 | --- | --- | --- |
-| `NOT_STARTED` | Start of the first file | Clear the mark. |
-| `CURRENT` | One millisecond into the first file | Clear the mark. |
-| `FINISHED` | End of the last file | Record the time and whether the previous position exceeded zero. |
+| `NOT_STARTED` | Start of the first file | Start at zero. |
+| `CURRENT` | Keep the position, including zero. | Resume there. |
+| `FINISHED` | Keep the position and record the time of the mark. | Start at zero. |
+
+For example, mark a book finished at 12:00. Mark it current again and Play resumes at 12:00.
+A jump to another position also makes the book current.
+The [upgrade to version 74](../core/data/impl/src/main/kotlin/voice/core/data/repo/internals/migrations/Migration73.kt)
+keeps the previous category and exact position. It applies the old five-second rule once.
+If file lengths are missing, a started book stays current.
 
 A mark updates the playback timestamp and uses the local default speed if necessary.
 It waits for earlier writes and takes priority over pending Play and seek commands from the app and widget.
 Voice can ignore another such command until the mark finishes. Settings and other books can proceed.
 
 A failed save leaves the player, history and queued readings intact. After success, discard readings from the old position.
-If the player still holds the marked book, record the seek, pause and reload at the saved position.
+If the player still holds the marked book, pause and reload at the saved position. Only a reset can record a jump.
 Marks keep the selection and start no service. Marking another book leaves playback alone.
 
 ## Reading and saving progress
@@ -124,10 +131,10 @@ If Android ends the process first, Voice can lose the last command or the time s
 ## Progress from another device
 
 Both sources submit proposals through [`RemoteProgress`](../core/playback/api/src/main/kotlin/voice/core/playback/RemoteProgress.kt).
-Include the original book, target file, time in that file and timestamp.
+Include the original book, target file, time in that file, status and timestamp.
 Folder sync converts a file number. Audiobookshelf converts time in the whole book.
 
-1. [Check](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) the files, original position and timestamp.
+1. [Check](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) the files, original position, status and timestamp.
    A load, playback request, pending local seek or position write can block the import.
    A seek to the same position counts. A setting alone does not block the import.
 2. For a [loaded book](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadedBookProgress.kt),
@@ -147,7 +154,7 @@ If the listener starts B instead, A can keep the import without moving B.
 | Result | Meaning |
 | --- | --- |
 | `Applied` | Voice saved the proposal. A later local command can still change the position. |
-| `AlreadyCurrent` | The saved position already matches. |
+| `AlreadyCurrent` | The saved position and status already match. |
 | `LocalChange` | Local playback or a data change blocked the import. |
 | `Retry` | Read fresh data on the next sync. The files changed or the save failed. |
 
@@ -156,7 +163,8 @@ If the listener starts B instead, A can keep the import without moving B.
 [`FolderSync`](../core/foldersync/src/main/kotlin/voice/core/foldersync/FolderSync.kt)
 matches copies by ordered file names and sizes. Each device writes its own `.voice/sync-<device>.json`.
 Skip folders without write access. Keep entries for missing books, including books on a disconnected SD card.
-Ignore differences of 1.5 seconds or less in the same file, even with a newer timestamp.
+Compare positions with a tolerance of 1.5 seconds only when the file and status match.
+Older devices ignore the status field. For older files, infer the category from the position with the previous rules.
 Read back saved changes before exporting so a rejected import cannot appear as a local edit.
 
 [`SyncedBooks`](../core/foldersync/src/main/kotlin/voice/core/foldersync/SyncedBooks.kt)
@@ -197,7 +205,11 @@ Sync fetches the library under the new IDs. Listeners must download those books 
 checks progress before and after the library refresh. A changed duration can require the new files first.
 The shortcut waits up to three seconds for server progress.
 [`ProgressAction`](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/sync/ProgressAction.kt)
-compares local and server values with the last confirmation. Allow 1.5 seconds of difference and compare completion separately.
+compares local and server values with the last confirmation. Compare status before applying the 1.5-second tolerance.
+Audiobookshelf treats a current book at zero like a new book. Voice keeps the difference in its local confirmation.
+The server can finish a book during a session in the last ten seconds. Voice corrects that automatic finish.
+Clearing a finish can reset the server position. Voice sends both changes together to restore the saved time.
+If the catalog request fails, defer changes for books whose durations differ.
 When both sides changed, active playback takes priority. For a paused book, use the newer change, including a rewind.
 
 [`ProgressSync`](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/sync/ProgressSync.kt)
@@ -269,6 +281,7 @@ Resolve delayed headset commands against the replacement.
   Listeners can edit the title of a later bookmark. Time controls stay disabled until the audio reaches that bookmark.
 - [Audio series](../core/freebooks/src/main/kotlin/voice/core/freebooks/AudioSeriesRefresh.kt)
   match moved episodes by GUID and retain downloads. Appending episodes can extend the playlist during playback.
+  New episodes reopen a series heard to the end. A manual finish stays in place.
   If the current episode disappears without a download, start the next episode.
   If none follows, use the end of the last remaining episode.
 

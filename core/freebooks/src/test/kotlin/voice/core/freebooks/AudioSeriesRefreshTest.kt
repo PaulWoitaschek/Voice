@@ -192,7 +192,7 @@ class AudioSeriesRefreshTest {
   fun `a finished series, the feed has a new episode, open the book, the book is not finished anymore, the place is at the end of the old last episode`() =
     runTest {
       addSeries(episodes = 10)
-      listenTo(episode = 10, position = 600_000)
+      listenTo(episode = 10, position = 600_000, status = BookCategory.FINISHED)
       assertEquals(expected = BookCategory.FINISHED, actual = bookRepository.get(id)!!.category)
       server.enqueue(MockResponse(body = feed(*fullEpisodes(11))))
 
@@ -204,6 +204,35 @@ class AudioSeriesRefreshTest {
       assertEquals(expected = 600_000, actual = book.content.positionInChapter)
       assertEquals(expected = 11, actual = book.chapters.size)
     }
+
+  @Test
+  fun `a manual finish retains its position and status when another episode arrives`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000, status = BookCategory.FINISHED)
+    contentRepo.put(contentRepo.get(id)!!.copy(markedCompletedAt = now, lastPlayedAt = now))
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(4))))
+
+    refresh.refresh(id)
+
+    val book = bookRepository.get(id)!!
+    assertEquals(BookCategory.FINISHED, book.category)
+    assertEquals(ChapterId(url("2")), book.content.currentChapter)
+    assertEquals(90_000L, book.content.positionInChapter)
+  }
+
+  @Test
+  fun `a series heard to the end after a manual finish offers new episodes`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 3, position = 600_000, status = BookCategory.FINISHED)
+    contentRepo.put(
+      contentRepo.get(id)!!.copy(markedCompletedAt = now - 1.hours, lastPlayedAt = now),
+    )
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(4))))
+
+    refresh.refresh(id)
+
+    assertEquals(BookCategory.CURRENT, bookRepository.get(id)!!.category)
+  }
 
   @Test
   fun `a series, the feed doesn't load, open the book, the book stays as it is, without a message`() =
@@ -622,11 +651,16 @@ class AudioSeriesRefreshTest {
   private suspend fun listenTo(
     episode: Int,
     position: Long,
+    status: BookCategory = BookCategory.CURRENT,
   ) {
     contentRepo.put(
       contentRepo
         .get(id)!!
-        .copy(currentChapter = ChapterId(url("$episode")), positionInChapter = position),
+        .copy(
+          currentChapter = ChapterId(url("$episode")),
+          positionInChapter = position,
+          status = status,
+        ),
     )
   }
 }

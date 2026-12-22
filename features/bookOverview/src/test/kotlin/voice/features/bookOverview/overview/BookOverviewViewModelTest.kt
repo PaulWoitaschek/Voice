@@ -1797,7 +1797,7 @@ class BookOverviewViewModelTest {
   }
 
   @Test
-  fun `book 2 plays its last seconds, continue listening shows up next once it stops`() = runTest {
+  fun `pausing in the last seconds keeps the current book on the card`() = runTest {
     val second = book(series = "Saga", part = "2", time = 17_000)
     val third = book(series = "Saga", part = "3", time = 0)
     val playState =
@@ -1822,8 +1822,8 @@ class BookOverviewViewModelTest {
         playState.value = PlayStateManager.PlayState.Paused
 
         val stopped = awaitItem()
-        assertEquals(expected = third.id, actual = stopped.hero?.value?.id)
-        assertEquals(expected = true, actual = stopped.upNext)
+        assertEquals(expected = second.id, actual = stopped.hero?.value?.id)
+        assertEquals(expected = false, actual = stopped.upNext)
       }
   }
 
@@ -1846,8 +1846,7 @@ class BookOverviewViewModelTest {
           assertEquals(expected = second.id, actual = current.hero?.value?.id)
           assertEquals(expected = false, actual = current.upNext)
 
-          books.value =
-            listOf(second.copy(content = second.content.copy(positionInChapter = 20_000)), third)
+          books.value = listOf(second.update { it.copy(status = BookCategory.FINISHED) }, third)
 
           val completed = awaitItem()
           assertEquals(expected = third.id, actual = completed.hero?.value?.id)

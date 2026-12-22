@@ -150,6 +150,8 @@ class SeriesActionsViewModelTest {
       books.value =
         listOf(
           book(series = "Saga", time = 0),
+          book(series = "Saga", time = 0, status = BookCategory.CURRENT),
+          book(series = "Saga", time = 0, status = BookCategory.FINISHED),
           book(series = "Saga", time = 1_000),
           book(series = "Saga", time = 20_000),
         )
@@ -165,7 +167,7 @@ class SeriesActionsViewModelTest {
               ),
               SeriesActionsViewState.Status(
                 BottomSheetItem.BookCategoryMarkAsCompleted,
-                resets = 1,
+                resets = 0,
               ),
             ),
           actual = awaitItem(),

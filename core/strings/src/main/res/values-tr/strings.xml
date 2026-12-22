@@ -548,10 +548,6 @@
     <string name="series.join.confirm.action">Birleştir</string>
     <string name="series.join.confirm.text">Belirlediğiniz adlar ve kapaklar kaybolur.</string>
     <string name="series.mark_completed">Tamamlandı olarak işaretle</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">%d kitapta kaldığınız yeri kaybedersiniz.</item>
-        <item quantity="other">%d kitapta kaldığınız yeri kaybedersiniz.</item>
-    </plurals>
     <string name="series.mark_not_started">Henüz başlanmadı olarak işaretle</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">%d kitaptaki ilerlemenizi kaybedersiniz.</item>

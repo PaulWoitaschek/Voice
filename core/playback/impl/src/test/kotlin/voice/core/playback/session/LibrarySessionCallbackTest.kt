@@ -42,6 +42,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.runner.RunWith
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
@@ -250,14 +251,14 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
-  fun `resumption restarts only a book at its end`() = scope.runTest {
-    val book = addBook { it.copy(positionInChapter = 20_000) }
+  fun `resumption restarts only a finished book`() = scope.runTest {
+    val book = addBook { it.copy(positionInChapter = 13_000, status = BookCategory.FINISHED) }
     currentBookStore.selectPlaying(book.id)
     val complete = callback.onPlaybackResumption(session, notification, true)
     runCurrent()
     assertEquals(0, complete.get().startIndex)
     assertEquals(0L, complete.get().startPositionMs)
-    books[book.id] = book.update { it.copy(positionInChapter = 13_000) }
+    books[book.id] = book.update { it.copy(status = BookCategory.CURRENT) }
     val near = callback.onPlaybackResumption(session, notification, true)
     runCurrent()
     assertEquals(1, near.get().startIndex)
@@ -315,7 +316,7 @@ class LibrarySessionCallbackTest {
     assertEquals(0, items.startPositionMs)
     assertEquals(book.id, currentBookStore.data.first())
     coVerify(exactly = 1) { voicePlayer.saveDefaultSpeed(book) }
-    verify { voicePlayer.applySettings(settings) }
+    verify { voicePlayer.applySettings(settings.copy(status = BookCategory.CURRENT)) }
   }
 
   @Test

@@ -18,6 +18,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ListeningEvent
@@ -222,6 +223,7 @@ class VoicePlayer(
           stop()
           clearMediaItems()
         } else {
+          setBookStatus(id, book.content.status)
           val items = mediaItemProvider.mediaItemsWithStartPosition(book)
           setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
           prepare()
@@ -239,6 +241,11 @@ class VoicePlayer(
 
   private var seekGeneration = 0
   private var pendingRestart: Job? = null
+  private var restartOnPlay: BookId? = null
+
+  internal fun setBookStatus(id: BookId, status: BookCategory) {
+    restartOnPlay = id.takeIf { status == BookCategory.FINISHED }
+  }
 
   internal fun cancelPendingSeeks() {
     seekGeneration++
@@ -273,6 +280,7 @@ class VoicePlayer(
     localCommand()
     return launchSeek({ seekTimeStore.data.first() }, start = CoroutineStart.UNDISPATCHED) {
       skipAmount ->
+      restartOnPlay = null
       recordCommand(source, type, player.playbackPosition())
       val facts = player.playbackFacts()
       if (facts.actionFor(type) == PlaybackAction.Pause) player.pause()
@@ -312,6 +320,7 @@ class VoicePlayer(
       if (fileCommands != null) player.playbackPosition(mediaItemIndex, positionMs) else null
     afterReplacement { book ->
       localCommand()
+      restartOnPlay = null
       if (book != null) {
         if (target == null) return@afterReplacement
         val item =
@@ -437,6 +446,10 @@ class VoicePlayer(
     Logger.d("setPlayWhenReady=$playWhenReady")
     val type = if (playWhenReady) ListeningEvent.Type.Play else ListeningEvent.Type.Pause
     val action = player.playbackFacts().actionFor(type, stopped)
+    if (playWhenReady && restartOnPlay != null && restartOnPlay == player.currentBookId()) {
+      restartOnPlay = null
+      if (action == PlaybackAction.Play) player.seekTo(0, 0)
+    }
     if (action == PlaybackAction.Restart) {
       val bookId = player.currentBookId() ?: return
       pendingRestart =
@@ -470,7 +483,9 @@ class VoicePlayer(
     }
 
     if (playWhenReady) {
-      updateLoadedBook(CommandEffect.Position) { it.copy(lastPlayedAt = Clock.System.now()) }
+      updateLoadedBook(CommandEffect.Position) {
+        it.copy(status = BookCategory.CURRENT, lastPlayedAt = Clock.System.now())
+      }
       rememberSpeed(playbackParameters.speed)
     } else {
       analytics.event("pause")
@@ -534,6 +549,7 @@ class VoicePlayer(
   }
 
   fun applySettings(content: BookContent) {
+    setBookStatus(content.id, content.status)
     player.setPlaybackSpeed(content.playbackSpeed)
     skipSilence = content.skipSilence
     player.setSkipSilenceEnabled(content.skipSilence)

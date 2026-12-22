@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
@@ -32,14 +33,29 @@ class RemoteProgressTest {
       fileSize = 0,
     )
   private val original = book(listOf(chapter))
-  private val proposal = RemotePosition(original, chapter.id, 30_000, Instant.fromEpochSeconds(42))
+  private val proposal =
+    RemotePosition(original, chapter.id, 30_000, Instant.fromEpochSeconds(42), BookCategory.CURRENT)
+
+  @Test
+  fun `a status change can arrive at the same position but cannot replace a newer status`() {
+    val atStart = proposal.copy(positionInChapter = 0)
+    val content = original.content
+    assertEquals(RemotePositionResult.Applied, atStart.check(content, blocked = false))
+    val updated = atStart.applyTo(content)
+    assertEquals(0L, updated.positionInChapter)
+    assertEquals(BookCategory.CURRENT, updated.status)
+    assertEquals(
+      RemotePositionResult.LocalChange,
+      atStart.check(content.copy(status = BookCategory.FINISHED), blocked = false),
+    )
+  }
 
   @Test
   fun `a queued import retries when the same files change length`() = runTest {
     val first = chapter.copy(duration = 60_000)
     val second = first.copy(id = ChapterId("second"))
     var current = book(listOf(first, second), positionInChapter = 5_000)
-    val jump = RemotePosition(current, second.id, 10_000, proposal.playedAt)
+    val jump = RemotePosition(current, second.id, 10_000, proposal.playedAt, BookCategory.CURRENT)
     val repo =
       mockk<BookRepository> {
         coEvery { get(current.id) } answers { current }
@@ -69,7 +85,7 @@ class RemoteProgressTest {
 
     assertEquals(RemotePositionResult.Retry, queued.await()[current.id])
     assertEquals(5_000L, current.position)
-    val retry = RemotePosition(current, first.id, 70_000, jump.playedAt)
+    val retry = RemotePosition(current, first.id, 70_000, jump.playedAt, BookCategory.CURRENT)
     assertEquals(RemotePositionResult.Applied, progress.apply(listOf(retry))[current.id])
     assertEquals(70_000L, current.position)
   }

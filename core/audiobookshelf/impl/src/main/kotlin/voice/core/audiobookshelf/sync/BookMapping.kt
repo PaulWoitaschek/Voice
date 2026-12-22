@@ -10,6 +10,7 @@ import voice.core.audiobookshelf.api.AbsTrack
 import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.chapterId
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookMetadata
 import voice.core.data.BookPosition
@@ -125,6 +126,7 @@ internal fun AbsLibraryItem.toBookContent(
         fileLastModified = null,
       ),
     serverLibraryId = libraryId,
+    status = existing?.status ?: BookCategory.NOT_STARTED,
     markedCompletedAt = existing?.markedCompletedAt,
     startedBeforeMark = existing?.startedBeforeMark ?: false,
   )
@@ -159,10 +161,3 @@ internal fun List<Chapter>.positionInBook(
   if (none { it.id == chapterId }) return null
   return takeWhile { it.id != chapterId }.sumOf { it.duration } + positionInChapter
 }
-
-// format: the server's line, as it resets a finished book to its start when it's told the book
-// isn't finished
-internal const val FINISHED_REMAINING_MS = 10_000L
-
-internal val Book.isFinished: Boolean
-  get() = position > 0 && duration - position < FINISHED_REMAINING_MS

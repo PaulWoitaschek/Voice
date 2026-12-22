@@ -4,7 +4,6 @@ import kotlinx.coroutines.flow.Flow
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
-import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
 
 public interface BookRepository {
@@ -20,11 +19,6 @@ public interface BookRepository {
   public suspend fun updateBook(
     id: BookId,
     update: (BookContent) -> BookContent,
-  )
-
-  public suspend fun updateWithLastChapter(
-    id: BookId,
-    update: (BookContent, Chapter) -> BookContent,
   )
 
   public suspend fun updateBooks(

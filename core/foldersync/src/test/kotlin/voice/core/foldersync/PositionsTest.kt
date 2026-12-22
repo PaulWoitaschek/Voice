@@ -10,6 +10,7 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Bookmark
 import voice.core.data.CustomMetadata
@@ -50,9 +51,37 @@ class PositionsTest {
           chapterId = book.chapters[1].id,
           positionInChapter = 3000,
           playedAt = Instant.fromEpochMilliseconds(2000),
+          status = BookCategory.CURRENT,
         ),
       actual = book.positionFrom(place(file = 1, position = 3000, playedAt = 2000)),
     )
+  }
+
+  @Test
+  fun `the old end rule applies only to places without a known status`() {
+    val book = book()
+    val place = place(file = 1, position = 55_000)
+    val text =
+      """{"books":{"a":{"place":{"file":1,"position":55000,"playedAt":2000,"status":"Later"}}}}"""
+    val unknown = parseSyncFile(text)!!.books.getValue("a").place!!
+
+    assertEquals(BookCategory.CURRENT, book.positionFrom(place)?.status)
+    assertEquals(BookCategory.FINISHED, book.positionFrom(place.copy(status = null))?.status)
+    assertEquals(BookCategory.FINISHED, book.positionFrom(unknown)?.status)
+  }
+
+  @Test
+  fun `a reset at the same position changes the book status`() {
+    val book = book().update { it.copy(status = BookCategory.CURRENT) }
+    val start = place(file = 0, position = 0, status = BookCategory.NOT_STARTED)
+
+    assertEquals(BookCategory.NOT_STARTED, book.positionFrom(start)?.status)
+    assertEquals(BookCategory.NOT_STARTED, book.positionFrom(start.copy(status = null))?.status)
+  }
+
+  @Test
+  fun `a reset that points into a book is ignored`() {
+    assertNull(book().positionFrom(place(status = BookCategory.NOT_STARTED)))
   }
 
   @Test

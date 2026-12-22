@@ -548,10 +548,6 @@
     <string name="series.join.confirm.action">Samenvoegen</string>
     <string name="series.join.confirm.text">De namen en omslagen die je hebt ingesteld, gaan verloren.</string>
     <string name="series.mark_completed">Markeren als voltooid</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">Je raakt je plek kwijt in %d boek.</item>
-        <item quantity="other">Je raakt je plek kwijt in %d boeken.</item>
-    </plurals>
     <string name="series.mark_not_started">Markeren als nog niet begonnen</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Je raakt je voortgang kwijt in %d boek.</item>

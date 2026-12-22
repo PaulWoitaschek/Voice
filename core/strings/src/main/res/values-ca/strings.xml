@@ -583,11 +583,6 @@
     <string name="series.join.confirm.action">Uneix</string>
     <string name="series.join.confirm.text">Els noms i les portades que heu definit es perdran.</string>
     <string name="series.mark_completed">Marca com a completada</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">Perdreu per on anàveu en %d llibre.</item>
-        <item quantity="many">Perdreu per on anàveu en %d llibres.</item>
-        <item quantity="other">Perdreu per on anàveu en %d llibres.</item>
-    </plurals>
     <string name="series.mark_not_started">Marca com a no començada</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Perdreu el vostre progrés en %d llibre.</item>

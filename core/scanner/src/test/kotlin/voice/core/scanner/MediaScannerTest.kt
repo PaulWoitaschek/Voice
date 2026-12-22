@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -147,7 +148,10 @@ class MediaScannerTest {
     val contentWithPositionAtLastChapter =
       bookContentRepo
         .get(BookId(book1.toUri()))!!
-        .copy(currentChapter = ChapterId(book1Chapters.last().toUri()))
+        .copy(
+          currentChapter = ChapterId(book1Chapters.last().toUri()),
+          status = BookCategory.CURRENT,
+        )
     bookContentRepo.put(contentWithPositionAtLastChapter)
 
     book1Chapters.forEach { it.toUri().toFile().delete() }
@@ -529,7 +533,7 @@ class MediaScannerTest {
     assertEquals(true, bookContentRepo.get(id)?.isActive)
 
     rejectSave = false
-    bookRepo.updateBook(id) { it.copy(positionInChapter = 350) }
+    bookRepo.updateBook(id) { it.copy(positionInChapter = 350, status = BookCategory.CURRENT) }
     scan(FolderType.Root, library)
     val newId = BookId(renamed.toUri())
     assertEquals(newId, currentBookStore.data.first())
@@ -1027,6 +1031,7 @@ class MediaScannerTest {
         it.copy(
           currentChapter = ChapterId(second.toUri()),
           positionInChapter = 500,
+          status = BookCategory.CURRENT,
           metadata = it.metadata.copy(cover = cover),
         )
       }
@@ -1052,7 +1057,11 @@ class MediaScannerTest {
 
     beforeSave = {
       bookRepo.updateBook(id) {
-        it.copy(positionInChapter = 500, lastPlayedAt = Instant.parse("2026-01-02T10:00:00Z"))
+        it.copy(
+          positionInChapter = 500,
+          status = BookCategory.CURRENT,
+          lastPlayedAt = Instant.parse("2026-01-02T10:00:00Z"),
+        )
       }
     }
     scan(FolderType.SingleFolder, book)
@@ -1093,6 +1102,7 @@ class MediaScannerTest {
       val updated = bookRepo.get(id)!!
       assertEquals(old.id, updated.content.currentChapter)
       assertEquals(600L, updated.content.positionInChapter)
+      assertEquals(BookCategory.CURRENT, updated.content.status)
       assertEquals(600L, updated.currentChapter.duration)
       assertEquals(updated.currentChapter, db.chapterDao().chapter(old.id))
     }
@@ -1968,6 +1978,7 @@ class MediaScannerTest {
         content.copy(
           currentChapter = ChapterId(chapter.toUri()),
           positionInChapter = position,
+          status = BookCategory.CURRENT,
           lastPlayedAt = playedAt,
           playbackSpeed = 1.5F,
         ),

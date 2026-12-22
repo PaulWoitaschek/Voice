@@ -39,6 +39,7 @@ import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.streamedBook
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Bookmark
@@ -68,7 +69,7 @@ class AccountSwitchTest {
   private val http = AudiobookshelfHttp(accounts, OkHttpClient())
   private val legacy =
     streamedBook("abs://item/item", "abs://item/item/track/1/ino1").update {
-      it.copy(isActive = false, positionInChapter = 25_000)
+      it.copy(status = BookCategory.CURRENT, isActive = false, positionInChapter = 25_000)
     }
   private val progress = SyncedProgressStore(MemoryDataStore(emptyMap()))
   private val titles = SyncedBookmarksStore(MemoryDataStore(emptyMap()))
@@ -266,7 +267,9 @@ class AccountSwitchTest {
   @Test
   fun `a position changed offline goes up only for its owner`() = runTest {
     leaveFirst()
-    books.updateBook(first.bookId(item.id)) { it.copy(positionInChapter = 165_000) }
+    books.updateBook(first.bookId(item.id)) {
+      it.copy(status = BookCategory.CURRENT, positionInChapter = 165_000)
+    }
     assertTrue(syncAs(second, other).isEmpty())
     leave()
     val write = syncAs(first, original).single()

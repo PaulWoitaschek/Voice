@@ -18,6 +18,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import voice.core.audiobookshelf.ServerDownloads
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
@@ -235,6 +236,35 @@ class FreeBookLibraryTest {
   }
 
   @Test
+  fun `adding a finished series again offers new episodes at the previous end`() = runTest {
+    val id = library.add(wolf.copy(chapters = wolf.chapters.take(1)))
+    contentRepo.put(
+      contentRepo.get(id)!!.copy(status = BookCategory.FINISHED, positionInChapter = 1_200_000),
+    )
+    library.remove(id)
+
+    val _ = library.add(wolf)
+
+    val stored = contentRepo.get(id)!!
+    assertEquals(BookCategory.CURRENT, stored.status)
+    assertEquals(ChapterId(first), stored.currentChapter)
+    assertEquals(1_200_000L, stored.positionInChapter)
+  }
+
+  @Test
+  fun `a new series starts at the new first episode after a reorder`() = runTest {
+    val id = library.add(wolf)
+    library.remove(id)
+
+    val _ = library.add(wolf.copy(chapters = wolf.chapters.reversed()))
+
+    val stored = contentRepo.get(id)!!
+    assertEquals(BookCategory.NOT_STARTED, stored.status)
+    assertEquals(ChapterId(second), stored.currentChapter)
+    assertEquals(0L, stored.positionInChapter)
+  }
+
+  @Test
   fun `adding a series again keeps changes made while its episodes load`() = runTest {
     val id = library.add(wolf)
     library.remove(id)
@@ -295,6 +325,7 @@ class FreeBookLibraryTest {
         .copy(
           currentChapter = ChapterId(second),
           positionInChapter = 90_000,
+          status = BookCategory.CURRENT,
           playbackSpeed = 1.5F,
           lastPlayedAt = Instant.fromEpochMilliseconds(5_000),
         ),

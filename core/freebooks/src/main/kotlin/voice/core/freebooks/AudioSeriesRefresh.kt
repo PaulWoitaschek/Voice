@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
@@ -111,7 +112,7 @@ class AudioSeriesRefresh(
           download is BookDownloadState.Downloaded || download is BookDownloadState.Downloading
       }
       return fileChanges.replace(book.content, newFiles, moved::episodePosition) { content ->
-        content.withEpisodes(retained, updated)
+        content.withEpisodes(retained, updated, added.isNotEmpty())
       }
     }
     val appending = chapters.take(before.size) == before
@@ -152,17 +153,31 @@ class AudioSeriesRefresh(
 private fun BookContent.withEpisodes(
   retained: List<Chapter?>,
   updated: List<Chapter>,
+  hasNewEpisodes: Boolean,
 ): BookContent {
   val chapters = updated.map { it.id }
+  val status = statusAfterRefresh(hasNewEpisodes)
   val current = retained[currentChapterIndex]
-  if (current != null) return copy(chapters = chapters, currentChapter = current.id)
+  if (current != null)
+    return copy(chapters = chapters, currentChapter = current.id, status = status)
 
   val nextIndex = retained.take(currentChapterIndex).count { it != null }
   val next = updated.getOrNull(nextIndex)
   if (next != null) {
-    return copy(chapters = chapters, currentChapter = next.id, positionInChapter = 0)
+    return copy(
+      chapters = chapters,
+      currentChapter = next.id,
+      positionInChapter = 0,
+      status = status,
+    )
   }
   // product: without a next episode the place is the end of what is left
   val last = updated.last()
   return copy(chapters = chapters, currentChapter = last.id, positionInChapter = last.duration)
 }
+
+// guard: The statistics can retain a manual finish from a previous listen.
+internal fun BookContent.statusAfterRefresh(hasNewEpisodes: Boolean): BookCategory =
+  if (hasNewEpisodes && status == BookCategory.FINISHED && markedCompletedAt != lastPlayedAt)
+    BookCategory.CURRENT
+  else status

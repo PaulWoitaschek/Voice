@@ -618,12 +618,6 @@
     <string name="series.join.confirm.action">Об’єднати</string>
     <string name="series.join.confirm.text">Задані вами назви й обкладинки зникнуть.</string>
     <string name="series.mark_completed">Позначити як завершену</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">Ви втратите місце, де зупинилися, у %d книзі.</item>
-        <item quantity="few">Ви втратите місце, де зупинилися, у %d книгах.</item>
-        <item quantity="many">Ви втратите місце, де зупинилися, у %d книгах.</item>
-        <item quantity="other">Ви втратите місце, де зупинилися, у %d книгах.</item>
-    </plurals>
     <string name="series.mark_not_started">Позначити як ще не почату</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Ви втратите прогрес у %d книзі.</item>

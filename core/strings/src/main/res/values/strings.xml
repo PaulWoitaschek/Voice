@@ -944,13 +944,8 @@
     <string name="series.join.confirm.action">Join</string>
     <!-- Shown before saving split or joined books, when the listener gave one of them its own name or cover. Below it are the buttons "Save" and "Cancel". -->
     <string name="series.join.confirm.text">The names and covers you set will be lost.</string>
-    <!-- Action in the sheet of a book series. Marks every book of the series as completed, at the end of each book. -->
+    <!-- Action in the sheet of a book series. Marks all books as completed and keeps each listening position. -->
     <string name="series.mark_completed">Mark as completed</string>
-    <!-- Shown in the sheet of a book series after a tap on "Mark as completed", while books of the series are in progress. Each of them jumps to its end, so the listener loses the place they were at. Below it are the buttons "Mark as completed" and "Cancel". -->
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">You lose your place in %d book.</item>
-        <item quantity="other">You lose your place in %d books.</item>
-    </plurals>
     <!-- Action in the sheet of a book series. Marks every book of the series as not started yet, back at the start of each book. -->
     <string name="series.mark_not_started">Mark as not started yet</string>
     <!-- Shown in the sheet of a book series after a tap on "Mark as not started yet". The books in progress and the finished books of the series go back to their start. Below it are the buttons "Mark as not started yet" and "Cancel". -->

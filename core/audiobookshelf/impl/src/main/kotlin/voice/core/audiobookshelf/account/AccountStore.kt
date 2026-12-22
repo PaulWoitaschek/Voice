@@ -28,6 +28,7 @@ import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.download.DownloadStorage
+import voice.core.data.BookCategory
 
 @Serializable
 internal data class Account(
@@ -72,7 +73,17 @@ internal data class SyncedProgress(
   val positionMs: Long,
   val finished: Boolean,
   val serverLastUpdate: Long,
-)
+  // format: Audiobookshelf uses zero for both an unopened book and one rewound to the start.
+  val currentAtStart: Boolean = false,
+) {
+  val status: BookCategory
+    get() =
+      when {
+        finished -> BookCategory.FINISHED
+        positionMs > 0 || currentAtStart -> BookCategory.CURRENT
+        else -> BookCategory.NOT_STARTED
+      }
+}
 
 @SingleIn(AppScope::class)
 internal class AccountStore(store: DataStore<Account?>) : DataStore<Account?> by store {

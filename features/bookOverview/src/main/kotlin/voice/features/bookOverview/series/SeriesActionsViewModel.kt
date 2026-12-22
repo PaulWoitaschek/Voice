@@ -78,8 +78,8 @@ class SeriesActionsViewModel(
           if (changes.isEmpty()) return@mapNotNull null
           SeriesActionsViewState.Status(
             item = category.markAsItem(),
-            // product: a book not started yet has no place to lose, so it needs no asking
-            resets = changes.count { it.category != BookCategory.NOT_STARTED },
+            resets =
+              if (category == BookCategory.NOT_STARTED) changes.count { it.position > 0 } else 0,
           )
         },
     )

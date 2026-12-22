@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import voice.core.audiobookshelf.ServerDownloads
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -110,10 +111,13 @@ class FreeBookLibrary(
       suspend fun save() =
         fileChanges.replace(removed, chapters, moved::episodePosition) { current ->
           val place =
-            (moved[current.currentChapter] ?: current.currentChapter).takeIf { it in chapterIds }
+            (moved[current.currentChapter] ?: current.currentChapter).takeIf {
+              current.status != BookCategory.NOT_STARTED && it in chapterIds
+            }
           current.copy(
             isActive = true,
             chapters = chapterIds,
+            status = current.statusAfterRefresh(chapterIds.any { it !in oldIds }),
             currentChapter = place ?: chapterIds.first(),
             positionInChapter = if (place != null) current.positionInChapter else 0L,
             metadata = metadata,

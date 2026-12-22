@@ -318,8 +318,6 @@ class BookOverviewViewModel(
         library.books
           .find { it.id == currentBook.id }
           ?.takeIf {
-            // guard: a book counts as completed in its last seconds, and a pause there would rewind
-            // it
             it.category == BookCategory.FINISHED &&
               playState != PlayStateManager.PlayState.Playing(it.id)
           }

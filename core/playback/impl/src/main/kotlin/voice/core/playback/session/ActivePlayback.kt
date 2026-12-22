@@ -3,8 +3,10 @@ package voice.core.playback.session
 import dev.zacsweers.metro.Inject
 import kotlin.math.abs
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.ListeningEvent
+import voice.core.data.category
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
@@ -46,9 +48,12 @@ class ActivePlayback(
     if (player.currentBookId() != book.id) return
     val target =
       PlaybackPosition(book.id, book.content.currentChapter, book.content.positionInChapter)
-    position()?.let { from ->
-      historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, target)
-    }
+    position()
+      ?.takeIf { book.category == BookCategory.NOT_STARTED && it != target }
+      ?.let { from ->
+        historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, target)
+      }
+    player.setBookStatus(book.id, book.category)
     positionUpdater.localCommand()
     positionUpdater.applySavedPosition {
       player.pause()
@@ -80,7 +85,10 @@ class ActivePlayback(
   internal fun seek(position: RemotePosition, from: PlaybackPosition, target: PlaybackItem) {
     val time = position.positionInChapter
     val to = position.target
-    if (from == to) return
+    if (from == to) {
+      player.setBookStatus(to.bookId, position.status)
+      return
+    }
     val offset = target.positionInMediaItem(time)
     positionUpdater.applySavedPosition {
       if (player.playbackFacts().needsPreparation) {
@@ -90,6 +98,7 @@ class ActivePlayback(
       } else {
         player.seekTo(target.index, offset)
       }
+      player.setBookStatus(to.bookId, position.status)
     }
     val actual = player.playbackPosition() ?: return
     if (

@@ -6,10 +6,11 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
+import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.sleeptimer.SleepTimerState
 import voice.core.ui.ThemeColorScheme
@@ -136,7 +137,7 @@ internal fun nowPlayingBook(
     duration = book.duration.milliseconds,
     speed = speed,
     playing = playing,
-    finished = !playing && book.finished(),
+    finished = !playing && book.category == BookCategory.FINISHED,
     sleepTimerEnd = sleepTimerEnd(sleepTimer, playing, book, now),
   )
 }
@@ -177,7 +178,11 @@ internal fun shelfBooks(
   playing: Boolean,
 ): List<ShelfBook> {
   return books
-    .filter { !it.custom.hidden && !it.finished() && (it.position > 0 || it.id == currentBookId) }
+    .filter {
+      !it.custom.hidden &&
+        it.category != BookCategory.FINISHED &&
+        (it.category == BookCategory.CURRENT || it.id == currentBookId)
+    }
     .sortedWith(
       compareByDescending<Book> { it.id == currentBookId }
         .thenByDescending { it.content.lastPlayedAt },
@@ -204,10 +209,6 @@ private fun progress(
     0F
   }
 }
-
-// mirror: the same rule as [Book.category] uses for a finished book
-internal fun Book.finished(): Boolean =
-  position > 0 && position >= duration - 5.seconds.inWholeMilliseconds
 
 private fun Float.atSpeed(): Double = coerceAtLeast(0.1F).toDouble()
 

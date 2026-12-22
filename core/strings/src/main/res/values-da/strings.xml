@@ -548,10 +548,6 @@
     <string name="series.join.confirm.action">Saml</string>
     <string name="series.join.confirm.text">De navne og covers, du har valgt, går tabt.</string>
     <string name="series.mark_completed">Markér som afsluttet</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">Voice glemmer, hvor du er nået til i %d bog.</item>
-        <item quantity="other">Voice glemmer, hvor du er nået til i %d bøger.</item>
-    </plurals>
     <string name="series.mark_not_started">Markér som endnu ikke startet</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Du mister dine fremskridt i %d bog.</item>

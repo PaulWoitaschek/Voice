@@ -4,11 +4,12 @@ import kotlin.math.abs
 import voice.core.audiobookshelf.account.SyncedProgress
 import voice.core.audiobookshelf.api.AbsMediaProgress
 import voice.core.data.Book
+import voice.core.data.BookCategory
 
 private const val POSITION_TOLERANCE_MS = 1_500
 
 internal sealed interface ProgressAction {
-  data class Send(val serverLastUpdate: Long) : ProgressAction
+  data class Send(val previous: SyncedProgress?) : ProgressAction
 
   sealed interface Local : ProgressAction
 
@@ -38,46 +39,39 @@ internal fun Book.decide(
   val localChanged = movedAwayFrom(synced)
   val newer = server?.takeIf { it.lastUpdate > (synced?.serverLastUpdate ?: -1) }
   if (newer != null) {
-    val remote = progressOnServer(newer)
+    val remote =
+      SyncedProgress(
+        positionMs = (newer.currentTime * 1000).toLong().coerceIn(0, duration),
+        finished = newer.isFinished,
+        serverLastUpdate = newer.lastUpdate,
+      )
     if (synced == null || remote.differsFrom(synced)) {
       return when {
         localChanged &&
           (playing || content.lastPlayedAt.toEpochMilliseconds() > newer.lastUpdate) ->
-          ProgressAction.Send(newer.lastUpdate)
+          ProgressAction.Send(remote)
         playing -> ProgressAction.Keep
         else -> ProgressAction.Import(remote)
       }
     }
     // format: the server returns our own position with a new timestamp.
-    if (!localChanged)
-      return ProgressAction.Confirm(synced.copy(serverLastUpdate = newer.lastUpdate))
+    if (localChanged) return ProgressAction.Send(remote)
+    return ProgressAction.Confirm(synced.copy(serverLastUpdate = newer.lastUpdate))
   }
-  return if (localChanged) ProgressAction.Send(newer?.lastUpdate ?: synced?.serverLastUpdate ?: 0)
-  else ProgressAction.Keep
-}
-
-private fun Book.progressOnServer(server: AbsMediaProgress): SyncedProgress {
-  val serverPosition = (server.currentTime * 1000).toLong().coerceIn(0, duration)
-  return SyncedProgress(
-    // product: a book finished elsewhere ends up at its end here, unless it is already in its last
-    // seconds
-    positionMs =
-      if (server.isFinished && duration - serverPosition >= FINISHED_REMAINING_MS) {
-        duration
-      } else {
-        serverPosition
-      },
-    finished = server.isFinished,
-    serverLastUpdate = server.lastUpdate,
-  )
+  return if (localChanged) ProgressAction.Send(synced) else ProgressAction.Keep
 }
 
 internal fun Book.movedAwayFrom(progress: SyncedProgress?): Boolean {
-  if (progress == null) return position > 0
-  return isFinished != progress.finished ||
+  if (progress == null) {
+    return content.status != BookCategory.NOT_STARTED ||
+      content.lastPlayedAt.toEpochMilliseconds() > 0
+  }
+  return content.status != progress.status ||
     abs(position - progress.positionMs) > POSITION_TOLERANCE_MS
 }
 
 private fun SyncedProgress.differsFrom(other: SyncedProgress): Boolean {
-  return finished != other.finished || abs(positionMs - other.positionMs) > POSITION_TOLERANCE_MS
+  return finished != other.finished ||
+    (positionMs == 0L) != (other.positionMs == 0L) ||
+    abs(positionMs - other.positionMs) > POSITION_TOLERANCE_MS
 }

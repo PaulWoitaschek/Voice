@@ -548,10 +548,6 @@
     <string name="series.join.confirm.action">ادغام</string>
     <string name="series.join.confirm.text">نام‌ها و کاورهایی که تنظیم کرده‌اید از دست می‌روند.</string>
     <string name="series.mark_completed">علامت زدن به عنوان تمام‌شده</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">جایی را که در %d کتاب بودید از دست می‌دهید.</item>
-        <item quantity="other">جایی را که در %d کتاب بودید از دست می‌دهید.</item>
-    </plurals>
     <string name="series.mark_not_started">علامت زدن به عنوان شروع نشده</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">پیشرفت خود را در %d کتاب از دست می‌دهید.</item>

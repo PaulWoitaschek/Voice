@@ -7,6 +7,7 @@ import voice.core.data.BookContent
 import voice.core.data.Bookmark
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
+import voice.core.data.legacyCategory
 
 internal fun List<Book>.toSyncedBook(
   bookmarks: Map<ChapterId, List<Bookmark>>,
@@ -25,7 +26,7 @@ internal fun List<Book>.toSyncedBook(
     .toMap()
   val deletedNow = (own?.bookmarks.orEmpty().keys - localBookmarks.keys).associateWith { now }
   return SyncedBook(
-    place = played.content.place(),
+    place = played.place(own?.place),
     name = syncedText(played.custom.name, files.name, own?.name, ownFileExists, now),
     author = syncedText(played.custom.author, files.author, own?.author, ownFileExists, now),
     series = syncedText(played.custom.series, files.series, own?.series, ownFileExists, now),
@@ -61,12 +62,21 @@ private fun List<Book>.played(): Book =
       },
   )
 
+private fun Book.place(previous: SyncedPlace?): SyncedPlace? {
+  val place = content.place() ?: return null
+  if (previous == null || previous.status != null) return place
+  // compat: Leave an unchanged entry from an older app alone.
+  val legacy = legacyCategory(content.currentChapter, content.positionInChapter)
+  return if (previous.copy(status = legacy) == place) previous else place
+}
+
 internal fun BookContent.place(): SyncedPlace? {
   if (lastPlayedAt == Instant.fromEpochMilliseconds(0)) return null
   return SyncedPlace(
     file = currentChapterIndex,
     position = positionInChapter,
     playedAt = lastPlayedAt.toEpochMilliseconds(),
+    status = status,
   )
 }
 

@@ -548,10 +548,6 @@
     <string name="series.join.confirm.action">Egyesítés</string>
     <string name="series.join.confirm.text">Az Ön által megadott nevek és borítók elvesznek.</string>
     <string name="series.mark_completed">Megjelölés befejezettként</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">%d könyvnél elveszíti, hol tartott.</item>
-        <item quantity="other">%d könyvnél elveszíti, hol tartott.</item>
-    </plurals>
     <string name="series.mark_not_started">Megjelölés még el nem kezdettként</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">%d könyvnél elveszíti az előrehaladását.</item>

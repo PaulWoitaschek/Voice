@@ -84,7 +84,7 @@ class WidgetData(
         } else {
           combine(
             bookRepository.flow(id).distinctUntilChangedBy { book ->
-              book?.let { Triple(it.content.withoutPlaybackNoise(), it.custom, it.finished()) }
+              book?.let { it.content.withoutPlaybackNoise() to it.custom }
             },
             playing,
             refreshWhilePlaying(),

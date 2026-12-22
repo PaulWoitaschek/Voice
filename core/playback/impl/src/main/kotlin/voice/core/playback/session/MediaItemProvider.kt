@@ -18,10 +18,12 @@ import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookComparator
 import voice.core.data.BookId
+import voice.core.data.ReadingProgress
 import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.data.durationMs
 import voice.core.data.hasOwnNumber
+import voice.core.data.progress
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.toUri
@@ -248,5 +250,12 @@ private fun Book.completionExtras(): Bundle =
   }
 
 internal fun Book.startForPlay(): Book =
-  if (position < duration - 1) this
-  else update { it.copy(currentChapter = it.chapters.first(), positionInChapter = 0) }
+  if (content.progress !is ReadingProgress.Finished) this
+  else
+    update {
+      it.copy(
+        status = BookCategory.CURRENT,
+        currentChapter = it.chapters.first(),
+        positionInChapter = 0,
+      )
+    }

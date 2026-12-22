@@ -2,6 +2,7 @@ package voice.core.playback
 
 import kotlin.time.Instant
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 
@@ -17,6 +18,7 @@ data class RemotePosition(
   val chapterId: ChapterId,
   val positionInChapter: Long,
   val playedAt: Instant,
+  val status: BookCategory,
 )
 
 interface RemoteProgress {

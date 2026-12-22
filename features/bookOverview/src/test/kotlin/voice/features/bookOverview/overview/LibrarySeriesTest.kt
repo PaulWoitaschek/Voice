@@ -211,8 +211,7 @@ class LibrarySeriesTest {
 
   @Test
   fun `each book has its own progress`() {
-    val short =
-      book(series = "Saga", part = "1", chapters = listOf(chapter(duration = 10_000)), time = 9_000)
+    val short = book(series = "Saga", part = "1", time = 9_000, status = BookCategory.FINISHED)
     val long =
       book(
         series = "Saga",

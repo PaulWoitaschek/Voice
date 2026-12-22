@@ -29,13 +29,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import voice.core.data.BookCategory
 import voice.core.data.BookId
+import voice.core.data.BookPosition
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
 import voice.core.data.isAudioSeries
 import voice.core.data.isBigJump
 import voice.core.data.markForPosition
+import voice.core.data.progressAt
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.withProgress
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
@@ -136,19 +139,29 @@ class PlayerControllerImpl(
   private suspend fun saveMark(bookId: BookId, category: BookCategory) = saveProgress {
     val defaultSpeed = lastPlaybackSpeedStore.data.first()
     var applied = false
-    bookRepository.updateWithLastChapter(bookId) { content, last ->
-      val end = last.takeIf { category == BookCategory.FINISHED }
+    val live =
+      coordinator.session
+        ?.takeIf { it.player.playbackFacts().wantsPlayback }
+        ?.position()
+        ?.takeIf { it.bookId == bookId }
+    bookRepository.updateBook(bookId) { content ->
+      if (!content.isActive) return@updateBook content
+      val position =
+        if (live != null && live.chapterId in content.chapters)
+          BookPosition(live.chapterId, live.time)
+        else BookPosition(content.currentChapter, content.positionInChapter)
+      val progress = category.progressAt(position)
       val now = Clock.System.now()
-      val started = content.currentChapterIndex > 0 || content.positionInChapter > 0
+      val started = position.chapterId != content.chapters.first() || position.positionInChapter > 0
       applied = true
-      content.copy(
-        currentChapter = end?.id ?: content.chapters.first(),
-        positionInChapter = end?.duration ?: if (category == BookCategory.CURRENT) 1L else 0L,
-        lastPlayedAt = now,
-        playbackSpeed = if (content.needsDefaultSpeed) defaultSpeed else content.playbackSpeed,
-        markedCompletedAt = now.takeIf { end != null },
-        startedBeforeMark = end != null && started,
-      )
+      content
+        .withProgress(progress)
+        .copy(
+          lastPlayedAt = now,
+          playbackSpeed = if (content.needsDefaultSpeed) defaultSpeed else content.playbackSpeed,
+          markedCompletedAt = now.takeIf { category == BookCategory.FINISHED },
+          startedBeforeMark = category == BookCategory.FINISHED && started,
+        )
     }
     applied
   }
@@ -167,6 +180,7 @@ class PlayerControllerImpl(
       val book = bookRepository.get(id)?.takeIf { it.content.isActive } ?: return@withLoadedBook
       if (coordinator.session?.player !== player) return@withLoadedBook
       val live = player.livePlaybackStateSnapshot(id) ?: return@withLoadedBook
+      player.setBookStatus(id, book.content.status)
       player.refreshSeries(mediaItemProvider.mediaItemsWithStartPosition(book.overlay(live)))
     }
 
@@ -292,7 +306,7 @@ class PlayerControllerImpl(
       if (action == PlaybackAction.Pause) player.pause()
       val start = if (!sameBook && action == PlaybackAction.Play) book.startForPlay() else book
       val items = mediaItemProvider.mediaItemsWithStartPosition(start)
-      player.applySettings(book.content)
+      player.applySettings(start.content)
       player.loadForCommand(items, action, facts.useLivePosition(type))
       coordinator.onMediaItemChanged(player.currentMediaItem)
       true

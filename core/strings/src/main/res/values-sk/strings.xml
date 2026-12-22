@@ -618,12 +618,6 @@
     <string name="series.join.confirm.action">Spojiť</string>
     <string name="series.join.confirm.text">Názvy a obálky, ktoré ste nastavili, sa stratia.</string>
     <string name="series.mark_completed">Označiť ako vypočutú</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">Pri %d knihe stratíte miesto, kde ste skončili.</item>
-        <item quantity="few">Pri %d knihách stratíte miesto, kde ste skončili.</item>
-        <item quantity="many">Pri %d knihách stratíte miesto, kde ste skončili.</item>
-        <item quantity="other">Pri %d knihách stratíte miesto, kde ste skončili.</item>
-    </plurals>
     <string name="series.mark_not_started">Označiť ako ešte nepočúvanú</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Pri %d knihe stratíte postup.</item>

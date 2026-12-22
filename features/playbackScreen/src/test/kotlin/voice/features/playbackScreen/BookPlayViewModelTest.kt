@@ -34,6 +34,7 @@ import kotlinx.coroutines.yield
 import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -885,11 +886,9 @@ class BookPlayViewModelTest {
   }
 
   @Test
-  fun `book 2 plays its last seconds, up next shows once it stops`() = scope.runTest {
-    val second =
-      book(series = "Saga", part = "2").completed().update {
-        it.copy(positionInChapter = it.positionInChapter - 3_000)
-      }
+  fun `pausing in the last seconds does not offer the next book`() = scope.runTest {
+    val book = book(series = "Saga", part = "2")
+    val second = book.update { it.copy(positionInChapter = book.currentChapter.duration - 3_000) }
     val third = book(series = "Saga", part = "3").notStarted()
     val playStateFlow =
       MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(second.id))
@@ -907,7 +906,7 @@ class BookPlayViewModelTest {
         playStateFlow.value = PlayStateManager.PlayState.Paused
         runCurrent()
 
-        assertEquals(expected = third.id, actual = expectMostRecentItem()!!.upNext?.id)
+        assertNull(expectMostRecentItem()!!.upNext)
       }
   }
 
@@ -1152,11 +1151,19 @@ private fun book(
 }
 
 private fun Book.completed(): Book = update {
-  it.copy(currentChapter = chapters.last().id, positionInChapter = chapters.last().duration)
+  it.copy(
+    status = BookCategory.FINISHED,
+    currentChapter = chapters.last().id,
+    positionInChapter = chapters.last().duration,
+  )
 }
 
 private fun Book.notStarted(): Book = update {
-  it.copy(currentChapter = chapters.first().id, positionInChapter = 0)
+  it.copy(
+    status = BookCategory.NOT_STARTED,
+    currentChapter = chapters.first().id,
+    positionInChapter = 0,
+  )
 }
 
 private fun chapter(): Chapter {

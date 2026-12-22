@@ -548,10 +548,6 @@
     <string name="series.join.confirm.action">जोड़ें</string>
     <string name="series.join.confirm.text">आपके सेट किए हुए नाम और कवर खो जाएँगे।</string>
     <string name="series.mark_completed">पूर्ण चिह्नित करें</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">%d पुस्तक में आपकी जगह खो जाएगी।</item>
-        <item quantity="other">%d पुस्तकों में आपकी जगह खो जाएगी।</item>
-    </plurals>
     <string name="series.mark_not_started">शुरू नहीं हुई के रूप में चिह्नित करें</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">%d पुस्तक में आपकी प्रगति खो जाएगी।</item>

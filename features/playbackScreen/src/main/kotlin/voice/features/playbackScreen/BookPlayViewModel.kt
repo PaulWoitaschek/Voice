@@ -158,7 +158,6 @@ class BookPlayViewModel(
     }
       .collectAsState(initial = emptySet())
       .value
-    // guard: a book counts as completed in its last seconds, and a pause there would rewind it
     val nextBook =
       if (book.category == BookCategory.FINISHED && !showsPauseButton) {
         remember {

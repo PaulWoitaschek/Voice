@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
@@ -230,15 +231,19 @@ class SeriesViewModelTest {
       assertSame(during.books.last(), later.books.last())
 
       playback.value = live.copy(chapterId = first.chapters.last().id, positionMs = 9_000)
+      val nearEnd = awaitItem()!!
+      assertEquals(expected = 0, actual = nearEnd.finishedCount)
+      assertSame(during.books.last(), nearEnd.books.last())
+
+      playback.value = live.copy(chapterId = second.currentChapter.id)
+      assertEquals(expected = before, actual = awaitItem())
+
+      books.value = listOf(second, first.update { it.copy(status = BookCategory.FINISHED) })
       val finished = awaitItem()!!
       assertEquals(expected = 1, actual = finished.finishedCount)
       assertEquals(expected = true, actual = finished.books.first().finished)
       assertEquals(expected = second.id, actual = finished.action?.bookId)
-      assertSame(during.books.last(), finished.books.last())
       assertEquals(assertNotNull(second.coverUrl), finished.covers.first())
-
-      playback.value = live.copy(chapterId = second.currentChapter.id)
-      assertEquals(expected = before, actual = awaitItem())
     }
   }
 

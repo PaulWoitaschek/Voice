@@ -1,5 +1,6 @@
 package voice.core.data.repo
 
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -22,13 +23,13 @@ public class BookMove(
 )
 
 public fun BookContent.withFiles(ids: List<ChapterId>, scanned: BookMetadata): BookContent {
-  val missing = currentChapter !in ids
+  val start = status == BookCategory.NOT_STARTED || currentChapter !in ids
   val sameFirstFile =
     chapters.first() == ids.first() && metadata.fileLastModified == scanned.fileLastModified
   return copy(
     chapters = ids,
-    currentChapter = if (missing) ids.first() else currentChapter,
-    positionInChapter = if (missing) 0 else positionInChapter,
+    currentChapter = if (start) ids.first() else currentChapter,
+    positionInChapter = if (start) 0 else positionInChapter,
     isActive = true,
     metadata =
       scanned.copy(

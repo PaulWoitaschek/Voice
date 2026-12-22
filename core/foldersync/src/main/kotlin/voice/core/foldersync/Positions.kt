@@ -4,7 +4,9 @@ import android.net.Uri
 import kotlin.math.abs
 import kotlin.time.Instant
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.isIn
+import voice.core.data.legacyCategory
 import voice.core.data.syncKey
 import voice.core.playback.RemotePosition
 
@@ -24,8 +26,11 @@ internal fun Book.positionFrom(remote: SyncedPlace): RemotePosition? {
   if (remote.playedAt <= content.lastPlayedAt.toEpochMilliseconds()) return null
   val chapter = chapters.getOrNull(remote.file) ?: return null
   val position = remote.position.coerceIn(0, chapter.duration)
+  val status = remote.status ?: legacyCategory(chapter.id, position)
+  if (status == BookCategory.NOT_STARTED && (remote.file != 0 || position != 0L)) return null
   val samePlace =
-    chapter.id == content.currentChapter &&
+    status == content.status &&
+      chapter.id == content.currentChapter &&
       abs(position - content.positionInChapter) <= SAME_PLACE_MS
   if (samePlace) return null
   return RemotePosition(
@@ -33,6 +38,7 @@ internal fun Book.positionFrom(remote: SyncedPlace): RemotePosition? {
     chapterId = chapter.id,
     positionInChapter = position,
     playedAt = Instant.fromEpochMilliseconds(remote.playedAt),
+    status = status,
   )
 }
 

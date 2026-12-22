@@ -583,11 +583,6 @@
     <string name="series.join.confirm.action">איחוד</string>
     <string name="series.join.confirm.text">השמות והעטיפות שהגדרתם יאבדו.</string>
     <string name="series.mark_completed">סימון כהושלמה</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">תאבדו את המקום שבו עצרתם ב-%d ספר.</item>
-        <item quantity="two">תאבדו את המקום שבו עצרתם ב-%d ספרים.</item>
-        <item quantity="other">תאבדו את המקום שבו עצרתם ב-%d ספרים.</item>
-    </plurals>
     <string name="series.mark_not_started">סימון כ\"טרם הותחלה\"</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">תאבדו את ההתקדמות שלכם ב-%d ספר.</item>

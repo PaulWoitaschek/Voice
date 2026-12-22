@@ -583,11 +583,6 @@
     <string name="series.join.confirm.action">Unisci</string>
     <string name="series.join.confirm.text">I nomi e le copertine che hai impostato andranno persi.</string>
     <string name="series.mark_completed">Segna come completata</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">Perderai il segno in %d libro.</item>
-        <item quantity="many">Perderai il segno in %d libri.</item>
-        <item quantity="other">Perderai il segno in %d libri.</item>
-    </plurals>
     <string name="series.mark_not_started">Segna come non ancora iniziata</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Perderai i tuoi progressi in %d libro.</item>

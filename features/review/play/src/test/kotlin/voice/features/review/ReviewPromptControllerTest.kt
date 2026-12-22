@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -56,12 +57,13 @@ class ReviewPromptControllerTest {
 
   private val dune =
     book(
-      id = "dune",
-      name = "Dune",
-      author = "Frank Herbert",
-      listenedMinutes = 600,
-      durationMinutes = 600,
-    )
+        id = "dune",
+        name = "Dune",
+        author = "Frank Herbert",
+        listenedMinutes = 600,
+        durationMinutes = 600,
+      )
+      .update { it.copy(status = BookCategory.FINISHED) }
   private val hyperion =
     book(
       id = "hyperion",

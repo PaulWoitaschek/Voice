@@ -548,10 +548,6 @@
     <string name="series.join.confirm.action">Zusammenfügen</string>
     <string name="series.join.confirm.text">Die Namen und Cover, die Du gesetzt hast, gehen verloren.</string>
     <string name="series.mark_completed">Als „Abgeschlossen“ markieren</string>
-    <plurals name="series.mark_completed.confirm">
-        <item quantity="one">Du verlierst Deine Stelle in %d Buch.</item>
-        <item quantity="other">Du verlierst Deine Stelle in %d Büchern.</item>
-    </plurals>
     <string name="series.mark_not_started">Als „Neu“ markieren</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Du verlierst Deinen Fortschritt in %d Buch.</item>

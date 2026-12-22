@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
@@ -119,7 +120,9 @@ class LibrarySessionCallback(
       if (onlyIfIdle && player.playbackState != Player.STATE_IDLE) return@loadBook null
       val start = if (!onlyIfIdle && mark == null) book.startForPlay() else book
       val items = mediaItemProvider.mediaItemsWithStartPosition(start, mark)
-      player.applySettings(book.content)
+      player.applySettings(
+        if (mark == null) start.content else book.content.copy(status = BookCategory.CURRENT),
+      )
       // order: Media3 sets the items after the callback returns.
       coordinator.onMediaItemChanged(
         items.mediaItems.getOrNull(items.startIndex) ?: items.mediaItems.firstOrNull(),
