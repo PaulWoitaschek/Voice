@@ -48,9 +48,9 @@ class PositionUpdater(
     val update: (BookContent) -> BookContent,
   )
 
-  @Volatile
-  internal var positionChanged = false
-    private set
+  @Volatile private var positionChanged = false
+
+  internal fun blocksImport(id: BookId) = positionChanged || coordinator.order.hasPositionChange(id)
 
   internal fun localCommand() {
     if (applying) return
@@ -176,7 +176,7 @@ class PositionUpdater(
 
   private fun save(write: PositionWrite): Job {
     val id = write.position.bookId
-    return coordinator.save(id, CommandEffect.Position) {
+    return coordinator.order.save(id, CommandEffect.Position) {
       val saved = saveProgress { bookRepo.updateBook(id, write.update) }
       if (saved != null && unsaved === write) unsaved = null
     }
@@ -200,7 +200,7 @@ class PositionUpdater(
     update: (BookContent) -> BookContent,
   ): Job {
     val repo = bookRepo
-    return coordinator.save(bookId, effect) {
+    return coordinator.order.save(bookId, effect) {
       val _ = saveProgress { repo.updateBook(bookId, update) }
     }
   }

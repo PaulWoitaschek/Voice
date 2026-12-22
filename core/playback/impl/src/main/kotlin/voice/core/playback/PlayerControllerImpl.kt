@@ -17,13 +17,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.asDeferred
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -129,10 +126,14 @@ class PlayerControllerImpl(
 
   override suspend fun markBook(bookId: BookId, category: BookCategory) =
     withContext(Dispatchers.Main.immediate) {
-      coordinator.mark(
+      coordinator.order.mark(
         bookId,
         save = { saveMark(bookId, category) == true },
-        read = { bookRepository.get(bookId) },
+        read = {
+          if (coordinator.session?.position()?.bookId == bookId) bookRepository.get(bookId)
+          else null
+        },
+        apply = { coordinator.session?.applyMarkIfLoaded(it) },
       )
     }
 
@@ -342,7 +343,7 @@ class PlayerControllerImpl(
 
   override suspend fun savePositionForSync(bookId: BookId): Boolean =
     withContext(Dispatchers.Main.immediate) {
-      coordinator.awaitPositionSave(bookId)
+      coordinator.order.awaitPositionSave(bookId)
       val session = coordinator.session ?: return@withContext true
       val player = session.player
       if (player.currentBookId() != bookId) return@withContext true
@@ -373,12 +374,13 @@ class PlayerControllerImpl(
     switch: Boolean = false,
     checkActive: Boolean = false,
     action: suspend BookCommands.(BookId?) -> Unit,
-  ) = coroutineScope {
-    if (!switch && coordinator.targetsAnotherBook(bookId)) return@coroutineScope
-    coordinator.command(bookId, effect, currentCoroutineContext().job) { previous ->
-      val selected = currentBookStoreId.data.first()
-      previous?.join()
-      if (!switch && selected != bookId) return@command
+  ) =
+    coordinator.order.command(
+      bookId,
+      effect,
+      switch,
+      selection = { currentBookStoreId.data.first() },
+    ) { selected ->
       if (checkActive && bookRepository.get(bookId)?.content?.isActive != true) return@command
       connection.withController {
         val current = currentBookStoreId.data.first()
@@ -386,7 +388,6 @@ class PlayerControllerImpl(
         if (current == selected || current == bookId) BookCommands(player, bookId).action(selected)
       }
     }
-  }
 
   private fun withLoadedBook(
     id: BookId? = null,
@@ -396,8 +397,8 @@ class PlayerControllerImpl(
     scope.launch {
       val bookId = livePlayback.position()?.bookId ?: return@launch
       if (id != null && id != bookId) return@launch
-      coordinator.command(bookId, effect) {
-        val player = coordinator.session?.player ?: return@command
+      coordinator.order.loadedCommand(bookId, effect) {
+        val player = coordinator.session?.player ?: return@loadedCommand
         if (player.currentBookId() == bookId) action(player)
       }
     }

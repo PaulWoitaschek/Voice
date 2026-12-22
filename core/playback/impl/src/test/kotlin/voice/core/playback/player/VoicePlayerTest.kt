@@ -2155,6 +2155,24 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `marking finished discards a queued seek but keeps a queued gain change`() = scope.runTest {
+    withPausedBook { app, book ->
+      beforePositionWrite(book) {
+        player.seekTo(1, 25_000)
+        player.setGain(Decibel(2F))
+      }
+      app.markBook(book.id, BookCategory.FINISHED)
+      awaitReady()
+      runCurrent()
+      assertTrue(app.savePositionForSync(book.id))
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+      assertEquals(book.duration, currentBook.position)
+      assertEquals(2F, currentBook.content.gain)
+      player.shouldHavePosition(1, player.duration)
+    }
+  }
+
+  @Test
   fun `marking current after a manual finish starts at zero`() = scope.runTest {
     withPausedBook { app, book ->
       seekToChapterTwo()

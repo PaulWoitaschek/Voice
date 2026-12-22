@@ -38,9 +38,18 @@ The connection starts the service if necessary. Voice then calls the attached pl
 Voice releases the connection five seconds after the last command. Playback continues.
 Commands that only need the loaded player can use it without connecting.
 
-[`PlaybackCoordinator`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackCoordinator.kt)
-tracks each command by book and effect before it waits.
-Commands that need a connection run in order for the same book. A switch cancels pending commands for other books.
+[`PlaybackOrder`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackOrder.kt)
+orders commands and writes by book. The app owns the writes across service restarts.
+Each player owns its pending seeks. Replacing the playlist invalidates them even for the same book.
+
+| When this happens | What happens to earlier work |
+| --- | --- |
+| Jump to a bookmark or skip | Cancel a pending automatic rewind. Count each skip. |
+| Mark a book | Cancel pending position commands from the app and widget for that book. Discard old readings only after a successful save. |
+| Change speed or gain | Keep a pending position import. |
+| Switch books | Cancel pending commands for other books that need a connection. A command for the selection cannot switch back. |
+
+Commands that need a connection run in order for the same book.
 Check the selection, service and target again after waiting. A lost connection can require another tap.
 
 Headsets, cars and notifications send standard commands through the media session.
@@ -56,7 +65,6 @@ Wait for any active import, register the load and wait for earlier writes to thi
 Save the default speed if necessary. Read the active book again and build the playlist once with its settings.
 Use [`PlaybackFacts`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackFacts.kt)
 to decide whether the player needs preparation. A skip can wait for the command to become available.
-Replacing the playlist cancels delayed skips and automatic rewinds.
 
 Voice stores a book ID, a file ID (`ChapterId`) and milliseconds in that file.
 [`PlaybackItems`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/PlaybackItems.kt)
@@ -123,7 +131,7 @@ Otherwise use the saved book. Observers can stay active across service restarts.
 
 [`PositionUpdater`](../core/playback/impl/src/main/kotlin/voice/core/playback/playstate/PositionUpdater.kt)
 takes a reading on playback changes, jumps and every 30 seconds during playback.
-It queues the write before the callback returns. The app owns the queue for each book.
+It queues the write before the callback returns.
 Speed, gain and silence settings use the same queue. Change only the relevant fields on the latest record.
 
 When the service stops, it detaches the player, queues a final reading and stops measuring time.
