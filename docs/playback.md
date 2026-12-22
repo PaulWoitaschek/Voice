@@ -72,7 +72,7 @@ A car can request a mark by file and mark index. If the mark disappeared, Voice 
 | Jump after an error, at the end or into another book | Clear any old request to play. Stay paused. |
 | Change settings on the loaded book | Apply the settings without loading the book again. |
 | Play after an error | Retry at the live position if the item still matches. |
-| Play after the book ends | [Check the latest playlist](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadForCommand.kt). Restart only if the final item still matches. Keep the old position if files follow it. A changed mark uses the saved position. |
+| Play after the book ends | [Check the latest playlist](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadForCommand.kt). Restart a finished book even if its length changed. Continue from the old end if the scan appended files. |
 | Pause during a call | Stay paused when audio focus returns. |
 
 ### Book status and position
@@ -92,7 +92,7 @@ Read the active record under the repository lock. Use the live position during p
 | `FINISHED` | Keep the position and record the time of the mark. | Start at zero. |
 
 For example, mark a book finished at 12:00. Mark it current again and Play resumes at 12:00.
-A jump to another position also makes the book current.
+A jump makes the book current, even if a bookmark points to the saved position.
 The [upgrade to version 74](../core/data/impl/src/main/kotlin/voice/core/data/repo/internals/migrations/Migration73.kt)
 keeps the previous category and exact position. It applies the old five-second rule once.
 If file lengths are missing, a started book stays current.
@@ -208,6 +208,7 @@ The shortcut waits up to three seconds for server progress.
 compares local and server values with the last confirmation. Compare status before applying the 1.5-second tolerance.
 Audiobookshelf treats a current book at zero like a new book. Voice keeps the difference in its local confirmation.
 The server can finish a book during a session in the last ten seconds. Voice corrects that automatic finish.
+If the correction fails, Voice retries it once. It sends the listening time only once.
 Clearing a finish can reset the server position. Voice sends both changes together to restore the saved time.
 If the catalog request fails, defer changes for books whose durations differ.
 When both sides changed, active playback takes priority. For a paused book, use the newer change, including a rewind.
@@ -281,7 +282,7 @@ Resolve delayed headset commands against the replacement.
   Listeners can edit the title of a later bookmark. Time controls stay disabled until the audio reaches that bookmark.
 - [Audio series](../core/freebooks/src/main/kotlin/voice/core/freebooks/AudioSeriesRefresh.kt)
   match moved episodes by GUID and retain downloads. Appending episodes can extend the playlist during playback.
-  New episodes reopen a series heard to the end. A manual finish stays in place.
+  New episodes or files at the end reopen a book heard to the end. A manual finish stays in place.
   If the current episode disappears without a download, start the next episode.
   If none follows, use the end of the last remaining episode.
 

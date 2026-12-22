@@ -268,6 +268,7 @@ class ReviewPromptControllerTest {
           chapters = listOf(chapter.id),
           currentChapter = chapter.id,
           positionInChapter = listenedMinutes.minutes.inWholeMilliseconds,
+          status = if (listenedMinutes == 0L) BookCategory.NOT_STARTED else BookCategory.CURRENT,
           gain = 0F,
           metadata =
             BookMetadata(

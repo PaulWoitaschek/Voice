@@ -201,20 +201,22 @@ internal class ProgressSync(
     } ?: true
 
   suspend fun report(account: Account, bookId: BookId, send: suspend (Book) -> Boolean) {
-    val success =
+    val reported =
       withBook(account, bookId) { synced ->
         val book = savedBook(bookId) ?: return@withBook true
         if (!accountStore.isCurrent(account)) return@withBook true
         if (!send(book)) return@withBook false
-        // format: Session reports omit the status. The server can finish the last ten seconds.
-        val mayFinish = book.duration - book.position < 10_000
-        if (book.content.status == BookCategory.FINISHED || mayFinish || synced?.finished == true) {
-          if (!updateStatus(account, book, reopen = true)) return@withBook false
+        // format: The server can finish a book during a session in the last ten seconds.
+        val needsStatus =
+          book.content.status == BookCategory.FINISHED ||
+            book.duration - book.position < 10_000 ||
+            synced?.finished == true
+        if (!needsStatus || (1..2).any { updateStatus(account, book, reopen = true) }) {
+          remember(account, bookId, book.syncedProgress(synced?.serverLastUpdate ?: 0))
         }
-        remember(account, bookId, book.syncedProgress(synced?.serverLastUpdate ?: 0))
         true
       }
-    if (success == false) {
+    if (reported == false) {
       val _ = push(account, bookId)
     }
   }
@@ -260,8 +262,7 @@ internal class ProgressSync(
       val api = http.authenticatedApi(account)
       val response =
         if (reopen && update.isFinished == null) {
-          // format: Clearing a finish resets time to zero. Restore the position in the same
-          // request.
+          // format: Clearing a finish resets the server position to zero.
           val restore = update.copy(libraryItemId = itemId)
           val reset = restore.copy(isFinished = false, currentTime = 0.0, progress = 0.0)
           api.updateProgressBatch(listOf(reset, restore))

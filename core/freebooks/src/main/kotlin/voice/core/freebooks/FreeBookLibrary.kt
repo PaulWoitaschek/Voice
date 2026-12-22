@@ -22,6 +22,7 @@ import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.FileChangeRepo
+import voice.core.data.statusAfterRefresh
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
@@ -103,6 +104,7 @@ class FreeBookLibrary(
           chapters = chapterIds,
           currentChapter = chapterIds.first(),
           positionInChapter = 0L,
+          status = BookCategory.NOT_STARTED,
           gain = 0F,
           metadata = metadata,
         ),

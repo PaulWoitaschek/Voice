@@ -30,6 +30,12 @@ public fun BookContent.withProgress(progress: ReadingProgress): BookContent =
     is ReadingProgress.Finished -> at(BookCategory.FINISHED, progress.position)
   }
 
+// guard: The statistics can retain a manual finish from a previous listen.
+public fun BookContent.statusAfterRefresh(hasNewFiles: Boolean): BookCategory =
+  if (hasNewFiles && status == BookCategory.FINISHED && markedCompletedAt != lastPlayedAt)
+    BookCategory.CURRENT
+  else status
+
 private fun BookContent.at(status: BookCategory, position: BookPosition): BookContent =
   copy(
     status = status,

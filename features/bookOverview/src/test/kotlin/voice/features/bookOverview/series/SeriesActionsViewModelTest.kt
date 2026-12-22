@@ -145,35 +145,34 @@ class SeriesActionsViewModelTest {
   }
 
   @Test
-  fun `the sheet offers the statuses the series isn't in and counts the books that lose progress`() =
-    runTest {
-      books.value =
-        listOf(
-          book(series = "Saga", time = 0),
-          book(series = "Saga", time = 0, status = BookCategory.CURRENT),
-          book(series = "Saga", time = 0, status = BookCategory.FINISHED),
-          book(series = "Saga", time = 1_000),
-          book(series = "Saga", time = 20_000),
-        )
+  fun `a series reset counts current and finished books even at zero`() = runTest {
+    books.value =
+      listOf(
+        book(series = "Saga", time = 0),
+        book(series = "Saga", time = 0, status = BookCategory.CURRENT),
+        book(series = "Saga", time = 0, status = BookCategory.FINISHED),
+        book(series = "Saga", time = 1_000),
+        book(series = "Saga", status = BookCategory.FINISHED),
+      )
 
-      statuses().test {
-        assertEquals(expected = null, actual = awaitItem())
-        assertEquals(
-          expected =
-            listOf(
-              SeriesActionsViewState.Status(
-                BottomSheetItem.BookCategoryMarkAsNotStarted,
-                resets = 2,
-              ),
-              SeriesActionsViewState.Status(
-                BottomSheetItem.BookCategoryMarkAsCompleted,
-                resets = 0,
-              ),
+    statuses().test {
+      assertEquals(expected = null, actual = awaitItem())
+      assertEquals(
+        expected =
+          listOf(
+            SeriesActionsViewState.Status(
+              BottomSheetItem.BookCategoryMarkAsNotStarted,
+              resets = 4,
             ),
-          actual = awaitItem(),
-        )
-      }
+            SeriesActionsViewState.Status(
+              BottomSheetItem.BookCategoryMarkAsCompleted,
+              resets = 0,
+            ),
+          ),
+        actual = awaitItem(),
+      )
     }
+  }
 
   @Test
   fun `a series not started yet only offers to complete it, and it loses nothing`() = runTest {
@@ -195,7 +194,7 @@ class SeriesActionsViewModelTest {
   fun `completing a series completes the books that aren't yet`() = runTest {
     val notStarted = book(series = "Saga", time = 0)
     val current = book(series = "Saga", time = 1_000)
-    val finished = book(series = "Saga", time = 20_000)
+    val finished = book(series = "Saga", status = BookCategory.FINISHED)
     books.value = listOf(notStarted, current, finished, other)
 
     viewModel.onItemClick(BottomSheetItem.BookCategoryMarkAsCompleted)

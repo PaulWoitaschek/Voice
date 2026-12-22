@@ -62,6 +62,9 @@ fun book(
         chapters = chapters.map { it.id },
         currentChapter = chapters[currentFile].id,
         positionInChapter = position,
+        status =
+          if (position == 0L && currentFile == 0) BookCategory.NOT_STARTED
+          else BookCategory.CURRENT,
         gain = 0F,
         metadata =
           BookMetadata(

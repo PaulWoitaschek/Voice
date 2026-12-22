@@ -295,6 +295,7 @@ class MediaScannerTest {
       chapters = listOf(ChapterId(chapter)),
       currentChapter = ChapterId(chapter),
       positionInChapter = 0,
+      status = BookCategory.NOT_STARTED,
       gain = 0F,
       metadata =
         BookMetadata(

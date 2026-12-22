@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
 import kotlin.time.Instant
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -66,6 +67,7 @@ internal class BookParser(
         skipSilence = false,
         chapters = chapters.map { it.id },
         positionInChapter = 0L,
+        status = BookCategory.NOT_STARTED,
         currentChapter = chapters.first().id,
         gain = 0F,
         metadata = metadata(chapters, book, analyzed),

@@ -25,11 +25,8 @@ fun book(
   id: BookId = BookId(Uuid.random().toString()),
   hidden: Boolean = false,
   status: BookCategory =
-    when {
-      time == 0L && currentChapter == chapters.first().id -> BookCategory.NOT_STARTED
-      time == chapters.sumOf { it.duration } -> BookCategory.FINISHED
-      else -> BookCategory.CURRENT
-    },
+    if (time == 0L && currentChapter == chapters.first().id) BookCategory.NOT_STARTED
+    else BookCategory.CURRENT,
 ): Book {
   return Book(
     content =

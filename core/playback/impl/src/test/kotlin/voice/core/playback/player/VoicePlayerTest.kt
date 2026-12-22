@@ -77,6 +77,7 @@ import voice.core.data.ListeningTally
 import voice.core.data.MarkData
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
+import voice.core.data.repo.withFiles
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.FileChangeResult
@@ -1613,10 +1614,7 @@ class VoicePlayerTest {
   @Test
   fun `headset play keeps the old end after a scan adds a file`() = scope.runTest {
     finishBook()
-    currentBook =
-      book(currentBook.chapters + twoChaptersOfAMinute().first(), bookId).update {
-        it.copy(currentChapter = currentBook.chapters.last().id, positionInChapter = 59_000)
-      }
+    appendChapterAfterFinish()
     withAppController {
       every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       Util.handlePlayButtonAction(sessionController)
@@ -2072,6 +2070,23 @@ class VoicePlayerTest {
       app.markBook(book.id, BookCategory.CURRENT)
       awaitReady()
       player.shouldHavePosition(1, 20_000)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(80_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a bookmark at the saved position reopens a finished book`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      app.markBook(book.id, BookCategory.FINISHED)
+      awaitReady()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+
+      app.jumpToBookmark(book.id, 20_000, book.chapters.last().id)
+      awaitSkip()
+      runCurrent()
+
       assertEquals(BookCategory.CURRENT, currentBook.content.status)
       assertEquals(80_000L, currentBook.position)
     }
@@ -2540,6 +2555,23 @@ class VoicePlayerTest {
     shadowOf(Looper.getMainLooper()).idle()
   }
 
+  private fun appendChapterAfterFinish() {
+    val finished =
+      currentBook.content.copy(
+        status = BookCategory.FINISHED,
+        currentChapter = currentBook.chapters.last().id,
+        positionInChapter = 59_000,
+      )
+    val chapters = currentBook.chapters + twoChaptersOfAMinute().first()
+    currentBook =
+      currentBook.copy(
+        chapters = chapters,
+        content = finished.withFiles(chapters.map { it.id }, finished.metadata),
+      )
+    assertEquals(BookCategory.CURRENT, currentBook.content.status)
+    assertEquals(119_000L, currentBook.position)
+  }
+
   private fun rewindFinishedBook(source: ListeningEvent.Source) = scope.runTest {
     finishBook()
     withAppController { app ->
@@ -2558,19 +2590,40 @@ class VoicePlayerTest {
     }
   }
 
-  @Test
-  fun `a changed last mark after a scan keeps the previous end in a longer book`() = scope.runTest {
+  private fun TestScope.finishBeforeLengthCorrection() {
     finishBook()
     val previous = currentBook.chapters.last()
     val longer = previous.copy(duration = 80_000)
     currentBook =
       book(currentBook.chapters.dropLast(1) + longer, bookId).update {
-        it.copy(currentChapter = previous.id, positionInChapter = 59_000)
+        it.copy(
+          status = BookCategory.FINISHED,
+          currentChapter = previous.id,
+          positionInChapter = 59_000,
+        )
       }
+  }
+
+  @Test
+  fun `headset play after a scan corrects the length restarts the finished book`() = scope.runTest {
+    finishBeforeLengthCorrection()
+    withAppController {
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      Util.handlePlayButtonAction(sessionController)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      player.shouldHavePosition(0, 0)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `app play after a scan corrects the length restarts the finished book`() = scope.runTest {
+    finishBeforeLengthCorrection()
     withAppController { app ->
       app.playSelected(bookId)
       runCurrent()
-      player.shouldHavePosition(1, 59_000)
+      player.shouldHavePosition(0, 0)
       assertTrue(player.playWhenReady)
     }
   }
@@ -2578,10 +2631,7 @@ class VoicePlayerTest {
   @Test
   fun `play after a scan adds a file keeps the previous end`() = scope.runTest {
     finishBook()
-    currentBook =
-      book(currentBook.chapters + twoChaptersOfAMinute().first(), bookId).update {
-        it.copy(currentChapter = currentBook.chapters.last().id, positionInChapter = 59_000)
-      }
+    appendChapterAfterFinish()
     withAppController { app ->
       app.playSelected(bookId)
       shadowOf(Looper.getMainLooper()).idle()

@@ -372,7 +372,7 @@ class LibrarySeriesTest {
       part = part,
       name = "Book",
       author = "Author",
-      time = 20_000,
+      status = BookCategory.FINISHED,
       lastPlayedAt = lastPlayedAt,
     )
 }

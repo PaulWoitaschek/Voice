@@ -50,6 +50,7 @@ import voice.core.playback.session.bookId
 import voice.core.playback.session.currentBookId
 import voice.core.playback.session.playbackItemForPosition
 import voice.core.playback.session.positionInMediaItem
+import voice.core.playback.session.startForPlay
 import voice.core.playback.session.toMediaIdOrNull
 import voice.core.playback.stats.ListeningSessionRecorder
 import voice.core.sleeptimer.SleepTimer
@@ -456,7 +457,7 @@ class VoicePlayer(
         launchSeek({ repo.get(bookId) }, start = CoroutineStart.UNDISPATCHED) { book ->
           if (book == null || player.playbackFacts().actionFor(type, stopped) != action)
             return@launchSeek
-          val items = mediaItemProvider.mediaItemsWithStartPosition(book)
+          val items = mediaItemProvider.mediaItemsWithStartPosition(book.startForPlay())
           loadForCommand(items, action, useLivePosition = true)
           applyPlaybackCommand(type, action, source)
         }

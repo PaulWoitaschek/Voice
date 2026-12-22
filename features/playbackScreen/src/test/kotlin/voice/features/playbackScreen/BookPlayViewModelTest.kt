@@ -1122,6 +1122,7 @@ private fun book(
     content =
       BookContent(
         positionInChapter = 2.5.minutes.inWholeMilliseconds,
+        status = BookCategory.CURRENT,
         playbackSpeed = 1F,
         addedAt = Instant.fromEpochMilliseconds(addedAtMillis),
         chapters = chapters.map { it.id },

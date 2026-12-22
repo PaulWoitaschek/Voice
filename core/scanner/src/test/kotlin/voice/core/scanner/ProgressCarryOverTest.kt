@@ -779,6 +779,7 @@ class ProgressCarryOverTest {
       chapters = chapters,
       currentChapter = chapters.first(),
       positionInChapter = 0,
+      status = BookCategory.NOT_STARTED,
       gain = 0F,
       metadata =
         BookMetadata(

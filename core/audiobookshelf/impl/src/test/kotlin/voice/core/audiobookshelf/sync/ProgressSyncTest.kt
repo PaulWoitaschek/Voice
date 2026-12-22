@@ -313,6 +313,7 @@ class ProgressSyncTest {
       Json.parseToJsonElement(server.takeRequest(1, TimeUnit.SECONDS)!!.body!!.utf8()).jsonObject
     assertEquals(30.0, body.getValue("currentTime").jsonPrimitive.double)
     assertEquals(true, body.getValue("isFinished").jsonPrimitive.boolean)
+    assertTrue(body.getValue("markAsFinishedTimeRemaining").jsonPrimitive.double > 120.0)
     sync.syncAll(
       account,
       listOf(serverProgress(currentTime = 30.0, lastUpdate = 10, isFinished = true)),
@@ -336,6 +337,11 @@ class ProgressSyncTest {
     val request = server.takeRequest(1, TimeUnit.SECONDS)!!
     assertEquals("/api/me/progress/batch/update", request.url.encodedPath)
     val updates = Json.parseToJsonElement(request.body!!.utf8()).jsonArray
+    assertEquals(2, updates.size)
+    for (update in updates) {
+      assertEquals("item", update.jsonObject.getValue("libraryItemId").jsonPrimitive.content)
+    }
+    assertEquals(0.0, updates.first().jsonObject.getValue("currentTime").jsonPrimitive.double)
     assertEquals(false, updates.first().jsonObject.getValue("isFinished").jsonPrimitive.boolean)
     assertEquals(30.0, updates.last().jsonObject.getValue("currentTime").jsonPrimitive.double)
     assertEquals(BookCategory.CURRENT, syncedProgress.data.first().getValue(bookId.value).status)
@@ -345,6 +351,10 @@ class ProgressSyncTest {
   fun `a session report near the end keeps the current status without repeating listening time`() =
     runTest {
       val repo = MemoryBookRepository(book(positionMs = 118_000))
+      syncedProgress.updateData {
+        mapOf(bookId.value to SyncedProgress(118_000, finished = false, serverLastUpdate = 10))
+      }
+      server.enqueue(MockResponse(code = 503))
       server.enqueue(MockResponse(code = 200))
       val sync = progressSync(repo)
       var reports = 0
@@ -355,12 +365,28 @@ class ProgressSyncTest {
       }
 
       assertEquals(1, reports)
+      assertEquals(2, server.requestCount)
+      val first = server.takeRequest(1, TimeUnit.SECONDS)!!
       val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+      assertEquals("/api/me/progress/batch/update", first.url.encodedPath)
+      assertEquals(first.url, request.url)
+      assertEquals(first.body, request.body)
       val restore = Json.parseToJsonElement(request.body!!.utf8()).jsonArray.last().jsonObject
       assertEquals(118.0, restore.getValue("currentTime").jsonPrimitive.double)
       assertEquals(0.0, restore.getValue("markAsFinishedTimeRemaining").jsonPrimitive.double)
       assertEquals(BookCategory.CURRENT, syncedProgress.data.first().getValue(bookId.value).status)
     }
+
+  @Test
+  fun `two failed status corrections leave the reported position unconfirmed`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 118_000))
+    repeat(2) { server.enqueue(MockResponse(code = 503)) }
+
+    progressSync(repo).report(account, bookId) { true }
+
+    assertEquals(2, server.requestCount)
+    assertNull(syncedProgress.data.first()[bookId.value])
+  }
 
   @Test
   fun `a seek into the final seconds leaves the book in progress`() = runTest {

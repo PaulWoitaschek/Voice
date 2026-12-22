@@ -190,7 +190,7 @@ class LibraryAuthorsTest {
   private fun finished(
     author: String?,
     lastPlayedAt: Instant = Instant.fromEpochMilliseconds(0),
-  ): Book = book(author = author, time = 20_000, lastPlayedAt = lastPlayedAt)
+  ): Book = book(author = author, status = BookCategory.FINISHED, lastPlayedAt = lastPlayedAt)
 
   private fun Book.withCover(cover: String?): Book =
     if (cover == null) {

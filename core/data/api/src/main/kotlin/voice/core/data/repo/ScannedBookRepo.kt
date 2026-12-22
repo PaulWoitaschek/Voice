@@ -6,6 +6,7 @@ import voice.core.data.BookId
 import voice.core.data.BookMetadata
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.statusAfterRefresh
 
 public fun interface ScannedBookRepo {
   public suspend fun save(
@@ -28,6 +29,8 @@ public fun BookContent.withFiles(ids: List<ChapterId>, scanned: BookMetadata): B
     chapters.first() == ids.first() && metadata.fileLastModified == scanned.fileLastModified
   return copy(
     chapters = ids,
+    status =
+      statusAfterRefresh(ids.size > chapters.size && ids.subList(0, chapters.size) == chapters),
     currentChapter = if (start) ids.first() else currentChapter,
     positionInChapter = if (start) 0 else positionInChapter,
     isActive = true,

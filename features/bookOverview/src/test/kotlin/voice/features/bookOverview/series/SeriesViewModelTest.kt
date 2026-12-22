@@ -66,7 +66,14 @@ class SeriesViewModelTest {
   @Test
   fun `the books are in order and the header names their author once`() = runTest {
     val second = book(name = "Second", series = "Saga", part = "2", author = "Author", time = 0)
-    val first = book(name = "First", series = "saga", part = "1", author = "Author", time = 20_000)
+    val first =
+      book(
+        name = "First",
+        series = "saga",
+        part = "1",
+        author = "Author",
+        status = BookCategory.FINISHED,
+      )
     val other = book(name = "Other", series = "Other", author = "Author")
     books.value = listOf(second, other, first)
 
@@ -134,7 +141,7 @@ class SeriesViewModelTest {
 
   @Test
   fun `without a book in progress the button starts the first book not finished`() = runTest {
-    val first = book(series = "Saga", part = "1", time = 20_000)
+    val first = book(series = "Saga", part = "1", status = BookCategory.FINISHED)
     val second = book(series = "Saga", time = 0)
     books.value = listOf(first, second)
 
@@ -154,7 +161,11 @@ class SeriesViewModelTest {
 
   @Test
   fun `a finished series has no button`() = runTest {
-    books.value = listOf(book(series = "Saga", time = 20_000), book(series = "Saga", time = 20_000))
+    books.value =
+      listOf(
+        book(series = "Saga", status = BookCategory.FINISHED),
+        book(series = "Saga", status = BookCategory.FINISHED),
+      )
 
     testState {
       assertEquals(expected = null, actual = awaitItem()!!.action)

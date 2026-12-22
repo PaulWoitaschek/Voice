@@ -12,7 +12,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.download.BookDownloadState
-import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
@@ -21,6 +20,7 @@ import voice.core.data.audioSeriesIdentifier
 import voice.core.data.fitIntoOneBook
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.FileChangeRepo
+import voice.core.data.statusAfterRefresh
 import voice.core.logging.api.Logger
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
@@ -175,9 +175,3 @@ private fun BookContent.withEpisodes(
   val last = updated.last()
   return copy(chapters = chapters, currentChapter = last.id, positionInChapter = last.duration)
 }
-
-// guard: The statistics can retain a manual finish from a previous listen.
-internal fun BookContent.statusAfterRefresh(hasNewEpisodes: Boolean): BookCategory =
-  if (hasNewEpisodes && status == BookCategory.FINISHED && markedCompletedAt != lastPlayedAt)
-    BookCategory.CURRENT
-  else status

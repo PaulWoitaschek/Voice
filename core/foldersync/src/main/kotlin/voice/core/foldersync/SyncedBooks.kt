@@ -65,7 +65,7 @@ private fun List<Book>.played(): Book =
 private fun Book.place(previous: SyncedPlace?): SyncedPlace? {
   val place = content.place() ?: return null
   if (previous == null || previous.status != null) return place
-  // compat: Leave an unchanged entry from an older app alone.
+  // compat: An upgrade alone must not rewrite the sync file.
   val legacy = legacyCategory(content.currentChapter, content.positionInChapter)
   return if (previous.copy(status = legacy) == place) previous else place
 }

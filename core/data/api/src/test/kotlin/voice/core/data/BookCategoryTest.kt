@@ -18,6 +18,27 @@ class BookCategoryTest {
   }
 
   @Test
+  fun `appending a file reopens a book heard to the end and preserves a manual finish`() {
+    val book = book()
+    val last = book.chapters.last()
+    val end = BookPosition(last.id, last.duration)
+    val heard = book.content.withProgress(ReadingProgress.Finished(end))
+    val manual = heard.copy(markedCompletedAt = heard.lastPlayedAt)
+    val extra = ChapterId("extra")
+    val appended = heard.chapters + extra
+
+    assertEquals(
+      ReadingProgress.InProgress(end),
+      heard.withFiles(appended, heard.metadata).progress,
+    )
+    assertEquals(manual.progress, manual.withFiles(appended, manual.metadata).progress)
+    assertEquals(
+      heard.progress,
+      heard.withFiles(listOf(extra) + heard.chapters, heard.metadata).progress,
+    )
+  }
+
+  @Test
   fun `current and finished books can both be at the start`() {
     val book = book(time = 0)
     val start = BookPosition(book.chapters.first().id, 0)

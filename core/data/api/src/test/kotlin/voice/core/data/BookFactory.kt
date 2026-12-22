@@ -19,6 +19,9 @@ fun book(
     content =
       BookContent(
         positionInChapter = time,
+        status =
+          if (time == 0L && currentChapter == chapters.first().id) BookCategory.NOT_STARTED
+          else BookCategory.CURRENT,
         playbackSpeed = 1F,
         addedAt = Instant.fromEpochMilliseconds(addedAtMillis),
         chapters = chapters.map { it.id },

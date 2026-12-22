@@ -94,7 +94,7 @@ class PositionUpdater(
     newPosition: Player.PositionInfo,
     reason: Int,
   ) {
-    flushPosition()
+    flushPosition(seek = reason == Player.DISCONTINUITY_REASON_SEEK)
   }
 
   override fun onPlayWhenReadyChanged(
@@ -121,7 +121,7 @@ class PositionUpdater(
   }
 
   @IgnorableReturnValue
-  private fun flushPosition(): Job? {
+  private fun flushPosition(seek: Boolean = false): Job? {
     if (applying) return null
     val player = player ?: return null
     val position = player.playbackPosition() ?: return null
@@ -135,8 +135,9 @@ class PositionUpdater(
         val status =
           when {
             ended -> BookCategory.FINISHED
-            content.currentChapter != chapterId || content.positionInChapter != positionInChapter ->
-              BookCategory.CURRENT
+            seek ||
+              content.currentChapter != chapterId ||
+              content.positionInChapter != positionInChapter -> BookCategory.CURRENT
             else -> content.status
           }
         content.copy(
