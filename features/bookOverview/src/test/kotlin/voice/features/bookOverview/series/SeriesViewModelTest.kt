@@ -2,6 +2,7 @@ package voice.features.bookOverview.series
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import io.mockk.Called
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -9,6 +10,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -189,6 +192,53 @@ class SeriesViewModelTest {
         expected = listOf(false to false, true to false),
         actual = paused.books.map { it.current to it.playing },
       )
+    }
+  }
+
+  @Test
+  fun `a series skips playback for a book outside the series`() = runTest {
+    val other = book(series = "Other")
+    books.value = listOf(other, book(series = "Saga"))
+    currentBookStore.updateData { other.id }
+
+    testState {
+      assertEquals(expected = false, actual = awaitItem()!!.books.single().current)
+      verify { playerController wasNot Called }
+    }
+  }
+
+  @Test
+  fun `playback updates one row and finishing a book changes the series action`() = runTest {
+    val first = book(series = "Saga", part = "1", time = 0, id = BookId("abs://item/part1"))
+    val second = book(series = "Saga", part = "2", time = 0, id = BookId("abs://item/part2"))
+    books.value = listOf(second, first)
+    currentBookStore.updateData { first.id }
+    val playback = MutableStateFlow<LivePlaybackState?>(null)
+    every { playerController.livePlaybackStateFlow(first.id) } returns playback
+
+    testState {
+      val before = awaitItem()!!
+      assertEquals(assertNotNull(first.coverUrl), before.covers.first())
+      val live = LivePlaybackState(first.id, first.currentChapter.id, 5_000, true, 1F)
+      playback.value = live
+      val during = awaitItem()!!
+      assertEquals(expected = true, actual = during.action?.continues)
+
+      playback.value = live.copy(positionMs = 6_000)
+      val later = awaitItem()!!
+      assertEquals(expected = 0.3F, actual = later.books.first().book.progress)
+      assertSame(during.books.last(), later.books.last())
+
+      playback.value = live.copy(chapterId = first.chapters.last().id, positionMs = 9_000)
+      val finished = awaitItem()!!
+      assertEquals(expected = 1, actual = finished.finishedCount)
+      assertEquals(expected = true, actual = finished.books.first().finished)
+      assertEquals(expected = second.id, actual = finished.action?.bookId)
+      assertSame(during.books.last(), finished.books.last())
+      assertEquals(assertNotNull(second.coverUrl), finished.covers.first())
+
+      playback.value = live.copy(chapterId = second.currentChapter.id)
+      assertEquals(expected = before, actual = awaitItem())
     }
   }
 

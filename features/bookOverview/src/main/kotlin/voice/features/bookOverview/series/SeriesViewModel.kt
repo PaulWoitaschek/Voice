@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -13,18 +12,19 @@ import dev.zacsweers.metro.ContributesTo
 import kotlinx.coroutines.flow.map
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.ServerLibrary
+import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.data.seriesPart
 import voice.core.data.store.CurrentBookStore
-import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
-import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.features.bookOverview.overview.CurrentBook
+import voice.features.bookOverview.overview.Series
 import voice.features.bookOverview.overview.inSeries
+import voice.features.bookOverview.overview.liveBook
 import voice.features.bookOverview.overview.rememberServerBookStates
 import voice.features.bookOverview.overview.series
 import voice.features.bookOverview.overview.toItemViewState
@@ -53,67 +53,63 @@ class SeriesViewModel(
         .id
     val playState = remember { playStateManager.playStateFlow }.collectAsState().value
     val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
-    val livePlaybackState = livePlaybackState(currentBookId)
-    val seriesBooks = remember(books) { books.inSeries(name) }
-    val series =
-      remember(seriesBooks, livePlaybackState) {
-        seriesBooks
-          .map { book -> livePlaybackState?.let(book::overlay) ?: book }
-          .series()
-          .singleOrNull()
-      }
+    val series = remember(books) { books.inSeries(name).series().singleOrNull() }
     LaunchedEffect(series == null) {
       if (series == null) {
         navigator.remove(Destination.Series(name))
       }
     }
     if (series == null) return null
-    val playingBook = series.books.find { playState == PlayStateManager.PlayState.Playing(it.id) }
+    val live = series.books.liveBook(currentBookId, playerController) { it }
+    // perf: only a change of category affects the covers, finished count or action
+    val header =
+      remember(series, live?.index, live?.book?.category) {
+        if (live == null || live.book.category == series.books[live.index].category) series
+        else Series(series.key, series.name, live.replaceIn(series.books, live.book))
+      }
+    val playingId = (playState as? PlayStateManager.PlayState.Playing)?.bookId
     val action =
-      (playingBook ?: series.inProgress ?: series.firstUnfinished)?.let { book ->
-        SeriesViewState.Action(
-          bookId = book.id,
-          part = book.seriesPart,
-          continues = book.category == BookCategory.CURRENT,
-          playing = book == playingBook,
-        )
+      remember(header, playingId) {
+        val playingBook = header.books.find { it.id == playingId }
+        (playingBook ?: header.inProgress ?: header.firstUnfinished)?.let { book ->
+          SeriesViewState.Action(
+            bookId = book.id,
+            part = book.seriesPart,
+            continues = book.category == BookCategory.CURRENT,
+            playing = book.id == playingId,
+          )
+        }
+      }
+    fun Book.row() =
+      SeriesViewState.Book(
+        // ux: the header names the author already
+        book =
+          toItemViewState(serverStates).let {
+            if (it.author == series.author) it.copy(author = null) else it
+          },
+        part = seriesPart,
+        finished = category == BookCategory.FINISHED,
+        current = id == currentBookId,
+        playing = id == playingId,
+      )
+    val stored =
+      remember(series, serverStates, currentBookId, playingId) {
+        series.books.map { it.row() }
       }
     return SeriesViewState(
       key = series.key,
       name = series.name,
       author = series.author,
-      covers = series.covers,
+      covers = header.covers,
       bookCount = series.books.size,
-      finishedCount = series.finishedCount,
+      finishedCount = header.finishedCount,
       action = action,
-      books =
-        series.books.map { book ->
-          SeriesViewState.Book(
-            // ux: the header names the author already
-            book =
-              book.toItemViewState(serverStates).let {
-                if (it.author == series.author) it.copy(author = null) else it
-              },
-            part = book.seriesPart,
-            finished = book.category == BookCategory.FINISHED,
-            current = book.id == currentBookId,
-            playing = book == playingBook,
-          )
-        },
+      books = live?.replaceIn(stored, live.book.row()) ?: stored,
     )
   }
 
   internal fun onActionClick(id: BookId) {
     playerController.playPause(id)
-  }
-
-  // ux: the stored position of the playing book lags behind
-  @Composable
-  private fun livePlaybackState(currentBookId: BookId?): LivePlaybackState? {
-    if (currentBookId == null) return null
-    return remember(currentBookId) { playerController.livePlaybackStateFlow(currentBookId) }
-      .collectAsStateWithLifecycle(initialValue = null)
-      .value
   }
 
   internal fun onBookClick(id: BookId) {
