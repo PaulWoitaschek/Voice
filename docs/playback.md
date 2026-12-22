@@ -208,8 +208,10 @@ The shortcut waits up to three seconds for server progress.
 compares local and server values with the last confirmation. Compare status before applying the 1.5-second tolerance.
 Audiobookshelf treats a current book at zero like a new book. Voice keeps the difference in its local confirmation.
 The server can finish a book during a session in the last ten seconds. Voice corrects that automatic finish.
+A library with an earlier completion threshold can still report a finish on the next sync.
 If the correction fails, Voice retries it once. It sends the listening time only once.
 Clearing a finish can reset the server position. Voice sends both changes together to restore the saved time.
+Voice trusts the batch response. After access changes, the server can skip both updates and still report success.
 If the catalog request fails, defer changes for books whose durations differ.
 When both sides changed, active playback takes priority. For a paused book, use the newer change, including a rewind.
 

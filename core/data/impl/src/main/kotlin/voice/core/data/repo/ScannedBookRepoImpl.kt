@@ -40,7 +40,9 @@ public class ScannedBookRepoImpl(
       return@withBooksLocked null
     }
 
-    val files = current?.withFiles(scanned.chapters, scanned.metadata) ?: scanned
+    val files =
+      current?.withFiles(scanned.chapters, scanned.metadata) { chapterRepo.get(it)?.duration }
+        ?: scanned
     val same = sources.find { it.id == move?.sameBook }
     val playedHere = sources.filter { it.currentChapter in move?.chapters.orEmpty() }
     val moved = if (move == null) files else move.applyTo(files, same, playedHere)

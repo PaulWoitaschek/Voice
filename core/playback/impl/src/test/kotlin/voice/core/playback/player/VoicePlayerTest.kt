@@ -1621,7 +1621,7 @@ class VoicePlayerTest {
       shadowOf(Looper.getMainLooper()).idle()
       runCurrent()
       assertTrue(player.playWhenReady)
-      assertTrue(player.currentMediaItemIndex > 0)
+      assertAtPreviousEnd()
       assertEquals(3, player.mediaItemCount)
     }
   }
@@ -1687,19 +1687,16 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `app play loads the new file and keeps the old end`() = scope.runTest {
-    finishBook()
-    currentBook =
-      book(currentBook.chapters + twoChaptersOfAMinute().first(), bookId).update {
-        it.copy(currentChapter = currentBook.chapters.last().id, positionInChapter = 59_000)
-      }
+  fun `cold play after a scan appends a file keeps the old end`() = scope.runTest {
+    currentBook = book(twoChaptersOfAMinute(), bookId)
+    appendChapterAfterFinish()
     withAppController { app ->
-      app.playSelected(bookId)
-      shadowOf(Looper.getMainLooper()).idle()
+      app.playBook(bookId)
       runCurrent()
+      awaitReady()
       assertTrue(player.playWhenReady)
       assertEquals(3, player.mediaItemCount)
-      assertTrue(player.currentMediaItemIndex > 0)
+      assertAtPreviousEnd()
     }
   }
 
@@ -2560,16 +2557,24 @@ class VoicePlayerTest {
       currentBook.content.copy(
         status = BookCategory.FINISHED,
         currentChapter = currentBook.chapters.last().id,
-        positionInChapter = 59_000,
+        positionInChapter = currentBook.chapters.last().duration,
       )
     val chapters = currentBook.chapters + twoChaptersOfAMinute().first()
     currentBook =
       currentBook.copy(
         chapters = chapters,
-        content = finished.withFiles(chapters.map { it.id }, finished.metadata),
+        content =
+          finished.withFiles(chapters.map { it.id }, finished.metadata) {
+            currentBook.chapters.last().duration
+          },
       )
     assertEquals(BookCategory.CURRENT, currentBook.content.status)
-    assertEquals(119_000L, currentBook.position)
+    assertEquals(120_000L, currentBook.position)
+  }
+
+  private fun assertAtPreviousEnd() {
+    val position = player.currentMediaItemIndex * 60_000L + player.currentPosition
+    assertTrue(position in 119_999L..120_001L)
   }
 
   private fun rewindFinishedBook(source: ListeningEvent.Source) = scope.runTest {
@@ -2635,7 +2640,7 @@ class VoicePlayerTest {
     withAppController { app ->
       app.playSelected(bookId)
       shadowOf(Looper.getMainLooper()).idle()
-      assertTrue(player.currentMediaItemIndex > 0)
+      assertAtPreviousEnd()
       assertTrue(player.playWhenReady)
     }
   }

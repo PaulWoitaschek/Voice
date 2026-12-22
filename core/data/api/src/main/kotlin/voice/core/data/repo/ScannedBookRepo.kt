@@ -23,14 +23,23 @@ public class BookMove(
   public val sameBook: BookId?,
 )
 
-public fun BookContent.withFiles(ids: List<ChapterId>, scanned: BookMetadata): BookContent {
+public inline fun BookContent.withFiles(
+  ids: List<ChapterId>,
+  scanned: BookMetadata,
+  duration: (ChapterId) -> Long?,
+): BookContent {
   val start = status == BookCategory.NOT_STARTED || currentChapter !in ids
   val sameFirstFile =
     chapters.first() == ids.first() && metadata.fileLastModified == scanned.fileLastModified
+  val appendedAtEnd =
+    status == BookCategory.FINISHED &&
+      currentChapter == chapters.last() &&
+      ids.size > chapters.size &&
+      ids.subList(0, chapters.size) == chapters &&
+      duration(currentChapter)?.let { positionInChapter >= it } == true
   return copy(
     chapters = ids,
-    status =
-      statusAfterRefresh(ids.size > chapters.size && ids.subList(0, chapters.size) == chapters),
+    status = statusAfterRefresh(appendedAtEnd),
     currentChapter = if (start) ids.first() else currentChapter,
     positionInChapter = if (start) 0 else positionInChapter,
     isActive = true,

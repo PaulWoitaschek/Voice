@@ -206,10 +206,9 @@ internal class ProgressSync(
         val book = savedBook(bookId) ?: return@withBook true
         if (!accountStore.isCurrent(account)) return@withBook true
         if (!send(book)) return@withBook false
-        // format: The server can finish a book during a session in the last ten seconds.
         val needsStatus =
           book.content.status == BookCategory.FINISHED ||
-            book.duration - book.position < 10_000 ||
+            book.mayAutoFinish ||
             synced?.finished == true
         if (!needsStatus || (1..2).any { updateStatus(account, book, reopen = true) }) {
           remember(account, bookId, book.syncedProgress(synced?.serverLastUpdate ?: 0))
@@ -233,7 +232,8 @@ internal class ProgressSync(
     previous: SyncedProgress?,
   ): SyncedProgress? {
     val book = savedBook(bookId) ?: return null
-    val reopen = previous?.finished == true && previous.positionMs == book.position
+    val reopen =
+      book.mayAutoFinish || (previous?.finished == true && previous.positionMs == book.position)
     if (!updateStatus(account, book, reopen)) return null
     return book.syncedProgress(previous?.serverLastUpdate ?: 0)
   }
@@ -287,6 +287,10 @@ internal class ProgressSync(
     confirm(mapOf(bookId.value to progress))
   }
 }
+
+// format: The server can finish a book during a session in the last ten seconds.
+private val Book.mayAutoFinish: Boolean
+  get() = duration - position < 10_000
 
 private fun Book.syncedProgress(serverLastUpdate: Long) =
   SyncedProgress(

@@ -352,7 +352,7 @@ class ProgressSyncTest {
     runTest {
       val repo = MemoryBookRepository(book(positionMs = 118_000))
       syncedProgress.updateData {
-        mapOf(bookId.value to SyncedProgress(118_000, finished = false, serverLastUpdate = 10))
+        mapOf(bookId.value to SyncedProgress(117_000, finished = false, serverLastUpdate = 10))
       }
       server.enqueue(MockResponse(code = 503))
       server.enqueue(MockResponse(code = 200))
@@ -374,18 +374,27 @@ class ProgressSyncTest {
       val restore = Json.parseToJsonElement(request.body!!.utf8()).jsonArray.last().jsonObject
       assertEquals(118.0, restore.getValue("currentTime").jsonPrimitive.double)
       assertEquals(0.0, restore.getValue("markAsFinishedTimeRemaining").jsonPrimitive.double)
+      assertEquals(118_000L, syncedProgress.data.first().getValue(bookId.value).positionMs)
       assertEquals(BookCategory.CURRENT, syncedProgress.data.first().getValue(bookId.value).status)
     }
 
   @Test
   fun `two failed status corrections leave the reported position unconfirmed`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 118_000))
+    val sync = progressSync(repo)
     repeat(2) { server.enqueue(MockResponse(code = 503)) }
+    server.enqueue(MockResponse(code = 200))
 
-    progressSync(repo).report(account, bookId) { true }
-
+    sync.report(account, bookId) { true }
     assertEquals(2, server.requestCount)
     assertNull(syncedProgress.data.first()[bookId.value])
+
+    assertTrue(sync.push(account, bookId))
+    repeat(3) {
+      val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+      assertEquals("/api/me/progress/batch/update", request.url.encodedPath)
+    }
+    assertEquals(BookCategory.CURRENT, syncedProgress.data.first().getValue(bookId.value).status)
   }
 
   @Test
@@ -395,8 +404,8 @@ class ProgressSyncTest {
 
     assertTrue(progressSync(repo).push(account, bookId))
 
-    val body =
-      Json.parseToJsonElement(server.takeRequest(1, TimeUnit.SECONDS)!!.body!!.utf8()).jsonObject
+    val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+    val body = Json.parseToJsonElement(request.body!!.utf8()).jsonArray.last().jsonObject
     assertNull(body["isFinished"])
     assertEquals(0.0, body.getValue("markAsFinishedTimeRemaining").jsonPrimitive.double)
     assertEquals(BookCategory.CURRENT, syncedProgress.data.first().getValue(bookId.value).status)

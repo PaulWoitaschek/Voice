@@ -10,7 +10,7 @@ class BookCategoryTest {
   fun `a new book starts in the first file even after the scanner adds an earlier file`() {
     val book = book(time = 0)
     val ids = listOf(ChapterId("intro")) + book.content.chapters
-    val scanned = book.content.withFiles(ids, book.content.metadata)
+    val scanned = book.content.withFiles(ids, book.content.metadata) { error("New book") }
 
     assertEquals(ReadingProgress.NotStarted, scanned.progress)
     assertEquals(ids.first(), scanned.currentChapter)
@@ -24,17 +24,25 @@ class BookCategoryTest {
     val end = BookPosition(last.id, last.duration)
     val heard = book.content.withProgress(ReadingProgress.Finished(end))
     val manual = heard.copy(markedCompletedAt = heard.lastPlayedAt)
+    val imported = heard.copy(positionInChapter = last.duration / 2)
     val extra = ChapterId("extra")
     val appended = heard.chapters + extra
 
     assertEquals(
       ReadingProgress.InProgress(end),
-      heard.withFiles(appended, heard.metadata).progress,
+      heard.withFiles(appended, heard.metadata) { last.duration }.progress,
     )
-    assertEquals(manual.progress, manual.withFiles(appended, manual.metadata).progress)
+    assertEquals(
+      manual.progress,
+      manual.withFiles(appended, manual.metadata) { last.duration }.progress,
+    )
+    assertEquals(
+      imported.progress,
+      imported.withFiles(appended, imported.metadata) { last.duration }.progress,
+    )
     assertEquals(
       heard.progress,
-      heard.withFiles(listOf(extra) + heard.chapters, heard.metadata).progress,
+      heard.withFiles(listOf(extra) + heard.chapters, heard.metadata) { last.duration }.progress,
     )
   }
 
