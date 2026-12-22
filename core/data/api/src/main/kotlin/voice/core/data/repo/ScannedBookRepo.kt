@@ -1,0 +1,37 @@
+package voice.core.data.repo
+
+import voice.core.data.BookContent
+import voice.core.data.BookId
+import voice.core.data.BookMetadata
+import voice.core.data.ChapterId
+
+public fun interface ScannedBookRepo {
+  public suspend fun save(
+    previous: BookContent?,
+    scanned: BookContent,
+    move: BookMove?,
+  ): Set<BookId>
+}
+
+public class BookMove(
+  public val books: Map<BookId, List<ChapterId>>,
+  public val chapters: Map<ChapterId, ChapterId>,
+  public val sameBook: BookId?,
+)
+
+public fun BookContent.withFiles(ids: List<ChapterId>, scanned: BookMetadata): BookContent {
+  val missing = currentChapter !in ids
+  val sameFirstFile =
+    chapters.first() == ids.first() && metadata.fileLastModified == scanned.fileLastModified
+  return copy(
+    chapters = ids,
+    currentChapter = if (missing) ids.first() else currentChapter,
+    positionInChapter = if (missing) 0 else positionInChapter,
+    isActive = true,
+    metadata =
+      scanned.copy(
+        cover = metadata.cover,
+        noEmbeddedCover = metadata.noEmbeddedCover && sameFirstFile,
+      ),
+  )
+}

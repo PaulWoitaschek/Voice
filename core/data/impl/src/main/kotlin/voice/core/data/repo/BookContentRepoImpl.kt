@@ -29,8 +29,8 @@ public class BookContentRepoImpl(private val dao: BookContentDao) : BookContentR
     if (cache.value == null) withBooksLocked {}
   }
 
-  internal suspend fun withBooksLocked(block: suspend (List<BookContent>) -> Unit) {
-    withContext(Dispatchers.IO) {
+  internal suspend fun <T> withBooksLocked(block: suspend (List<BookContent>) -> T): T {
+    return withContext(Dispatchers.IO) {
       cacheMutex.withLock {
         val books = cache.value ?: dao.all().also { cache.value = it }
         block(books)
@@ -63,9 +63,8 @@ public class BookContentRepoImpl(private val dao: BookContentDao) : BookContentR
   override suspend fun setAllInactiveExcept(ids: List<BookId>) {
     val active = ids.toSet()
     updateBooks { content ->
-      val isActive = content.id in active
-      if (content.id.isStreamed || content.isActive == isActive) content
-      else content.copy(isActive = isActive)
+      if (content.id.isStreamed || content.id in active || !content.isActive) content
+      else content.copy(isActive = false)
     }
   }
 
@@ -87,8 +86,12 @@ public class BookContentRepoImpl(private val dao: BookContentDao) : BookContentR
 
   private suspend fun save(current: List<BookContent>, contents: List<BookContent>) {
     if (contents.isEmpty()) return
-    val ids = contents.mapTo(mutableSetOf()) { it.id }
     dao.insertAll(contents)
+    publish(current, contents)
+  }
+
+  internal fun publish(current: List<BookContent>, contents: List<BookContent>) {
+    val ids = contents.mapTo(mutableSetOf()) { it.id }
     cache.value = current.filterNot { it.id in ids } + contents
   }
 }

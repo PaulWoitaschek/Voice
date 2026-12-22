@@ -2,17 +2,18 @@ package voice.core.scanner
 
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.mockk
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.runner.RunWith
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -21,37 +22,36 @@ import voice.core.data.Bookmark
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
-import voice.core.data.repo.BookmarkRepo
+import voice.core.data.ListeningEvent
+import voice.core.data.ListeningSession
+import voice.core.data.repo.BookContentRepoImpl
 import voice.core.data.repo.ChapterRepo
-import voice.core.data.repo.CustomMetadataRepo
-import voice.core.data.repo.ListeningHistoryRepo
-import voice.core.data.repo.ListeningStatsRepo
+import voice.core.data.repo.CustomMetadataRepoImpl
+import voice.core.data.repo.ScannedBookRepoImpl
+import voice.core.data.repo.internals.AppDb
 import voice.core.data.store.CurrentBookStore
 
 @RunWith(AndroidJUnit4::class)
 class ProgressCarryOverTest {
 
-  private val bookmarkRepo =
-    mockk<BookmarkRepo>(relaxUnitFun = true) {
-      coEvery { bookmarks(any()) } returns emptyList()
-    }
-  private val listeningHistoryRepo = mockk<ListeningHistoryRepo>(relaxUnitFun = true)
-  private val listeningStatsRepo = mockk<ListeningStatsRepo>(relaxUnitFun = true)
+  private val db =
+    Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDb::class.java)
+      .allowMainThreadQueries()
+      .build()
+  private val contents = BookContentRepoImpl(db.bookContentDao())
+  private val customs = CustomMetadataRepoImpl(db.customMetadataDao())
   private val currentBookStore = MemoryDataStore<BookId?>(null)
-  private val customs = mutableMapOf<BookId, CustomMetadata>()
-  private val customMetadataRepo =
-    mockk<CustomMetadataRepo> {
-      coEvery { get(any<BookId>()) } answers { customs[firstArg()] ?: CustomMetadata(firstArg()) }
-      coEvery { put(any()) } answers { customs[firstArg<CustomMetadata>().bookId] = firstArg() }
-    }
   private val progressCarryOver =
     ProgressCarryOver(
-      bookmarkRepo,
-      listeningHistoryRepo,
-      listeningStatsRepo,
+      ScannedBookRepoImpl(db, contents, customs),
       CurrentBookStore(currentBookStore),
-      customMetadataRepo,
     )
+
+  @After
+  fun close() {
+    db.close()
+  }
+
   private val chapters = mutableMapOf<ChapterId, Chapter>()
   private val chapterRepo =
     mockk<ChapterRepo> {
@@ -75,6 +75,30 @@ class ProgressCarryOverTest {
   }
 
   @Test
+  fun `the active folder supplies the title and settings when playback times tie`() = runTest {
+    fun through(tree: String): BookContent {
+      val folder = "primary:Library/Author/Book"
+      return bookContent(
+        id = BookId(documentUri(tree, folder)),
+        chapters = listOf(ChapterId(documentUri(tree, "$folder/1.mp3"))),
+      )
+    }
+    val original = through("primary:Library/Author/Book")
+    val parent = through("primary:Library/Author")
+    val active =
+      carryOver(parent, listOf(original)).copy(playbackSpeed = 1.6F, skipSilence = true, gain = 3F)
+    customs.put(CustomMetadata(parent.id, name = "Mine"))
+    val grandparent = through("primary:Library")
+
+    val moved = carryOver(grandparent, listOf(contents.get(original.id)!!, active))
+
+    assertEquals("Mine", customs.get(grandparent.id).name)
+    assertEquals(1.6F, moved.playbackSpeed)
+    assertEquals(true, moved.skipSilence)
+    assertEquals(3F, moved.gain)
+  }
+
+  @Test
   fun `a book added through another folder keeps its progress, name and bookmarks`() = runTest {
     val oldChapters =
       listOf("1.mp3", "2.mp3").map {
@@ -93,7 +117,7 @@ class ProgressCarryOverTest {
           positionInChapter = 42,
           lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"),
         )
-    customs[old.id] = CustomMetadata(old.id, name = "Renamed", cover = File("cover.webp"))
+    customs.put(CustomMetadata(old.id, name = "Renamed", cover = File("cover.webp")))
     val bookmark =
       Bookmark(
         bookId = old.id,
@@ -103,7 +127,7 @@ class ProgressCarryOverTest {
         addedAt = Instant.fromEpochMilliseconds(0),
         id = Bookmark.Id.random(),
       )
-    coEvery { bookmarkRepo.bookmarks(old) } returns listOf(bookmark)
+    db.bookmarkDao().addBookmark(bookmark)
     currentBookStore.updateData { old.id }
 
     val newChapters =
@@ -134,12 +158,12 @@ class ProgressCarryOverTest {
     )
     assertEquals(
       expected = CustomMetadata(new.id, name = "Renamed", cover = File("cover.webp")),
-      actual = customs[new.id],
+      actual = customs.get(new.id),
     )
-    coVerify(exactly = 1) { bookmarkRepo.addBookmark(any()) }
-    coVerify {
-      bookmarkRepo.addBookmark(bookmark.copy(bookId = new.id, chapterId = newChapters[1]))
-    }
+    assertEquals(
+      listOf(bookmark.copy(bookId = new.id, chapterId = newChapters[1])),
+      db.bookmarkDao().all(),
+    )
     assertEquals(expected = new.id, actual = currentBookStore.data.first())
   }
 
@@ -172,15 +196,12 @@ class ProgressCarryOverTest {
         chapters = newChapters,
       )
 
+    event(old, oldChapters[0])
     val _ = carryOver(new, previous = listOf(old))
 
-    coVerify {
-      listeningHistoryRepo.moveToBook(
-        from = listOf(old.id),
-        to = new.id,
-        chapters = oldChapters.zip(newChapters).toMap(),
-      )
-    }
+    val moved = db.listeningEventDao().events(new.id).first().single()
+    assertEquals(newChapters[0], moved.chapterId)
+    assertEquals(newChapters[1], moved.toChapterId)
   }
 
   @Test
@@ -212,9 +233,10 @@ class ProgressCarryOverTest {
         chapters = newChapters,
       )
 
+    session(old)
     val _ = carryOver(new, previous = listOf(old))
 
-    coVerify { listeningStatsRepo.moveToBook(from = listOf(old.id), to = new.id) }
+    assertEquals(new.id, db.listeningSessionDao().all().first().single().bookId)
   }
 
   @Test
@@ -234,15 +256,11 @@ class ProgressCarryOverTest {
         chapters = chapters.take(1),
       )
 
+    chapters.forEach { event(old, it) }
     val _ = carryOver(new, previous = listOf(old))
 
-    coVerify {
-      listeningHistoryRepo.moveToBook(
-        from = listOf(old.id),
-        to = new.id,
-        chapters = mapOf(chapters[0] to chapters[0]),
-      )
-    }
+    assertEquals(chapters[0], db.listeningEventDao().events(new.id).first().single().chapterId)
+    assertEquals(chapters[1], db.listeningEventDao().events(old.id).first().single().chapterId)
   }
 
   @Test
@@ -257,7 +275,7 @@ class ProgressCarryOverTest {
           chapters = chapters,
         )
         .copy(lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"))
-    customs[old.id] = CustomMetadata(old.id, name = "Everything")
+    customs.put(CustomMetadata(old.id, name = "Everything"))
     val new =
       bookContent(
         id = BookId(documentUri(tree = "primary:Audiobooks", document = "primary:Audiobooks/Book")),
@@ -267,7 +285,7 @@ class ProgressCarryOverTest {
     val carried = carryOver(new, previous = listOf(old))
 
     assertEquals(expected = new.copy(lastPlayedAt = old.lastPlayedAt), actual = carried)
-    assertNull(customs[new.id])
+    assertEquals(CustomMetadata(new.id), customs.get(new.id))
   }
 
   @Test
@@ -368,11 +386,12 @@ class ProgressCarryOverTest {
           chapters = newChapters,
         )
 
+      session(old)
       val carried = carryOver(new, previous = listOf(old))
 
       assertEquals(expected = markedAt, actual = carried.markedCompletedAt)
       assertEquals(expected = true, actual = carried.startedBeforeMark)
-      coVerify { listeningStatsRepo.moveToBook(from = listOf(old.id), to = new.id) }
+      assertEquals(new.id, db.listeningSessionDao().all().first().single().bookId)
     }
 
   @Test
@@ -389,7 +408,7 @@ class ProgressCarryOverTest {
           positionInChapter = 42,
           lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"),
         )
-    customs[old.id] = CustomMetadata(old.id, name = "Renamed", cover = File("cover.webp"))
+    customs.put(CustomMetadata(old.id, name = "Renamed", cover = File("cover.webp")))
     val bookmark =
       Bookmark(
         bookId = old.id,
@@ -399,7 +418,7 @@ class ProgressCarryOverTest {
         addedAt = Instant.fromEpochMilliseconds(0),
         id = Bookmark.Id.random(),
       )
-    coEvery { bookmarkRepo.bookmarks(old) } returns listOf(bookmark)
+    db.bookmarkDao().addBookmark(bookmark)
     currentBookStore.updateData { old.id }
 
     val newChapters = listOf("1.mp3", "2.mp3").map { file("primary:Audiobooks/Book (2020)/$it") }
@@ -412,6 +431,7 @@ class ProgressCarryOverTest {
         chapters = newChapters,
       )
 
+    event(old, oldChapters[0])
     val carried = carryOver(new, previous = listOf(old))
 
     assertEquals(
@@ -425,18 +445,15 @@ class ProgressCarryOverTest {
     )
     assertEquals(
       expected = CustomMetadata(new.id, name = "Renamed", cover = File("cover.webp")),
-      actual = customs[new.id],
+      actual = customs.get(new.id),
     )
-    coVerify {
-      bookmarkRepo.addBookmark(bookmark.copy(bookId = new.id, chapterId = newChapters[1]))
-    }
-    coVerify {
-      listeningHistoryRepo.moveToBook(
-        from = listOf(old.id),
-        to = new.id,
-        chapters = oldChapters.zip(newChapters).toMap(),
-      )
-    }
+    assertEquals(
+      listOf(bookmark.copy(bookId = new.id, chapterId = newChapters[1])),
+      db.bookmarkDao().all(),
+    )
+    val moved = db.listeningEventDao().events(new.id).first().single()
+    assertEquals(newChapters[0], moved.chapterId)
+    assertEquals(newChapters[1], moved.toChapterId)
     assertEquals(expected = new.id, actual = currentBookStore.data.first())
   }
 
@@ -454,8 +471,9 @@ class ProgressCarryOverTest {
           .copy(
             addedAt = Instant.parse("2025-01-01T10:00:00Z"),
           )
-      customs[old.id] =
-        CustomMetadata(old.id, name = "Renamed", author = "Edited", cover = File("picked.webp"))
+      customs.put(
+        CustomMetadata(old.id, name = "Renamed", author = "Edited", cover = File("picked.webp")),
+      )
       val oldWithCoverFromFiles = old.copy(metadata = old.metadata.copy(cover = File("found.webp")))
       val new =
         bookContent(
@@ -483,7 +501,7 @@ class ProgressCarryOverTest {
       assertEquals(
         expected =
           CustomMetadata(new.id, name = "Renamed", author = "Edited", cover = File("picked.webp")),
-        actual = customs[new.id],
+        actual = customs.get(new.id),
       )
     }
 
@@ -514,7 +532,7 @@ class ProgressCarryOverTest {
 
       val _ = carryOver(new, previous = listOf(old))
 
-      assertEquals(expected = CustomMetadata(new.id), actual = customs[new.id])
+      assertEquals(expected = CustomMetadata(new.id), actual = customs.get(new.id))
     }
 
   @Test
@@ -555,12 +573,12 @@ class ProgressCarryOverTest {
               },
           )
           .copy(lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"))
-      customs[old.id] = CustomMetadata(old.id, name = "Theirs")
-      customs[new.id] = CustomMetadata(new.id, name = "Mine")
+      customs.put(CustomMetadata(old.id, name = "Theirs"))
+      customs.put(CustomMetadata(new.id, name = "Mine"))
 
       val carried = carryOver(new, previous = listOf(old), inLibrary = true)
 
-      assertEquals(expected = "Mine", actual = customs.getValue(new.id).name)
+      assertEquals(expected = "Mine", actual = customs.get(new.id).name)
       assertEquals(expected = old.lastPlayedAt, actual = carried.lastPlayedAt)
     }
 
@@ -611,10 +629,11 @@ class ProgressCarryOverTest {
           ),
       )
 
+    event(old, oldIntro)
     val carried = carryOver(new, previous = listOf(old))
 
     assertEquals(expected = new, actual = carried)
-    coVerify(exactly = 0) { listeningHistoryRepo.moveToBook(any(), any(), any()) }
+    assertEquals(emptyList(), db.listeningEventDao().events(new.id).first())
   }
 
   @Test
@@ -654,17 +673,45 @@ class ProgressCarryOverTest {
     previous: List<BookContent>,
     inLibrary: Boolean = false,
   ): BookContent {
-    return progressCarryOver
-      .prepare(
-        content = content,
-        previousBooks =
-          PreviousBooks(
-            library = if (inLibrary) previous + content else previous,
-            scanned = setOf(content.id),
-            chapterRepo = chapterRepo,
-          ),
+    val library = if (inLibrary) previous + content else previous
+    contents.put(library)
+    progressCarryOver.save(
+      stored = content.takeIf { inLibrary },
+      content = content,
+      previousBooks =
+        PreviousBooks(
+          library = library,
+          scanned = setOf(content.id),
+          chapterRepo = chapterRepo,
+        ),
+    )
+    return contents.get(content.id)!!
+  }
+
+  private suspend fun event(book: BookContent, chapter: ChapterId) {
+    db
+      .listeningEventDao()
+      .insert(
+        ListeningEvent(
+          bookId = book.id,
+          type = ListeningEvent.Type.Seek,
+          source = ListeningEvent.Source.App,
+          atMillis = 1000,
+          chapterId = chapter,
+          time = 7,
+          toChapterId = book.chapters.last(),
+          toTime = 42,
+        ),
       )
-      ?.applyTo(content) ?: content
+  }
+
+  private suspend fun session(book: BookContent) {
+    val _ =
+      db
+        .listeningSessionDao()
+        .upsert(
+          ListeningSession(book.id, 0, 1000, 1000, 1000, 0, false),
+        )
   }
 
   private fun file(
