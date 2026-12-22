@@ -125,11 +125,16 @@ internal fun SyncedBook.forBook(
   book: Book,
   mine: SyncedBook,
   byId: Map<Uuid, Bookmark>,
+  deletions: Map<Uuid, Long>,
 ): SyncedBook {
   // guard: A bookmark we cannot import would look deleted when we read back the book.
   val valid = buildMap {
     for ((id, note) in bookmarks) {
-      if (id !in mine.bookmarks && id in byId) continue
+      if (id !in mine.bookmarks) {
+        if (id in byId) continue
+        val deleted = deletions[id]
+        if (deleted != null && (note.changedAt <= deleted || id !in mine.deletedBookmarks)) continue
+      }
       val chapter = book.chapters.getOrNull(note.file) ?: continue
       put(id, note.copy(time = note.time.coerceIn(0, chapter.duration)))
     }
