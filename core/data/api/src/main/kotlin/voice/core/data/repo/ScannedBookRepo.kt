@@ -36,7 +36,9 @@ public inline fun BookContent.withFiles(
       currentChapter == chapters.last() &&
       ids.size > chapters.size &&
       ids.subList(0, chapters.size) == chapters &&
-      duration(currentChapter)?.let { positionInChapter >= it } == true
+      // platform: The scanner can estimate a longer duration than the decoder reports.
+      duration(currentChapter)?.let { positionInChapter > 0 && it - positionInChapter <= 1_000 } ==
+        true
   return copy(
     chapters = ids,
     status = statusAfterRefresh(appendedAtEnd),

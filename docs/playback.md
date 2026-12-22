@@ -210,6 +210,7 @@ Audiobookshelf treats a current book at zero like a new book. Voice keeps the di
 The server can finish a book during a session in the last ten seconds. Voice corrects that automatic finish.
 A library with an earlier completion threshold can still report a finish on the next sync.
 If the correction fails, Voice retries it once. It sends the listening time only once.
+After two failures, Voice drops the previous confirmation so the next upload can send the status again.
 Clearing a finish can reset the server position. Voice sends both changes together to restore the saved time.
 Voice trusts the batch response. After access changes, the server can skip both updates and still report success.
 If the catalog request fails, defer changes for books whose durations differ.
@@ -277,6 +278,8 @@ Resolve delayed headset commands against the replacement.
   matches documents or ordered file names and sizes. Only one copy can claim a file.
   On a split, bookmarks and history follow their files. Sessions and counts follow the last playback position.
   A merge keeps the newest matching position. Custom metadata follows the same book.
+  Appending files reopens a book heard to the end. A local manual finish stays in place.
+  Folder sync omits the reason for completion. An imported finish within the last second counts as the end for appends.
 - [Audiobookshelf](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/sync/LibrarySync.kt)
   uses old file lengths to map positions, bookmarks and history through time in the book.
   Hold back imports for pending replacements.
@@ -284,7 +287,7 @@ Resolve delayed headset commands against the replacement.
   Listeners can edit the title of a later bookmark. Time controls stay disabled until the audio reaches that bookmark.
 - [Audio series](../core/freebooks/src/main/kotlin/voice/core/freebooks/AudioSeriesRefresh.kt)
   match moved episodes by GUID and retain downloads. Appending episodes can extend the playlist during playback.
-  New episodes or files at the end reopen a book heard to the end. A manual finish stays in place.
+  New episodes reopen a series heard to the end. A manual finish stays in place.
   If the current episode disappears without a download, start the next episode.
   If none follows, use the end of the last remaining episode.
 

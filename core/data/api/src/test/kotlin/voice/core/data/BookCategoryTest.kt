@@ -33,6 +33,10 @@ class BookCategoryTest {
       heard.withFiles(appended, heard.metadata) { last.duration }.progress,
     )
     assertEquals(
+      ReadingProgress.InProgress(end),
+      heard.withFiles(appended, heard.metadata) { last.duration + 8 }.progress,
+    )
+    assertEquals(
       manual.progress,
       manual.withFiles(appended, manual.metadata) { last.duration }.progress,
     )
