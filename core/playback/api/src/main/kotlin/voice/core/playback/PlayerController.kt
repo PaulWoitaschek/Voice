@@ -2,6 +2,7 @@ package voice.core.playback
 
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -20,7 +21,7 @@ interface PlayerController {
 
   fun jumpToBookmark(bookId: BookId, time: Long, id: ChapterId)
 
-  suspend fun resetBook(bookId: BookId, defaultSpeed: Float)
+  suspend fun markBook(bookId: BookId, category: BookCategory)
 
   fun pauseIfCurrentBookDifferentFrom(
     id: BookId,

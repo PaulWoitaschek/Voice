@@ -41,7 +41,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
 
   private class Command(id: BookId, effect: CommandEffect, val job: Job?) : Operation(id, effect)
 
-  private class Reset(id: BookId) : Operation(id, CommandEffect.Position)
+  private class Mark(id: BookId) : Operation(id, CommandEffect.Position)
 
   private class Write(id: BookId, effect: CommandEffect) : Operation(id, effect) {
     var superseded = false
@@ -59,7 +59,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     action: suspend () -> Unit,
   ) {
     val command = Command(bookId, effect, controllerJob)
-    if (controllerJob != null && operations.any { it is Reset && command.changesPositionOf(it.id) })
+    if (controllerJob != null && operations.any { it is Mark && command.changesPositionOf(it.id) })
       return
     track(command, action)
   }
@@ -77,7 +77,7 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     it.changesPositionOf(bookId)
   }
 
-  internal suspend fun reset(
+  internal suspend fun mark(
     bookId: BookId,
     save: suspend () -> Boolean,
     read: suspend () -> Book?,
@@ -85,14 +85,14 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     for (command in operations) {
       if (command is Command && command.changesPositionOf(bookId)) command.job?.cancel()
     }
-    enqueue(Reset(bookId)) {
+    enqueue(Mark(bookId)) {
         if (!save()) return@enqueue
         val book = if (session?.position()?.bookId == bookId) read() else null
         // order: Until the player moves, even a new reading still reports the old position.
         for (write in operations) {
           if (write is Write && write.changesPositionOf(bookId)) write.superseded = true
         }
-        if (book != null) session?.resetIfLoaded(book)
+        if (book != null) session?.applyMarkIfLoaded(book)
       }
       .join()
   }

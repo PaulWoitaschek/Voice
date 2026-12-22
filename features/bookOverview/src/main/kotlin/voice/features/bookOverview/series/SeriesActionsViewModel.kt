@@ -17,13 +17,13 @@ import voice.core.common.MainScope
 import voice.core.data.BookCategory
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
+import voice.core.playback.PlayerController
 import voice.core.scanner.FoundBookLocation
 import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.bottomSheet.category
 import voice.features.bookOverview.bottomSheet.markAsItem
 import voice.features.bookOverview.bottomSheet.toDestination
-import voice.features.bookOverview.editBookCategory.BookCategoryChanger
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.overview.SeriesStackViewState
 import voice.features.bookOverview.overview.inSeries
@@ -37,7 +37,7 @@ import voice.navigation.Navigator
 class SeriesActionsViewModel(
   private val repo: BookRepository,
   private val bookHider: BookHider,
-  private val bookCategoryChanger: BookCategoryChanger,
+  private val player: PlayerController,
   private val navigator: Navigator,
   private val bookSelectionRequests: BookSelectionRequests,
   private val foundBookLocator: FoundBookLocator,
@@ -109,7 +109,7 @@ class SeriesActionsViewModel(
       .all()
       .inSeries(name)
       .filter { it.category != category }
-      .forEach { bookCategoryChanger.change(it.id, category) }
+      .forEach { player.markBook(it.id, category) }
   }
 
   internal fun onClose() {

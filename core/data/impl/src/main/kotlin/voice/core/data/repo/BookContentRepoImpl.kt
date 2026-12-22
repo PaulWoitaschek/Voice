@@ -68,7 +68,7 @@ public class BookContentRepoImpl(private val dao: BookContentDao) : BookContentR
     }
   }
 
-  internal suspend fun updateBooks(update: (BookContent) -> BookContent) {
+  internal suspend fun updateBooks(update: suspend (BookContent) -> BookContent) {
     withBooksLocked { current ->
       val changed = current.mapNotNull { book -> update(book).takeIf { it != book } }
       save(current, changed)

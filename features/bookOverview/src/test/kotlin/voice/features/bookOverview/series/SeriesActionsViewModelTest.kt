@@ -26,18 +26,14 @@ import kotlinx.coroutines.test.runTest
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookCategory
-import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
-import voice.core.data.store.CurrentBookStore
-import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.playback.PlayerController
 import voice.core.scanner.FoundBookLocation
 import voice.core.scanner.FoundBookLocator
-import voice.features.bookOverview.MemoryDataStore
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
-import voice.features.bookOverview.editBookCategory.BookCategoryChanger
 import voice.features.bookOverview.hideBook.BookHider
 import voice.features.bookOverview.hideBook.HiddenBooks
 import voice.features.bookOverview.select.BookSelectionRequests
@@ -63,7 +59,7 @@ class SeriesActionsViewModelTest {
       coEvery { updateCustomMetadata(any(), any()) } just runs
     }
   private val bookHider = BookHider(repo)
-  private val bookCategoryChanger = mockk<BookCategoryChanger>(relaxUnitFun = true)
+  private val player = mockk<PlayerController>(relaxUnitFun = true)
   private val bookSelectionRequests = BookSelectionRequests()
   private val foundBookLocator =
     mockk<FoundBookLocator> {
@@ -73,7 +69,7 @@ class SeriesActionsViewModelTest {
     SeriesActionsViewModel(
       repo,
       bookHider,
-      bookCategoryChanger,
+      player,
       navigator,
       bookSelectionRequests,
       foundBookLocator,
@@ -202,58 +198,31 @@ class SeriesActionsViewModelTest {
 
     viewModel.onItemClick(BottomSheetItem.BookCategoryMarkAsCompleted)
 
-    coVerify { bookCategoryChanger.change(notStarted.id, BookCategory.FINISHED) }
-    coVerify { bookCategoryChanger.change(current.id, BookCategory.FINISHED) }
-    coVerify(exactly = 2) { bookCategoryChanger.change(any(), any()) }
+    coVerify { player.markBook(notStarted.id, BookCategory.FINISHED) }
+    coVerify { player.markBook(current.id, BookCategory.FINISHED) }
+    coVerify(exactly = 2) { player.markBook(any(), any()) }
   }
 
   @Test
-  fun `a series with 1 book in progress and 5 not started, mark the series as completed, 6 marks, 1 started, 5 not started`() =
-    runTest {
-      val inProgress = book(series = "Saga", time = 1_000)
-      books.value = List(5) { book(series = "Saga", time = 0) } + inProgress + other
-      coEvery { repo.get(any()) } answers { books.value.find { it.id == firstArg<BookId>() } }
-      coEvery { repo.updateBook(any(), any()) } answers
-        {
-          val update = secondArg<(BookContent) -> BookContent>()
-          books.value =
-            books.value.map { if (it.id == firstArg<BookId>()) it.update(update) else it }
-        }
-      val viewModel =
-        SeriesActionsViewModel(
-          repo,
-          bookHider,
-          BookCategoryChanger(
-            repo = repo,
-            playerController = mockk(),
-            currentBookStore = CurrentBookStore(MemoryDataStore(null)),
-            lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
-          ),
-          navigator,
-          bookSelectionRequests,
-          foundBookLocator,
-          dispatcherProvider,
-          "Saga",
-        )
+  fun `marking six books sends each book to playback once`() = runTest {
+    val series = List(5) { book(series = "Saga", time = 0) } + book(series = "Saga", time = 1_000)
+    books.value = series + other
 
-      viewModel.onItemClick(BottomSheetItem.BookCategoryMarkAsCompleted)
+    viewModel.onItemClick(BottomSheetItem.BookCategoryMarkAsCompleted)
 
-      val marked = books.value.filter { it.content.markedCompletedAt != null }
-      assertEquals(expected = 6, actual = marked.size)
-      assertEquals(
-        expected = listOf(inProgress.id),
-        actual = marked.filter { it.content.startedBeforeMark }.map { it.id },
-      )
+    series.forEach { book ->
+      coVerify(exactly = 1) { player.markBook(book.id, BookCategory.FINISHED) }
     }
+  }
 
   @Test
   fun `marking a series as not started resets its hidden books too`() = runTest {
     viewModel.onItemClick(BottomSheetItem.BookCategoryMarkAsNotStarted)
 
     listOf(first, second, hidden).forEach { book ->
-      coVerify { bookCategoryChanger.change(book.id, BookCategory.NOT_STARTED) }
+      coVerify { player.markBook(book.id, BookCategory.NOT_STARTED) }
     }
-    coVerify(exactly = 3) { bookCategoryChanger.change(any(), any()) }
+    coVerify(exactly = 3) { player.markBook(any(), any()) }
   }
 
   @Test

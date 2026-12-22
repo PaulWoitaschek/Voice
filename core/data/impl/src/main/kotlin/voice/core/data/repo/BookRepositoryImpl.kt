@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.combine
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
 import voice.core.data.isRemote
 import voice.core.logging.api.Logger
@@ -66,6 +67,17 @@ public class BookRepositoryImpl(
     update: (BookContent) -> BookContent,
   ) {
     updateBooks(setOf(id), update)
+  }
+
+  override suspend fun updateWithLastChapter(
+    id: BookId,
+    update: (BookContent, Chapter) -> BookContent,
+  ) {
+    contentRepo.updateBooks { content ->
+      if (content.id != id || !content.isActive) return@updateBooks content
+      val last = chapterRepo.get(content.chapters.last()) ?: return@updateBooks content
+      update(content, last)
+    }
   }
 
   override suspend fun updateBooks(

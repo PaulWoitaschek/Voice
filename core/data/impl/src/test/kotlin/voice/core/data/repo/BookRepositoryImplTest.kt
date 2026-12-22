@@ -187,6 +187,21 @@ class BookRepositoryImplTest {
   }
 
   @Test
+  fun `a finish uses the updated duration even when the file ID stays the same`() = runTest {
+    val book = content(name = "Dune", author = "Herbert")
+    chapterRepo.put(chapter())
+    contentRepo.put(book)
+    assertEquals(1000, repo.get(book.id)!!.duration)
+    chapterRepo.put(chapter().copy(duration = 2000))
+
+    repo.updateWithLastChapter(book.id) { content, last ->
+      content.copy(currentChapter = last.id, positionInChapter = last.duration)
+    }
+
+    assertEquals(2000, repo.get(book.id)!!.position)
+  }
+
+  @Test
   fun `a new name shows in its book`() = runTest {
     chapterRepo.put(chapter())
     val dune = content(name = "Dune", author = "Herbert")

@@ -91,7 +91,17 @@ class WidgetButtonReceiverTest {
       every { mediaItemsWithStartPosition(book) } returns MediaItemsWithStartPosition(items, 0, 0)
     }
   private val player =
-    spyk(PlayerControllerImpl(context, selection, bookRepository, provider, history, coordinator)) {
+    spyk(
+      PlayerControllerImpl(
+        context,
+        selection,
+        bookRepository,
+        provider,
+        history,
+        coordinator,
+        mockk(),
+      ),
+    ) {
       every { connection } returns MediaControllerConnection(MainScope()) { pending }
     }
 
