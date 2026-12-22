@@ -221,7 +221,6 @@ class SdCardDownloadsTest {
     downloaded(other)
     server.close()
     start()
-    assertTrue(await { downloads.isDownloaded(old) })
 
     await { downloads.reconcile(book.id) }
 

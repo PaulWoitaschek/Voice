@@ -288,6 +288,7 @@ internal constructor(
   internal suspend fun reconcile(bookId: BookId? = null) {
     // guard: the files on a missing SD card can't be removed or added to
     if (storage.first().sdCardMissing) return
+    initialized.first { it }
     val books =
       if (bookId == null) bookRepository.all().filter { it.id.isStreamed }
       else listOf(bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return)

@@ -107,41 +107,45 @@ class LibrarySyncTest {
     }
 
   @Test
-  fun `a new track order keeps downloads, progress and bookmarks with their files`() = runTest {
-    val first = track(1, 0.0, 30.0, "a.mp3")
-    val second = track(2, 30.0, 60.0, "b.mp3")
-    val before = item(listOf(first, second))
-    val edited =
-      item(
-        listOf(
-          second.copy(index = 1, startOffset = 0.0),
-          first.copy(index = 2, startOffset = 60.0),
-        ),
-        audioFiles = before.media.audioFiles!!,
-      )
-    val old = before.chapters(account)!!
-    val book =
-      before
-        .toBookContent(account, old, null)
-        .copy(
-          status = BookCategory.CURRENT,
-          currentChapter = old.last().id,
-          positionInChapter = 10_000,
+  fun `a new track order keeps download IDs and the book times of progress and bookmarks`() =
+    runTest {
+      val first = track(1, 0.0, 30.0, "a.mp3")
+      val second = track(2, 30.0, 60.0, "b.mp3")
+      val before = item(listOf(first, second))
+      val edited =
+        item(
+          listOf(
+            second.copy(index = 1, startOffset = 0.0),
+            first.copy(index = 2, startOffset = 60.0),
+          ),
+          audioFiles = before.media.audioFiles!!,
         )
-    server.enqueue(json(BatchGetResponse(listOf(edited))))
-    var saved: BookContent? = null
-    val changes = FileChangeRepo { previous, files, remap, update ->
-      assertEquals(old.reversed(), files)
-      assertNull(remap(old.last().id, 45_000))
-      saved = update(previous)
-      true
+      val old = before.chapters(account)!!
+      val book =
+        before
+          .toBookContent(account, old, null)
+          .copy(
+            status = BookCategory.CURRENT,
+            currentChapter = old.first().id,
+            positionInChapter = 10_000,
+          )
+      server.enqueue(json(BatchGetResponse(listOf(edited))))
+      var saved: BookContent? = null
+      val changes = FileChangeRepo { previous, files, remap, update ->
+        assertEquals(old.reversed(), files)
+        assertEquals(BookPosition(old.first().id, 15_000), remap(old.last().id, 45_000))
+        saved = update(previous)
+        true
+      }
+      val sync = librarySync(contentRepo(book), chapterRepo(old), changes)
+
+      assertNull(sync.refreshBook(account, book.id, mutableMapOf()))
+
+      assertEquals(
+        book.copy(chapters = book.chapters.reversed(), currentChapter = old.last().id),
+        saved,
+      )
     }
-    val sync = librarySync(contentRepo(book), chapterRepo(old), changes)
-
-    assertNull(sync.refreshBook(account, book.id, mutableMapOf()))
-
-    assertEquals(book.copy(chapters = book.chapters.reversed()), saved)
-  }
 
   @Test
   fun `opening a book only requests downloads for replacement files`() = runTest {
@@ -170,7 +174,8 @@ class LibrarySyncTest {
     val chapters = chapterRepo(old)
     val changes = mockk<FileChangeRepo>()
     val sync = librarySync(content, chapters, changes)
-    val changed = item.copy(updatedAt = 3_000)
+    val changed =
+      item.copy(media = item.media.copy(chapters = listOf(AbsChapter(0.0, 60.0, "New"))))
     val replies =
       listOf(
         MockResponse.Builder().onResponseStart(CloseSocket()).build(),
@@ -222,6 +227,28 @@ class LibrarySyncTest {
   }
 
   @Test
+  fun `opening an inactive, unselected or foreign book sends no request`() = runTest {
+    val item = item(listOf(track(1, 0.0, 60.0, "book.m4b")))
+    val book = item.toBookContent(account, item.chapters(account)!!, null)
+    val contents = contentRepo(book)
+    val sync = librarySync(contents, mockk(), mockk())
+    val other = account.copy(userId = "other").bookId(item.id)
+    coEvery { contents.get(book.id) } returnsMany
+      listOf(
+        book.copy(isActive = false),
+        book.copy(serverLibraryId = "other"),
+      )
+    repeat(2) { server.enqueue(MockResponse(code = 503)) }
+
+    assertNull(sync.refreshBook(account, other, mutableMapOf()))
+    repeat(2) { assertNull(sync.refreshBook(account, book.id, mutableMapOf())) }
+    assertEquals(0, server.requestCount)
+    coVerify(exactly = 0) {
+      val _ = contents.get(other)
+    }
+  }
+
+  @Test
   fun `a reply after signing in again cannot edit chapters`() = runTest {
     val item = item(listOf(track(1, 0.0, 60.0, "book.m4b")))
     val old = item.chapters(account)!!
@@ -232,7 +259,9 @@ class LibrarySyncTest {
       object : Dispatcher() {
         override fun dispatch(request: RecordedRequest): MockResponse {
           val _ = runBlocking { accountStore.updateData { account.copy(loginId = Uuid.random()) } }
-          return json(BatchGetResponse(listOf(item.copy(updatedAt = 3_000))))
+          val edited =
+            item.copy(media = item.media.copy(chapters = listOf(AbsChapter(0.0, 60.0, "New"))))
+          return json(BatchGetResponse(listOf(edited)))
         }
       }
 

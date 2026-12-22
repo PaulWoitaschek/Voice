@@ -82,7 +82,13 @@ internal class LibrarySync(
       if (!ids.fitIntoOneBook()) return@withLoginLock null
       val sameRevision =
         book.previousChapters.first().fileLastModified.toEpochMilliseconds() == item.updatedAt
-      if (sameRevision && ids == stored.chapters && book.sameFiles) {
+      if (
+        sameRevision &&
+          ids == stored.chapters &&
+          book.chapters.indices.all {
+            book.chapters[it].duration == book.previousChapters[it].duration
+          }
+      ) {
         val saved =
           fileChanges.replace(stored, book.chapters, remap = { _, _ -> null }, update = { it })
         return@withLoginLock BookChange.Marks.takeIf { saved }
@@ -220,7 +226,7 @@ internal class LibrarySync(
           previous = book.existing!!,
           files = book.chapters,
           remap = { id, time ->
-            book.remapFrom.positionInBook(id, time)?.let(book.chapters::entryAt)
+            book.previousChapters.positionInBook(id, time)?.let(book.chapters::entryAt)
           },
           update = book::content,
         )
@@ -239,7 +245,7 @@ internal class LibrarySync(
     val old = existing.chapters.mapNotNull { chapterRepo.get(it) }
     if (old.size != existing.chapters.size)
       return FetchedBook(account, item, tracks, existing, emptyList())
-    // compat: The track number changes on reorder. The file ID still identifies the download.
+    // compat: The file ID identifies the download after the track number changes.
     fun Chapter.ino() = account.trackRef(id.value)?.ino
     val byFile = old.associateBy { it.ino() }
     val unique = byFile.size == old.size && tracks.distinctBy { it.ino() }.size == tracks.size
@@ -277,16 +283,11 @@ private class FetchedBook(
 ) {
 
   val id = account.bookId(item.id)
-  val sameFiles =
-    previousChapters.isNotEmpty() &&
-      previousChapters.associate { it.id to it.duration } ==
-        chapters.associate { it.id to it.duration }
-  val remapFrom = if (sameFiles) emptyList() else previousChapters
 
   fun content(current: BookContent?): BookContent? {
     return skipBroken {
       val content =
-        item.toBookContent(account, chapters, current, remapFrom).let {
+        item.toBookContent(account, chapters, current, previousChapters).let {
           // compat: a change on the server can bring a new cover, older versions kept the old one
           // in a file
           it.copy(metadata = it.metadata.copy(cover = null))

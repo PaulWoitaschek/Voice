@@ -302,13 +302,19 @@ class VoicePlayerTest {
     sleepTimer.enable(SleepTimerMode.EndOfChapter)
     withAppController { app ->
       val file = currentBook.chapters.single()
+      player.play()
+      runCurrent()
+      assertTrue(player.isPlaying)
+      val before = internalPlayer.currentPosition
       val edited = file.copy(markData = listOf(MarkData(0, "Opening"), MarkData(4_000, "Next")))
       currentBook = book(listOf(edited), id)
       coEvery { repository.get(id) } answers { currentBook }
       app.refreshSeries(id)
       runCurrent()
       assertEquals(2, player.mediaItemCount)
-      player.shouldHavePosition(1, 1_000)
+      assertTrue(player.isPlaying)
+      assertEquals(before, internalPlayer.currentPosition)
+      player.shouldHavePosition(1, before - 4_000)
       assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
     }
   }

@@ -148,7 +148,7 @@ internal constructor(
   internal fun refreshBook(bookId: BookId): Job = bookRefreshes.launch {
     mutex.withLock {
       val account = accountStore.activeLogin.first() ?: return@withLock
-      if (bookId in pendingFiles) return@withLock
+      if (bookId in pendingFiles) return@withLock sync(force = true)
       val pending = mutableMapOf<BookId, FileChangeResult>()
       val change = librarySync.refreshBook(account, bookId, pending)
       if (!accountStore.isCurrent(account)) return@withLock

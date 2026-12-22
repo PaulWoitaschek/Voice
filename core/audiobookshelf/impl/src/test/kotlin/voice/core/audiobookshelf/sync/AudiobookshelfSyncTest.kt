@@ -180,6 +180,39 @@ class AudiobookshelfSyncTest {
   }
 
   @Test
+  fun `opening a book retries a failed replacement before allowing progress sync`() = runBlocking {
+    val id = serverBook("item", account).id
+    val retried = CompletableDeferred<Set<BookId>>()
+    coEvery { librarySync.refreshBook(account, id, any()) } answers
+      {
+        thirdArg<MutableMap<BookId, FileChangeResult>>()[id] = FileChangeResult.Rejected
+        null
+      }
+    coEvery { librarySync.sync(account, any(), any()) } answers
+      {
+        val _ = retried.complete(thirdArg())
+      }
+    try {
+      sync.refreshBook(id).join()
+      sync.refreshProgress(id)
+      coVerify(exactly = 0) { progressSync.pull(account, id) }
+      sync.refreshBook(id).join()
+      assertEquals(setOf(id), withTimeout(5_000) { retried.await() })
+    } finally {
+      sync.cancel()
+    }
+  }
+
+  @Test
+  fun `opening a server book without a login skips the request`() = runTest {
+    val _ = accountStore.updateData { account.copy(needsLogin = true) }
+    sync.refreshBook(serverBook("item", account).id).join()
+    coVerify(exactly = 0) {
+      val _ = librarySync.refreshBook(any(), any(), any())
+    }
+  }
+
+  @Test
   fun `signing out cancels the open book request`() = runBlocking {
     val started = CompletableDeferred<Unit>()
     coEvery { librarySync.refreshBook(any(), any(), any()) } coAnswers
