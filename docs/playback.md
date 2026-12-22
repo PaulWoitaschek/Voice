@@ -78,23 +78,25 @@ A car can request a mark by file and mark index. If the mark disappeared, Voice 
 ### Book status and position
 
 [`ReadingProgress`](../core/data/api/src/main/kotlin/voice/core/data/ReadingProgress.kt) has three states.
-Room stores the status and the position in the same row.
+Only `InProgress` carries a listening position. `NotStarted` resolves to the beginning and `Finished` to the end.
+Room keeps its existing file and offset columns. For a finished book, it writes the last file and a zero offset.
+Use `Book.currentChapter` and `Book.positionInChapter` to read the position with the latest durations.
 Play sets the status to current. Pause keeps it. A rewind to zero keeps the book current.
 The player reports completion at the end of the last file. Pausing in the last seconds keeps the book current.
 
 The library passes the book ID and category to `markBook`.
 Read the active record under the repository lock. Use the live position during playback.
 
-| Category | Saved position after a manual change | Next Play |
+| Category | Position after a manual change | Next Play |
 | --- | --- | --- |
 | `NOT_STARTED` | Start of the first file | Start at zero. |
-| `CURRENT` | Keep the position, including zero. | Resume there. |
-| `FINISHED` | Keep the position and record the time of the mark. | Start at zero. |
+| `CURRENT` | Keep a current position. Start at zero after a finish or reset. | Resume there. |
+| `FINISHED` | Discard the position and show the end. | Start at zero. |
 
-For example, mark a book finished at 12:00. Mark it current again and Play resumes at 12:00.
-A jump makes the book current, even if a bookmark points to the saved position.
+Before finishing a series, Voice warns how many current books will lose their positions.
+A jump to a bookmark or chapter makes the book current at the chosen position.
 The [upgrade to version 74](../core/data/impl/src/main/kotlin/voice/core/data/repo/internals/migrations/Migration73.kt)
-keeps the previous category and exact position. It applies the old five-second rule once.
+keeps existing categories and the exact positions of current books. It applies the old five-second rule once.
 If file lengths are missing, a started book stays current.
 
 A mark updates the playback timestamp and uses the local default speed if necessary.
@@ -131,7 +133,7 @@ If Android ends the process first, Voice can lose the last command or the time s
 ## Progress from another device
 
 Both sources submit proposals through [`RemoteProgress`](../core/playback/api/src/main/kotlin/voice/core/playback/RemoteProgress.kt).
-Include the original book, target file, time in that file, status and timestamp.
+Include the original book, the proposed reading progress and its timestamp. Resolve a finish against the local files.
 Folder sync converts a file number. Audiobookshelf converts time in the whole book.
 
 1. [Check](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) the files, original position, status and timestamp.
@@ -163,7 +165,7 @@ If the listener starts B instead, A can keep the import without moving B.
 [`FolderSync`](../core/foldersync/src/main/kotlin/voice/core/foldersync/FolderSync.kt)
 matches copies by ordered file names and sizes. Each device writes its own `.voice/sync-<device>.json`.
 Skip folders without write access. Keep entries for missing books, including books on a disconnected SD card.
-Compare positions with a tolerance of 1.5 seconds only when the file and status match.
+Compare positions within 1.5 seconds only for current books in the same file. Write the end for older readers.
 Older devices ignore the status field. For older files, infer the category from the position with the previous rules.
 Read back saved changes before exporting so a rejected import cannot appear as a local edit.
 
@@ -206,7 +208,7 @@ checks progress before and after the library refresh. A changed duration can req
 The shortcut waits up to three seconds for server progress.
 [`ProgressAction`](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/sync/ProgressAction.kt)
 compares local and server values with the last confirmation. Compare status before applying the 1.5-second tolerance.
-Audiobookshelf treats a current book at zero like a new book. Voice keeps the difference in its local confirmation.
+A finish uses the full duration, even when another device reported a partial time. Audiobookshelf treats a current book at zero like a new book. Voice keeps the difference in its local confirmation.
 The server can finish a book during a session in the last ten seconds. Voice corrects that automatic finish.
 A library with an earlier completion threshold can still report a finish on the next sync.
 If the correction fails, Voice retries it once. It sends the listening time only once.
@@ -278,8 +280,8 @@ Resolve delayed headset commands against the replacement.
   matches documents or ordered file names and sizes. Only one copy can claim a file.
   On a split, bookmarks and history follow their files. Sessions and counts follow the last playback position.
   A merge keeps the newest matching position. Custom metadata follows the same book.
-  Appending files reopens a book heard to the end. A local manual finish stays in place.
-  Folder sync omits the reason for completion. An imported finish within the last second counts as the end for appends.
+  Appending files reopens a finished book at the start of the first new file.
+  A duration change alone keeps the book finished.
 - [Audiobookshelf](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/sync/LibrarySync.kt)
   uses old file lengths to map positions, bookmarks and history through time in the book.
   Hold back imports for pending replacements.
@@ -287,7 +289,7 @@ Resolve delayed headset commands against the replacement.
   Listeners can edit the title of a later bookmark. Time controls stay disabled until the audio reaches that bookmark.
 - [Audio series](../core/freebooks/src/main/kotlin/voice/core/freebooks/AudioSeriesRefresh.kt)
   match moved episodes by GUID and retain downloads. Appending episodes can extend the playlist during playback.
-  New episodes reopen a series heard to the end. A manual finish stays in place.
+  New episodes reopen a finished series at the first new episode.
   If the current episode disappears without a download, start the next episode.
   If none follows, use the end of the last remaining episode.
 

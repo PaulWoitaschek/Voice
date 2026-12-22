@@ -548,6 +548,10 @@
     <string name="series.join.confirm.action">Slå ihop</string>
     <string name="series.join.confirm.text">Namnen och omslagen du har valt går förlorade.</string>
     <string name="series.mark_completed">Markera som färdiglyssnad</string>
+    <plurals name="series.mark_completed.confirm">
+        <item quantity="one">Du tappar bort var du var i %d bok.</item>
+        <item quantity="other">Du tappar bort var du var i %d böcker.</item>
+    </plurals>
     <string name="series.mark_not_started">Markera som inte påbörjad</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Du förlorar dina framsteg i %d bok.</item>

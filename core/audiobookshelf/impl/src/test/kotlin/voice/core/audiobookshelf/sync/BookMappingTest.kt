@@ -191,11 +191,12 @@ class BookMappingTest {
   }
 
   @Test
-  fun `an update keeps where the listener is and how they listen`() {
-    val item = item(tracks = listOf(track(1, 0.0, 10.0, "a.mp3"), track(2, 10.0, 10.0, "b.mp3")))
-    val chapters = item.chapters(testAccount)!!
+  fun `a finished book stays at the end when the server adds a file`() {
+    val tracks = listOf(track(1, 0.0, 10.0, "a.mp3"), track(2, 10.0, 10.0, "b.mp3"))
+    val before = item(tracks)
+    val chapters = before.chapters(testAccount)!!
     val existing =
-      item
+      before
         .toBookContent(testAccount, chapters, existing = null)
         .copy(
           currentChapter = chapters[1].id,
@@ -207,14 +208,18 @@ class BookMappingTest {
           startedBeforeMark = true,
         )
 
-    val updated =
-      item
-        .copy(media = item.media.copy(metadata = AbsBookMetadata(title = "Renamed")))
-        .toBookContent(testAccount, chapters, existing)
+    val replacement =
+      item(
+        tracks = tracks + track(3, 20.0, 25.0, "c.mp3"),
+        metadata = AbsBookMetadata(title = "Renamed"),
+      )
+    val files = replacement.chapters(testAccount)!!
+    val updated = replacement.toBookContent(testAccount, files, existing, chapters)
 
     assertEquals("Renamed", updated.metadata.name)
-    assertEquals(chapters[1].id, updated.currentChapter)
-    assertEquals(4_000, updated.positionInChapter)
+    assertEquals(files.last().id, updated.currentChapter)
+    assertEquals(0, updated.positionInChapter)
+    assertEquals(45_000L, Book(updated, files, CustomMetadata(updated.id)).position)
     assertEquals(BookCategory.FINISHED, updated.status)
     assertEquals(1.5F, updated.playbackSpeed)
     assertEquals(Instant.fromEpochMilliseconds(5_000), updated.lastPlayedAt)

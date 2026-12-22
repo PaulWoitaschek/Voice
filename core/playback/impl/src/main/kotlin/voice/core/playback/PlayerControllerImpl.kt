@@ -147,9 +147,12 @@ class PlayerControllerImpl(
     bookRepository.updateBook(bookId) { content ->
       if (!content.isActive) return@updateBook content
       val position =
-        if (live != null && live.chapterId in content.chapters)
-          BookPosition(live.chapterId, live.time)
-        else BookPosition(content.currentChapter, content.positionInChapter)
+        when {
+          content.status == BookCategory.FINISHED -> BookPosition(content.chapters.first(), 0)
+          live != null && live.chapterId in content.chapters ->
+            BookPosition(live.chapterId, live.time)
+          else -> BookPosition(content.currentChapter, content.positionInChapter)
+        }
       val progress = category.progressAt(position)
       val now = Clock.System.now()
       val started = position.chapterId != content.chapters.first() || position.positionInChapter > 0
@@ -279,8 +282,8 @@ class PlayerControllerImpl(
 
   private suspend fun storedPosition(): PlaybackPosition? {
     val bookId = currentBookStoreId.data.first() ?: return null
-    val content = bookRepository.get(bookId)?.content ?: return null
-    return PlaybackPosition(bookId, content.currentChapter, content.positionInChapter)
+    val book = bookRepository.get(bookId) ?: return null
+    return PlaybackPosition(bookId, book.currentChapter.id, book.positionInChapter)
   }
 
   private suspend fun prepareBook(

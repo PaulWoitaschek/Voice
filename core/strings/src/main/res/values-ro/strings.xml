@@ -583,6 +583,11 @@
     <string name="series.join.confirm.action">Unește</string>
     <string name="series.join.confirm.text">Numele și copertele pe care le-ai setat se vor pierde.</string>
     <string name="series.mark_completed">Marchează ca terminată</string>
+    <plurals name="series.mark_completed.confirm">
+        <item quantity="one">Vei pierde locul unde ai rămas în %d carte.</item>
+        <item quantity="few">Vei pierde locul unde ai rămas în %d cărți.</item>
+        <item quantity="other">Vei pierde locul unde ai rămas în %d de cărți.</item>
+    </plurals>
     <string name="series.mark_not_started">Marchează ca neîncepută încă</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Vei pierde progresul din %d carte.</item>

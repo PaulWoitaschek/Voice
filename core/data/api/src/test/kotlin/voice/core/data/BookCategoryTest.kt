@@ -10,7 +10,7 @@ class BookCategoryTest {
   fun `a new book starts in the first file even after the scanner adds an earlier file`() {
     val book = book(time = 0)
     val ids = listOf(ChapterId("intro")) + book.content.chapters
-    val scanned = book.content.withFiles(ids, book.content.metadata) { error("New book") }
+    val scanned = book.content.withFiles(ids, book.content.metadata)
 
     assertEquals(ReadingProgress.NotStarted, scanned.progress)
     assertEquals(ids.first(), scanned.currentChapter)
@@ -18,60 +18,51 @@ class BookCategoryTest {
   }
 
   @Test
-  fun `appending a file reopens a book heard to the end and preserves a manual finish`() {
-    val book = book()
-    val last = book.chapters.last()
-    val end = BookPosition(last.id, last.duration)
-    val heard = book.content.withProgress(ReadingProgress.Finished(end))
-    val manual = heard.copy(markedCompletedAt = heard.lastPlayedAt)
-    val imported = heard.copy(positionInChapter = last.duration / 2)
-    val extra = ChapterId("extra")
-    val appended = heard.chapters + extra
+  fun `appended files reopen a completed book at the start of the first new file`() {
+    val finished = book().content.withProgress(ReadingProgress.Finished)
+    val next = ChapterId("extra")
+    val appended = finished.chapters + next + ChapterId("outro")
+    val expected = ReadingProgress.InProgress(BookPosition(next, 0))
 
+    assertEquals(expected, finished.withFiles(appended, finished.metadata).progress)
+    val manual = finished.copy(markedCompletedAt = finished.lastPlayedAt)
+    assertEquals(expected, manual.withFiles(appended, manual.metadata).progress)
+    val prepended = listOf(next) + finished.chapters
     assertEquals(
-      ReadingProgress.InProgress(end),
-      heard.withFiles(appended, heard.metadata) { last.duration }.progress,
-    )
-    assertEquals(
-      ReadingProgress.InProgress(end),
-      heard.withFiles(appended, heard.metadata) { last.duration + 8 }.progress,
-    )
-    assertEquals(
-      manual.progress,
-      manual.withFiles(appended, manual.metadata) { last.duration }.progress,
-    )
-    assertEquals(
-      imported.progress,
-      imported.withFiles(appended, imported.metadata) { last.duration }.progress,
-    )
-    assertEquals(
-      heard.progress,
-      heard.withFiles(listOf(extra) + heard.chapters, heard.metadata) { last.duration }.progress,
+      ReadingProgress.Finished,
+      finished.withFiles(prepended, finished.metadata).progress,
     )
   }
 
   @Test
-  fun `current and finished books can both be at the start`() {
+  fun `only current books have a place even when it is zero`() {
     val book = book(time = 0)
     val start = BookPosition(book.chapters.first().id, 0)
     val current = book.update { it.withProgress(ReadingProgress.InProgress(start)) }
-    val finished = current.update { it.withProgress(ReadingProgress.Finished(start)) }
+    val finished = current.update { it.withProgress(ReadingProgress.Finished) }
 
-    assertEquals(BookCategory.NOT_STARTED, book.category)
-    assertEquals(BookCategory.CURRENT, current.category)
+    assertEquals(ReadingProgress.NotStarted, book.content.progress)
     assertEquals(ReadingProgress.InProgress(start), current.content.progress)
-    assertEquals(BookCategory.FINISHED, finished.category)
-    assertEquals(ReadingProgress.Finished(start), finished.content.progress)
+    assertEquals(ReadingProgress.Finished, finished.content.progress)
+    assertEquals(finished.duration, finished.position)
+    assertEquals(finished.chapters.last(), finished.currentChapter)
+    assertEquals(finished.currentChapter.duration, finished.positionInChapter)
+    assertEquals(0L, finished.content.positionInChapter)
+  }
+
+  @Test
+  fun `a completion from an earlier build ignores its old place`() {
+    val finished = book(time = 42).update { it.copy(status = BookCategory.FINISHED) }
+    assertEquals(finished.duration, finished.position)
+    assertEquals(finished.chapters.last(), finished.currentChapter)
+    assertEquals(ReadingProgress.Finished, finished.content.progress)
   }
 
   @Test
   fun `a reset clears the position in another file`() {
     val book = book()
-    val finished =
-      book.content.withProgress(ReadingProgress.Finished(BookPosition(book.chapters.last().id, 42)))
-
-    val reset = finished.withProgress(ReadingProgress.NotStarted)
-
+    val reset =
+      book.content.withProgress(ReadingProgress.Finished).withProgress(ReadingProgress.NotStarted)
     assertEquals(ReadingProgress.NotStarted, reset.progress)
     assertEquals(book.chapters.first().id, reset.currentChapter)
     assertEquals(0L, reset.positionInChapter)

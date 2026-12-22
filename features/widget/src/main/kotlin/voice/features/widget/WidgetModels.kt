@@ -119,11 +119,13 @@ internal fun nowPlayingBook(
 ): NowPlayingBook {
   val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
   val chapterNumber =
-    book.chapters.take(book.content.currentChapterIndex).sumOf { it.chapterMarks.count() } +
+    book.chapters.take(book.currentChapterIndex).sumOf { it.chapterMarks.count() } +
       book.currentChapter.chapterMarks.indexOf(book.currentMark) +
       1
   val speed = book.content.playbackSpeed
-  val position = book.position / MINUTE_MS * MINUTE_MS
+  val position =
+    if (book.category == BookCategory.FINISHED) book.duration
+    else book.position / MINUTE_MS * MINUTE_MS
   return NowPlayingBook(
     title = book.name,
     cover = book.coverUrl,
@@ -159,7 +161,7 @@ internal fun sleepTimerEnd(
     SleepTimerState.Enabled.WithEndOfChapter ->
       if (playing && book != null) {
         val leftInChapter =
-          (book.currentMark.endMs - book.content.positionInChapter).coerceAtLeast(0).milliseconds
+          (book.currentMark.endMs - book.positionInChapter).coerceAtLeast(0).milliseconds
         SleepTimerEnd.At(
           (now + leftInChapter / book.content.playbackSpeed.atSpeed()).roundToMinute(),
         )

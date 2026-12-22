@@ -104,7 +104,7 @@ internal class MediaScanner(
       } else {
         val metadata =
           bookParser.updatedMetadata(stored, chapters, book, parseResult.firstChapterMetadata)
-        stored.withFiles(chapterIds, metadata) { chapterRepo.get(it)?.duration }
+        stored.withFiles(chapterIds, metadata)
       }
     validateIntegrity(content, chapters)
     progressCarryOver.save(stored, content, previousBooks, parseResult)

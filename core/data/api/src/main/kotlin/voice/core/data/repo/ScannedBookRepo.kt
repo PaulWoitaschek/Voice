@@ -1,12 +1,14 @@
 package voice.core.data.repo
 
-import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
-import voice.core.data.statusAfterRefresh
+import voice.core.data.ReadingProgress
+import voice.core.data.progress
+import voice.core.data.withProgress
 
 public fun interface ScannedBookRepo {
   public suspend fun save(
@@ -23,32 +25,27 @@ public class BookMove(
   public val sameBook: BookId?,
 )
 
-public inline fun BookContent.withFiles(
-  ids: List<ChapterId>,
-  scanned: BookMetadata,
-  duration: (ChapterId) -> Long?,
-): BookContent {
-  val start = status == BookCategory.NOT_STARTED || currentChapter !in ids
+public fun BookContent.withFiles(ids: List<ChapterId>, scanned: BookMetadata): BookContent {
   val sameFirstFile =
     chapters.first() == ids.first() && metadata.fileLastModified == scanned.fileLastModified
-  val appendedAtEnd =
-    status == BookCategory.FINISHED &&
-      currentChapter == chapters.last() &&
-      ids.size > chapters.size &&
-      ids.subList(0, chapters.size) == chapters &&
-      // platform: The scanner can estimate a longer duration than the decoder reports.
-      duration(currentChapter)?.let { positionInChapter > 0 && it - positionInChapter <= 1_000 } ==
-        true
-  return copy(
-    chapters = ids,
-    status = statusAfterRefresh(appendedAtEnd),
-    currentChapter = if (start) ids.first() else currentChapter,
-    positionInChapter = if (start) 0 else positionInChapter,
-    isActive = true,
-    metadata =
-      scanned.copy(
-        cover = metadata.cover,
-        noEmbeddedCover = metadata.noEmbeddedCover && sameFirstFile,
-      ),
-  )
+  val next =
+    when (val value = progress) {
+      ReadingProgress.NotStarted -> value
+      is ReadingProgress.InProgress ->
+        if (value.position.chapterId in ids) value
+        else ReadingProgress.InProgress(BookPosition(ids.first(), 0))
+      ReadingProgress.Finished -> {
+        val appended = ids.size > chapters.size && ids.subList(0, chapters.size) == chapters
+        ReadingProgress.Finished.afterAppend(if (appended) ids[chapters.size] else null)
+      }
+    }
+  return withProgress(next, ids)
+    .copy(
+      isActive = true,
+      metadata =
+        scanned.copy(
+          cover = metadata.cover,
+          noEmbeddedCover = metadata.noEmbeddedCover && sameFirstFile,
+        ),
+    )
 }

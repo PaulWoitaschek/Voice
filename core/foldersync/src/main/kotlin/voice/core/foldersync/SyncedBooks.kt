@@ -3,7 +3,6 @@ package voice.core.foldersync
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import voice.core.data.Book
-import voice.core.data.BookContent
 import voice.core.data.Bookmark
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
@@ -63,20 +62,20 @@ private fun List<Book>.played(): Book =
   )
 
 private fun Book.place(previous: SyncedPlace?): SyncedPlace? {
-  val place = content.place() ?: return null
+  val place = place() ?: return null
   if (previous == null || previous.status != null) return place
   // compat: An upgrade alone must not rewrite the sync file.
-  val legacy = legacyCategory(content.currentChapter, content.positionInChapter)
+  val legacy = legacyCategory(currentChapter.id, positionInChapter)
   return if (previous.copy(status = legacy) == place) previous else place
 }
 
-internal fun BookContent.place(): SyncedPlace? {
-  if (lastPlayedAt == Instant.fromEpochMilliseconds(0)) return null
+internal fun Book.place(): SyncedPlace? {
+  if (content.lastPlayedAt == Instant.fromEpochMilliseconds(0)) return null
   return SyncedPlace(
     file = currentChapterIndex,
     position = positionInChapter,
-    playedAt = lastPlayedAt.toEpochMilliseconds(),
-    status = status,
+    playedAt = content.lastPlayedAt.toEpochMilliseconds(),
+    status = content.status,
   )
 }
 

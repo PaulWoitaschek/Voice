@@ -548,6 +548,10 @@
     <string name="series.join.confirm.action">Ühenda</string>
     <string name="series.join.confirm.text">Sinu määratud nimed ja kaanepildid lähevad kaotsi.</string>
     <string name="series.mark_completed">Märgi kuulatuks</string>
+    <plurals name="series.mark_completed.confirm">
+        <item quantity="one">Sa kaotad oma järje %d raamatus.</item>
+        <item quantity="other">Sa kaotad oma järje %d raamatus.</item>
+    </plurals>
     <string name="series.mark_not_started">Märgi ootel olevaks</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="one">Sa kaotad oma edenemise %d raamatus.</item>

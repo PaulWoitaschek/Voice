@@ -21,7 +21,7 @@ internal sealed interface ProgressAction {
 }
 
 internal fun Book.decide(
-  synced: SyncedProgress?,
+  previous: SyncedProgress?,
   server: AbsMediaProgress?,
   playing: Boolean,
   beforeLibrary: Boolean,
@@ -29,19 +29,26 @@ internal fun Book.decide(
   // guard: a new length means that the position belongs to the replacement files.
   if (
     server != null &&
-      (server.currentTime * 1000 > duration + POSITION_TOLERANCE_MS ||
+      ((!server.isFinished && server.currentTime * 1000 > duration + POSITION_TOLERANCE_MS) ||
         (beforeLibrary &&
           server.duration > 0 &&
           abs(server.duration * 1000 - duration) > POSITION_TOLERANCE_MS))
   ) {
     return ProgressAction.Keep
   }
+  // compat: Older confirmations can put a finished book in the middle of a file.
+  val synced =
+    if (previous?.finished == true && previous.positionMs != duration)
+      previous.copy(positionMs = duration)
+    else previous
   val localChanged = movedAwayFrom(synced)
   val newer = server?.takeIf { it.lastUpdate > (synced?.serverLastUpdate ?: -1) }
   if (newer != null) {
     val remote =
       SyncedProgress(
-        positionMs = (newer.currentTime * 1000).toLong().coerceIn(0, duration),
+        positionMs =
+          if (newer.isFinished) duration
+          else (newer.currentTime * 1000).toLong().coerceIn(0, duration),
         finished = newer.isFinished,
         serverLastUpdate = newer.lastUpdate,
       )
@@ -58,7 +65,11 @@ internal fun Book.decide(
     if (localChanged) return ProgressAction.Send(remote)
     return ProgressAction.Confirm(synced.copy(serverLastUpdate = newer.lastUpdate))
   }
-  return if (localChanged) ProgressAction.Send(synced) else ProgressAction.Keep
+  return when {
+    localChanged -> ProgressAction.Send(synced)
+    synced != null && synced != previous -> ProgressAction.Confirm(synced)
+    else -> ProgressAction.Keep
+  }
 }
 
 internal fun Book.movedAwayFrom(progress: SyncedProgress?): Boolean {
@@ -67,7 +78,8 @@ internal fun Book.movedAwayFrom(progress: SyncedProgress?): Boolean {
       content.lastPlayedAt.toEpochMilliseconds() > 0
   }
   return content.status != progress.status ||
-    abs(position - progress.positionMs) > POSITION_TOLERANCE_MS
+    (content.status == BookCategory.CURRENT &&
+      abs(position - progress.positionMs) > POSITION_TOLERANCE_MS)
 }
 
 private fun SyncedProgress.differsFrom(other: SyncedProgress): Boolean {

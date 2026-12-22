@@ -16,7 +16,10 @@ import kotlinx.coroutines.launch
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.BookPosition
+import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
+import voice.core.data.withProgress
 import voice.core.logging.api.Logger
 import voice.core.playback.CommandEffect
 import voice.core.playback.PlaybackCoordinator
@@ -132,20 +135,19 @@ class PositionUpdater(
     val at = Clock.System.now()
     return updateBook(bookId, CommandEffect.Position) { content ->
       if (chapterId in content.chapters) {
-        val status =
+        val saved =
           when {
-            ended -> BookCategory.FINISHED
+            ended -> content.withProgress(ReadingProgress.Finished)
             seek ||
-              content.currentChapter != chapterId ||
-              content.positionInChapter != positionInChapter -> BookCategory.CURRENT
-            else -> content.status
+              (content.status != BookCategory.FINISHED &&
+                (content.currentChapter != chapterId ||
+                  content.positionInChapter != positionInChapter)) ->
+              content.withProgress(
+                ReadingProgress.InProgress(BookPosition(chapterId, positionInChapter)),
+              )
+            else -> content
           }
-        content.copy(
-          status = status,
-          currentChapter = chapterId,
-          positionInChapter = positionInChapter,
-          lastPlayedAt = at,
-        )
+        saved.copy(lastPlayedAt = at)
       } else {
         Logger.v("Media item not in the current book")
         content
@@ -172,8 +174,8 @@ class PositionUpdater(
   internal suspend fun flushForFileChange(): Boolean {
     val position = player?.playbackPosition() ?: return false
     suspend fun saved(): Boolean {
-      val current = bookRepo.get(position.bookId)?.content ?: return false
-      return current.currentChapter == position.chapterId &&
+      val current = bookRepo.get(position.bookId) ?: return false
+      return current.currentChapter.id == position.chapterId &&
         current.positionInChapter == position.time
     }
     if (position == ignoredPosition || saved()) return true

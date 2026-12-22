@@ -74,11 +74,12 @@ class SeriesActionsViewModel(
       canSplitOrJoin = location != null,
       statuses =
         StatusOrder.mapNotNull { category ->
-          val changes = series.books.count { it.category != category }
-          if (changes == 0) return@mapNotNull null
+          val changes = series.books.filter { it.category != category }
+          if (changes.isEmpty()) return@mapNotNull null
           SeriesActionsViewState.Status(
             item = category.markAsItem(),
-            resets = if (category == BookCategory.NOT_STARTED) changes else 0,
+            // product: a book not started yet has no place to lose, so it needs no asking
+            resets = changes.count { it.category != BookCategory.NOT_STARTED },
           )
         },
     )

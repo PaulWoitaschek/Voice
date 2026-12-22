@@ -38,7 +38,9 @@ import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.Book
 import voice.core.data.BookCategory
+import voice.core.data.BookPosition
 import voice.core.data.CustomMetadata
+import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
@@ -98,7 +100,11 @@ class ProgressSyncTest {
     val playedAt = Instant.fromEpochMilliseconds(10)
     coEvery {
       loadedProgress.applyIfLoaded(
-        RemotePosition(book, chapters[1].id, 20_000, playedAt, BookCategory.CURRENT),
+        RemotePosition(
+          book,
+          ReadingProgress.InProgress(BookPosition(chapters[1].id, 20_000)),
+          playedAt,
+        ),
       )
     } coAnswers
       {
@@ -303,49 +309,63 @@ class ProgressSyncTest {
   }
 
   @Test
-  fun `a manual finish goes up with the saved position even after a pause report`() = runTest {
+  fun `a manual finish sends the end and full progress even after a pause report`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 30_000, status = BookCategory.FINISHED))
     val sync = progressSync(repo)
     server.enqueue(MockResponse(code = 200))
 
-    sync.report(account, bookId) { true }
+    sync.report(account, bookId) {
+      assertEquals(120_000L, it.position)
+      true
+    }
     val body =
       Json.parseToJsonElement(server.takeRequest(1, TimeUnit.SECONDS)!!.body!!.utf8()).jsonObject
-    assertEquals(30.0, body.getValue("currentTime").jsonPrimitive.double)
+    assertEquals(120.0, body.getValue("currentTime").jsonPrimitive.double)
+    assertEquals(1.0, body.getValue("progress").jsonPrimitive.double)
     assertEquals(true, body.getValue("isFinished").jsonPrimitive.boolean)
-    assertTrue(body.getValue("markAsFinishedTimeRemaining").jsonPrimitive.double > 120.0)
     sync.syncAll(
       account,
       listOf(serverProgress(currentTime = 30.0, lastUpdate = 10, isFinished = true)),
     )
 
-    assertEquals(30_000L, repo.get(bookId)!!.position)
+    assertEquals(120_000L, repo.get(bookId)!!.position)
     assertEquals(BookCategory.FINISHED, repo.get(bookId)!!.content.status)
+    assertEquals(120_000L, syncedProgress.data.first().getValue(bookId.value).positionMs)
     assertEquals(1, server.requestCount)
   }
 
   @Test
-  fun `marking a finished book current keeps the same position on the server`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 30_000))
-    syncedProgress.updateData {
-      mapOf(bookId.value to SyncedProgress(30_000, finished = true, serverLastUpdate = 10))
-    }
-    server.enqueue(MockResponse(code = 200))
+  fun `reopening at the time the server marked finished clears the finish before seeking`() =
+    runTest {
+      val repo = MemoryBookRepository(book(positionMs = 0))
+      val sync = progressSync(repo)
+      sync.syncAll(
+        account,
+        listOf(serverProgress(currentTime = 30.0, lastUpdate = 10, isFinished = true)),
+      )
+      repo.updateBook(bookId) {
+        it.copy(
+          status = BookCategory.CURRENT,
+          currentChapter = chapters.first().id,
+          positionInChapter = 30_000,
+        )
+      }
+      server.enqueue(MockResponse(code = 200))
 
-    assertTrue(progressSync(repo).push(account, bookId))
+      assertTrue(sync.push(account, bookId))
 
-    val request = server.takeRequest(1, TimeUnit.SECONDS)!!
-    assertEquals("/api/me/progress/batch/update", request.url.encodedPath)
-    val updates = Json.parseToJsonElement(request.body!!.utf8()).jsonArray
-    assertEquals(2, updates.size)
-    for (update in updates) {
-      assertEquals("item", update.jsonObject.getValue("libraryItemId").jsonPrimitive.content)
+      val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+      assertEquals("/api/me/progress/batch/update", request.url.encodedPath)
+      val updates = Json.parseToJsonElement(request.body!!.utf8()).jsonArray
+      assertEquals(2, updates.size)
+      for (update in updates) {
+        assertEquals("item", update.jsonObject.getValue("libraryItemId").jsonPrimitive.content)
+      }
+      assertEquals(0.0, updates.first().jsonObject.getValue("currentTime").jsonPrimitive.double)
+      assertEquals(false, updates.first().jsonObject.getValue("isFinished").jsonPrimitive.boolean)
+      assertEquals(30.0, updates.last().jsonObject.getValue("currentTime").jsonPrimitive.double)
+      assertEquals(BookCategory.CURRENT, syncedProgress.data.first().getValue(bookId.value).status)
     }
-    assertEquals(0.0, updates.first().jsonObject.getValue("currentTime").jsonPrimitive.double)
-    assertEquals(false, updates.first().jsonObject.getValue("isFinished").jsonPrimitive.boolean)
-    assertEquals(30.0, updates.last().jsonObject.getValue("currentTime").jsonPrimitive.double)
-    assertEquals(BookCategory.CURRENT, syncedProgress.data.first().getValue(bookId.value).status)
-  }
 
   @Test
   fun `a session report near the end keeps the current status without repeating listening time`() =
@@ -415,28 +435,6 @@ class ProgressSyncTest {
   }
 
   @Test
-  fun `listening to a finished book again doesn't send it back to its start`() = runTest {
-    // format: told that a finished book isn't finished, the server starts it over. Without the flag
-    // it keeps the time.
-    val repo = MemoryBookRepository(book(positionMs = 30_000))
-    syncedProgress.updateData {
-      mapOf(bookId.value to SyncedProgress(120_000, finished = true, serverLastUpdate = 10))
-    }
-    server.enqueue(MockResponse(code = 200))
-
-    progressSync(repo)
-      .syncAll(
-        account,
-        listOf(serverProgress(currentTime = 120.0, lastUpdate = 10, isFinished = true)),
-      )
-
-    val body =
-      Json.parseToJsonElement(server.takeRequest(1, TimeUnit.SECONDS)!!.body!!.utf8()).jsonObject
-    assertEquals(30.0, body.getValue("currentTime").jsonPrimitive.double)
-    assertNull(body["isFinished"])
-  }
-
-  @Test
   fun `a newer local reset wins without a previous confirmation`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 0, lastPlayedAt = 20))
     server.enqueue(MockResponse(code = 200))
@@ -469,43 +467,71 @@ class ProgressSyncTest {
   }
 
   @Test
-  fun `a book in its last seconds stays there when the server marked it finished`() = runTest {
-    // format: the server counts the last ten seconds as finished and resets a finished book when
-    // it's told otherwise
+  fun `an older confirmation in the last seconds moves to the end without an upload`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 112_000, status = BookCategory.FINISHED))
     syncedProgress.updateData {
       mapOf(bookId.value to SyncedProgress(112_000, finished = true, serverLastUpdate = 10))
     }
 
-    progressSync(repo)
-      .syncAll(
-        account,
-        listOf(serverProgress(currentTime = 112.0, lastUpdate = 20, isFinished = true)),
-      )
+    val sync = progressSync(repo)
+    server.enqueue(MockResponse(code = 200))
+    assertTrue(sync.push(account, bookId))
+    sync.syncAll(
+      account,
+      listOf(serverProgress(currentTime = 112.0, lastUpdate = 10, isFinished = true)),
+    )
+    assertEquals(120_000L, syncedProgress.data.first().getValue(bookId.value).positionMs)
+    sync.syncAll(
+      account,
+      listOf(serverProgress(currentTime = 0.0, lastUpdate = 20, isFinished = true)),
+    )
 
-    assertEquals(112_000, repo.get(bookId)!!.position)
+    assertEquals(SyncedProgress(120_000, true, 20), syncedProgress.data.first()[bookId.value])
+    assertEquals(120_000, repo.get(bookId)!!.position)
     assertEquals(0, server.requestCount)
   }
 
   @Test
-  fun `a finish on another device keeps the reported position`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 30_000))
+  fun `a book finished on another device moves to its end`() = runTest {
+    val book = book(positionMs = 30_000)
+    val repo = MemoryBookRepository(book)
     syncedProgress.updateData {
       mapOf(bookId.value to SyncedProgress(30_000, finished = false, serverLastUpdate = 10))
     }
 
-    progressSync(repo)
-      .syncAll(
-        account,
-        listOf(serverProgress(currentTime = 50.0, lastUpdate = 20, isFinished = true)),
-      )
+    val sync = progressSync(repo)
+    sync.syncAll(
+      account,
+      listOf(serverProgress(currentTime = 50.0, lastUpdate = 20, isFinished = true)),
+    )
+    coVerify(exactly = 1) {
+      val _ =
+        loadedProgress.applyIfLoaded(
+          RemotePosition(book, ReadingProgress.Finished, Instant.fromEpochMilliseconds(20)),
+        )
+    }
 
-    assertEquals(50_000, repo.get(bookId)!!.position)
+    assertEquals(120_000, repo.get(bookId)!!.position)
     assertEquals(BookCategory.FINISHED, repo.get(bookId)!!.content.status)
+    assertEquals(SyncedProgress(120_000, true, 20), syncedProgress.data.first()[bookId.value])
+    assertTrue(sync.push(account, bookId))
+    assertEquals(0, server.requestCount)
   }
 
   @Test
-  fun `a remote finish and reopen apply at the same position`() = runTest {
+  fun `a finish from a longer edition uses the end of the current files`() = runTest {
+    val repo = MemoryBookRepository(book(positionMs = 0))
+    val progress =
+      serverProgress(currentTime = 180.0, duration = 180.0, lastUpdate = 20, isFinished = true)
+
+    progressSync(repo).syncAll(account, listOf(progress))
+
+    assertEquals(120_000L, repo.get(bookId)!!.position)
+    assertEquals(SyncedProgress(120_000, true, 20), syncedProgress.data.first()[bookId.value])
+  }
+
+  @Test
+  fun `a remote reopen restores the reported position after a finish`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 30_000))
     val sync = progressSync(repo)
     sync.syncAll(
@@ -513,6 +539,7 @@ class ProgressSyncTest {
       listOf(serverProgress(currentTime = 30.0, lastUpdate = 10, isFinished = true)),
     )
     assertEquals(BookCategory.FINISHED, repo.get(bookId)!!.content.status)
+    assertEquals(120_000L, repo.get(bookId)!!.position)
 
     sync.syncAll(account, listOf(serverProgress(currentTime = 30.0, lastUpdate = 20)))
     assertEquals(BookCategory.CURRENT, repo.get(bookId)!!.content.status)
@@ -690,10 +717,8 @@ class ProgressSyncTest {
       loadedProgress.applyIfLoaded(
         RemotePosition(
           book,
-          chapters[1].id,
-          20_000,
+          ReadingProgress.InProgress(BookPosition(chapters[1].id, 20_000)),
           Instant.fromEpochMilliseconds(10),
-          BookCategory.CURRENT,
         ),
       )
     } coAnswers { apply(repo) }

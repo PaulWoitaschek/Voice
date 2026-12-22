@@ -10,8 +10,9 @@ import voice.core.data.BookId
 import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
+import voice.core.data.ReadingProgress
 import voice.core.data.SQLITE_MAX_VARIABLE_NUMBER
-import voice.core.data.progressAt
+import voice.core.data.progress
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.runForMaxSqlVariableNumber
 import voice.core.data.withProgress
@@ -40,9 +41,7 @@ public class ScannedBookRepoImpl(
       return@withBooksLocked null
     }
 
-    val files =
-      current?.withFiles(scanned.chapters, scanned.metadata) { chapterRepo.get(it)?.duration }
-        ?: scanned
+    val files = current?.withFiles(scanned.chapters, scanned.metadata) ?: scanned
     val same = sources.find { it.id == move?.sameBook }
     val playedHere = sources.filter { it.currentChapter in move?.chapters.orEmpty() }
     val moved = if (move == null) files else move.applyTo(files, same, playedHere)
@@ -123,9 +122,19 @@ private fun BookMove.applyTo(
       (source.lastPlayedAt == content.lastPlayedAt && source != same)
   )
     return withEdits
-  val position = BookPosition(chapters.getValue(source.currentChapter), source.positionInChapter)
+  val progress =
+    when (val saved = source.progress) {
+      is ReadingProgress.InProgress ->
+        ReadingProgress.InProgress(
+          BookPosition(
+            chapters.getValue(saved.position.chapterId),
+            saved.position.positionInChapter,
+          ),
+        )
+      else -> saved
+    }
   return withEdits
-    .withProgress(source.status.progressAt(position))
+    .withProgress(progress)
     .copy(
       lastPlayedAt = source.lastPlayedAt,
       playbackSpeed = source.playbackSpeed,

@@ -93,13 +93,13 @@ class MediaItemProvider(
       return MediaItemsWithStartPosition(playbackItems(book), requested.index, 0)
     val startItem =
       book.playbackItemForPosition(
-        chapterId = book.content.currentChapter,
-        positionInChapterMs = book.content.positionInChapter,
+        chapterId = book.currentChapter.id,
+        positionInChapterMs = book.positionInChapter,
       )
     return MediaItemsWithStartPosition(
       playbackItems(book),
       startItem?.index ?: 0,
-      startItem?.positionInMediaItem(book.content.positionInChapter) ?: 0,
+      startItem?.positionInMediaItem(book.positionInChapter) ?: 0,
     )
   }
 

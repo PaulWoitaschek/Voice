@@ -148,7 +148,7 @@ internal data class ProgressUpdate(
   val currentTime: Double,
   val duration: Double,
   val progress: Double,
-  val markAsFinishedTimeRemaining: Double,
+  val markAsFinishedTimeRemaining: Double?,
   val isFinished: Boolean? = null,
   val libraryItemId: String? = null,
 )

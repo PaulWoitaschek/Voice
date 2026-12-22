@@ -41,11 +41,18 @@ internal class Migration73 : AutoMigrationSpec {
                 )
             }
           }
-        id to status
+        Triple(id, status, files.lastOrNull())
       }
-    for ((id, status) in books) {
-      if (status != BookCategory.NOT_STARTED) {
-        db.execSQL("UPDATE content2 SET status = ? WHERE id = ?", arrayOf(status.name, id))
+    for ((id, status, last) in books) {
+      when (status) {
+        BookCategory.NOT_STARTED -> Unit
+        BookCategory.CURRENT ->
+          db.execSQL("UPDATE content2 SET status = ? WHERE id = ?", arrayOf(status.name, id))
+        BookCategory.FINISHED ->
+          db.execSQL(
+            "UPDATE content2 SET status = ?, currentChapter = ?, positionInChapter = 0 WHERE id = ?",
+            arrayOf(status.name, requireNotNull(last).value, id),
+          )
       }
     }
   }

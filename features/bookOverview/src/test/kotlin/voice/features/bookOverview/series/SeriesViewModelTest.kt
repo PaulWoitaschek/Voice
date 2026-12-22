@@ -253,6 +253,7 @@ class SeriesViewModelTest {
       val finished = awaitItem()!!
       assertEquals(expected = 1, actual = finished.finishedCount)
       assertEquals(expected = true, actual = finished.books.first().finished)
+      assertEquals(expected = 1F, actual = finished.books.first().book.progress)
       assertEquals(expected = second.id, actual = finished.action?.bookId)
       assertEquals(assertNotNull(second.coverUrl), finished.covers.first())
     }

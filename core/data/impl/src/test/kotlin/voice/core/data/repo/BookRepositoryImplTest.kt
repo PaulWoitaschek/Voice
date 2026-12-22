@@ -87,7 +87,9 @@ class BookRepositoryImplTest {
     val next = chapter().copy(id = ChapterId("new"))
     val files = FileChangeRepoImpl(db, contentRepo, chapterRepo)
     chapterRepo.put(chapter())
-    contentRepo.put(before.copy(positionInChapter = 200, playbackSpeed = 1.5F))
+    contentRepo.put(
+      before.copy(status = BookCategory.CURRENT, positionInChapter = 200, playbackSpeed = 1.5F),
+    )
     val note =
       Bookmark(before.id, before.currentChapter, "Note", 400, before.addedAt, Bookmark.Id.random())
     val other = note.copy(bookId = BookId("other"), id = Bookmark.Id.random())
@@ -163,7 +165,11 @@ class BookRepositoryImplTest {
   fun `a stored media id cannot reopen a server book after sign out`() = runTest {
     val book =
       content(name = "Dune", author = "Herbert")
-        .copy(id = BookId("abs://item/owner/item"), positionInChapter = 500)
+        .copy(
+          id = BookId("abs://item/owner/item"),
+          status = BookCategory.CURRENT,
+          positionInChapter = 500,
+        )
     chapterRepo.put(chapter())
     contentRepo.put(book)
     assertEquals(500, repo.get(book.id)?.position)
@@ -311,7 +317,7 @@ class BookRepositoryImplTest {
 
     assertEquals(BookCategory.FINISHED, db.bookContentDao().all().single().status)
     assertEquals(2000L, repo.get(book.id)!!.duration)
-    assertEquals(0L, repo.get(book.id)!!.position)
+    assertEquals(2000L, repo.get(book.id)!!.position)
   }
 
   @Test

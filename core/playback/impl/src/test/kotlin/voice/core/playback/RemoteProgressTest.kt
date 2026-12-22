@@ -16,8 +16,10 @@ import kotlinx.coroutines.test.runTest
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.session.search.book
@@ -34,11 +36,15 @@ class RemoteProgressTest {
     )
   private val original = book(listOf(chapter))
   private val proposal =
-    RemotePosition(original, chapter.id, 30_000, Instant.fromEpochSeconds(42), BookCategory.CURRENT)
+    RemotePosition(
+      original,
+      ReadingProgress.InProgress(BookPosition(chapter.id, 30_000)),
+      Instant.fromEpochSeconds(42),
+    )
 
   @Test
   fun `a status change can arrive at the same position but cannot replace a newer status`() {
-    val atStart = proposal.copy(positionInChapter = 0)
+    val atStart = proposal.copy(progress = ReadingProgress.InProgress(BookPosition(chapter.id, 0)))
     val content = original.content
     assertEquals(RemotePositionResult.Applied, atStart.check(content, blocked = false))
     val updated = atStart.applyTo(content)
@@ -55,7 +61,12 @@ class RemoteProgressTest {
     val first = chapter.copy(duration = 60_000)
     val second = first.copy(id = ChapterId("second"))
     var current = book(listOf(first, second), positionInChapter = 5_000)
-    val jump = RemotePosition(current, second.id, 10_000, proposal.playedAt, BookCategory.CURRENT)
+    val jump =
+      RemotePosition(
+        current,
+        ReadingProgress.InProgress(BookPosition(second.id, 10_000)),
+        proposal.playedAt,
+      )
     val repo =
       mockk<BookRepository> {
         coEvery { get(current.id) } answers { current }
@@ -85,7 +96,12 @@ class RemoteProgressTest {
 
     assertEquals(RemotePositionResult.Retry, queued.await()[current.id])
     assertEquals(5_000L, current.position)
-    val retry = RemotePosition(current, first.id, 70_000, jump.playedAt, BookCategory.CURRENT)
+    val retry =
+      RemotePosition(
+        current,
+        ReadingProgress.InProgress(BookPosition(first.id, 70_000)),
+        jump.playedAt,
+      )
     assertEquals(RemotePositionResult.Applied, progress.apply(listOf(retry))[current.id])
     assertEquals(70_000L, current.position)
   }

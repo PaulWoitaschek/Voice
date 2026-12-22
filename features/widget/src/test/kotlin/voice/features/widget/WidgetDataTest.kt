@@ -9,7 +9,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -69,8 +68,7 @@ class WidgetDataTest {
       assertFalse(awaitItem().book!!.finished)
 
       currentBook.value = book(positionInChapter = theEnd)
-      runCurrent()
-      expectNoEvents()
+      assertFalse(awaitItem().book!!.finished)
 
       playState.value = PlayStateManager.PlayState.Paused
       assertTrue(awaitItem().book!!.finished)

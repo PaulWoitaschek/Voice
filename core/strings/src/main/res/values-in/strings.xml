@@ -513,6 +513,9 @@
     <string name="series.join.confirm.action">Gabungkan</string>
     <string name="series.join.confirm.text">Nama dan sampul yang Anda atur akan hilang.</string>
     <string name="series.mark_completed">Tandai selesai</string>
+    <plurals name="series.mark_completed.confirm">
+        <item quantity="other">Anda akan kehilangan posisi terakhir di %d buku.</item>
+    </plurals>
     <string name="series.mark_not_started">Tandai belum dimulai</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="other">Anda akan kehilangan progres di %d buku.</item>

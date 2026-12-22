@@ -237,7 +237,7 @@ class LibrarySessionCallbackTest {
 
   @Test
   fun `a reset during resumption starts the book at its new position`() = scope.runTest {
-    val book = addBook { it.copy(positionInChapter = 12_000) }
+    val book = addBook { it.copy(status = BookCategory.CURRENT, positionInChapter = 12_000) }
     currentBookStore.selectPlaying(book.id)
     coEvery { voicePlayer.saveDefaultSpeed(book) } answers
       {
@@ -269,7 +269,7 @@ class LibrarySessionCallbackTest {
   fun `a voice search starts the matching book at its saved position`() = scope.runTest {
     val selected = addBook()
     currentBookStore.selectPlaying(selected.id)
-    val book = addBook { it.copy(positionInChapter = 12_000) }
+    val book = addBook { it.copy(status = BookCategory.CURRENT, positionInChapter = 12_000) }
     val request =
       MediaItem.Builder()
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(book.name).build())
@@ -436,7 +436,7 @@ class LibrarySessionCallbackTest {
   fun `resuming during an import reads the new position after the write`() = scope.runTest {
     val book = addBook()
     currentBookStore.selectPlaying(book.id)
-    val updated = book.update { it.copy(positionInChapter = 3_000) }
+    val updated = book.update { it.copy(status = BookCategory.CURRENT, positionInChapter = 3_000) }
 
     val result = coordinator.writeRemotePositions {
       val resume = callback.onPlaybackResumption(session, notification, true)
@@ -531,7 +531,9 @@ class LibrarySessionCallbackTest {
   @Test
   fun `when Android Auto connects, the current book starts at its stored position`() =
     scope.runTest {
-      val book = addBook { it.copy(gain = 3F, positionInChapter = 13_000) }
+      val book = addBook {
+        it.copy(status = BookCategory.CURRENT, gain = 3F, positionInChapter = 13_000)
+      }
       currentBookStore.selectPlaying(book.id)
       val marks = mediaItemProvider.playbackItems(book)
       every { voicePlayer.playbackState } returns Player.STATE_IDLE

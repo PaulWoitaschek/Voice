@@ -159,7 +159,7 @@ class ProgressCarryOverTest {
       expected =
         new.copy(
           currentChapter = newChapters[1],
-          positionInChapter = 42,
+          positionInChapter = 0,
           status = BookCategory.FINISHED,
           lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"),
         ),

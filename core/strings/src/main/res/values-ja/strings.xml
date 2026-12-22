@@ -513,6 +513,9 @@
     <string name="series.join.confirm.action">まとめる</string>
     <string name="series.join.confirm.text">設定した名前とカバーは失われます。</string>
     <string name="series.mark_completed">完了としてマーク</string>
+    <plurals name="series.mark_completed.confirm">
+        <item quantity="other">%d 冊の再生位置が失われます。</item>
+    </plurals>
     <string name="series.mark_not_started">未再生としてマーク</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="other">%d 冊の進み具合が失われます。</item>

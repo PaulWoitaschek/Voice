@@ -25,7 +25,7 @@ class Migration73to74Test {
     )
 
   @Test
-  fun `books keep their previous categories and exact positions`() {
+  fun `books keep their categories and only current books keep positions`() {
     val name = "testDb"
     helper.createDatabase(name, 73).use { db ->
       db.execSQL(
@@ -62,8 +62,8 @@ class Migration73to74Test {
         "new" to ("NOT_STARTED" to 0L),
         "started" to ("CURRENT" to 1L),
         "middle" to ("CURRENT" to 6999L),
-        "near" to ("FINISHED" to 7000L),
-        "end" to ("FINISHED" to 2000L),
+        "near" to ("FINISHED" to 0L),
+        "end" to ("FINISHED" to 0L),
         "unavailable" to ("CURRENT" to 7000L),
         "podcast://series/first" to ("CURRENT" to 10000L),
         "podcast://series/second" to ("FINISHED" to 0L),

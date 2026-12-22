@@ -2,6 +2,7 @@
 
 package voice.features.bookOverview.series
 
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -183,7 +184,7 @@ private fun SeriesActionsContent(
           onItemClick = onItemClick,
         )
       } else {
-        ConfirmReset(
+        ConfirmStatus(
           status = confirm,
           onConfirm = { onItemClick(confirm.item) },
           onCancel = { confirming = null },
@@ -217,7 +218,7 @@ private fun SeriesActionRows(
         state.statuses.forEachIndexed { index, status ->
           ActionRow(
             item = status.item,
-            title = stringResource(status.item.seriesTitle),
+            title = stringResource(status.item.statusTexts.title),
             style = status.item.style(),
             shape = segmentedShape(index, state.statuses.size),
             onClick = { onStatusClick(status) },
@@ -244,19 +245,15 @@ private fun SeriesActionRows(
 }
 
 @Composable
-private fun ConfirmReset(
+private fun ConfirmStatus(
   status: SeriesActionsViewState.Status,
   onConfirm: () -> Unit,
   onCancel: () -> Unit,
 ) {
+  val texts = status.item.statusTexts
   Column(Modifier.fillMaxWidth()) {
     Text(
-      text =
-        pluralStringResource(
-          StringsR.plurals.series_mark_not_started_confirm,
-          status.resets,
-          status.resets,
-        ),
+      text = pluralStringResource(texts.confirm, status.resets, status.resets),
       style = MaterialTheme.typography.bodyLarge,
       modifier = Modifier.padding(horizontal = 8.dp),
     )
@@ -273,7 +270,7 @@ private fun ConfirmReset(
         modifier = Modifier.size(ButtonDefaults.IconSize),
       )
       Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-      Text(stringResource(status.item.seriesTitle))
+      Text(stringResource(texts.title))
     }
     Spacer(Modifier.height(8.dp))
     OutlinedButton(
@@ -286,12 +283,25 @@ private fun ConfirmReset(
   }
 }
 
+private class StatusTexts(
+  @StringRes val title: Int,
+  @PluralsRes val confirm: Int,
+)
+
 // ux: the words of a book's status don't fit a series in every language
-@get:StringRes
-private val BottomSheetItem.seriesTitle: Int
+private val BottomSheetItem.statusTexts: StatusTexts
   get() =
-    if (this == BottomSheetItem.BookCategoryMarkAsCompleted) StringsR.string.series_mark_completed
-    else StringsR.string.series_mark_not_started
+    if (this == BottomSheetItem.BookCategoryMarkAsCompleted) {
+      StatusTexts(
+        title = StringsR.string.series_mark_completed,
+        confirm = StringsR.plurals.series_mark_completed_confirm,
+      )
+    } else {
+      StatusTexts(
+        title = StringsR.string.series_mark_not_started,
+        confirm = StringsR.plurals.series_mark_not_started_confirm,
+      )
+    }
 
 @Composable
 private fun SeriesHeader(
@@ -362,7 +372,7 @@ private fun SeriesActionsContentPreview() {
                 ),
                 SeriesActionsViewState.Status(
                   BottomSheetItem.BookCategoryMarkAsCompleted,
-                  resets = 0,
+                  resets = 1,
                 ),
               ),
             canSelect = true,

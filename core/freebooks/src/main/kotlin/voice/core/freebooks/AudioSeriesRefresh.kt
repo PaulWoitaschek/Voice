@@ -16,11 +16,13 @@ import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.ReadingProgress
 import voice.core.data.audioSeriesIdentifier
 import voice.core.data.fitIntoOneBook
+import voice.core.data.progress
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.FileChangeRepo
-import voice.core.data.statusAfterRefresh
+import voice.core.data.withProgress
 import voice.core.logging.api.Logger
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
@@ -112,7 +114,7 @@ class AudioSeriesRefresh(
           download is BookDownloadState.Downloaded || download is BookDownloadState.Downloading
       }
       return fileChanges.replace(book.content, newFiles, moved::episodePosition) { content ->
-        content.withEpisodes(retained, updated, added.isNotEmpty())
+        content.withEpisodes(retained, updated, added.keys.firstOrNull())
       }
     }
     val appending = chapters.take(before.size) == before
@@ -153,13 +155,17 @@ class AudioSeriesRefresh(
 private fun BookContent.withEpisodes(
   retained: List<Chapter?>,
   updated: List<Chapter>,
-  hasNewEpisodes: Boolean,
+  firstNew: ChapterId?,
 ): BookContent {
   val chapters = updated.map { it.id }
-  val status = statusAfterRefresh(hasNewEpisodes)
+  when (val saved = progress) {
+    ReadingProgress.NotStarted -> return withProgress(saved, chapters)
+    ReadingProgress.Finished ->
+      return withProgress(ReadingProgress.Finished.afterAppend(firstNew), chapters)
+    is ReadingProgress.InProgress -> Unit
+  }
   val current = retained[currentChapterIndex]
-  if (current != null)
-    return copy(chapters = chapters, currentChapter = current.id, status = status)
+  if (current != null) return copy(chapters = chapters, currentChapter = current.id)
 
   val nextIndex = retained.take(currentChapterIndex).count { it != null }
   val next = updated.getOrNull(nextIndex)
@@ -168,7 +174,6 @@ private fun BookContent.withEpisodes(
       chapters = chapters,
       currentChapter = next.id,
       positionInChapter = 0,
-      status = status,
     )
   }
   // product: without a next episode the place is the end of what is left

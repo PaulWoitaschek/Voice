@@ -145,34 +145,34 @@ class SeriesActionsViewModelTest {
   }
 
   @Test
-  fun `a series reset counts current and finished books even at zero`() = runTest {
-    books.value =
-      listOf(
-        book(series = "Saga", time = 0),
-        book(series = "Saga", time = 0, status = BookCategory.CURRENT),
-        book(series = "Saga", time = 0, status = BookCategory.FINISHED),
-        book(series = "Saga", time = 1_000),
-        book(series = "Saga", status = BookCategory.FINISHED),
-      )
+  fun `both actions count current books at zero and only a reset counts finished books`() =
+    runTest {
+      books.value =
+        listOf(
+          book(series = "Saga", time = 0),
+          book(series = "Saga", time = 0, status = BookCategory.CURRENT),
+          book(series = "Saga", time = 1_000),
+          book(series = "Saga", status = BookCategory.FINISHED),
+        )
 
-    statuses().test {
-      assertEquals(expected = null, actual = awaitItem())
-      assertEquals(
-        expected =
-          listOf(
-            SeriesActionsViewState.Status(
-              BottomSheetItem.BookCategoryMarkAsNotStarted,
-              resets = 4,
+      statuses().test {
+        assertEquals(expected = null, actual = awaitItem())
+        assertEquals(
+          expected =
+            listOf(
+              SeriesActionsViewState.Status(
+                BottomSheetItem.BookCategoryMarkAsNotStarted,
+                resets = 3,
+              ),
+              SeriesActionsViewState.Status(
+                BottomSheetItem.BookCategoryMarkAsCompleted,
+                resets = 2,
+              ),
             ),
-            SeriesActionsViewState.Status(
-              BottomSheetItem.BookCategoryMarkAsCompleted,
-              resets = 0,
-            ),
-          ),
-        actual = awaitItem(),
-      )
+          actual = awaitItem(),
+        )
+      }
     }
-  }
 
   @Test
   fun `a series not started yet only offers to complete it, and it loses nothing`() = runTest {

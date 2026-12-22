@@ -247,8 +247,8 @@ class FreeBookLibraryTest {
 
     val stored = contentRepo.get(id)!!
     assertEquals(BookCategory.CURRENT, stored.status)
-    assertEquals(ChapterId(first), stored.currentChapter)
-    assertEquals(1_200_000L, stored.positionInChapter)
+    assertEquals(stored.chapters[1], stored.currentChapter)
+    assertEquals(0L, stored.positionInChapter)
   }
 
   @Test

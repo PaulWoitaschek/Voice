@@ -17,6 +17,8 @@ import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.MarkData
+import voice.core.data.ReadingProgress
+import voice.core.data.progress
 
 // format: the durations of the tracks and the chapters don't line up to the millisecond
 private const val BOUNDARY_TOLERANCE_SECONDS = 0.5
@@ -87,14 +89,19 @@ internal fun AbsLibraryItem.toBookContent(
   val metadata = media.metadata
   val series = metadata.series?.shown(existing?.metadata?.series)
   val position =
-    existing?.let { content ->
-      previousChapters
-        .positionInBook(content.currentChapter, content.positionInChapter)
-        ?.let(chapters::entryAt)
-        ?: BookPosition(content.currentChapter, content.positionInChapter).takeIf {
-          it.chapterId in chapterIds
-        }
-    } ?: BookPosition(chapterIds.first(), 0L)
+    when (val progress = existing?.progress) {
+      ReadingProgress.Finished -> BookPosition(chapterIds.last(), 0)
+      ReadingProgress.NotStarted,
+      null -> BookPosition(chapterIds.first(), 0)
+      is ReadingProgress.InProgress -> {
+        val saved = progress.position
+        previousChapters
+          .positionInBook(saved.chapterId, saved.positionInChapter)
+          ?.let(chapters::entryAt)
+          ?: saved.takeIf { it.chapterId in chapterIds }
+          ?: BookPosition(chapterIds.first(), 0)
+      }
+    }
   return BookContent(
     id = account.bookId(id),
     playbackSpeed = existing?.playbackSpeed ?: 1F,

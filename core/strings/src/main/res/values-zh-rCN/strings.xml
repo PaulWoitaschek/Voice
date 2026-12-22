@@ -513,6 +513,9 @@
     <string name="series.join.confirm.action">合并</string>
     <string name="series.join.confirm.text">您设置的书名和封面将会丢失。</string>
     <string name="series.mark_completed">标记为已听完</string>
+    <plurals name="series.mark_completed.confirm">
+        <item quantity="other">%d 本书的收听位置会丢失。</item>
+    </plurals>
     <string name="series.mark_not_started">标记为未开始</string>
     <plurals name="series.mark_not_started.confirm">
         <item quantity="other">%d 本书的收听进度会丢失。</item>

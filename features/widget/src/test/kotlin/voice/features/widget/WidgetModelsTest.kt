@@ -79,17 +79,20 @@ class WidgetModelsTest {
 
   @Test
   fun `the widget shows the saved status even in the last five seconds`() {
-    val single = chapter(duration = 10.minutes.inWholeMilliseconds)
+    val single = chapter(duration = (10.minutes + 3.seconds).inWholeMilliseconds)
 
     val almost =
       book(
         chapters = listOf(single),
-        positionInChapter = (10.minutes - 4.seconds).inWholeMilliseconds,
+        positionInChapter = single.duration - 4.seconds.inWholeMilliseconds,
       )
     val finished = almost.update { it.copy(status = BookCategory.FINISHED) }
 
     assertFalse(nowPlayingBook(almost, playing = false, SleepTimerState.Disabled, now).finished)
-    assertTrue(nowPlayingBook(finished, playing = false, SleepTimerState.Disabled, now).finished)
+    val completed = nowPlayingBook(finished, playing = false, SleepTimerState.Disabled, now)
+    assertTrue(completed.finished)
+    assertEquals(1F, completed.progress)
+    assertEquals(0.seconds, completed.remaining)
   }
 
   @Test

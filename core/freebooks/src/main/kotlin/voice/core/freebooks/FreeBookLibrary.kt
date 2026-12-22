@@ -17,13 +17,15 @@ import voice.core.data.BookMetadata
 import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.ReadingProgress
 import voice.core.data.isAudioSeries
+import voice.core.data.progress
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.FileChangeRepo
-import voice.core.data.statusAfterRefresh
 import voice.core.data.store.CurrentBookStore
+import voice.core.data.withProgress
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
@@ -112,18 +114,23 @@ class FreeBookLibrary(
     } else {
       suspend fun save() =
         fileChanges.replace(removed, chapters, moved::episodePosition) { current ->
-          val place =
-            (moved[current.currentChapter] ?: current.currentChapter).takeIf {
-              current.status != BookCategory.NOT_STARTED && it in chapterIds
+          val next =
+            when (val saved = current.progress) {
+              ReadingProgress.NotStarted -> saved
+              ReadingProgress.Finished ->
+                ReadingProgress.Finished.afterAppend(chapterIds.firstOrNull { it !in oldIds })
+              is ReadingProgress.InProgress -> {
+                val place =
+                  (moved[current.currentChapter] ?: current.currentChapter).takeIf {
+                    it in chapterIds
+                  }
+                ReadingProgress.InProgress(
+                  if (place != null) saved.position.copy(chapterId = place)
+                  else BookPosition(chapterIds.first(), 0),
+                )
+              }
             }
-          current.copy(
-            isActive = true,
-            chapters = chapterIds,
-            status = current.statusAfterRefresh(chapterIds.any { it !in oldIds }),
-            currentChapter = place ?: chapterIds.first(),
-            positionInChapter = if (place != null) current.positionInChapter else 0L,
-            metadata = metadata,
-          )
+          current.withProgress(next, chapterIds).copy(isActive = true, metadata = metadata)
         }
       val saved = playerController.changeEpisodes(id) { playback.changeFiles(setOf(id), ::save) }
       if (saved) seriesStore.updateData { it + (series.identifier to stored) }

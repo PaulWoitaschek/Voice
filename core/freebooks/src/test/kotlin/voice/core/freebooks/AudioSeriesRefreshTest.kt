@@ -90,7 +90,11 @@ class AudioSeriesRefreshTest {
     if (loaded != null && loaded.bookId in ids) {
       if (loaded.wantsPlayback) return@FileChangePlayback FileChangeResult.Deferred
       bookRepository.updateBook(loaded.bookId) {
-        it.copy(currentChapter = loaded.chapterId, positionInChapter = loaded.positionMs)
+        it.copy(
+          status = BookCategory.CURRENT,
+          currentChapter = loaded.chapterId,
+          positionInChapter = loaded.positionMs,
+        )
       }
     }
     if (save()) FileChangeResult.Saved else FileChangeResult.Rejected
@@ -189,24 +193,23 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
-  fun `a finished series, the feed has a new episode, open the book, the book is not finished anymore, the place is at the end of the old last episode`() =
-    runTest {
-      addSeries(episodes = 10)
-      listenTo(episode = 10, position = 600_000, status = BookCategory.FINISHED)
-      assertEquals(expected = BookCategory.FINISHED, actual = bookRepository.get(id)!!.category)
-      server.enqueue(MockResponse(body = feed(*fullEpisodes(11))))
+  fun `a new episode reopens a finished series at the first new episode`() = runTest {
+    addSeries(episodes = 10)
+    listenTo(episode = 10, position = 600_000, status = BookCategory.FINISHED)
+    assertEquals(expected = BookCategory.FINISHED, actual = bookRepository.get(id)!!.category)
+    server.enqueue(MockResponse(body = feed(*fullEpisodes(11))))
 
-      refresh.refresh(id)
+    refresh.refresh(id)
 
-      val book = bookRepository.get(id)!!
-      assertEquals(expected = BookCategory.CURRENT, actual = book.category)
-      assertEquals(expected = ChapterId(url("10")), actual = book.content.currentChapter)
-      assertEquals(expected = 600_000, actual = book.content.positionInChapter)
-      assertEquals(expected = 11, actual = book.chapters.size)
-    }
+    val book = bookRepository.get(id)!!
+    assertEquals(expected = BookCategory.CURRENT, actual = book.category)
+    assertEquals(expected = ChapterId(url("11")), actual = book.content.currentChapter)
+    assertEquals(expected = 0L, actual = book.content.positionInChapter)
+    assertEquals(expected = 11, actual = book.chapters.size)
+  }
 
   @Test
-  fun `a manual finish retains its position and status when another episode arrives`() = runTest {
+  fun `a manual finish also starts at the first new episode`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000, status = BookCategory.FINISHED)
     contentRepo.put(contentRepo.get(id)!!.copy(markedCompletedAt = now, lastPlayedAt = now))
@@ -215,9 +218,9 @@ class AudioSeriesRefreshTest {
     refresh.refresh(id)
 
     val book = bookRepository.get(id)!!
-    assertEquals(BookCategory.FINISHED, book.category)
-    assertEquals(ChapterId(url("2")), book.content.currentChapter)
-    assertEquals(90_000L, book.content.positionInChapter)
+    assertEquals(BookCategory.CURRENT, book.category)
+    assertEquals(ChapterId(url("4")), book.content.currentChapter)
+    assertEquals(0L, book.content.positionInChapter)
   }
 
   @Test
