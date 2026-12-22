@@ -1,5 +1,7 @@
 # Playback and sync
 
+Check the [accepted limits](accepted-limits.md) when a finding looks like a playback or sync bug.
+
 The listener opens book B while book A plays. The widget offers A and the headset controls A.
 If the listener pauses A before opening B, the widget can offer B while the headset still controls A.
 
