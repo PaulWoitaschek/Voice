@@ -52,6 +52,8 @@ import voice.core.playback.session.playbackItemForPosition
 import voice.core.playback.session.positionInMediaItem
 import voice.core.playback.session.startForPlay
 import voice.core.playback.session.toMediaIdOrNull
+import voice.core.sleeptimer.SleepTimer
+import voice.core.sleeptimer.SleepTimerState
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -64,6 +66,7 @@ class PlayerControllerImpl(
   private val historyRecorder: ListeningHistoryRecorder,
   private val coordinator: PlaybackCoordinator,
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
+  private val sleepTimer: Lazy<SleepTimer>,
 ) : PlayerController {
 
   internal val livePlayback = LivePlayback()
@@ -166,6 +169,14 @@ class PlayerControllerImpl(
           markedCompletedAt = now.takeIf { category == BookCategory.FINISHED },
           startedBeforeMark = category == BookCategory.FINISHED && started,
         )
+    }
+    if (
+      applied &&
+        category == BookCategory.FINISHED &&
+        sleepTimer.value.state.value is SleepTimerState.Enabled.WithEndOfChapter &&
+        currentBookStoreId.data.first() == bookId
+    ) {
+      sleepTimer.value.disable()
     }
     applied
   }

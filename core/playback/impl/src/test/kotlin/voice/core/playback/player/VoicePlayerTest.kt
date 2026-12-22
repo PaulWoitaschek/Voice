@@ -2248,6 +2248,19 @@ class VoicePlayerTest {
     }
 
   @Test
+  fun `marking the selected book finished before playback clears the chapter timer`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        activePlayback.detach()
+        sleepTimer.enable(SleepTimerMode.EndOfChapter)
+
+        app.markBook(book.id, BookCategory.FINISHED)
+
+        assertEquals(SleepTimerState.Disabled, sleepTimer.state.value)
+      }
+    }
+
+  @Test
   fun `headset play after a manual finish starts at the beginning`() = scope.runTest {
     withPausedBook { app, book ->
       seekToChapterTwo()
@@ -2281,11 +2294,13 @@ class VoicePlayerTest {
       seekToChapterTwo()
       val other = BookId("other")
       currentBookStore.updateData { other }
+      sleepTimer.enable(SleepTimerMode.EndOfChapter)
 
       app.markBook(book.id, BookCategory.FINISHED)
       runCurrent()
       shadowOf(Looper.getMainLooper()).idle()
 
+      assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
       assertEquals(other, currentBookStore.data.first())
       assertEquals(book.duration, currentBook.position)
       assertEquals(BookCategory.FINISHED, currentBook.content.status)
@@ -4277,6 +4292,7 @@ class VoicePlayerTest {
                 repository.get(it)?.content?.isActive == true
               },
             lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
+            sleepTimer = lazyOf(sleepTimer),
             bookRepository = repository,
             coordinator = coordinator,
             mediaItemProvider = mediaItemProvider,

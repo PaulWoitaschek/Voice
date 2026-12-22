@@ -39,7 +39,9 @@ class LivePlaybackStateFlowTest {
       update { it.setContentPositionMs { positionMs } }
     }
   private val controller =
-    spyk(PlayerControllerImpl(mockk(), mockk(), mockk(), mockk(), mockk(), mockk(), mockk()))
+    spyk(
+      PlayerControllerImpl(mockk(), mockk(), mockk(), mockk(), mockk(), mockk(), mockk(), mockk()),
+    )
 
   @BeforeTest
   fun setUp() {

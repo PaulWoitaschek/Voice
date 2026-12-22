@@ -110,6 +110,7 @@ class WidgetButtonReceiverTest {
         history,
         coordinator,
         mockk(),
+        mockk(),
       ),
     ) {
       every { connection } returns MediaControllerConnection(MainScope()) { pending }

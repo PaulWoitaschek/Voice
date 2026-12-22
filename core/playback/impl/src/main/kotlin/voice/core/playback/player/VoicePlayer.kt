@@ -95,9 +95,10 @@ class VoicePlayer(
         } else if (
           reason == DISCONTINUITY_REASON_SEEK &&
             !player.playWhenReady &&
+            sleepTimer.state.value is SleepTimerState.Enabled.WithEndOfChapter &&
             player.playbackFacts().atBookEnd
         ) {
-          disableChapterTimer()
+          sleepTimer.disable()
         }
       }
 
@@ -247,10 +248,6 @@ class VoicePlayer(
     get() = seeks.count
 
   private var restartOnPlay: BookId? = null
-
-  internal fun disableChapterTimer() {
-    if (sleepTimer.state.value is SleepTimerState.Enabled.WithEndOfChapter) sleepTimer.disable()
-  }
 
   internal fun setBookStatus(id: BookId, status: BookCategory) {
     restartOnPlay = id.takeIf { status == BookCategory.FINISHED }

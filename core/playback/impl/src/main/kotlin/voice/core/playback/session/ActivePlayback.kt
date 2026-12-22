@@ -54,7 +54,6 @@ class ActivePlayback(
         historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, target)
       }
     player.setBookStatus(book.id, book.category)
-    if (book.category == BookCategory.FINISHED) player.disableChapterTimer()
     positionUpdater.localCommand()
     positionUpdater.applySavedPosition {
       player.pause()
