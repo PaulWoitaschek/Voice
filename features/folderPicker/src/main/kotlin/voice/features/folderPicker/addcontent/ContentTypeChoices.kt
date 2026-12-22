@@ -29,6 +29,7 @@ internal fun ColumnScope.ContentTypeChoices(
   onNoPicker: () -> Unit,
   onConnectAudiobookshelf: () -> Unit,
   onFindFreeBooks: (() -> Unit)?,
+  onAddRssFeed: (() -> Unit)?,
 ) {
   val openDocumentLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -67,6 +68,14 @@ internal fun ColumnScope.ContentTypeChoices(
       onClick = onFindFreeBooks,
       primary = false,
       leadingIcon = UiR.drawable.ic_search,
+    )
+  }
+  if (onAddRssFeed != null) {
+    OnboardingButton(
+      text = stringResource(StringsR.string.rss_add),
+      onClick = onAddRssFeed,
+      primary = false,
+      leadingIcon = UiR.drawable.ic_rss_feed,
     )
   }
   TextButton(

@@ -39,6 +39,15 @@ class LibraryFilterSheetTest {
   }
 
   @Test
+  fun `a feed chip shows the feed name and announces the source`() {
+    setContent(folderShown = true)
+
+    compose
+      .onNode(hasText("Babylon Berlin") and hasContentDescription("Babylon Berlin, RSS feed"))
+      .assertIsSelected()
+  }
+
+  @Test
   fun `a folder chip that is off still tells where it comes from`() {
     setContent(folderShown = false)
 
@@ -75,6 +84,11 @@ class LibraryFilterSheetTest {
                   LibrarySourceViewState(
                     LibrarySource.ServerLibrary("library"),
                     name = "Audiobooks",
+                    shown = true,
+                  ),
+                  LibrarySourceViewState(
+                    LibrarySource.RssFeed("berlin"),
+                    name = "Babylon Berlin",
                     shown = true,
                   ),
                 ),

@@ -173,6 +173,11 @@ sealed interface Destination {
   }
 
   @Serializable
+  data class AddRssFeed(val origin: Origin, val replace: BookId? = null) : Compose {
+    override val trackingName: String = "AddRssFeed"
+  }
+
+  @Serializable
   data class FreeBooks(val origin: Origin) : Compose {
     override val trackingName: String = "FreeBooks"
   }

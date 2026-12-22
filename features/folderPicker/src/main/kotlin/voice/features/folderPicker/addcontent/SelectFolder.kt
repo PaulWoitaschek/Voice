@@ -31,6 +31,7 @@ internal fun SelectFolder(
   onHelpSurvey: () -> Unit,
   onFindFreeBooks: () -> Unit,
   showFreeBooks: Boolean,
+  onAddRssFeed: (() -> Unit)?,
   origin: Origin,
   modifier: Modifier = Modifier,
 ) {
@@ -83,6 +84,7 @@ internal fun SelectFolder(
         onNoPicker = { help = FolderHelp.NoPicker },
         onConnectAudiobookshelf = onConnectAudiobookshelf,
         onFindFreeBooks = onFindFreeBooks.takeIf { showFreeBooks },
+        onAddRssFeed = onAddRssFeed,
       )
     },
   )
@@ -102,6 +104,7 @@ private fun SelectFolderPreview() {
       onHelpSurvey = {},
       onFindFreeBooks = {},
       showFreeBooks = false,
+      onAddRssFeed = null,
       origin = Origin.Onboarding,
     )
   }
@@ -122,6 +125,7 @@ private fun SelectFolderFreeBooksPreview() {
       onHelpSurvey = {},
       onFindFreeBooks = {},
       showFreeBooks = true,
+      onAddRssFeed = {},
       origin = Origin.Onboarding,
     )
   }

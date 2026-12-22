@@ -234,7 +234,7 @@ class FindBooksViewModel(
         value = loaded
       }
     val sheet by
-      produceState<FindBooksViewState.Sheet?>(initialValue = null, sheetFolder, found) {
+      produceState<BookChange<Uri>?>(initialValue = null, sheetFolder, found) {
         val sheetFolder = sheetFolder
         val loaded = found
         value =
@@ -371,14 +371,14 @@ class FindBooksViewModel(
     )
   }
 
-  private fun Found.sheet(uri: Uri): FindBooksViewState.Sheet? {
+  private fun Found.sheet(uri: Uri): BookChange<Uri>? {
     val folder = folders[uri] ?: return null
     val name = folder.nameWithoutExtension()
     return if (contents[uri] == FolderContent.Book) {
       // product: a folder inside keeps its own content, so it can turn into several books
       val split = folder.findBooks { if (it.uri == uri) FolderContent.Books else contentOf(it) }
-      FindBooksViewState.Sheet.Split(
-        uri = uri,
+      BookChange.Split(
+        target = uri,
         name = name,
         books =
           split
@@ -386,8 +386,8 @@ class FindBooksViewModel(
             .sortedWith(NaturalOrderComparator.stringComparator),
       )
     } else {
-      FindBooksViewState.Sheet.Join(
-        uri = uri,
+      BookChange.Join(
+        target = uri,
         name = name,
         books = folder.findBooks(contentOf).size,
         chapters = folder.audioFileCount(),

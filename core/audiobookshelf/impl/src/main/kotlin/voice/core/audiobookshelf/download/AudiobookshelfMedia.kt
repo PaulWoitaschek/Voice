@@ -28,6 +28,8 @@ import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.trackRef
+import voice.core.data.RSS_SCHEME
+import voice.core.playback.RssEpisodeUrls
 import voice.core.playback.di.RemoteMediaDataSource
 
 @SingleIn(AppScope::class)
@@ -38,9 +40,11 @@ internal class AudiobookshelfMedia(
   private val accountStore: AccountStore,
   private val preferencesStore: PreferencesStore,
   private val sdCard: SdCard,
+  private val rss: RssEpisodeUrls,
 ) {
 
   val databaseProvider = StandaloneDatabaseProvider(context)
+  private val rssClient = http.client.newBuilder().followSslRedirects(false).build()
 
   // perf: no backup: downloads are large and come back from the server
   private val phoneFolder = File(context.noBackupFilesDir, "audiobookshelf/downloads")
@@ -87,6 +91,11 @@ internal class AudiobookshelfMedia(
     // guard: the SD card can still hold audio if it was missing during sign-out
     return ResolvingDataSource(source) { spec ->
       val uri = spec.uri.toString()
+      if (spec.uri.scheme == RSS_SCHEME) {
+        client = rssClient
+        val url = runBlocking { rss.episodeUrl(uri) } ?: throw IOException("Missing episode")
+        return@ResolvingDataSource spec.buildUpon().setUri(url).setKey(uri).build()
+      }
       if (!isServerFile(uri)) {
         client = http.client
         return@ResolvingDataSource spec

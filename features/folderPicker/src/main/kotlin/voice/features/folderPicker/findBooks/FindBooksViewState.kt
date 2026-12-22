@@ -11,7 +11,7 @@ internal data class FindBooksViewState(
   val focusedRow: Int?,
   val fixing: Boolean,
   val joinAll: Boolean,
-  val sheet: Sheet?,
+  val sheet: BookChange<Uri>?,
   val confirmSave: Boolean,
   val editing: Boolean,
   val onboarding: Boolean,
@@ -51,21 +51,22 @@ internal data class FindBooksViewState(
     Split,
     Join,
   }
+}
 
-  sealed interface Sheet {
-    val name: String
+internal sealed interface BookChange<T> {
+  val target: T
+  val name: String
 
-    data class Split(
-      val uri: Uri,
-      override val name: String,
-      val books: List<String>,
-    ) : Sheet
+  data class Split<T>(
+    override val target: T,
+    override val name: String,
+    val books: List<String>,
+  ) : BookChange<T>
 
-    data class Join(
-      val uri: Uri,
-      override val name: String,
-      val books: Int,
-      val chapters: Int,
-    ) : Sheet
-  }
+  data class Join<T>(
+    override val target: T,
+    override val name: String,
+    val books: Int,
+    val chapters: Int,
+  ) : BookChange<T>
 }

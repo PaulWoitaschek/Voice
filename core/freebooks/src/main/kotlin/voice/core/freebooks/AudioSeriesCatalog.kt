@@ -9,9 +9,9 @@ import java.io.InputStream
 import java.text.Normalizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.xmlpull.v1.XmlPullParserException
 import voice.core.logging.api.Logger
 
 private const val LIST_FILE = "audio_series.tsv"
@@ -19,7 +19,7 @@ private const val LIST_FILE = "audio_series.tsv"
 @SingleIn(AppScope::class)
 class AudioSeriesCatalog
 internal constructor(
-  private val okHttpClient: OkHttpClient,
+  okHttpClient: OkHttpClient,
   private val listFile: () -> InputStream,
 ) {
 
@@ -29,6 +29,7 @@ internal constructor(
     context: Context,
   ) : this(okHttpClient, { context.assets.open(LIST_FILE) })
 
+  internal val client = okHttpClient.newBuilder().followSslRedirects(false).build()
   private var list: List<ListedSeries>? = null
 
   suspend fun series(
@@ -70,12 +71,33 @@ internal constructor(
     )
   }
 
+  suspend fun preview(url: String): RssPreview {
+    val address = url.rssFeedUrl() ?: return RssPreview.InvalidLink
+    return fetch(address) { input ->
+      val feed = parseAudioSeriesFeed(input, custom = true)
+      when {
+        feed == null -> RssPreview.InvalidLink
+        feed.episodes.isEmpty() -> RssPreview.NoEpisodes
+        feed.title == null -> RssPreview.InvalidLink
+        else ->
+          RssPreview.Ready(
+            RssFeed(address, feed.title, feed.author, feed.coverUrl, feed.episodes),
+          )
+      }
+    } ?: RssPreview.Unavailable
+  }
+
   internal suspend fun feed(url: String): AudioSeriesFeed? =
+    fetch(url) { input ->
+      parseAudioSeriesFeed(input, custom = false)?.takeIf { it.episodes.isNotEmpty() }
+    }
+
+  private suspend fun <T> fetch(url: String, read: (InputStream) -> T): T? =
     withContext(Dispatchers.IO) {
       try {
-        okHttpClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
+        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
           if (response.isSuccessful) {
-            parseAudioSeriesFeed(response.body.byteStream())
+            read(response.body.byteStream())
           } else {
             Logger.w("A feed answered with HTTP ${response.code}")
             null
@@ -84,14 +106,22 @@ internal constructor(
       } catch (e: IOException) {
         Logger.d("Could not reach a feed: ${e::class.simpleName}")
         null
-      } catch (e: XmlPullParserException) {
-        Logger.w("A feed is no RSS: ${e::class.simpleName}")
-        null
       } catch (e: IllegalArgumentException) {
         Logger.w("A feed has no valid address: ${e::class.simpleName}")
         null
       }
     }
+}
+
+internal fun String.rssFeedUrl(): String? {
+  val input = trim()
+  val prefix = "https://"
+  if (!input.startsWith(prefix, ignoreCase = true) || input.getOrNull(prefix.length) == '/')
+    return null
+  if (input.any { it == '\\' || it.isISOControl() }) return null
+  val url = input.toHttpUrlOrNull() ?: return null
+  if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
+  return url.newBuilder().fragment(null).build().toString()
 }
 
 private class ListedSeries(

@@ -2,8 +2,11 @@ package voice.features.bookOverview.bottomSheet
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -25,6 +28,8 @@ import voice.core.data.isAudioSeries
 import voice.core.data.isRemote
 import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
+import voice.core.data.rssFeedId
+import voice.core.freebooks.RssLibrary
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
 import voice.core.scanner.FoundBookLocation
@@ -48,9 +53,11 @@ class BottomSheetViewModel(
   private val playerController: PlayerController,
   private val bookSelectionRequests: BookSelectionRequests,
   private val foundBookLocator: FoundBookLocator,
+  private val rssLibrary: RssLibrary,
 ) {
 
   private val scope = MainScope()
+  private var feedRefresh by mutableStateOf(FeedRefresh.Idle)
 
   @Composable
   internal fun state(): EditBookBottomSheetState? {
@@ -78,7 +85,7 @@ class BottomSheetViewModel(
         null
       }
     val needsSdCard =
-      bookId.isRemote &&
+      bookId.isStreamed &&
         remember { serverDownloads.storage.map { it.sdCardMissing } }
           .collectAsState(initial = false)
           .value
@@ -103,15 +110,18 @@ class BottomSheetViewModel(
     ) {
       return null
     }
-    val select =
+    val actions =
       listOfNotNull(
         BottomSheetItem.Select.takeIf { canSelect },
         BottomSheetItem.SplitOrJoin.takeIf { location.location != null },
+        BottomSheetItem.RefreshFeed.takeIf { bookId.rssFeedId != null },
+        BottomSheetItem.ReplaceFeedLink.takeIf { feedRefresh == FeedRefresh.Failed },
       )
     return EditBookBottomSheetState(
       book = book.toItemViewState(),
       category = book.category,
-      items = (items + download?.items().orEmpty() + select).toSet().sorted(),
+      items = (items + download?.items().orEmpty() + actions).toSet().sorted(),
+      feedRefresh = feedRefresh,
       source = source(server.name, download),
       download = download,
       bookSize =
@@ -130,6 +140,7 @@ class BottomSheetViewModel(
     val downloaded =
       if (download is BookDownloadState.Downloaded) BookSource.Download.Done
       else BookSource.Download.None
+    if (bookId.rssFeedId != null) return BookSource.RssFeed(downloaded)
     // product: a free book always tells where it comes from, as it is no file of the listener
     if (bookId.isAudioSeries) return BookSource.AudioSeries(downloaded)
     if (serverName == null) return null
@@ -165,6 +176,14 @@ class BottomSheetViewModel(
           BottomSheetItem.RetryDownload -> serverDownloads.download(bookId)
           BottomSheetItem.StopDownload,
           BottomSheetItem.RemoveDownload -> serverDownloads.remove(bookId)
+          BottomSheetItem.RefreshFeed -> {
+            if (feedRefresh == FeedRefresh.Loading || bookId.rssFeedId == null) return@launch
+            feedRefresh = FeedRefresh.Loading
+            feedRefresh =
+              if (rssLibrary.refresh(bookId)) FeedRefresh.Success else FeedRefresh.Failed
+          }
+          BottomSheetItem.ReplaceFeedLink ->
+            navigator.goTo(Destination.AddRssFeed(Origin.Default, replace = bookId))
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
           BottomSheetItem.SplitOrJoin ->
             foundBookLocator.locate(bookId)?.let { navigator.goTo(it.toDestination()) }

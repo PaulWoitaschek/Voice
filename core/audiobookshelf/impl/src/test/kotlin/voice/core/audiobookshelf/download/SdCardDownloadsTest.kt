@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.core.net.toUri
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.exoplayer.offline.DefaultDownloadIndex
 import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadRequest
@@ -86,6 +87,7 @@ class SdCardDownloadsTest {
         accountStore = accountStore,
         preferencesStore = preferencesStore,
         sdCard = sdCard,
+        rss = { server.url("/personal/episode.mp3?token=one").toString() },
       )
     downloads =
       AudiobookshelfDownloads(
@@ -355,6 +357,27 @@ class SdCardDownloadsTest {
 
     assertFailsWith<IOException> { play(uri) }
     assertEquals(0, server.requestCount)
+  }
+
+  @Test
+  fun `a personal episode cannot redirect to a different protocol`() {
+    val target = server.url("/redirect").newBuilder().scheme("https").build()
+    server.enqueue(MockResponse.Builder().code(302).addHeader("Location", target).build())
+    val error = assertFailsWith<InvalidResponseCodeException> { play("rss://one/first") }
+    assertEquals(302, error.responseCode)
+    assertEquals(1, server.requestCount)
+  }
+
+  @Test
+  fun `a personal feed streams and downloads with its own key and no server token`() {
+    val book = streamedBook("podcast://series/rss/one/all", "rss://one/first")
+    server.enqueue(MockResponse.Builder().body(Buffer().write(AUDIO)).build())
+    assertContentEquals(AUDIO, play(book))
+    assertNull(server.takeRequest().headers["Authorization"])
+    downloaded(book)
+    assertNull(server.takeRequest().headers["Authorization"])
+    assertContentEquals(AUDIO, play(book))
+    assertEquals(2, server.requestCount)
   }
 
   @Test
