@@ -1628,7 +1628,7 @@ class VoicePlayerTest {
       shadowOf(Looper.getMainLooper()).idle()
       runCurrent()
       assertTrue(player.playWhenReady)
-      assertAtPreviousEnd()
+      assertStartedAtPreviousEnd()
       assertEquals(3, player.mediaItemCount)
     }
   }
@@ -1700,7 +1700,7 @@ class VoicePlayerTest {
       awaitReady()
       assertTrue(player.playWhenReady)
       assertEquals(3, player.mediaItemCount)
-      assertAtPreviousEnd()
+      assertStartedAtPreviousEnd()
     }
   }
 
@@ -2128,12 +2128,9 @@ class VoicePlayerTest {
       seekToChapterTwo()
       app.markBook(book.id, BookCategory.FINISHED)
       awaitReady()
-      player.play()
+      playFromOutside(ListeningEvent.Source.Headset)
       runCurrent()
-      assertEquals(0, player.currentMediaItemIndex)
-      assertTrue(player.currentPosition < 1_000)
-      assertTrue(currentBook.position < 1_000)
-      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertStartedAtBeginning(ListeningEvent.Source.Headset)
     }
   }
 
@@ -2147,11 +2144,9 @@ class VoicePlayerTest {
       assertEquals(currentBook.duration, currentBook.position)
       awaitReady()
       player.shouldHavePosition(1, 59_999)
-      player.play()
+      playFromOutside(ListeningEvent.Source.Headset)
       runCurrent()
-      assertEquals(0, player.currentMediaItemIndex)
-      assertTrue(currentBook.position < 1_000)
-      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertStartedAtBeginning(ListeningEvent.Source.Headset)
     }
   }
 
@@ -2297,9 +2292,7 @@ class VoicePlayerTest {
       app.playSelected(bookId, ListeningEvent.Source.Widget)
       runControllerCommands()
 
-      player.shouldHavePosition(0, 0)
-      assertEquals(0L, currentBook.position)
-      assertTrue(player.playWhenReady)
+      assertStartedAtBeginning(ListeningEvent.Source.Widget)
     }
   }
 
@@ -2649,8 +2642,20 @@ class VoicePlayerTest {
     assertEquals(120_000L, currentBook.position)
   }
 
-  private fun assertAtPreviousEnd() {
-    val position = player.currentMediaItemIndex * 60_000L + player.currentPosition
+  private fun assertStartedAtBeginning(source: ListeningEvent.Source) {
+    val play = historyEvents.single { it.type == ListeningEvent.Type.Play }
+    assertEquals(source, play.source)
+    assertEquals(currentBook.chapters.first().id, play.chapterId)
+    assertEquals(0L, play.time)
+    assertEquals(0, player.currentMediaItemIndex)
+    assertTrue(player.playWhenReady)
+    assertEquals(BookCategory.CURRENT, currentBook.content.status)
+    assertEquals(0L, currentBook.position)
+  }
+
+  private fun assertStartedAtPreviousEnd() {
+    val play = historyEvents.single { it.type == ListeningEvent.Type.Play }
+    val position = currentBook.content.chapters.indexOf(play.chapterId) * 60_000L + play.time
     assertTrue(position in 119_999L..120_001L)
   }
 
@@ -2694,8 +2699,7 @@ class VoicePlayerTest {
       Util.handlePlayButtonAction(sessionController)
       shadowOf(Looper.getMainLooper()).idle()
       runCurrent()
-      player.shouldHavePosition(0, 0)
-      assertTrue(player.playWhenReady)
+      assertStartedAtBeginning(ListeningEvent.Source.Headset)
     }
   }
 
@@ -2705,8 +2709,7 @@ class VoicePlayerTest {
     withAppController { app ->
       app.playSelected(bookId)
       runCurrent()
-      player.shouldHavePosition(0, 0)
-      assertTrue(player.playWhenReady)
+      assertStartedAtBeginning(ListeningEvent.Source.App)
     }
   }
 
@@ -2716,8 +2719,8 @@ class VoicePlayerTest {
     appendChapterAfterFinish()
     withAppController { app ->
       app.playSelected(bookId)
-      shadowOf(Looper.getMainLooper()).idle()
-      assertAtPreviousEnd()
+      runControllerCommands()
+      assertStartedAtPreviousEnd()
       assertTrue(player.playWhenReady)
     }
   }
@@ -2761,13 +2764,9 @@ class VoicePlayerTest {
       }
       shadowOf(Looper.getMainLooper()).idle()
       runCurrent()
-      player.shouldHavePosition(0, 0)
-      assertEquals(BookCategory.CURRENT, currentBook.content.status)
-      assertEquals(0L, currentBook.position)
-      assertTrue(player.playWhenReady)
+      assertStartedAtBeginning(source)
       assertEquals(source, playPlaces.single())
       assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
-      assertEquals(source, historyEvents.single().source)
     }
   }
 
