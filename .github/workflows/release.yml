@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/checkout@v7
@@ -28,6 +29,19 @@ jobs:
         run: |
           echo "Release must be dispatched from the default branch (${{ github.event.repository.default_branch }}); got ${GITHUB_REF_NAME}." >&2
           exit 1
+
+      - name: Require a successful smoke test for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --workflow ci.yml --branch "$GITHUB_REF_NAME" --commit "$GITHUB_SHA" \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          smoke=$(gh run view "${run_id:?No CI run for this commit. Run CI on main before releasing.}" --json jobs \
+            --jq '.jobs[] | select(.name == "smoke") | .conclusion')
+          if [[ "$smoke" != success ]]; then
+            echo "The smoke test must pass for $GITHUB_SHA. Check CI run $run_id." >&2
+            exit 1
+          fi
 
       - uses: actions/setup-node@v7
         with:

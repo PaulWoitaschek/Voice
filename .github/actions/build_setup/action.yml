@@ -1,4 +1,5 @@
 name: "Pre Build"
+description: Set up Java and Gradle for Android builds
 runs:
   using: "composite"
   steps:
