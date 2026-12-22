@@ -19,6 +19,9 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import voice.core.data.BookId
+import voice.core.data.ChapterId
+import voice.core.playback.history.PlaybackPosition
 import voice.core.ui.VoiceTheme
 import voice.features.playbackScreen.BookPlayDialogViewState.SelectChapterDialog
 import voice.features.playbackScreen.ChapterSheet
@@ -39,8 +42,18 @@ class ChapterSheetTest {
           dialogState =
             SelectChapterDialog(
               listOf(
-                SelectChapterDialog.ItemViewState(number = 1, name = "Arrival", time = "0:00"),
-                SelectChapterDialog.ItemViewState(number = 2, name = "Departure", time = "2:00"),
+                SelectChapterDialog.ItemViewState(
+                  start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 0),
+                  number = 1,
+                  name = "Arrival",
+                  time = "0:00",
+                ),
+                SelectChapterDialog.ItemViewState(
+                  start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 120000),
+                  number = 2,
+                  name = "Departure",
+                  time = "2:00",
+                ),
               ),
             ),
           currentChapterNumber = currentChapterNumber,
@@ -84,8 +97,18 @@ class ChapterSheetTest {
           dialogState =
             SelectChapterDialog(
               listOf(
-                SelectChapterDialog.ItemViewState(number = 1, name = "Prologue", time = "0:00"),
-                SelectChapterDialog.ItemViewState(number = 2, name = name, time = "2:00"),
+                SelectChapterDialog.ItemViewState(
+                  start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 0),
+                  number = 1,
+                  name = "Prologue",
+                  time = "0:00",
+                ),
+                SelectChapterDialog.ItemViewState(
+                  start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 120000),
+                  number = 2,
+                  name = name,
+                  time = "2:00",
+                ),
               ),
             ),
           currentChapterNumber = 1,

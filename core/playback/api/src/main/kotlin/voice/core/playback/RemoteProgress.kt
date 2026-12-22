@@ -3,7 +3,7 @@ package voice.core.playback
 import kotlin.time.Instant
 import voice.core.data.Book
 import voice.core.data.BookId
-import voice.core.data.ChapterId
+import voice.core.data.ReadingProgress
 
 enum class RemotePositionResult {
   Applied,
@@ -14,10 +14,8 @@ enum class RemotePositionResult {
 
 data class RemotePosition(
   val book: Book,
-  val chapterId: ChapterId,
-  val positionInChapter: Long,
+  val progress: ReadingProgress,
   val playedAt: Instant,
-  val speed: Float? = null,
 )
 
 interface RemoteProgress {

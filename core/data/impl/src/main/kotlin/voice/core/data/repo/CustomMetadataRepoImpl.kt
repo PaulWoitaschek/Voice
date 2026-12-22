@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import voice.core.data.BookId
@@ -21,15 +20,16 @@ import voice.core.data.repo.internals.dao.CustomMetadataDao
 public class CustomMetadataRepoImpl(private val dao: CustomMetadataDao) : CustomMetadataRepo {
 
   private val cacheMutex = Mutex()
-  private var cacheFilled = false
   private val cache = MutableStateFlow<Map<BookId, CustomMetadata>?>(null)
 
   private suspend fun fillCache() {
-    if (cacheFilled) return
+    if (cache.value == null) withCustomsLocked {}
+  }
+
+  internal suspend fun withCustomsLocked(block: suspend (Map<BookId, CustomMetadata>) -> Unit) {
     cacheMutex.withLock {
-      if (cacheFilled) return@withLock
-      cache.value = dao.all().associateBy { it.bookId }
-      cacheFilled = true
+      val customs = cache.value ?: dao.all().associateBy { it.bookId }.also { cache.value = it }
+      block(customs)
     }
   }
 
@@ -47,16 +47,19 @@ public class CustomMetadataRepoImpl(private val dao: CustomMetadataDao) : Custom
   }
 
   override suspend fun put(custom: CustomMetadata) {
-    fillCache()
-    val id = custom.bookId
-    cache.update { customs ->
-      if (custom == CustomMetadata(id)) {
-        dao.delete(id)
-        customs!! - id
-      } else {
-        dao.insert(custom)
-        customs!! + (id to custom)
-      }
+    withCustomsLocked {
+      write(custom)
+      publish(custom)
     }
+  }
+
+  internal suspend fun write(custom: CustomMetadata) {
+    if (custom == CustomMetadata(custom.bookId)) dao.delete(custom.bookId) else dao.insert(custom)
+  }
+
+  internal fun publish(custom: CustomMetadata) {
+    val id = custom.bookId
+    val customs = cache.value!!
+    cache.value = if (custom == CustomMetadata(id)) customs - id else customs + (id to custom)
   }
 }

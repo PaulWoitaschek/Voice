@@ -16,12 +16,16 @@ import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.ReadingProgress
 import voice.core.data.audioSeriesIdentifier
 import voice.core.data.fitIntoOneBook
+import voice.core.data.progress
 import voice.core.data.repo.BookRepository
-import voice.core.data.repo.BookmarkRepo
-import voice.core.data.repo.ChapterRepo
+import voice.core.data.repo.FileChangeRepo
+import voice.core.data.withProgress
 import voice.core.logging.api.Logger
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
 
 private val READ_EVERY = 1.days
@@ -32,10 +36,10 @@ class AudioSeriesRefresh(
   private val catalog: AudioSeriesCatalog,
   private val store: AudioSeriesStore,
   private val bookRepository: BookRepository,
-  private val chapterRepo: ChapterRepo,
-  private val bookmarkRepo: BookmarkRepo,
+  private val fileChanges: FileChangeRepo,
   private val downloads: ServerDownloads,
   private val playerController: PlayerController,
+  private val playback: FileChangePlayback,
   private val clock: Clock,
 ) {
 
@@ -57,7 +61,18 @@ class AudioSeriesRefresh(
       series
     }
     val feed = catalog.feed(series.feedUrl) ?: return
-    val book = bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return
+    val _ = playerController.changeEpisodes(bookId) { applyFeed(bookId, identifier, series, feed) }
+  }
+
+  private suspend fun applyFeed(
+    bookId: BookId,
+    identifier: String,
+    series: StoredAudioSeries,
+    feed: AudioSeriesFeed,
+  ): FileChangeResult {
+    if (store.data.first()[identifier] != series) return FileChangeResult.Rejected
+    val book =
+      bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return FileChangeResult.Rejected
     val before = book.content.chapters
     val episodes = feed.episodes.map { it.toChapter() }
     val inFeed = episodes.mapTo(mutableSetOf()) { it.id }
@@ -69,56 +84,51 @@ class AudioSeriesRefresh(
       book.chapters.map { chapter ->
         if (chapter.id in inFeed) return@map chapter
         val moved = movedByGuid[chapter.id]?.let { added.remove(it) }
-        if (downloads.isDownloaded(chapter.id)) chapter else moved
+        when {
+          downloads.isDownloaded(chapter.id) -> chapter
+          moved?.duration == 0L -> moved.copy(duration = chapter.duration)
+          else -> moved
+        }
       }
     val updated = retained.filterNotNull() + added.values
     val chapters = updated.map { it.id }
-    if (!chapters.fitIntoOneBook()) return
+    if (!chapters.fitIntoOneBook()) return FileChangeResult.Rejected
     if (chapters == before) {
       rememberGuids(identifier, series, chapters, guids)
-      return
+      return FileChangeResult.Saved
     }
-    val download = downloads.states.first()[bookId]
-    Logger.d("A series has ${chapters.size} episodes, before it had ${before.size}")
 
     // guard: an existing episode keeps the duration the player found, including ads
     val newFiles = updated.filter { it.id !in existing }
-    if (newFiles.isNotEmpty()) chapterRepo.put(newFiles)
-    // guard: when a file moves, the player can be ahead of the last saved position
-    val live =
-      if (before.any { it !in inFeed }) playerController.livePlaybackState(bookId) else null
-    bookRepository.updateBook(bookId) { content ->
-      if (content.isActive && content.chapters == before) {
-        val latest =
-          if (
-            live != null &&
-              live.chapterId == content.currentChapter &&
-              content.positionInChapter == book.content.positionInChapter
-          ) {
-            content.copy(positionInChapter = live.positionMs)
-          } else content
-        latest.withEpisodes(retained, updated)
-      } else {
-        content
-      }
-    }
-    val applied = bookRepository.get(bookId)?.content ?: return
-    if (!applied.isActive || applied.chapters != chapters) return
     val moved =
       retained
         .mapIndexedNotNull { index, chapter ->
           if (chapter != null && chapter.id != before[index]) before[index] to chapter.id else null
         }
         .toMap()
-    bookmarkRepo.moveBookmarks(book.content, moved)
-    rememberGuids(identifier, series, chapters, guids)
-    playerController.refreshSeries(bookId)
-    if (
-      newFiles.isNotEmpty() &&
-        (download is BookDownloadState.Downloaded || download is BookDownloadState.Downloading)
-    ) {
-      downloads.download(bookId)
+    var continueDownload = false
+    suspend fun save(): Boolean {
+      if (newFiles.isNotEmpty()) {
+        val download = downloads.states.first()[bookId]
+        continueDownload =
+          download is BookDownloadState.Downloaded || download is BookDownloadState.Downloading
+      }
+      return fileChanges.replace(book.content, newFiles, moved::episodePosition) { content ->
+        content.withEpisodes(retained, updated, added.keys.firstOrNull())
+      }
     }
+    val appending = chapters.take(before.size) == before
+    if (appending && book.content.progress != ReadingProgress.Finished) {
+      if (!save()) return FileChangeResult.Rejected
+      playerController.refreshSeries(bookId)
+    } else {
+      val result = playback.changeFiles(setOf(bookId), ::save)
+      if (result != FileChangeResult.Saved) return result
+    }
+    Logger.d("A series has ${chapters.size} episodes, before it had ${before.size}")
+    rememberGuids(identifier, series, chapters, guids)
+    if (continueDownload) downloads.download(bookId)
+    return FileChangeResult.Saved
   }
 
   private suspend fun rememberGuids(
@@ -145,15 +155,26 @@ class AudioSeriesRefresh(
 private fun BookContent.withEpisodes(
   retained: List<Chapter?>,
   updated: List<Chapter>,
+  firstNew: ChapterId?,
 ): BookContent {
   val chapters = updated.map { it.id }
+  when (val saved = progress) {
+    ReadingProgress.NotStarted -> return withProgress(saved, chapters)
+    ReadingProgress.Finished ->
+      return withProgress(ReadingProgress.Finished.afterAppend(firstNew), chapters)
+    is ReadingProgress.InProgress -> Unit
+  }
   val current = retained[currentChapterIndex]
   if (current != null) return copy(chapters = chapters, currentChapter = current.id)
 
   val nextIndex = retained.take(currentChapterIndex).count { it != null }
   val next = updated.getOrNull(nextIndex)
   if (next != null) {
-    return copy(chapters = chapters, currentChapter = next.id, positionInChapter = 0)
+    return copy(
+      chapters = chapters,
+      currentChapter = next.id,
+      positionInChapter = 0,
+    )
   }
   // product: without a next episode the place is the end of what is left
   val last = updated.last()

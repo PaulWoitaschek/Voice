@@ -51,6 +51,10 @@ public class ChapterRepoImpl(private val dao: ChapterDao) : ChapterRepo {
   override suspend fun put(chapters: List<Chapter>) {
     if (chapters.isEmpty()) return
     dao.insertAll(chapters)
+    publish(chapters)
+  }
+
+  internal fun publish(chapters: List<Chapter>) {
     chapters.forEach { cache[it.id] = it }
     puts.incrementAndGet()
   }

@@ -1,6 +1,7 @@
 package voice.core.playback
 
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 
@@ -29,6 +30,7 @@ fun Book.overlay(livePlaybackState: LivePlaybackState): Book {
   return if (livePlaybackState.bookId == id && livePlaybackState.chapterId in content.chapters) {
     update {
       it.copy(
+        status = if (livePlaybackState.wantsPlayback) BookCategory.CURRENT else it.status,
         currentChapter = livePlaybackState.chapterId,
         positionInChapter = livePlaybackState.positionMs,
         playbackSpeed = livePlaybackState.playbackSpeed,

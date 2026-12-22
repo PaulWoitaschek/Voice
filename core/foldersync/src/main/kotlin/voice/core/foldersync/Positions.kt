@@ -4,7 +4,13 @@ import android.net.Uri
 import kotlin.math.abs
 import kotlin.time.Instant
 import voice.core.data.Book
+import voice.core.data.BookCategory
+import voice.core.data.BookPosition
+import voice.core.data.ReadingProgress
 import voice.core.data.isIn
+import voice.core.data.legacyCategory
+import voice.core.data.progress
+import voice.core.data.progressAt
 import voice.core.data.syncKey
 import voice.core.playback.RemotePosition
 
@@ -22,20 +28,30 @@ internal fun List<Book>.keyedIn(folder: Uri): List<KeyedBook> {
 
 internal fun Book.positionFrom(remote: SyncedPlace): RemotePosition? {
   if (remote.playedAt <= content.lastPlayedAt.toEpochMilliseconds()) return null
-  val chapter = chapters.getOrNull(remote.file) ?: return null
-  val position = remote.position.coerceIn(0, chapter.duration)
-  val samePlace =
-    chapter.id == content.currentChapter &&
-      abs(position - content.positionInChapter) <= SAME_PLACE_MS
-  if (samePlace) return null
-  return RemotePosition(
-    book = this,
-    chapterId = chapter.id,
-    positionInChapter = position,
-    playedAt = Instant.fromEpochMilliseconds(remote.playedAt),
-    // guard: a speed of zero or less would prevent the player from loading the book
-    speed = remote.speed.takeIf { it > 0 },
-  )
+  if (remote.file !in chapters.indices) return null
+  val progress =
+    when (remote.status) {
+      BookCategory.FINISHED -> ReadingProgress.Finished
+      BookCategory.NOT_STARTED -> {
+        if (remote.file != 0 || remote.position != 0L) return null
+        ReadingProgress.NotStarted
+      }
+      BookCategory.CURRENT,
+      null -> {
+        val file = chapters[remote.file]
+        val time = remote.position.coerceIn(0, file.duration)
+        val status = remote.status ?: legacyCategory(file.id, time)
+        status.progressAt(BookPosition(file.id, time))
+      }
+    }
+  if (progress.samePlace(content.progress)) return null
+  return RemotePosition(this, progress, Instant.fromEpochMilliseconds(remote.playedAt))
 }
+
+private fun ReadingProgress.samePlace(other: ReadingProgress): Boolean =
+  if (this is ReadingProgress.InProgress && other is ReadingProgress.InProgress)
+    position.chapterId == other.position.chapterId &&
+      abs(position.positionInChapter - other.position.positionInChapter) <= SAME_PLACE_MS
+  else this == other
 
 private const val SAME_PLACE_MS = 1500

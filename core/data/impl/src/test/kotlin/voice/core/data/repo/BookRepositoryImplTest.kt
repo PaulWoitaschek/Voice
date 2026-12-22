@@ -7,7 +7,11 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -19,12 +23,16 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.runner.RunWith
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
+import voice.core.data.BookPosition
+import voice.core.data.Bookmark
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
+import voice.core.data.ListeningEvent
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.repo.internals.dao.BookContentDao
 
@@ -43,6 +51,135 @@ class BookRepositoryImplTest {
   @After
   fun tearDown() {
     db.close()
+  }
+
+  @Test
+  fun `a new duration reaches current collectors when all book fields stay the same`() = runTest {
+    val book = content(name = "Dune", author = "Herbert")
+    val files = FileChangeRepoImpl(db, contentRepo, chapterRepo)
+    chapterRepo.put(chapter())
+    contentRepo.put(book)
+    assertEquals(1000L, repo.get(book.id)?.duration)
+    val single = mutableListOf<Long>()
+    val library = mutableListOf<Long>()
+    backgroundScope.launch {
+      repo.flow(book.id).collect { single += it!!.duration }
+    }
+    backgroundScope.launch {
+      repo.flow().collect { library += it.single().duration }
+    }
+    testScheduler.runCurrent()
+    assertEquals(listOf(1000L), single)
+    assertEquals(single, library)
+
+    assertTrue(
+      files.replace(book, listOf(chapter().copy(duration = 2000)), { _, _ -> null }) { it },
+    )
+
+    testScheduler.runCurrent()
+    assertEquals(listOf(1000L, 2000L), single)
+    assertEquals(single, library)
+  }
+
+  @Test
+  fun `new files keep the latest place and move bookmarks and both ends of a jump`() = runTest {
+    val before = content(name = "Dune", author = "Herbert")
+    val next = chapter().copy(id = ChapterId("new"))
+    val files = FileChangeRepoImpl(db, contentRepo, chapterRepo)
+    chapterRepo.put(chapter())
+    contentRepo.put(
+      before.copy(status = BookCategory.CURRENT, positionInChapter = 200, playbackSpeed = 1.5F),
+    )
+    val note =
+      Bookmark(before.id, before.currentChapter, "Note", 400, before.addedAt, Bookmark.Id.random())
+    val other = note.copy(bookId = BookId("other"), id = Bookmark.Id.random())
+    db.bookmarkDao().addBookmark(note)
+    db.bookmarkDao().addBookmark(other)
+    val jump =
+      ListeningEvent(
+        bookId = before.id,
+        type = ListeningEvent.Type.Seek,
+        source = ListeningEvent.Source.App,
+        atMillis = 100,
+        chapterId = before.currentChapter,
+        time = 300,
+        toChapterId = before.currentChapter,
+        toTime = 500,
+      )
+    db.listeningEventDao().insert(jump)
+    val saved = db.listeningEventDao().events(before.id).first().single()
+
+    val changed =
+      files.replace(before, listOf(next), { _, time -> BookPosition(next.id, time + 10) }) {
+        it.copy(
+          chapters = listOf(next.id),
+          currentChapter = next.id,
+          positionInChapter = it.positionInChapter + 10,
+        )
+      }
+
+    assertTrue(changed)
+    assertEquals(210, repo.get(before.id)!!.position)
+    assertEquals(1.5F, db.bookContentDao().all().single().playbackSpeed)
+    assertEquals(note.copy(chapterId = next.id, time = 410), db.bookmarkDao().get(note.id))
+    assertEquals(other, db.bookmarkDao().get(other.id))
+    assertEquals(
+      saved.copy(chapterId = next.id, time = 310, toChapterId = next.id, toTime = 510),
+      db.listeningEventDao().events(before.id).first().single(),
+    )
+    assertFalse(files.replace(before, listOf(chapter()), { _, _ -> null }) { before })
+    assertEquals(next, repo.get(before.id)!!.currentChapter)
+  }
+
+  @Test
+  fun `a failed file change leaves the old lengths and place ready for another attempt`() =
+    runTest {
+      val before = content(name = "Dune", author = "Herbert")
+      val files = FileChangeRepoImpl(db, contentRepo, chapterRepo)
+      chapterRepo.put(chapter())
+      contentRepo.put(before)
+      val note =
+        Bookmark(
+          before.id,
+          before.currentChapter,
+          "Note",
+          400,
+          before.addedAt,
+          Bookmark.Id.random(),
+        )
+      db.bookmarkDao().addBookmark(note)
+
+      assertFailsWith<IllegalStateException> {
+        files.replace(before, listOf(chapter().copy(duration = 900)), { _, _ -> error("cancel") }) {
+          it.copy(positionInChapter = 200)
+        }
+      }
+
+      assertEquals(chapter(), db.chapterDao().chapter(before.currentChapter))
+      assertEquals(chapter(), chapterRepo.get(before.currentChapter))
+      assertEquals(before, db.bookContentDao().all().single())
+      assertEquals(before, contentRepo.get(before.id))
+    }
+
+  @Test
+  fun `a stored media id cannot reopen a server book after sign out`() = runTest {
+    val book =
+      content(name = "Dune", author = "Herbert")
+        .copy(
+          id = BookId("abs://item/owner/item"),
+          status = BookCategory.CURRENT,
+          positionInChapter = 500,
+        )
+    chapterRepo.put(chapter())
+    contentRepo.put(book)
+    assertEquals(500, repo.get(book.id)?.position)
+
+    repo.updateBook(book.id) { it.copy(isActive = false) }
+
+    assertNull(repo.get(book.id))
+    assertNull(repo.flow(book.id).first())
+    repo.updateBook(book.id) { it.copy(isActive = true) }
+    assertEquals(500, repo.get(book.id)?.position)
   }
 
   @Test
@@ -169,6 +306,21 @@ class BookRepositoryImplTest {
   }
 
   @Test
+  fun `a finish survives a new duration and a fresh read from Room`() = runTest {
+    val book = content(name = "Dune", author = "Herbert")
+    chapterRepo.put(chapter())
+    contentRepo.put(book)
+    assertEquals(1000, repo.get(book.id)!!.duration)
+    repo.updateBook(book.id) { it.copy(status = BookCategory.FINISHED) }
+
+    chapterRepo.put(chapter().copy(duration = 2000))
+
+    assertEquals(BookCategory.FINISHED, db.bookContentDao().all().single().status)
+    assertEquals(2000L, repo.get(book.id)!!.duration)
+    assertEquals(2000L, repo.get(book.id)!!.position)
+  }
+
+  @Test
   fun `a new name shows in its book`() = runTest {
     chapterRepo.put(chapter())
     val dune = content(name = "Dune", author = "Herbert")
@@ -206,6 +358,7 @@ class BookRepositoryImplTest {
       chapters = listOf(ChapterId("chapter")),
       currentChapter = ChapterId("chapter"),
       positionInChapter = 0,
+      status = BookCategory.NOT_STARTED,
       gain = 0F,
       metadata =
         BookMetadata(

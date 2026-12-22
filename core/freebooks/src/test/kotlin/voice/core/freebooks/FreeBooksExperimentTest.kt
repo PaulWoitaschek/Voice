@@ -11,6 +11,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import voice.core.audiobookshelf.ServerAccount
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ChapterId
@@ -215,6 +216,7 @@ class FreeBooksExperimentTest {
       chapters = listOf(chapter),
       currentChapter = chapter,
       positionInChapter = 0,
+      status = BookCategory.NOT_STARTED,
       gain = 0F,
       metadata = mockk(),
     )

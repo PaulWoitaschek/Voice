@@ -21,7 +21,7 @@ Vali kaust, kus on sinu heliraamatud. Voice näitab sulle leitud raamatuid, lisa
 • Märgi järjehoidjad lemmikuteks, tsitaatideks, märkusteks või kohtadeks, mida uuesti kuulata
 • Kuulamisajalugu näitab iga esitust, pausi ja hüpet, nii et leiad alati tee tagasi
 • Näed, millal sinu auto, kõrvaklapid või nutikell raamatu käivitas, ja ühe puudutusega saad tagasi sinna, kus olid
-• Sünkrooni oma heliraamatute kaustad, näiteks Syncthingiga, ja koht, kus sa pooleli oled, kiirus ning järjehoidjad tulevad kaasa ka sinu teistesse seadmetesse
+• Sünkrooni oma heliraamatute kaustad, näiteks Syncthingiga, ja koht, kus sa pooleli oled, ning järjehoidjad tulevad kaasa ka sinu teistesse seadmetesse
 
 <b>Sinu raamatukogu, just nii nagu soovid</b>
 

@@ -3,11 +3,14 @@ package voice.core.playback.session
 import dev.zacsweers.metro.Inject
 import kotlin.math.abs
 import voice.core.data.Book
+import voice.core.data.BookCategory
+import voice.core.data.BookId
 import voice.core.data.ListeningEvent
+import voice.core.data.category
+import voice.core.data.status
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
-import voice.core.playback.awaitState
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
@@ -19,7 +22,7 @@ import voice.core.playback.target
 @Inject
 class ActivePlayback(
   private val app: PlayerControllerImpl,
-  private val player: VoicePlayer,
+  internal val player: VoicePlayer,
   internal val positionUpdater: PositionUpdater,
   private val mediaItemProvider: MediaItemProvider,
   private val historyRecorder: ListeningHistoryRecorder,
@@ -31,18 +34,27 @@ class ActivePlayback(
   }
 
   fun detach() {
+    player.cancelPendingSeeks()
     if (coordinator.session === this) coordinator.session = null
     app.livePlayback.detach(player)
   }
 
   internal fun position(): PlaybackPosition? = player.playbackPosition()
 
-  internal suspend fun resetIfLoaded(book: Book) {
+  internal fun playingOrSeeking(ids: Set<BookId>): Boolean =
+    player.currentBookId() in ids &&
+      (player.playbackFacts().wantsPlayback || player.pendingSeeks > 0)
+
+  internal fun applyMarkIfLoaded(book: Book) {
     if (player.currentBookId() != book.id) return
-    val start = PlaybackPosition(book.id, book.content.currentChapter, 0)
-    position()?.let { from ->
-      historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, start)
-    }
+    val target = PlaybackPosition(book.id, book.currentChapter.id, book.positionInChapter)
+    position()
+      ?.takeIf { book.category == BookCategory.NOT_STARTED && it != target }
+      ?.let { from ->
+        historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, target)
+      }
+    player.setBookStatus(book.id, book.category)
+    if (book.category == BookCategory.FINISHED) player.disableChapterTimer()
     positionUpdater.localCommand()
     positionUpdater.applySavedPosition {
       player.pause()
@@ -50,24 +62,12 @@ class ActivePlayback(
       player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
       player.prepare()
     }
-    // order: Next and history read the controller, which can still report the previous chapter.
-    val controller = app.connection.connected ?: return
-    val _ = controller.awaitState {
-      controller.currentBookId() != book.id ||
-        (!controller.playWhenReady && controller.playbackPosition() == start) ||
-        position() != start
-    }
-  }
-
-  internal fun matchesSpeed(speed: Float): Boolean {
-    val controller = app.connection.connected
-    return player.playbackParameters.speed == speed &&
-      (controller == null || controller.playbackParameters.speed == speed)
   }
 
   internal fun target(position: RemotePosition): PlaybackItem? {
-    val time = position.positionInChapter
-    val item = position.book.playbackItemForPosition(position.chapterId, time) ?: return null
+    val to = position.target
+    val time = to.time
+    val item = position.book.playbackItemForPosition(to.chapterId, time) ?: return null
     // mirror: The final mark in [Chapter.chapterMarks] can end 1 ms before the file ends.
     return item.takeIf { abs(it.mark.startMs + it.positionInMediaItem(time) - time) <= 1 }
   }
@@ -81,15 +81,16 @@ class ActivePlayback(
           player.getMediaItemAt(target.index).mediaId.toMediaIdOrNull() != target.mediaId)
     )
       return false
-    // order: A local command can reach the player or the controller first.
-    val controller = app.connection.connected ?: return true
-    return !controller.playbackFacts().wantsPlayback && controller.playbackPosition() == from
+    return true
   }
 
   internal fun seek(position: RemotePosition, from: PlaybackPosition, target: PlaybackItem) {
-    val time = position.positionInChapter
     val to = position.target
-    if (from == to) return
+    val time = to.time
+    if (from == to) {
+      player.setBookStatus(to.bookId, position.progress.status)
+      return
+    }
     val offset = target.positionInMediaItem(time)
     positionUpdater.applySavedPosition {
       if (player.playbackFacts().needsPreparation) {
@@ -99,6 +100,7 @@ class ActivePlayback(
       } else {
         player.seekTo(target.index, offset)
       }
+      player.setBookStatus(to.bookId, position.progress.status)
     }
     val actual = player.playbackPosition() ?: return
     if (
@@ -109,6 +111,4 @@ class ActivePlayback(
       positionUpdater.saveCurrentPosition()
     }
   }
-
-  internal fun applySpeed(speed: Float) = player.applySavedSpeed(speed)
 }

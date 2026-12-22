@@ -21,7 +21,7 @@ Wähle den Ordner mit Deinen Hörbüchern. Voice zeigt Dir die gefundenen Büche
 • Lesezeichen als Favorit, Zitat, Notiz oder „Nochmal hören“ markieren
 • Dein Hörverlauf zeigt jede Wiedergabe, jede Pause und jeden Sprung, damit Du immer zurückfindest
 • Sieh, wann Dein Auto, Dein Kopfhörer oder Deine Smartwatch ein Buch gestartet hat, und spring mit einem Tippen dorthin zurück, wo Du warst
-• Synchronisiere Deine Hörbuchordner, etwa mit Syncthing, und Deine Stelle, Geschwindigkeit und Lesezeichen sind auf Deinen anderen Geräten dabei
+• Synchronisiere Deine Hörbuchordner, etwa mit Syncthing, dann sind Deine Stelle und Deine Lesezeichen auf Deinen anderen Geräten dabei
 
 <b>Deine Bibliothek, Deine Wahl</b>
 

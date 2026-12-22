@@ -21,7 +21,7 @@ Choisissez le dossier de vos livres audio. Voice vous montre les livres trouvés
 • Classez vos marque-pages en favoris, citations, notes ou passages à réécouter
 • Votre historique d'écoute affiche chaque lecture, pause et saut, pour que vous retrouviez toujours votre chemin
 • Voyez quand votre voiture, votre casque ou votre montre a lancé un livre, et revenez où vous en étiez d'un simple appui
-• Synchronisez vos dossiers de livres audio, par exemple avec Syncthing, et retrouvez où vous en êtes, la vitesse et vos marque-pages sur vos autres appareils
+• Synchronisez vos dossiers de livres audio, par exemple avec Syncthing, et retrouvez votre progression et vos marque-pages sur vos autres appareils
 
 <b>Votre bibliothèque sur mesure</b>
 

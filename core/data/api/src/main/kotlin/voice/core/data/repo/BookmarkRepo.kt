@@ -10,6 +10,11 @@ public interface BookmarkRepo {
 
   public suspend fun addBookmark(bookmark: Bookmark)
 
+  public suspend fun replaceBookmark(
+    expected: Bookmark?,
+    replacement: Bookmark?,
+  ): Boolean
+
   @IgnorableReturnValue
   public suspend fun addBookmarkAtBookPosition(
     book: Book,

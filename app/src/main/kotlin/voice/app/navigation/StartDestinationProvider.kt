@@ -65,13 +65,13 @@ class StartDestinationProvider(
 
   private fun play(bookId: BookId) {
     if (!bookId.isRemote) {
-      playerController.play()
+      playerController.playSelected(bookId)
       return
     }
     scope.launch {
       // product: a server that is slow or away must not hold up playback
       val _ = withTimeoutOrNull(SERVER_PROGRESS_TIMEOUT) { serverLibrary.refreshProgress(bookId) }
-      playerController.play()
+      playerController.playSelected(bookId)
     }
   }
 

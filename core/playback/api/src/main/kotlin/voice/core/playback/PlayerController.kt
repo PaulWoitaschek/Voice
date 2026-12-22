@@ -2,6 +2,7 @@ package voice.core.playback
 
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
@@ -10,20 +11,21 @@ import voice.core.playback.misc.Decibel
 interface PlayerController {
 
   fun setPosition(
+    bookId: BookId,
     time: Long,
     id: ChapterId,
     type: ListeningEvent.Type = ListeningEvent.Type.Seek,
-    source: ListeningEvent.Source = ListeningEvent.Source.App,
   )
 
-  fun jumpFromHistory(time: Long, id: ChapterId)
+  fun jumpFromHistory(bookId: BookId, time: Long, id: ChapterId)
 
-  suspend fun resetBook(bookId: BookId, defaultSpeed: Float)
+  fun jumpToBookmark(bookId: BookId, time: Long, id: ChapterId)
 
-  fun pauseIfCurrentBookDifferentFrom(
-    id: BookId,
-    source: ListeningEvent.Source = ListeningEvent.Source.App,
-  )
+  suspend fun markBook(bookId: BookId, category: BookCategory)
+
+  fun openBook(bookId: BookId)
+
+  fun playBook(bookId: BookId)
 
   fun pause()
 
@@ -31,19 +33,21 @@ interface PlayerController {
 
   fun refreshSeries(id: BookId)
 
-  fun skipSilence(skip: Boolean)
+  fun skipSilence(bookId: BookId, skip: Boolean)
 
-  fun fastForward(source: ListeningEvent.Source = ListeningEvent.Source.App)
+  fun fastForward(bookId: BookId)
 
-  fun rewind(source: ListeningEvent.Source = ListeningEvent.Source.App)
+  fun rewind(bookId: BookId)
 
-  fun previous()
+  fun previous(bookId: BookId)
 
-  fun next()
+  fun next(bookId: BookId)
 
-  fun play(source: ListeningEvent.Source? = ListeningEvent.Source.App)
+  fun playSelected(bookId: BookId, source: ListeningEvent.Source = ListeningEvent.Source.App)
 
-  fun playPause(source: ListeningEvent.Source = ListeningEvent.Source.App)
+  fun resumeLoadedBook()
+
+  fun playPause(bookId: BookId)
 
   fun record(
     type: ListeningEvent.Type,
@@ -52,11 +56,13 @@ interface PlayerController {
 
   fun pauseWithRewind(rewind: Duration)
 
-  fun setSpeed(speed: Float)
+  fun setSpeed(bookId: BookId, speed: Float)
 
-  fun setGain(gain: Decibel)
+  fun setGain(bookId: BookId, gain: Decibel)
 
   fun setVolume(volume: Float)
+
+  suspend fun savePositionForSync(bookId: BookId): Boolean
 
   suspend fun livePlaybackState(bookId: BookId? = null): LivePlaybackState?
 

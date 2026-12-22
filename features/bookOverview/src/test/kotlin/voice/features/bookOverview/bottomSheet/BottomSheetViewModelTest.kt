@@ -125,7 +125,11 @@ class BottomSheetViewModelTest {
         assertEquals(0F, awaitLoaded().book.progress)
 
         storedBook.value = book.update {
-          it.copy(currentChapter = book.chapters[1].id, positionInChapter = 0)
+          it.copy(
+            currentChapter = book.chapters[1].id,
+            positionInChapter = 0,
+            status = BookCategory.CURRENT,
+          )
         }
 
         val state = awaitItem()!!

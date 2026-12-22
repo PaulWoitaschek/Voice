@@ -2,7 +2,6 @@ package voice.core.scanner
 
 import androidx.media3.inspector.MetadataRetriever
 import dev.zacsweers.metro.Inject
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -14,7 +13,6 @@ import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.isAudioFile
 import voice.core.data.repo.ChapterRepo
-import voice.core.data.repo.getOrPut
 import voice.core.documentfile.CachedDocumentFile
 
 // compat: Raise it when a fix in reading files should reach the files already in the library.
@@ -23,6 +21,7 @@ internal const val SCAN_VERSION = 2
 internal data class ChapterParseResult(
   val chapters: List<Chapter>,
   val firstChapterMetadata: Metadata?,
+  val replacements: List<Chapter>,
 )
 
 @Inject
@@ -35,43 +34,55 @@ internal class ChapterParser(
   private val parallelAnalyses = Semaphore(MetadataRetriever.DEFAULT_MAXIMUM_PARALLEL_RETRIEVALS)
 
   suspend fun parse(documentFile: CachedDocumentFile): ChapterParseResult = coroutineScope {
-    val analyzedMetadata = ConcurrentHashMap<ChapterId, Metadata>()
-
-    val chapters =
+    val files =
       documentFile
         .audioFilesInOrder()
-        .map { file ->
-          async {
-            parallelAnalyses.withPermit {
-              val id = ChapterId(file.uri)
-              chapterRepo.getOrPut(
-                id = id,
-                lastModified = Instant.fromEpochMilliseconds(file.lastModified),
-                fileSize = file.length,
-                scanVersion = SCAN_VERSION,
-              ) {
-                val metaData = mediaAnalyzer.analyze(file) ?: return@getOrPut null
-                analyzedMetadata[id] = metaData
-                Chapter(
-                  id = id,
-                  duration = metaData.duration,
-                  fileLastModified = Instant.fromEpochMilliseconds(file.lastModified),
-                  name = metaData.title ?: metaData.fileName,
-                  markData = metaData.chapters,
-                  fileSize = file.length,
-                  scanVersion = SCAN_VERSION,
-                )
-              }
-            }
-          }
-        }
+        .map { file -> async { parallelAnalyses.withPermit { parseFile(file) } } }
         .awaitAll()
         .filterNotNull()
     ChapterParseResult(
-      chapters = chapters,
-      firstChapterMetadata = chapters.firstOrNull()?.let { analyzedMetadata[it.id] },
+      chapters = files.map { it.chapter },
+      firstChapterMetadata = files.firstOrNull()?.metadata,
+      replacements = files.filter { it.replacesTimeline }.map { it.chapter },
     )
   }
+
+  private suspend fun parseFile(file: CachedDocumentFile): ParsedFile? {
+    val id = ChapterId(file.uri)
+    val modified = Instant.fromEpochMilliseconds(file.lastModified)
+    val stored = chapterRepo.get(id)
+    if (
+      stored != null &&
+        stored.fileLastModified == modified &&
+        stored.fileSize == file.length &&
+        stored.scanVersion == SCAN_VERSION
+    )
+      return ParsedFile(stored)
+
+    // guard: An unreadable cloud file keeps its old chapter until the next scan.
+    val metadata = mediaAnalyzer.analyze(file) ?: return stored?.let { ParsedFile(it) }
+    val chapter =
+      Chapter(
+        id = id,
+        duration = metadata.duration,
+        fileLastModified = modified,
+        name = metadata.title ?: metadata.fileName,
+        markData = metadata.chapters,
+        fileSize = file.length,
+        scanVersion = SCAN_VERSION,
+      )
+    // order: Only a scan can replace chapters in a loaded playlist.
+    val replacesTimeline =
+      stored != null && (stored.duration != chapter.duration || stored.markData != chapter.markData)
+    if (!replacesTimeline) chapterRepo.put(chapter)
+    return ParsedFile(chapter, metadata, replacesTimeline)
+  }
+
+  private class ParsedFile(
+    val chapter: Chapter,
+    val metadata: Metadata? = null,
+    val replacesTimeline: Boolean = false,
+  )
 }
 
 // platform: Cloud providers like Nextcloud put ids into their uris instead of the file names, so
