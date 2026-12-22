@@ -68,11 +68,7 @@ internal class ProgressCarryOver(
       affected.forEach { previousBooks.skipped[it] = result }
       return
     }
-    val movedIds = moved.orEmpty()
-    if (movedIds.isEmpty()) return
-    currentBookStore.updateData { current ->
-      if (current in movedIds) content.id else current
-    }
+    currentBookStore.followMove(moved.orEmpty(), content.id)
   }
 
   // order: the process can stop after Room commits and before DataStore saves the new selection
@@ -87,7 +83,7 @@ internal class ProgressCarryOver(
         files != null &&
         chapterRepo.fingerprints(it.chapters) == files
     }
-    currentBookStore.updateData { if (it == selected) moved?.id else it }
+    currentBookStore.replaceIfCurrent(selected, moved?.id)
   }
 }
 

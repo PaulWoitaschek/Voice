@@ -167,7 +167,7 @@ class BookOverviewViewModelTest {
           mockk<PlayerController> {
             every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
           },
-        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(currentBook.id)),
+        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(currentBook.id)) { true },
         gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
         gridCount =
           mockk<GridCount> {
@@ -287,7 +287,7 @@ class BookOverviewViewModelTest {
           },
         playStateManager = PlayStateManager(),
         playerController = mockk(),
-        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(null)),
+        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(null)) { true },
         gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
         gridCount =
           mockk<GridCount> {
@@ -1983,7 +1983,7 @@ class BookOverviewViewModelTest {
         },
       playStateManager = playStateManager,
       playerController = playerController,
-      currentBookStoreDataStore = CurrentBookStore(currentBookStore),
+      currentBookStoreDataStore = CurrentBookStore(currentBookStore) { true },
       gridModeStore = GridModeStore(MemoryDataStore(GridMode.LIST)),
       gridCount =
         mockk<GridCount> {

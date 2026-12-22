@@ -36,7 +36,7 @@ class FreeBookLibraryTest {
   private val chapterRepo = mockk<ChapterRepo>(relaxUnitFun = true)
   private val downloads = mockk<ServerDownloads>(relaxUnitFun = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
 
   // mirror: writes like [BookRepositoryImpl.updateBooks]
   private val bookRepository =
@@ -185,7 +185,7 @@ class FreeBookLibraryTest {
   @Test
   fun `the book that plays stops when it is removed`() = runTest {
     val id = library.add(wolf)
-    currentBookStore.updateData { id }
+    currentBookStore.selectPlaying(id)
 
     library.remove(id)
 
@@ -197,7 +197,7 @@ class FreeBookLibraryTest {
   fun `another book keeps playing when a book is removed`() = runTest {
     val id = library.add(wolf)
     val other = BookId("content://folder/other")
-    currentBookStore.updateData { other }
+    currentBookStore.selectPlaying(other)
 
     library.remove(id)
 

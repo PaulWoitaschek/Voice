@@ -164,6 +164,7 @@ class VoicePlayerTest {
     )
   private val bookId = BookId(Uuid.random().toString())
   private val currentBookStore = MemoryDataStore<BookId?>(bookId)
+  private var beforeSelection: () -> Unit = {}
   private lateinit var currentBook: Book
   private val sleepTimer = FakeSleepTimer()
   private val historyEvents = mutableListOf<ListeningEvent>()
@@ -2607,6 +2608,7 @@ class VoicePlayerTest {
       withPausedBook { app, book ->
         val state = app.livePlaybackStateFlow(book.id).stateIn(backgroundScope)
         app.playSelected(bookId, ListeningEvent.Source.Widget)
+        TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 100)
         shadowOf(Looper.getMainLooper()).idle()
         runCurrent()
         advanceTimeBy(5.seconds)
@@ -3033,6 +3035,67 @@ class VoicePlayerTest {
         val _ = app.connection
       }
     }
+  }
+
+  @Test
+  fun `opening a book that a scan hides before selection keeps the paused book selected`() =
+    scope.runTest {
+      withPausedBook { app, first ->
+        app.openBook(bookHiddenBeforeSelection(first))
+        runCurrent()
+        assertEquals(first.id, currentBookStore.data.first())
+      }
+    }
+
+  @Test
+  fun `playing a book that a scan hides before selection leaves the first book playing`() =
+    scope.runTest {
+      withPausedBook { app, first ->
+        player.play()
+        shadowOf(Looper.getMainLooper()).idle()
+        app.playBook(bookHiddenBeforeSelection(first))
+        runControllerCommands()
+        assertEquals(first.id, currentBookStore.data.first())
+        assertEquals(first.id, player.currentBookId())
+        assertTrue(player.playWhenReady)
+      }
+    }
+
+  @Test
+  fun `resuming while opening another book preserves the playing book`() = scope.runTest {
+    withPausedBook { app, first ->
+      val other = book(first.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      beforeSelection = { player.play() }
+
+      app.openBook(other.id)
+      runCurrent()
+
+      assertEquals(first.id, currentBookStore.data.first())
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a service that disconnects during Play cannot select another book`() = scope.runTest {
+    withPausedBook { app, first ->
+      val other = book(first.chapters, BookId("other"))
+      coEvery { repository.get(other.id) } returns other
+      beforeSelection = { activePlayback.detach() }
+
+      app.playBook(other.id)
+      runControllerCommands()
+
+      assertEquals(first.id, currentBookStore.data.first())
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  private fun bookHiddenBeforeSelection(first: Book): BookId {
+    var target = book(first.chapters, BookId("target"))
+    coEvery { repository.get(target.id) } answers { target }
+    beforeSelection = { target = target.update { it.copy(isActive = false) } }
+    return target.id
   }
 
   @Test
@@ -3716,7 +3779,11 @@ class VoicePlayerTest {
         spyk(
           PlayerControllerImpl(
             context = context,
-            currentBookStoreId = CurrentBookStore(currentBookStore),
+            currentBookStoreId =
+              CurrentBookStore(currentBookStore) {
+                beforeSelection()
+                repository.get(it)?.content?.isActive == true
+              },
             lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
             bookRepository = repository,
             coordinator = coordinator,

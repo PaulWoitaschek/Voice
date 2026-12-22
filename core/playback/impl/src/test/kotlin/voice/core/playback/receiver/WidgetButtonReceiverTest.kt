@@ -69,7 +69,7 @@ class WidgetButtonReceiverTest {
           ),
         ),
     )
-  private val selection = CurrentBookStore(MemoryDataStore(book.id))
+  private val selection = CurrentBookStore(MemoryDataStore(book.id)) { true }
   private val history = mockk<ListeningHistoryRecorder>(relaxUnitFun = true)
   private val coordinator = PlaybackCoordinator(PlayStateManager(), history)
   private val controller = mockk<MediaController> { every { isConnected } returns true }
@@ -153,7 +153,7 @@ class WidgetButtonReceiverTest {
 
   @Test
   fun `start over without a current book does not connect`() = runTest {
-    selection.updateData { null }
+    selection.clearIf { true }
     send(intents.startOver())
     verify(exactly = 0) {
       val _ = app.connection
@@ -205,7 +205,7 @@ class WidgetButtonReceiverTest {
     val other = BookId("other")
     assertTrue(coordinator.hasPositionChange(book.id))
     assertFalse(coordinator.hasPositionChange(other))
-    selection.updateData { other }
+    selection.selectPlaying(other)
     loaded = item(other)
     pending.complete(controller)
     shadowOf(Looper.getMainLooper()).idle()
@@ -247,7 +247,7 @@ class WidgetButtonReceiverTest {
   @Test
   fun `the widget pauses the playing book before loading another one`() = runTest {
     val other = BookId("other")
-    selection.updateData { other }
+    selection.selectPlaying(other)
     loaded = item(other)
     every { player.playWhenReady } returns true
 
@@ -265,7 +265,7 @@ class WidgetButtonReceiverTest {
   @Test
   fun `a widget for another book leaves the paused book alone`() = runTest {
     val other = BookId("other")
-    selection.updateData { other }
+    selection.selectPlaying(other)
     loaded = item(other)
     pending = CompletableDeferred()
 

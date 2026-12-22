@@ -116,7 +116,7 @@ class AudiobookshelfSyncTest {
       coEvery { all() } returns emptyList()
       every { flow() } returns flowOf(emptyList())
     }
-  private val current = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val current = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
   private val contents = mockk<BookContentRepo> { coEvery { all() } returns emptyList() }
   private val sync = createSync(bookmarkSync)
 
@@ -136,6 +136,31 @@ class AudiobookshelfSyncTest {
       playStateManager = PlayStateManager(state),
       context = context,
     )
+
+  @Test
+  fun `logout clears a selection missing from the catalog`() = runTest {
+    current.selectPlaying(serverBook().id)
+
+    sync.hideOtherAccounts(null)
+
+    assertEquals(null, current.data.first())
+  }
+
+  @Test
+  fun `logout preserves a book selected while the server books disappear`() = runTest {
+    val server = serverBook()
+    val other = freeBook()
+    coEvery { contents.all() } returns listOf(server.content)
+    current.selectPlaying(server.id)
+    coEvery { books.updateBooks(setOf(server.id), any()) } coAnswers
+      {
+        current.selectPlaying(other.id)
+      }
+
+    sync.hideOtherAccounts(null)
+
+    assertEquals(other.id, current.data.first())
+  }
 
   private fun TestScope.observe(vararg initial: Book): MutableStateFlow<List<Book>> {
     val library = MutableStateFlow(initial.toList())
@@ -342,7 +367,7 @@ class AudiobookshelfSyncTest {
       val other = serverBook(account = account.copy(userId = "other")).content
       val legacy = mine.copy(id = BookId("abs://item/dune"))
       coEvery { contents.all() } returns listOf(mine, other, legacy, freeBook().content)
-      current.updateData { legacy.id }
+      current.selectPlaying(legacy.id)
 
       sync.hideOtherAccounts(account)
 

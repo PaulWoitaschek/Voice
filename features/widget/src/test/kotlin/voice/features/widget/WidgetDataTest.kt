@@ -85,7 +85,7 @@ class WidgetDataTest {
       bookContentRepo = mockk(relaxed = true),
       customMetadataRepo = mockk(relaxed = true),
       currentBookResolver = lazy { mockk { coEvery { book(bookId) } returns null } },
-      currentBookStore = CurrentBookStore(MemoryDataStore(bookId)),
+      currentBookStore = CurrentBookStore(MemoryDataStore(bookId)) { true },
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
       playStateManager = PlayStateManager(playState),
       sleepTimer = mockk { every { state } returns MutableStateFlow(SleepTimerState.Disabled) },

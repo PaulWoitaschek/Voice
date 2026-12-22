@@ -306,7 +306,7 @@ class SeriesViewModelTest {
         },
       navigator = navigator,
       playerController = playerController,
-      currentBookStore = CurrentBookStore(currentBookStore),
+      currentBookStore = CurrentBookStore(currentBookStore) { true },
       playStateManager = PlayStateManager(playState),
       serverLibrary =
         mockk {

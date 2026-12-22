@@ -155,7 +155,7 @@ internal constructor(
     fun BookId.hidden() = isRemote && account?.itemId(this) == null
     val hidden = contentRepo.all().filter { it.isActive && it.id.hidden() }.map { it.id }.toSet()
     if (hidden.isNotEmpty()) bookRepository.updateBooks(hidden) { it.copy(isActive = false) }
-    currentBookStore.updateData { it?.takeUnless { id -> id.hidden() } }
+    currentBookStore.clearIf { it.hidden() }
   }
 
   internal suspend fun syncNow(account: Account) {

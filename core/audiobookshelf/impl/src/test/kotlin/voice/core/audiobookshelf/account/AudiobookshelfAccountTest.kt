@@ -34,7 +34,7 @@ class AudiobookshelfAccountTest {
     mockk<PlayerController>(relaxUnitFun = true) {
       coEvery { livePlaybackState() } returns null
     }
-  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
 
   private val account =
     AudiobookshelfAccount(
@@ -70,7 +70,7 @@ class AudiobookshelfAccountTest {
 
   @Test
   fun `a free book keeps playing when signing out`() = runTest {
-    currentBookStore.updateData { freeBook.id }
+    currentBookStore.selectPlaying(freeBook.id)
 
     account.signOut()
 
@@ -80,7 +80,7 @@ class AudiobookshelfAccountTest {
 
   @Test
   fun `a server book stops playing when signing out`() = runTest {
-    currentBookStore.updateData { serverBook.id }
+    currentBookStore.selectPlaying(serverBook.id)
 
     account.signOut()
 
@@ -89,7 +89,7 @@ class AudiobookshelfAccountTest {
 
   @Test
   fun `a loaded server book is unloaded even after the selection changes`() = runTest {
-    currentBookStore.updateData { freeBook.id }
+    currentBookStore.selectPlaying(freeBook.id)
     coEvery { playerController.livePlaybackState() } returns
       LivePlaybackState(
         serverBook.id,

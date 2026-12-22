@@ -60,7 +60,7 @@ class AccountSwitchDuringPlaybackTest {
   private val http = mockk<AudiobookshelfHttp> { every { authenticatedApi(any()) } returns api }
   private val book = serverBook("item")
   private val second = serverBook("second")
-  private val selection = CurrentBookStore(MemoryDataStore(book.id))
+  private val selection = CurrentBookStore(MemoryDataStore(book.id)) { true }
   private val repo = MemoryBookRepository(book, second)
   private val synced = spyk(SyncedProgressStore(MemoryDataStore(emptyMap())))
   private val playState =
@@ -312,7 +312,7 @@ class AccountSwitchDuringPlaybackTest {
       val _ = api.syncSession("session", match { it.timeListened == 5.0 })
     }
 
-    val _ = selection.updateData { second.id }
+    selection.selectPlaying(second.id)
     playState.value = PlayStateManager.PlayState.Playing(second.id)
     listening.start(second.id)
     advanceTimeBy(30_000)

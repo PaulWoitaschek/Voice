@@ -122,7 +122,7 @@ class AudioSeriesRefreshTest {
         fileChanges = fileChanges,
         bookRepository = bookRepository,
         downloads = downloads,
-        currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)),
+        currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true },
         playerController = playerController,
         playback = playback,
         seriesStore = store,

@@ -98,7 +98,7 @@ internal constructor(
         .all()
         .filter { it.content.lastPlayedAt != Instant.fromEpochMilliseconds(0) }
         .maxByOrNull { it.content.lastPlayedAt } ?: return
-    currentBookStore.updateData { it ?: book.id }
+    currentBookStore.replaceIfCurrent(expected = null, next = book.id)
   }
 
   private suspend fun syncFolder(folder: Uri) {

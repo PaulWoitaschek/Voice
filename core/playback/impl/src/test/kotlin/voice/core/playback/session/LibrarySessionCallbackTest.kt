@@ -70,7 +70,8 @@ class LibrarySessionCallbackTest {
   private val session = MediaSession.Builder(context, player).build()
   private val scope = TestScope()
   private val lockScreenSliderStore = MemoryDataStore(true)
-  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val currentBookStore =
+    CurrentBookStore(MemoryDataStore<BookId?>(null)) { books[it]?.content?.isActive == true }
   private val books = mutableMapOf<BookId, Book>()
   private val bookRepository =
     mockk<BookRepository> {
@@ -214,7 +215,7 @@ class LibrarySessionCallbackTest {
     val selected = addBook()
     val book = book(selected.chapters, BookId("abs://item/example"))
     books[book.id] = book
-    currentBookStore.updateData { selected.id }
+    currentBookStore.selectPlaying(selected.id)
     coEvery { voicePlayer.saveDefaultSpeed(book) } answers { books.remove(book.id) }
 
     val result =
@@ -236,7 +237,7 @@ class LibrarySessionCallbackTest {
   @Test
   fun `a reset during resumption starts the book at its new position`() = scope.runTest {
     val book = addBook { it.copy(positionInChapter = 12_000) }
-    currentBookStore.updateData { book.id }
+    currentBookStore.selectPlaying(book.id)
     coEvery { voicePlayer.saveDefaultSpeed(book) } answers
       {
         books[book.id] = book.update { it.copy(positionInChapter = 0) }
@@ -251,7 +252,7 @@ class LibrarySessionCallbackTest {
   @Test
   fun `resumption restarts only a book at its end`() = scope.runTest {
     val book = addBook { it.copy(positionInChapter = 20_000) }
-    currentBookStore.updateData { book.id }
+    currentBookStore.selectPlaying(book.id)
     val complete = callback.onPlaybackResumption(session, notification, true)
     runCurrent()
     assertEquals(0, complete.get().startIndex)
@@ -266,7 +267,7 @@ class LibrarySessionCallbackTest {
   @Test
   fun `a voice search starts the matching book at its saved position`() = scope.runTest {
     val selected = addBook()
-    currentBookStore.updateData { selected.id }
+    currentBookStore.selectPlaying(selected.id)
     val book = addBook { it.copy(positionInChapter = 12_000) }
     val request =
       MediaItem.Builder()
@@ -334,7 +335,7 @@ class LibrarySessionCallbackTest {
           0,
         )
     assertFalse(result.isDone)
-    currentBookStore.updateData { newer.id }
+    currentBookStore.selectPlaying(newer.id)
     assertTrue(read.complete(book))
 
     assertTrue(result.isDone)
@@ -350,10 +351,10 @@ class LibrarySessionCallbackTest {
   fun `resumption stops if the selection changes while preparing the settings`() = scope.runTest {
     val book = addBook()
     val other = addBook()
-    currentBookStore.updateData { book.id }
+    currentBookStore.selectPlaying(book.id)
     coEvery { voicePlayer.saveDefaultSpeed(book) } coAnswers
       {
-        currentBookStore.updateData { other.id }
+        currentBookStore.selectPlaying(other.id)
       }
 
     val result = callback(serviceLikeScope()).onPlaybackResumption(session, notification, true)
@@ -369,7 +370,7 @@ class LibrarySessionCallbackTest {
   @Test
   fun `a disconnected service cannot finish preparing a book for Android Auto`() = scope.runTest {
     val book = addBook()
-    currentBookStore.updateData { book.id }
+    currentBookStore.selectPlaying(book.id)
     every { voicePlayer.playbackState } returns Player.STATE_IDLE
     coEvery { voicePlayer.saveDefaultSpeed(book) } coAnswers
       {
@@ -391,7 +392,7 @@ class LibrarySessionCallbackTest {
   fun `Android Auto keeps playback that started while it prepared the recent book`() =
     scope.runTest {
       val book = addBook()
-      currentBookStore.updateData { book.id }
+      currentBookStore.selectPlaying(book.id)
       every { voicePlayer.playbackState } returns Player.STATE_IDLE
       val read = CompletableDeferred<Book>()
       coEvery { bookRepository.get(book.id) } coAnswers { read.await() }
@@ -433,7 +434,7 @@ class LibrarySessionCallbackTest {
   @Test
   fun `resuming during an import reads the new position after the write`() = scope.runTest {
     val book = addBook()
-    currentBookStore.updateData { book.id }
+    currentBookStore.selectPlaying(book.id)
     val updated = book.update { it.copy(positionInChapter = 3_000) }
 
     val result = coordinator.writeRemotePositions {
@@ -454,7 +455,7 @@ class LibrarySessionCallbackTest {
   @Test
   fun `cancelling a load lets a later import update the book`() = scope.runTest {
     val book = addBook()
-    currentBookStore.updateData { book.id }
+    currentBookStore.selectPlaying(book.id)
     coEvery { bookRepository.get(book.id) } coAnswers { awaitCancellation() }
 
     val resume = callback.onPlaybackResumption(session, notification, true)
@@ -503,7 +504,7 @@ class LibrarySessionCallbackTest {
   @Test
   fun `the resumption card shows the book without preparing the player`() = scope.runTest {
     val book = addBook()
-    currentBookStore.updateData { book.id }
+    currentBookStore.selectPlaying(book.id)
 
     val result = callback.onPlaybackResumption(session, notification, false)
     runCurrent()
@@ -518,7 +519,7 @@ class LibrarySessionCallbackTest {
   @Test
   fun `resuming playback applies the settings of the current book`() = scope.runTest {
     val book = addBook { it.copy(gain = 3F) }
-    currentBookStore.updateData { book.id }
+    currentBookStore.selectPlaying(book.id)
 
     val _ = callback.onPlaybackResumption(session, notification, true)
     runCurrent()
@@ -530,7 +531,7 @@ class LibrarySessionCallbackTest {
   fun `when Android Auto connects, the current book starts at its stored position`() =
     scope.runTest {
       val book = addBook { it.copy(gain = 3F, positionInChapter = 13_000) }
-      currentBookStore.updateData { book.id }
+      currentBookStore.selectPlaying(book.id)
       val marks = mediaItemProvider.playbackItems(book)
       every { voicePlayer.playbackState } returns Player.STATE_IDLE
 

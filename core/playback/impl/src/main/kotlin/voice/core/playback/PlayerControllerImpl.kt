@@ -99,9 +99,10 @@ class PlayerControllerImpl(
     opening?.cancel()
     opening = scope.launch {
       val selected = currentBookStoreId.data.first()
-      if (selected == bookId || bookRepository.get(bookId)?.content?.isActive != true) return@launch
-      if (livePlayback.snapshot(null)?.wantsPlayback == true) return@launch
-      currentBookStoreId.updateData { if (it == selected) bookId else it }
+      if (selected == bookId) return@launch
+      currentBookStoreId.replaceIfCurrent(selected, bookId) {
+        livePlayback.snapshot(null)?.wantsPlayback != true
+      }
     }
   }
 
@@ -432,8 +433,13 @@ class PlayerControllerImpl(
     }
 
     suspend fun select(previous: BookId?, source: ListeningEvent.Source) {
-      val selected = currentBookStoreId.updateData { if (it == previous) bookId else it }
-      if (selected == bookId) player.pauseForSwitch(bookId, source)
+      val selected =
+        currentBookStoreId.replaceIfCurrent(previous, bookId) {
+          coordinator.session?.player === player
+        }
+      if (selected == bookId && coordinator.session?.player === player) {
+        player.pauseForSwitch(bookId, source)
+      }
     }
 
     suspend fun play(source: ListeningEvent.Source, toggle: Boolean) {
