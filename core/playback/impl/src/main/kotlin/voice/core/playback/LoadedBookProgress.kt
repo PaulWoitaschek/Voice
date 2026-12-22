@@ -47,8 +47,7 @@ class LoadedBookProgress(
     if (result != RemotePositionResult.Applied) return result
 
     if (coordinator.session !== session || session.position()?.bookId != book.id) return result
-    val keepPosition = updater.positionChanged || coordinator.hasPositionChange(book.id)
-    if (!keepPosition && session.readyAt(from, target)) {
+    if (!updater.blocksImport(book.id) && session.readyAt(from, target)) {
       session.seek(position, from, target)
     } else if (session.position() == from) {
       updater.saveCurrentPosition()
@@ -66,11 +65,7 @@ class LoadedBookProgress(
     withContext(NonCancellable) {
       bookRepository.updateBook(position.book.id) { current ->
         request.ensureActive()
-        result =
-          position.check(
-            current,
-            blocked = updater.positionChanged || coordinator.hasPositionChange(current.id),
-          )
+        result = position.check(current, blocked = updater.blocksImport(current.id))
         if (result == RemotePositionResult.Applied) position.applyTo(current) else current
       }
     }

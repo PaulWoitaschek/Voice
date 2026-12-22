@@ -426,10 +426,7 @@ class VoicePlayerTest {
       assertEquals(Player.STATE_IDLE, player.playbackState)
       player.shouldHavePosition(0, 20_000)
       app.playPause(bookId)
-      shadowOf(Looper.getMainLooper()).idle()
-      awaitReady()
-      assertTrue(player.playWhenReady)
-      player.shouldHavePosition(0, 20_000)
+      assertRetriedAtTwentySeconds(ListeningEvent.Source.App)
     }
   }
 
@@ -450,16 +447,25 @@ class VoicePlayerTest {
         every { commandSourceResolver.current() } returns CommandSource(source)
         Util.handlePlayButtonAction(sessionController)
       }
-      shadowOf(Looper.getMainLooper()).idle()
-      player.shouldHavePosition(0, 20_000)
-      assertTrue(player.playWhenReady)
-      assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
-      assertEquals(source, historyEvents.single().source)
+      assertRetriedAtTwentySeconds(source)
     }
   }
 
+  private fun TestScope.assertRetriedAtTwentySeconds(source: ListeningEvent.Source) {
+    runControllerCommands()
+    TestPlayerRunHelper.advance(player).untilState(Player.STATE_READY)
+    runCurrent()
+    val play = historyEvents.single()
+    assertEquals(ListeningEvent.Type.Play, play.type)
+    assertEquals(source, play.source)
+    assertEquals(currentBook.chapters.first().id, play.chapterId)
+    assertEquals(20_000L, play.time)
+    assertEquals(0, player.currentMediaItemIndex)
+    assertTrue(player.isPlaying)
+  }
+
   private suspend fun TestScope.failAtTwentySeconds() {
-    setMediaItems(twoChaptersOfAMinute())
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 12_000)
     seekTimeStore.updateData { 20.seconds }
     player.prepare()
     TestPlayerRunHelper.play(internalPlayer).untilPosition(0, 20_000)
@@ -476,7 +482,7 @@ class VoicePlayerTest {
     assertEquals(20_000L, player.currentPosition)
     assertEquals(Player.STATE_IDLE, player.playbackState)
     assertTrue(player.playWhenReady)
-    currentBook = currentBook.update { it.copy(positionInChapter = 12_000) }
+    assertEquals(12_000L, currentBook.position)
   }
 
   private fun skipAfterError(source: ListeningEvent.Source) = scope.runTest {
@@ -2151,6 +2157,24 @@ class VoicePlayerTest {
       assertEquals(BookCategory.FINISHED, currentBook.content.status)
       assertEquals(book.duration, currentBook.position)
       assertTrue(currentBook.content.startedBeforeMark)
+    }
+  }
+
+  @Test
+  fun `marking finished discards a queued seek but keeps a queued gain change`() = scope.runTest {
+    withPausedBook { app, book ->
+      beforePositionWrite(book) {
+        player.seekTo(1, 25_000)
+        player.setGain(Decibel(2F))
+      }
+      app.markBook(book.id, BookCategory.FINISHED)
+      awaitReady()
+      runCurrent()
+      assertTrue(app.savePositionForSync(book.id))
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+      assertEquals(book.duration, currentBook.position)
+      assertEquals(2F, currentBook.content.gain)
+      player.shouldHavePosition(1, player.duration)
     }
   }
 
