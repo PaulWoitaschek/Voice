@@ -469,6 +469,7 @@ class VoicePlayerTest {
         }
         .send()
     val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
+    assertEquals(20_000L, player.currentPosition)
     assertEquals(Player.STATE_IDLE, player.playbackState)
     assertTrue(player.playWhenReady)
     currentBook = currentBook.update { it.copy(positionInChapter = 12_000) }
@@ -2608,6 +2609,7 @@ class VoicePlayerTest {
       withPausedBook { app, book ->
         val state = app.livePlaybackStateFlow(book.id).stateIn(backgroundScope)
         app.playSelected(bookId, ListeningEvent.Source.Widget)
+        assertTrue(player.playWhenReady)
         TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 100)
         shadowOf(Looper.getMainLooper()).idle()
         runCurrent()
