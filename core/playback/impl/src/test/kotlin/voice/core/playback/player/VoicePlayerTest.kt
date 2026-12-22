@@ -373,9 +373,7 @@ class VoicePlayerTest {
       currentBook = book(oneChapter(), bookId).update { it.copy(positionInChapter = 0) }
       withAppController { app ->
         app.fastForward(bookId)
-        awaitSkip()
-        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
-        runControllerCommands()
+        awaitPreparedSkip()
         assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
         player.shouldHavePosition(0, 2_000)
         assertFalse(player.playWhenReady)
@@ -490,11 +488,11 @@ class VoicePlayerTest {
         every { commandSourceResolver.current() } returns CommandSource(source)
         sessionController.seekToNext()
       }
-      awaitSkip()
-      player.shouldHavePosition(0, 40_000)
-      assertFalse(player.playWhenReady)
+      awaitPreparedSkip()
       assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
       assertEquals(source, historyEvents.single().source)
+      player.shouldHavePosition(0, 40_000)
+      assertFalse(player.playWhenReady)
     }
   }
 
@@ -1599,6 +1597,70 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a bookmark jump after pause cancels a delayed auto rewind`() = scope.runTest {
+    withPausedBook { app, book ->
+      player.seekTo(0, 15_000)
+      awaitSkip()
+      val rewind = CompletableDeferred<Duration>()
+      every { autoRewindAmountStore.data } returns flow { emit(rewind.await()) }
+      player.play()
+      player.pause()
+      runCurrent()
+      assertEquals(1, player.pendingSeeks)
+
+      app.jumpToBookmark(book.id, 45_000, book.chapters.first().id)
+      awaitSkip()
+      assertEquals(45_000L, player.currentPosition)
+      assertEquals(0, player.pendingSeeks)
+      rewind.complete(5.seconds)
+      awaitSkip()
+
+      player.shouldHavePosition(0, 45_000)
+      assertEquals(45_000L, currentBook.position)
+      assertFalse(player.playWhenReady)
+      assertEquals(0, player.pendingSeeks)
+    }
+  }
+
+  @Test
+  fun `a second pause replaces a rewind that still waits for the setting`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    val rewind = CompletableDeferred<Duration>()
+    every { autoRewindAmountStore.data } returns flow { emit(rewind.await()) }
+    repeat(2) {
+      player.play()
+      player.pause()
+      runCurrent()
+    }
+    rewind.complete(5.seconds)
+    runCurrent()
+    player.shouldHavePosition(0, 10_000)
+    assertEquals(0, player.pendingSeeks)
+  }
+
+  @Test
+  fun `two skips right after pause replace only the automatic rewind`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    val skip = CompletableDeferred<Duration>()
+    every { seekTimeStore.data } returns flow { emit(skip.await()) }
+    val rewind = CompletableDeferred<Duration>()
+    every { autoRewindAmountStore.data } returns flow { emit(rewind.await()) }
+    player.play()
+    player.pause()
+    player.seekForward()
+    player.seekForward()
+    skip.complete(10.seconds)
+    rewind.complete(2.seconds)
+    runCurrent()
+    player.shouldHavePosition(0, 35_000)
+    assertEquals(0, player.pendingSeeks)
+  }
+
+  @Test
   fun `a delayed auto rewind stays with the original book`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
@@ -2017,7 +2079,7 @@ class VoicePlayerTest {
       app.markBook(book.id, BookCategory.FINISHED)
       seekTimeStore.updateData { 20.seconds }
       app.rewind(bookId)
-      awaitSkip()
+      awaitPreparedSkip()
       player.shouldHavePosition(1, player.duration - 20_000)
       assertEquals(BookCategory.CURRENT, currentBook.content.status)
     }
@@ -2669,11 +2731,11 @@ class VoicePlayerTest {
         every { commandSourceResolver.current() } returns CommandSource(source)
         sessionController.seekToPrevious()
       }
-      awaitSkip()
-      player.shouldHavePosition(1, player.duration - 20_000)
-      assertFalse(player.playWhenReady)
+      awaitPreparedSkip()
       assertEquals(ListeningEvent.Type.SkipBack, historyEvents.single().type)
       assertEquals(source, historyEvents.single().source)
+      player.shouldHavePosition(1, player.duration - 20_000)
+      assertFalse(player.playWhenReady)
     }
   }
 
@@ -4805,6 +4867,12 @@ class VoicePlayerTest {
         },
       fileSize = 0,
     )
+  }
+
+  private fun TestScope.awaitPreparedSkip() {
+    awaitSkip()
+    TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+    runControllerCommands()
   }
 
   private fun TestScope.awaitSkip() {
