@@ -1,6 +1,7 @@
 package voice.core.playback
 
 import kotlin.math.abs
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.positionIn
 import voice.core.data.progress
@@ -13,10 +14,11 @@ internal val RemotePosition.target: PlaybackPosition
     return PlaybackPosition(book.id, position.chapterId, position.positionInChapter)
   }
 
-internal fun RemotePosition.startsAt(position: PlaybackPosition): Boolean =
+internal fun RemotePosition.startsAt(position: PlaybackPosition, ended: Boolean): Boolean =
   position.bookId == book.id &&
     position.chapterId == book.currentChapter.id &&
-    abs(position.time - book.positionInChapter) <= 1
+    ((ended && book.content.status == BookCategory.FINISHED) ||
+      abs(position.time - book.positionInChapter) <= 1)
 
 internal fun RemotePosition.check(
   current: BookContent,

@@ -210,8 +210,7 @@ internal class ProgressSync(
         val confirmed =
           !book.needsStatus(synced) || (1..2).any { updateStatus(account, book, synced) }
         val lastUpdate = synced?.serverLastUpdate ?: 0
-        // format: After a failed correction the server can echo its automatic finish on the next
-        // sync.
+        // format: The next sync can return the server's automatic finish.
         val progress =
           if (confirmed) book.syncedProgress(lastUpdate)
           else SyncedProgress(book.duration, finished = true, serverLastUpdate = lastUpdate)

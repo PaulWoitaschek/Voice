@@ -225,6 +225,7 @@ class VoicePlayerTest {
       LastPlaybackSpeedStore(lastPlaybackSpeedStore),
     )
   private val updater = PositionUpdater(repository, scope.backgroundScope, playState, coordinator)
+  private lateinit var session: MediaSession
   private lateinit var sessionController: MediaController
   private lateinit var activePlayback: ActivePlayback
   private val player =
@@ -2585,6 +2586,23 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a remote jump after playback ends accepts a different decoder duration`() = scope.runTest {
+    withAppController {
+      finishBook()
+      runCurrent()
+      val old = currentBook.chapters
+      currentBook =
+        currentBook.copy(chapters = listOf(old.first(), old.last().copy(duration = 60_008)))
+
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(currentBook.remoteJump()))
+      awaitReady()
+      player.shouldHavePosition(1, 20_000)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(80_000L, currentBook.position)
+    }
+  }
+
+  @Test
   fun `an append after playback ends accepts a different decoder duration`() = scope.runTest {
     withAppController {
       finishBook()
@@ -3879,9 +3897,12 @@ class VoicePlayerTest {
         }
       currentBook = saved
       withAppController {
-        every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Car)
-        player.setMediaItems(mediaItemProvider.playbackItems(saved), 1, 5000)
-        runCurrent()
+        every { commandSourceResolver.current() } answers
+          {
+            session.controllerForCurrentRequest?.let { CommandSource(ListeningEvent.Source.Car) }
+          }
+        sessionController.setMediaItems(mediaItemProvider.playbackItems(saved), 1, 5000)
+        runControllerCommands()
         assertEquals(BookCategory.CURRENT, currentBook.content.status)
         assertEquals(65_000L, currentBook.position)
         assertTrue(currentBook.content.lastPlayedAt > saved.content.lastPlayedAt)
@@ -4009,7 +4030,7 @@ class VoicePlayerTest {
 
   private suspend fun withAppController(block: suspend (PlayerControllerImpl) -> Unit) {
     val context = ApplicationProvider.getApplicationContext<Application>()
-    val session = MediaSession.Builder(context, player).build()
+    session = MediaSession.Builder(context, player).build()
     val connection = MediaController.Builder(context, session.token).buildAsync()
     try {
       shadowOf(Looper.getMainLooper()).idle()

@@ -291,8 +291,8 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
-  fun `a chapter mark from another app plays the whole book from that mark`() = scope.runTest {
-    val book = addBook()
+  fun `a chapter mark from the car opens a finished book at that mark`() = scope.runTest {
+    val book = addBook { it.copy(status = BookCategory.FINISHED) }
     val marks = mediaItemProvider.playbackItems(book)
     val settings = book.content.copy(playbackSpeed = 1.5F)
     coEvery { voicePlayer.saveDefaultSpeed(book) } answers
@@ -303,7 +303,7 @@ class LibrarySessionCallbackTest {
     val result =
       callback.onSetMediaItems(
         session,
-        controller(OTHER_PACKAGE, OTHER_UID),
+        controller(ANDROID_AUTO_PACKAGE, OTHER_UID),
         mutableListOf(marks[1]),
         0,
         500,
