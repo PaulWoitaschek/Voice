@@ -76,6 +76,7 @@ internal class ProgressSync(
         .filter { it.episodeId == null && it.libraryItemId != null }
         .associateBy { it.libraryItemId!! }
     val pending = mutableMapOf<BookId, AbsMediaProgress?>()
+    val paused = playerController.livePlaybackState()?.takeUnless { it.wantsPlayback }?.bookId
     accountStore.withLoginLock {
       if (!accountStore.isCurrent(account)) return@withLoginLock
       val current = syncedProgressStore.data.first()
@@ -85,9 +86,12 @@ internal class ProgressSync(
         val itemId = account.itemId(book.id) ?: continue
         val server = byItem[itemId]
         val synced = current[book.id.value]
-        // order: a report in flight owns this book until its reply arrives.
+        // order: A failed paused seek can leave storage equal to the last confirmation.
         val queue = queues[book.id.value]
-        if (queue != null && (queue.mutex.isLocked || queue.confirmedAt > beforeRead)) {
+        if (
+          book.id == paused ||
+            queue != null && (queue.mutex.isLocked || queue.confirmedAt > beforeRead)
+        ) {
           pending[book.id] = server
           continue
         }
@@ -139,11 +143,11 @@ internal class ProgressSync(
         val latest =
           if (queue(id.value).confirmedAt > beforeRead) read(account, id) ?: return@withBook
           else server
-        val book = bookRepository.get(id) ?: return@withBook
+        val book = savedBook(id) ?: return@withBook
         val action = book.decide(synced, latest, wantsPlayback(id), beforeLibrary)
         when (action) {
           is ProgressAction.Send ->
-            send(account, book.id, action.previous)?.let { remember(account, id, it) }
+            send(account, book, action.previous)?.let { remember(account, id, it) }
           is ProgressAction.Local -> {
             val changes = Changes()
             changes.add(book, action)
@@ -194,9 +198,9 @@ internal class ProgressSync(
 
   suspend fun push(account: Account, bookId: BookId): Boolean =
     withBook(account, bookId) { synced ->
-      val book = bookRepository.get(bookId) ?: return@withBook true
+      val book = savedBook(bookId) ?: return@withBook false
       if (!book.movedAwayFrom(synced)) return@withBook true
-      val sent = send(account, bookId, synced) ?: return@withBook false
+      val sent = send(account, book, synced) ?: return@withBook false
       remember(account, bookId, sent)
       true
     } ?: true
@@ -224,16 +228,15 @@ internal class ProgressSync(
 
   private suspend fun savedBook(id: BookId): Book? {
     // order: A restart can undo a seek if the server confirms the position before Voice saves it.
-    playerController.savePositionForSync(id)
+    if (!playerController.savePositionForSync(id)) return null
     return bookRepository.get(id)
   }
 
   private suspend fun send(
     account: Account,
-    bookId: BookId,
+    book: Book,
     previous: SyncedProgress?,
   ): SyncedProgress? {
-    val book = savedBook(bookId) ?: return null
     if (!updateStatus(account, book, previous)) return null
     return book.syncedProgress(previous?.serverLastUpdate ?: 0)
   }

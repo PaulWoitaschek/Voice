@@ -62,7 +62,7 @@ interface PlayerController {
 
   fun setVolume(volume: Float)
 
-  suspend fun savePositionForSync(bookId: BookId)
+  suspend fun savePositionForSync(bookId: BookId): Boolean
 
   suspend fun livePlaybackState(bookId: BookId? = null): LivePlaybackState?
 

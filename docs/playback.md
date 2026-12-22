@@ -223,6 +223,9 @@ orders uploads and session reports per book. Other books can proceed during a sl
 The first reading sets the starting positions. For a paused book, Voice waits three seconds after the last seek.
 A position change in another book can trigger a retry after a failed upload.
 Wait for local writes and save active playback before sending the stored position.
+If a paused seek fails to save, the loaded player keeps the latest write with its original time.
+Retry it before comparing progress, even when storage still matches the last confirmation.
+If the retry fails, skip the report and confirmation for this book. A later sync can try again.
 A reply confirms only the position sent. Confirm imports only for `Applied` or `AlreadyCurrent`.
 If a confirmation arrived during a server read, read that book again.
 For example, an old reply with 10:00 cannot undo a confirmed rewind to 8:00.

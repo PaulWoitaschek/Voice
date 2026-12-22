@@ -3262,10 +3262,116 @@ class VoicePlayerTest {
       awaitReady()
       runCurrent()
       currentBook = book
-      app.savePositionForSync(BookId("other"))
+      assertTrue(app.savePositionForSync(BookId("other")))
       assertEquals(0L, currentBook.position)
-      app.savePositionForSync(book.id)
+      assertTrue(app.savePositionForSync(book.id))
       assertTrue(currentBook.position >= 20_000L)
+    }
+  }
+
+  @Test
+  fun `sync retries a failed paused seek and keeps later settings`() = scope.runTest {
+    withPausedBook { app, book ->
+      beforePositionWrite(book) { throw android.database.sqlite.SQLiteFullException() }
+      player.seekTo(0, 20_000)
+      awaitSkip()
+      val afterSeek = Clock.System.now()
+      assertEquals(0L, currentBook.position)
+      player.shouldHavePosition(0, 20_000)
+      player.setPlaybackSpeed(1.25F)
+      runCurrent()
+      assertTrue(app.savePositionForSync(BookId("other")))
+      assertEquals(0L, currentBook.position)
+
+      assertTrue(app.savePositionForSync(book.id))
+      assertEquals(20_000L, currentBook.position)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertTrue(currentBook.content.lastPlayedAt <= afterSeek)
+      assertEquals(1.25F, currentBook.content.playbackSpeed)
+      val saved = currentBook
+      assertTrue(app.savePositionForSync(book.id))
+      assertEquals(saved, currentBook)
+    }
+  }
+
+  @Test
+  fun `retrying a jump to an earlier file reopens a finished book`() = scope.runTest {
+    withPausedBook { app, book ->
+      app.markBook(book.id, BookCategory.FINISHED)
+      awaitReady()
+      coEvery { repository.updateBook(book.id, any()) } throws FileNotFoundException()
+      app.jumpToBookmark(book.id, 20_000, book.chapters.first().id)
+      awaitSkip()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+      player.shouldHavePosition(0, 20_000)
+
+      afterPositionWrite(book) {}
+      assertTrue(app.savePositionForSync(book.id))
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(20_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a failed retry keeps the original paused seek until storage recovers`() = scope.runTest {
+    withPausedBook { app, book ->
+      coEvery { repository.updateBook(book.id, any()) } throws FileNotFoundException()
+      player.seekTo(0, 20_000)
+      awaitSkip()
+      assertFalse(app.savePositionForSync(book.id))
+      assertEquals(0L, currentBook.position)
+
+      afterPositionWrite(book) {}
+      assertTrue(app.savePositionForSync(book.id))
+      assertEquals(20_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a reset replaces an unsaved paused seek`() = scope.runTest {
+    withPausedBook { app, book ->
+      beforePositionWrite(book) { throw FileNotFoundException() }
+      player.seekTo(0, 20_000)
+      awaitSkip()
+      app.markBook(book.id, BookCategory.NOT_STARTED)
+      awaitSkip()
+      assertTrue(app.savePositionForSync(book.id))
+      assertEquals(BookCategory.NOT_STARTED, currentBook.content.status)
+      assertEquals(0L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `an older save cannot clear the retry for a newer paused seek`() = scope.runTest {
+    withPausedBook { app, book ->
+      val finish = CompletableDeferred<Unit>()
+      afterPositionWrite(book) { finish.await() }
+      player.seekTo(0, 20_000)
+      runCurrent()
+      assertEquals(20_000L, currentBook.position)
+      beforePositionWrite(book) { throw FileNotFoundException() }
+      player.seekTo(0, 35_000)
+      runCurrent()
+      finish.complete(Unit)
+      awaitSkip()
+      assertEquals(20_000L, currentBook.position)
+
+      assertTrue(app.savePositionForSync(book.id))
+      assertEquals(35_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a newer jump replaces a failed paused seek before sync`() = scope.runTest {
+    withPausedBook { app, book ->
+      beforePositionWrite(book) { throw FileNotFoundException() }
+      player.seekTo(0, 20_000)
+      awaitSkip()
+      assertEquals(0L, currentBook.position)
+      player.seekTo(0, 35_000)
+      awaitSkip()
+      assertTrue(app.savePositionForSync(book.id))
+      assertEquals(35_000L, currentBook.position)
     }
   }
 
@@ -3279,12 +3385,12 @@ class VoicePlayerTest {
       val report = async { app.savePositionForSync(book.id) }
       runCurrent()
       try {
-        app.savePositionForSync(BookId("other"))
+        assertTrue(app.savePositionForSync(BookId("other")))
         assertFalse(report.isCompleted)
       } finally {
         finish.complete(Unit)
       }
-      report.await()
+      assertTrue(report.await())
       assertEquals(20_000, currentBook.position)
     }
   }

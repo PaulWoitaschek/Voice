@@ -340,13 +340,13 @@ class PlayerControllerImpl(
       it.volume = volume
     }
 
-  override suspend fun savePositionForSync(bookId: BookId) =
+  override suspend fun savePositionForSync(bookId: BookId): Boolean =
     withContext(Dispatchers.Main.immediate) {
       coordinator.awaitPositionSave(bookId)
-      val session = coordinator.session ?: return@withContext
+      val session = coordinator.session ?: return@withContext true
       val player = session.player
-      if (player.currentBookId() == bookId && player.playbackFacts().wantsPlayback)
-        session.positionUpdater.flushPositionNow()
+      if (player.currentBookId() != bookId) return@withContext true
+      session.positionUpdater.saveForSync(player.playbackFacts().wantsPlayback)
     }
 
   override suspend fun livePlaybackState(bookId: BookId?): LivePlaybackState? =
