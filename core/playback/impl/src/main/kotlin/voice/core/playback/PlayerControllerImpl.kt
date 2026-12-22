@@ -82,8 +82,22 @@ class PlayerControllerImpl(
     source: ListeningEvent.Source,
   ) = withSelectedBook { seek(time, id, type, source) }
 
-  override fun jumpFromHistory(time: Long, id: ChapterId) = withSelectedBook {
-    seek(time, id, type = null, source = ListeningEvent.Source.App)
+  override fun jumpFromHistory(bookId: BookId, time: Long, id: ChapterId) =
+    jump(bookId, time, id, type = null)
+
+  override fun jumpToBookmark(bookId: BookId, time: Long, id: ChapterId) =
+    jump(bookId, time, id, ListeningEvent.Type.BookmarkJump)
+
+  private fun jump(bookId: BookId, time: Long, id: ChapterId, type: ListeningEvent.Type?) {
+    scope.launch {
+      val selected = currentBookStoreId.data.first()
+      withBook(bookId, selected) {
+        val book = bookRepository.get(bookId) ?: return@withBook
+        if (!book.content.isActive || id !in book.content.chapters) return@withBook
+        if (selected != bookId) select(selected, ListeningEvent.Source.App)
+        seek(time, id, type, ListeningEvent.Source.App)
+      }
+    }
   }
 
   override suspend fun resetBook(bookId: BookId, defaultSpeed: Float) =
@@ -307,7 +321,8 @@ class PlayerControllerImpl(
   ) {
     coordinator.command(bookId, effect, currentCoroutineContext().job) {
       connection.withController { controller ->
-        if (currentBookStoreId.data.first() == selected) BookCommands(controller, bookId).action()
+        val current = currentBookStoreId.data.first()
+        if (current == selected || current == bookId) BookCommands(controller, bookId).action()
       }
     }
   }
@@ -381,8 +396,8 @@ class PlayerControllerImpl(
     }
 
     suspend fun select(previous: BookId?, source: ListeningEvent.Source) {
-      controller.pauseForSwitch(bookId, source)
-      currentBookStoreId.updateData { if (it == previous) bookId else it }
+      val selected = currentBookStoreId.updateData { if (it == previous) bookId else it }
+      if (selected == bookId) controller.pauseForSwitch(bookId, source)
     }
 
     suspend fun play(source: ListeningEvent.Source?, toggle: Boolean) {

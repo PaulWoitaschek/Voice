@@ -25,10 +25,8 @@ import voice.core.common.MainScope
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.Bookmark
-import voice.core.data.ListeningEvent
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
-import voice.core.data.store.CurrentBookStore
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
 import voice.core.playback.LastPlaybackSpeedStore
@@ -41,7 +39,6 @@ import voice.navigation.Navigator
 
 @AssistedInject
 class BookmarkViewModel(
-  private val currentBookStore: CurrentBookStore,
   private val bookRepository: BookRepository,
   private val bookmarkRepo: BookmarkRepo,
   private val currentBookResolver: CurrentBookResolver,
@@ -208,21 +205,9 @@ class BookmarkViewModel(
     if (leaving) return
     val bookmark = bookmarks.find { it.id == id } ?: return
     leaving = true
-    val wasPlaying = playStateManager.playState == PlayStateManager.PlayState.Playing(bookId)
     analytics.event("bookmark_jump")
-    scope.launch {
-      playerController.pauseIfCurrentBookDifferentFrom(bookId)
-      currentBookStore.updateData { bookId }
-      playerController.setPosition(
-        bookmark.time,
-        bookmark.chapterId,
-        ListeningEvent.Type.BookmarkJump,
-      )
-      if (wasPlaying) {
-        playerController.play()
-      }
-      navigator.goBack()
-    }
+    playerController.jumpToBookmark(bookId, bookmark.time, bookmark.chapterId)
+    navigator.goBack()
   }
 
   fun onBookmarkLongClick(id: Bookmark.Id) {

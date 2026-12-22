@@ -16,7 +16,9 @@ interface PlayerController {
     source: ListeningEvent.Source = ListeningEvent.Source.App,
   )
 
-  fun jumpFromHistory(time: Long, id: ChapterId)
+  fun jumpFromHistory(bookId: BookId, time: Long, id: ChapterId)
+
+  fun jumpToBookmark(bookId: BookId, time: Long, id: ChapterId)
 
   suspend fun resetBook(bookId: BookId, defaultSpeed: Float)
 

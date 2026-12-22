@@ -14,27 +14,21 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import voice.core.common.DispatcherProvider
-import voice.core.common.MainScope
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
-import voice.core.data.store.CurrentBookStore
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.PlayerController
-import voice.core.playback.playstate.PlayStateManager
 import voice.features.bookmark.BookIndex
 import voice.features.bookmark.kioskModeHistoryViewState
 import voice.navigation.Navigator
 
 @AssistedInject
 class HistoryViewModel(
-  private val currentBookStore: CurrentBookStore,
   private val bookRepository: BookRepository,
   private val listeningHistoryRepo: ListeningHistoryRepo,
-  private val playStateManager: PlayStateManager,
   private val playerController: PlayerController,
   private val navigator: Navigator,
   private val clock: Clock,
@@ -43,8 +37,6 @@ class HistoryViewModel(
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
   @Assisted private val bookId: BookId,
 ) {
-
-  private val scope = MainScope(dispatcherProvider)
 
   // guard: going somewhere leaves the screen, so a second tap must not go back once more
   private var leaving = false
@@ -83,16 +75,8 @@ class HistoryViewModel(
   internal fun onGoTo(spot: HistorySpot) {
     if (leaving) return
     leaving = true
-    val wasPlaying = playStateManager.playState == PlayStateManager.PlayState.Playing(bookId)
-    scope.launch {
-      playerController.pauseIfCurrentBookDifferentFrom(bookId)
-      currentBookStore.updateData { bookId }
-      playerController.jumpFromHistory(spot.time, spot.chapterId)
-      if (wasPlaying) {
-        playerController.play()
-      }
-      navigator.goBack()
-    }
+    playerController.jumpFromHistory(bookId, spot.time, spot.chapterId)
+    navigator.goBack()
   }
 
   @AssistedFactory
