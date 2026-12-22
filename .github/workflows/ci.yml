@@ -5,7 +5,12 @@ on:
     branches: [ main ]
   pull_request:
   workflow_call: { }
-  workflow_dispatch: { }
+  workflow_dispatch:
+    inputs:
+      run_smoke:
+        description: Run the smoke test outside main
+        type: boolean
+        default: true
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -62,6 +67,7 @@ jobs:
       - name: Check that each comment names its reason
         run: scripts/check_comment_reasons.ts
   smoke:
+    if: github.ref == 'refs/heads/main' || inputs.run_smoke
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

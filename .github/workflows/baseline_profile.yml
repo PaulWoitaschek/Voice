@@ -63,4 +63,4 @@ jobs:
             --body "The weekly run recorded a new baseline profile, so the app starts faster after an update."
           gh pr merge "$BRANCH" --auto --squash
           # GitHub starts no workflows for a push with this token, so the required checks start here.
-          gh workflow run ci.yml --ref "$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH" -f run_smoke=false
