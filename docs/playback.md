@@ -317,5 +317,5 @@ It restores a unique match by file fingerprints and addition time or clears the 
 
 Run `./gradlew :core:playback:impl:testDebugUnitTest` for commands, live progress and Media3.
 Run `./gradlew voiceUnitTest` for all sources, storage and screens.
-Use `VoicePlayerTest` to delay saves or replace a service.
+Use `VoicePlayerFixture` to delay saves or replace a service in the `VoicePlayer*Test` classes.
 Use `AccountSwitchDuringPlaybackTest` to control server replies and `MediaScannerTest` to check repeated scans.

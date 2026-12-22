@@ -48,6 +48,10 @@ fun Project.baseSetup() {
   tasks.withType(Test::class.java).configureEach {
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
   }
+  val testShard = if (path.startsWith(":core:")) "voiceCoreUnitTest" else "voiceAppUnitTest"
+  tasks.register(testShard) {
+    dependsOn("voiceUnitTest")
+  }
   extensions.configure<KotlinProjectExtension> {
     jvmToolchain {
       languageVersion.set(JavaLanguageVersion.of(jvmToolchainVersion))

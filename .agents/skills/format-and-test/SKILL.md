@@ -26,8 +26,8 @@ Start narrow, then broaden:
 - The scripts in `scripts` and `.agents/skills/*/scripts` are TypeScript and run on Node 24.2+. After you change one, run
   `npm ci` once and then `npm run typecheck`. It also checks `artwork/` and `website/`.
 
-CI runs `./gradlew voiceUnitTest spotlessCheck :app:assembleFossDebug` and `npm run typecheck`. If you can't run
-something, say why and give the command.
+CI runs `./gradlew voiceCoreUnitTest spotlessCheck` and `./gradlew voiceAppUnitTest :app:assembleFossDebug` in parallel.
+CI also runs `npm run typecheck`. If you can't run something, say why and give the command.
 
 ## Writing tests
 

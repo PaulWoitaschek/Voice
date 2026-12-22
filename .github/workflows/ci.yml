@@ -30,20 +30,38 @@ jobs:
         with:
           name: lint-report
           path: app/build/reports/**/*.html
-  unit:
+  tests:
+    name: Unit tests (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: core
+            tasks: voiceCoreUnitTest spotlessCheck
+          - shard: app
+            tasks: voiceAppUnitTest :app:assembleFossDebug
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/build_setup
-      - name: Tests + Formatting + Build
-        run: ./gradlew voiceUnitTest spotlessCheck :app:assembleFossDebug
+      - run: ./gradlew ${{ matrix.tasks }}
       - name: Publish JUnit Report
         uses: mikepenz/action-junit-report@v6
         if: always()
         with:
           report_paths: '**/test-results/**/TEST-*.xml'
-          check_name: "Unit Tests"
+          check_name: Unit tests (${{ matrix.shard }})
+          annotate_only: true
+          require_tests: true
+  unit:
+    needs: tests
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Require both test shards to pass
+        run: test "${{ needs.tests.result }}" = success
   typecheck:
     runs-on: ubuntu-slim
     timeout-minutes: 10
