@@ -226,6 +226,61 @@ class BookmarkViewModelTest {
   }
 
   @Test
+  fun `editing a note keeps the position and kind that changed before the screen refreshed`() {
+    val bookmark = testBookmark(signal, 2.minutes, title = "Static")
+    val moved =
+      bookmark.copy(
+        chapterId = arrival.id,
+        time = 3.minutes.inWholeMilliseconds,
+        kind = Bookmark.Kind.Favorite,
+      )
+    bookmarkRepo.bookmarks.value = listOf(bookmark)
+    val viewModel = viewModel(editBookmarkId = bookmark.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onNoteChange("Signal")
+      bookmarkRepo.bookmarks.value = listOf(moved)
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(
+        expected = listOf(moved.copy(title = "Signal")),
+        actual = bookmarkRepo.bookmarks.value,
+      )
+    }
+  }
+
+  @Test
+  fun `an open editor follows the bookmark to its new chapter and keeps the note`() {
+    val bookmark = testBookmark(signal, 2.minutes)
+    bookmarkRepo.bookmarks.value = listOf(bookmark)
+    val viewModel = viewModel(editBookmarkId = bookmark.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onNoteChange("Signal")
+      bookmarkRepo.bookmarks.value =
+        listOf(bookmark.copy(chapterId = arrival.id, time = 3.minutes.inWholeMilliseconds))
+      val editor = awaitState { it.editor?.chapterNumber == 1 }.editor!!
+      assertEquals(expected = chapterTime(3.minutes), actual = editor.time)
+      assertEquals(expected = "Signal", actual = editor.note)
+    }
+  }
+
+  @Test
+  fun `finishing a note does not restore a bookmark deleted during the edit`() {
+    val bookmark = testBookmark(signal, 2.minutes)
+    bookmarkRepo.bookmarks.value = listOf(bookmark)
+    val viewModel = viewModel(editBookmarkId = bookmark.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onNoteChange("Signal")
+      bookmarkRepo.deleteBookmark(bookmark.id)
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(expected = emptyList(), actual = bookmarkRepo.bookmarks.value)
+    }
+  }
+
+  @Test
   fun `undo removes the bookmark just saved`() {
     val viewModel = viewModel()
     viewModel.test {
