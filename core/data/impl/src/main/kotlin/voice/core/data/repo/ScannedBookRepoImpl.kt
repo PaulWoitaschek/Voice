@@ -7,6 +7,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
 import voice.core.data.SQLITE_MAX_VARIABLE_NUMBER
 import voice.core.data.repo.internals.AppDb
@@ -17,30 +18,41 @@ public class ScannedBookRepoImpl(
   private val db: AppDb,
   private val contentRepo: BookContentRepoImpl,
   private val customRepo: CustomMetadataRepoImpl,
+  private val chapterRepo: ChapterRepoImpl,
 ) : ScannedBookRepo {
 
   override suspend fun save(
     previous: BookContent?,
     scanned: BookContent,
     move: BookMove?,
-  ): Set<BookId> = contentRepo.withBooksLocked { books ->
+    replacements: List<Chapter>,
+  ): Set<BookId>? = contentRepo.withBooksLocked { books ->
     val current = books.find { it.id == scanned.id }
-    if (current?.chapters != previous?.chapters) return@withBooksLocked emptySet()
+    if (current?.chapters != previous?.chapters) return@withBooksLocked null
     val sources = books.filter { it.id in move?.books.orEmpty() }
     if (
       move != null &&
         (sources.size != move.books.size || sources.any { it.chapters != move.books[it.id] })
     ) {
-      return@withBooksLocked emptySet()
+      return@withBooksLocked null
     }
 
     val files = current?.withFiles(scanned.chapters, scanned.metadata) ?: scanned
     val same = sources.find { it.id == move?.sameBook }
     val playedHere = sources.filter { it.currentChapter in move?.chapters.orEmpty() }
-    val updated = if (move == null) files else move.applyTo(files, same, playedHere)
+    val moved = if (move == null) files else move.applyTo(files, same, playedHere)
+    val replacement = replacements.find { it.id == moved.currentChapter }
+    val updated =
+      if (
+        replacement != null &&
+          moved.positionInChapter > replacement.duration &&
+          replacement.duration < (chapterRepo.get(replacement.id)?.duration ?: 0L)
+      )
+        moved.copy(positionInChapter = replacement.duration)
+      else moved
     val changed =
       sources.filter { it.isActive }.map { it.copy(isActive = false) } +
-        listOfNotNull(updated.takeIf { it != current })
+        listOfNotNull(updated.takeIf { it != current || replacements.isNotEmpty() })
     val movedIds = playedHere.map { it.id }
     customRepo.withCustomsLocked { customs ->
       val custom = customs[updated.id] ?: CustomMetadata(updated.id)
@@ -51,6 +63,7 @@ public class ScannedBookRepoImpl(
       // order: cancellation after the commit must not leave the caches behind
       withContext(NonCancellable) {
         db.withTransaction {
+          if (replacements.isNotEmpty()) db.chapterDao().insertAll(replacements)
           if (changed.isNotEmpty()) db.bookContentDao().insertAll(changed)
           if (move != null) {
             moveBookmarks(move, updated.id)
@@ -62,6 +75,7 @@ public class ScannedBookRepoImpl(
           }
           if (renamed != null) customRepo.write(renamed)
         }
+        if (replacements.isNotEmpty()) chapterRepo.publish(replacements)
         if (renamed != null) customRepo.publish(renamed)
         if (changed.isNotEmpty()) contentRepo.publish(books, changed)
       }

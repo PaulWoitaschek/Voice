@@ -57,7 +57,7 @@ class PositionUpdater(
     flushPosition()
   }
 
-  internal fun applySavedPosition(seek: () -> Unit) {
+  internal inline fun applySavedPosition(seek: () -> Unit) {
     applying = true
     try {
       seek()
@@ -155,6 +155,18 @@ class PositionUpdater(
 
   suspend fun flushPositionNow() {
     flushPosition()?.join()
+  }
+
+  internal suspend fun flushForFileChange(): Boolean {
+    val position = player?.playbackPosition() ?: return false
+    suspend fun saved(): Boolean {
+      val current = bookRepo.get(position.bookId)?.content ?: return false
+      return current.currentChapter == position.chapterId &&
+        current.positionInChapter == position.time
+    }
+    if (position == ignoredPosition || saved()) return true
+    flushPositionNow()
+    return saved()
   }
 
   fun saveAndRelease() {

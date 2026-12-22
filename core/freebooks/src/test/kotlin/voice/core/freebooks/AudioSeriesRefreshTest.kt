@@ -8,9 +8,11 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -34,6 +36,8 @@ import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 
@@ -75,9 +79,25 @@ class AudioSeriesRefreshTest {
       coEvery { isDownloaded(any()) } answers { firstArg<ChapterId>() in downloaded }
       every { states } returns downloadStates
     }
+  private val live = MutableStateFlow<LivePlaybackState?>(null)
+  private var pendingLoad = false
+  private val playback = FileChangePlayback { ids, save ->
+    if (pendingLoad) {
+      pendingLoad = false
+      return@FileChangePlayback FileChangeResult.Deferred
+    }
+    val loaded = live.value
+    if (loaded != null && loaded.bookId in ids) {
+      if (loaded.wantsPlayback) return@FileChangePlayback FileChangeResult.Deferred
+      bookRepository.updateBook(loaded.bookId) {
+        it.copy(currentChapter = loaded.chapterId, positionInChapter = loaded.positionMs)
+      }
+    }
+    if (save()) FileChangeResult.Saved else FileChangeResult.Rejected
+  }
   private val playerController =
     mockk<PlayerController>(relaxUnitFun = true) {
-      coEvery { livePlaybackState(any()) } returns null
+      every { livePlaybackStateFlow(any()) } returns live
     }
   private val store = AudioSeriesStore(MemoryDataStore(emptyMap<String, StoredAudioSeries>()))
   private var now = Instant.fromEpochMilliseconds(1_000_000_000)
@@ -104,6 +124,7 @@ class AudioSeriesRefreshTest {
         downloads = downloads,
         currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)),
         playerController = playerController,
+        playback = playback,
         seriesStore = store,
         clock = clock,
       )
@@ -115,6 +136,7 @@ class AudioSeriesRefreshTest {
         fileChanges = fileChanges,
         downloads = downloads,
         playerController = playerController,
+        playback = playback,
         clock = clock,
       )
   }
@@ -381,17 +403,72 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
-  fun `a moved episode keeps the live place even when the last save lags behind`() = runTest {
+  fun `a moved episode uses the last position on pause`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000)
-    coEvery { playerController.livePlaybackState(id) } returns
-      LivePlaybackState(id, ChapterId(url("2")), 111_000, true, 1F)
+    val playing = LivePlaybackState(id, ChapterId(url("2")), 111_000, true, 1F)
+    live.value = playing
     server.enqueue(MockResponse(body = renamedEpisode("new")))
 
-    refresh.refresh(id)
+    val change = async { refresh.refresh(id) }
+    live.subscriptionCount.first { it > 0 }
+    assertEquals(ChapterId(url("2")), contentRepo.get(id)!!.currentChapter)
+    live.value = playing.copy(isPlaying = false, wantsPlayback = false, positionMs = 123_000)
+    change.await()
 
     assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
-    assertEquals(111_000, contentRepo.get(id)!!.positionInChapter)
+    assertEquals(123_000, contentRepo.get(id)!!.positionInChapter)
+    verify(exactly = 0) { playerController.refreshSeries(id) }
+  }
+
+  @Test
+  fun `a pending load while paused gives the player time before another attempt`() = runTest {
+    addSeries(episodes = 3)
+    live.value = LivePlaybackState(id, ChapterId(url("2")), 90_000, false, 1F)
+    pendingLoad = true
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+
+    val start = testScheduler.currentTime
+    refresh.refresh(id)
+
+    assertTrue(testScheduler.currentTime > start)
+    assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
+  }
+
+  @Test
+  fun `an episode downloaded before pause keeps its file`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000)
+    val playing = LivePlaybackState(id, ChapterId(url("2")), 111_000, true, 1F)
+    live.value = playing
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+
+    val change = async { refresh.refresh(id) }
+    live.subscriptionCount.first { it > 0 }
+    downloaded += playing.chapterId
+    live.value = playing.copy(isPlaying = false, wantsPlayback = false)
+    change.await()
+
+    assertEquals(playing.chapterId, contentRepo.get(id)!!.currentChapter)
+    assertEquals(3, contentRepo.get(id)!!.chapters.size)
+  }
+
+  @Test
+  fun `a download canceled before pause stays canceled`() = runTest {
+    addSeries(episodes = 3)
+    val playing = LivePlaybackState(id, ChapterId(url("2")), 111_000, true, 1F)
+    live.value = playing
+    downloadStates.value = mapOf(id to BookDownloadState.Downloading(0.5F, 500, 1000, null))
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+
+    val change = async { refresh.refresh(id) }
+    live.subscriptionCount.first { it > 0 }
+    downloadStates.value = emptyMap()
+    live.value = playing.copy(isPlaying = false, wantsPlayback = false)
+    change.await()
+
+    assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
+    coVerify(exactly = 0) { downloads.download(id) }
   }
 
   @Test
@@ -468,6 +545,7 @@ class AudioSeriesRefreshTest {
   @Test
   fun `a book that plays goes on and gets the new episode`() = runTest {
     addSeries(episodes = 2)
+    live.value = LivePlaybackState(id, ChapterId(url("2")), 111_000, true, 1F)
     server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
 
     refresh.refresh(id)
@@ -512,6 +590,7 @@ class AudioSeriesRefreshTest {
         fileChanges = fileChanges,
         downloads = downloads,
         playerController = playerController,
+        playback = playback,
         clock = clock,
       )
     now += 25.hours

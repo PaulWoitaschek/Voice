@@ -79,6 +79,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.FileChangeResult
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
@@ -217,7 +218,7 @@ class VoicePlayerTest {
         }
     }
   private val playState = PlayStateManager()
-  private val coordinator = PlaybackCoordinator(playState)
+  private val coordinator = PlaybackCoordinator(playState, historyRecorder)
   private val loadedProgress = LoadedBookProgress(repository, coordinator)
   private val remoteProgress =
     RemoteProgressImpl(
@@ -1691,6 +1692,177 @@ class VoicePlayerTest {
       assertTrue(player.playWhenReady)
       assertEquals(3, player.mediaItemCount)
       assertTrue(player.currentMediaItemIndex > 0)
+    }
+  }
+
+  @Test
+  fun `a file change waits for the book that plays and leaves other books free`() = scope.runTest {
+    withPausedBook { _, book ->
+      player.play()
+      assertEquals(
+        FileChangeResult.Deferred,
+        coordinator.changeFiles(setOf(book.id)) { error("playing") },
+      )
+      assertEquals(FileChangeResult.Saved, coordinator.changeFiles(setOf(BookId("other"))) { true })
+      assertTrue(player.playWhenReady)
+      assertEquals(book.id, player.currentBookId())
+    }
+  }
+
+  @Test
+  fun `new lengths use the paused position and ignore a late save from the old playlist`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        player.seekTo(1, 20_000)
+        awaitReady()
+        runCurrent()
+        currentBook = book
+
+        val result =
+          coordinator.changeFiles(setOf(book.id)) {
+            assertEquals(80_000L, currentBook.position)
+            currentBook = currentBook.update { it.copy(positionInChapter = 30_000) }
+            updater.onPlaybackStateChanged(Player.STATE_IDLE)
+            true
+          }
+        runCurrent()
+
+        assertEquals(FileChangeResult.Saved, result)
+        assertEquals(30_000L, currentBook.content.positionInChapter)
+        awaitReady()
+        player.shouldHavePosition(1, 30_000L)
+        assertFalse(player.playWhenReady)
+      }
+    }
+
+  @Test
+  fun `a failed save of the latest position keeps the old files`() = scope.runTest {
+    withPausedBook { _, book ->
+      player.seekTo(1, 20_000)
+      awaitReady()
+      runCurrent()
+      currentBook = book
+      coEvery { repository.updateBook(book.id, any()) } throws FileNotFoundException()
+
+      val result = coordinator.changeFiles(setOf(book.id)) { error("stale position") }
+
+      assertEquals(FileChangeResult.Rejected, result)
+      assertEquals(book.id, player.currentBookId())
+      player.shouldHavePosition(1, 20_000)
+      assertFalse(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `a headset Play during a file change starts from the new place`() = scope.runTest {
+    withPausedBook { _, book ->
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      val committed = CompletableDeferred<Unit>()
+      val save = async {
+        coordinator.changeFiles(setOf(book.id)) {
+          committed.await()
+          currentBook = book.update { it.copy(positionInChapter = 25_000) }
+          true
+        }
+      }
+      runCurrent()
+      player.play()
+      committed.complete(Unit)
+      assertEquals(FileChangeResult.Saved, save.await())
+      runCurrent()
+      awaitReady()
+      assertTrue(player.playWhenReady)
+      assertEquals(25_000L, historyEvents.single().time)
+      assertEquals(ListeningEvent.Source.Headset, historyEvents.single().source)
+    }
+  }
+
+  @Test
+  fun `a direct seek during replacement follows the chapter through new marks`() = scope.runTest {
+    withPausedBook { _, book ->
+      val result =
+        coordinator.changeFiles(setOf(book.id)) {
+          player.seekTo(0, 25_000)
+          val first =
+            book.chapters
+              .first()
+              .copy(markData = listOf(MarkData(0, "One"), MarkData(10_000, "Two")))
+          currentBook = book.copy(chapters = listOf(first, book.chapters.last()))
+          true
+        }
+      assertEquals(FileChangeResult.Saved, result)
+      awaitReady()
+      runCurrent()
+      player.shouldHavePosition(1, 15_000)
+      assertEquals(25_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a file change retires a jump only when it replaces that book`() = scope.runTest {
+    withPausedBook { _, book ->
+      val from = PlaybackPosition(book.id, book.chapters.last().id, 10_000)
+      historyRecorder.record(
+        ListeningEvent.Type.Seek,
+        ListeningEvent.Source.App,
+        from,
+        startOfTheBook(),
+      )
+      val jump = checkNotNull(historyRecorder.lastJump.value)
+      assertEquals(FileChangeResult.Saved, coordinator.changeFiles(setOf(BookId("other"))) { true })
+      assertEquals(FileChangeResult.Rejected, coordinator.changeFiles(setOf(book.id)) { false })
+      assertEquals(jump, historyRecorder.lastJump.value)
+      assertEquals(FileChangeResult.Saved, coordinator.changeFiles(setOf(book.id)) { true })
+      assertNull(historyRecorder.lastJump.value)
+    }
+  }
+
+  @Test
+  fun `service release during the final read cannot restore the old position`() = scope.runTest {
+    withPausedBook { _, book ->
+      val result =
+        coordinator.changeFiles(setOf(book.id)) {
+          currentBook = book.update { it.copy(positionInChapter = 25_000) }
+          coEvery { repository.get(book.id) } answers
+            {
+              activePlayback.detach()
+              updater.saveAndRelease()
+              currentBook
+            }
+          true
+        }
+      runCurrent()
+      assertEquals(FileChangeResult.Saved, result)
+      assertEquals(25_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a car queue selection follows the requested file through replacement`() = scope.runTest {
+    withPausedBook { _, book ->
+      val result =
+        coordinator.changeFiles(setOf(book.id)) {
+          player.seekToDefaultPosition(1)
+          val first =
+            book.chapters
+              .first()
+              .copy(markData = listOf(MarkData(0, "One"), MarkData(10_000, "Two")))
+          currentBook = book.copy(chapters = listOf(first, book.chapters.last()))
+          true
+        }
+      assertEquals(FileChangeResult.Saved, result)
+      awaitReady()
+      runCurrent()
+      player.shouldHavePosition(2, 0)
+    }
+  }
+
+  @Test
+  fun `a rejected file change keeps the paused playlist`() = scope.runTest {
+    withPausedBook { _, book ->
+      assertEquals(FileChangeResult.Rejected, coordinator.changeFiles(setOf(book.id)) { false })
+      assertEquals(book.id, player.currentBookId())
+      assertFalse(player.playWhenReady)
     }
   }
 

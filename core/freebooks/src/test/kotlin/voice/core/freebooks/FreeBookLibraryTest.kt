@@ -26,6 +26,8 @@ import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
 
 class FreeBookLibraryTest {
@@ -59,6 +61,10 @@ class FreeBookLibraryTest {
       downloads = downloads,
       currentBookStore = currentBookStore,
       playerController = playerController,
+      playback =
+        FileChangePlayback { _, save ->
+          if (save()) FileChangeResult.Saved else FileChangeResult.Rejected
+        },
       seriesStore = seriesStore,
       clock = clock,
     )
@@ -265,6 +271,7 @@ class FreeBookLibraryTest {
         contentRepo = contentRepo,
         chapterRepo = chapterRepo,
         fileChanges = mockk(),
+        playback = mockk(),
         bookRepository = bookRepository,
         downloads = downloads,
         currentBookStore = currentBookStore,

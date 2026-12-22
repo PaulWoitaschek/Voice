@@ -126,7 +126,15 @@ class AccountSwitchTest {
     AudiobookshelfSync(
       accounts,
       http,
-      LibrarySync(http, contents, books, chapters, mockk(), accounts),
+      LibrarySync(
+        http,
+        contents,
+        books,
+        chapters,
+        mockk(),
+        accounts,
+        PlaybackCoordinator(state, mockk(relaxUnitFun = true)),
+      ),
       ProgressSync(
         http,
         books,
@@ -135,7 +143,7 @@ class AccountSwitchTest {
         player,
         RemoteProgressImpl(
           books,
-          PlaybackCoordinator(state),
+          PlaybackCoordinator(state, mockk(relaxUnitFun = true)),
           mockk { coEvery { applyIfLoaded(any()) } returns null },
           LastPlaybackSpeedStore(MemoryDataStore(1F)),
         ),

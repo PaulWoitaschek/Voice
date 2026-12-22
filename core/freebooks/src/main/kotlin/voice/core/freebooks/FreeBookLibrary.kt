@@ -2,7 +2,9 @@ package voice.core.freebooks
 
 import dev.zacsweers.metro.Inject
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -20,6 +22,8 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.FileChangeRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
 
 @Inject
@@ -31,6 +35,7 @@ class FreeBookLibrary(
   private val downloads: ServerDownloads,
   private val currentBookStore: CurrentBookStore,
   private val playerController: PlayerController,
+  private val playback: FileChangePlayback,
   private val seriesStore: AudioSeriesStore,
   private val clock: Clock,
 ) {
@@ -102,7 +107,7 @@ class FreeBookLibrary(
         ),
       )
     } else {
-      val saved =
+      suspend fun save() =
         fileChanges.replace(removed, chapters, moved::episodePosition) { current ->
           val place =
             (moved[current.currentChapter] ?: current.currentChapter).takeIf { it in chapterIds }
@@ -114,6 +119,7 @@ class FreeBookLibrary(
             metadata = metadata,
           )
         }
+      val saved = playerController.changeEpisodes(id) { playback.changeFiles(setOf(id), ::save) }
       if (saved) seriesStore.updateData { it + (series.identifier to stored) }
     }
     return id
@@ -132,6 +138,23 @@ class FreeBookLibrary(
 
   suspend fun restore(bookId: BookId) {
     bookRepository.updateBook(bookId) { it.copy(isActive = true) }
+  }
+}
+
+internal suspend fun PlayerController.changeEpisodes(
+  id: BookId,
+  change: suspend () -> FileChangeResult,
+): Boolean {
+  while (true) {
+    when (change()) {
+      FileChangeResult.Saved -> return true
+      FileChangeResult.Rejected -> return false
+      FileChangeResult.Deferred -> {
+        livePlaybackStateFlow(id).first { it?.wantsPlayback != true }
+        // guard: a load or seek can still need the main thread while playback is paused
+        delay(200.milliseconds)
+      }
+    }
   }
 }
 

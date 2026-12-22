@@ -21,6 +21,8 @@ import voice.core.data.fitIntoOneBook
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.FileChangeRepo
 import voice.core.logging.api.Logger
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
 
 private val READ_EVERY = 1.days
@@ -34,6 +36,7 @@ class AudioSeriesRefresh(
   private val fileChanges: FileChangeRepo,
   private val downloads: ServerDownloads,
   private val playerController: PlayerController,
+  private val playback: FileChangePlayback,
   private val clock: Clock,
 ) {
 
@@ -55,7 +58,18 @@ class AudioSeriesRefresh(
       series
     }
     val feed = catalog.feed(series.feedUrl) ?: return
-    val book = bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return
+    val _ = playerController.changeEpisodes(bookId) { applyFeed(bookId, identifier, series, feed) }
+  }
+
+  private suspend fun applyFeed(
+    bookId: BookId,
+    identifier: String,
+    series: StoredAudioSeries,
+    feed: AudioSeriesFeed,
+  ): FileChangeResult {
+    if (store.data.first()[identifier] != series) return FileChangeResult.Rejected
+    val book =
+      bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return FileChangeResult.Rejected
     val before = book.content.chapters
     val episodes = feed.episodes.map { it.toChapter() }
     val inFeed = episodes.mapTo(mutableSetOf()) { it.id }
@@ -75,13 +89,11 @@ class AudioSeriesRefresh(
       }
     val updated = retained.filterNotNull() + added.values
     val chapters = updated.map { it.id }
-    if (!chapters.fitIntoOneBook()) return
+    if (!chapters.fitIntoOneBook()) return FileChangeResult.Rejected
     if (chapters == before) {
       rememberGuids(identifier, series, chapters, guids)
-      return
+      return FileChangeResult.Saved
     }
-    val download = downloads.states.first()[bookId]
-    Logger.d("A series has ${chapters.size} episodes, before it had ${before.size}")
 
     // guard: an existing episode keeps the duration the player found, including ads
     val newFiles = updated.filter { it.id !in existing }
@@ -91,30 +103,29 @@ class AudioSeriesRefresh(
           if (chapter != null && chapter.id != before[index]) before[index] to chapter.id else null
         }
         .toMap()
-    // guard: when a file moves, the player can be ahead of the last saved position
-    val live =
-      if (before.any { it !in inFeed }) playerController.livePlaybackState(bookId) else null
-    val applied =
-      fileChanges.replace(book.content, newFiles, moved::episodePosition) { content ->
-        val latest =
-          if (
-            live != null &&
-              live.chapterId == content.currentChapter &&
-              content.positionInChapter == book.content.positionInChapter
-          ) {
-            content.copy(positionInChapter = live.positionMs)
-          } else content
-        latest.withEpisodes(retained, updated)
+    var continueDownload = false
+    suspend fun save(): Boolean {
+      if (newFiles.isNotEmpty()) {
+        val download = downloads.states.first()[bookId]
+        continueDownload =
+          download is BookDownloadState.Downloaded || download is BookDownloadState.Downloading
       }
-    if (!applied) return
-    rememberGuids(identifier, series, chapters, guids)
-    playerController.refreshSeries(bookId)
-    if (
-      newFiles.isNotEmpty() &&
-        (download is BookDownloadState.Downloaded || download is BookDownloadState.Downloading)
-    ) {
-      downloads.download(bookId)
+      return fileChanges.replace(book.content, newFiles, moved::episodePosition) { content ->
+        content.withEpisodes(retained, updated)
+      }
     }
+    val appending = chapters.take(before.size) == before
+    if (appending) {
+      if (!save()) return FileChangeResult.Rejected
+      playerController.refreshSeries(bookId)
+    } else {
+      val result = playback.changeFiles(setOf(bookId), ::save)
+      if (result != FileChangeResult.Saved) return result
+    }
+    Logger.d("A series has ${chapters.size} episodes, before it had ${before.size}")
+    rememberGuids(identifier, series, chapters, guids)
+    if (continueDownload) downloads.download(bookId)
+    return FileChangeResult.Saved
   }
 
   private suspend fun rememberGuids(

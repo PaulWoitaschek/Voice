@@ -80,7 +80,7 @@ class LibrarySessionCallbackTest {
   private val voicePlayer = mockk<VoicePlayer>(relaxed = true)
   private val positionUpdater = mockk<PositionUpdater>(relaxUnitFun = true)
   private val coordinator =
-    PlaybackCoordinator(PlayStateManager()).apply {
+    PlaybackCoordinator(PlayStateManager(), mockk(relaxUnitFun = true)).apply {
       session = mockk<ActivePlayback> { every { this@mockk.player } returns voicePlayer }
     }
   private val notificationSession =

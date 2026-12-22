@@ -1,5 +1,7 @@
 package voice.core.playback
 
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -7,12 +9,15 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.repo.BookRepository
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.session.search.book
 
@@ -30,8 +35,48 @@ class RemoteProgressTest {
   private val proposal = RemotePosition(original, chapter.id, 30_000, Instant.fromEpochSeconds(42))
 
   @Test
+  fun `a queued import retries when the same files change length`() = runTest {
+    val first = chapter.copy(duration = 60_000)
+    val second = first.copy(id = ChapterId("second"))
+    var current = book(listOf(first, second), positionInChapter = 5_000)
+    val jump = RemotePosition(current, second.id, 10_000, proposal.playedAt)
+    val repo =
+      mockk<BookRepository> {
+        coEvery { get(current.id) } answers { current }
+        coEvery { updateBooks(setOf(current.id), any()) } answers
+          {
+            current = current.update(secondArg<(BookContent) -> BookContent>())
+          }
+      }
+    val coordinator = PlaybackCoordinator(PlayStateManager(), mockk(relaxUnitFun = true))
+    val progress =
+      RemoteProgressImpl(
+        repo,
+        coordinator,
+        mockk { coEvery { applyIfLoaded(any()) } returns null },
+        LastPlaybackSpeedStore(MemoryDataStore(1F)),
+      )
+
+    val queued = coordinator.writeRemotePositions {
+      val result = async { progress.apply(listOf(jump)) }
+      runCurrent()
+      current =
+        current.copy(
+          chapters = listOf(first.copy(duration = 80_000), second.copy(duration = 40_000)),
+        )
+      result
+    }
+
+    assertEquals(RemotePositionResult.Retry, queued.await()[current.id])
+    assertEquals(5_000L, current.position)
+    val retry = RemotePosition(current, first.id, 70_000, jump.playedAt)
+    assertEquals(RemotePositionResult.Applied, progress.apply(listOf(retry))[current.id])
+    assertEquals(70_000L, current.position)
+  }
+
+  @Test
   fun `only a position change for the same book blocks an import`() = runTest {
-    val coordinator = PlaybackCoordinator(PlayStateManager())
+    val coordinator = PlaybackCoordinator(PlayStateManager(), mockk(relaxUnitFun = true))
     coordinator.command(original.id, CommandEffect.Settings) {
       assertFalse(coordinator.busy(original.id))
     }
@@ -58,7 +103,7 @@ class RemoteProgressTest {
   @Test
   fun `overlapping commands protect the position until the last command completes or is cancelled`() =
     runTest {
-      val coordinator = PlaybackCoordinator(PlayStateManager())
+      val coordinator = PlaybackCoordinator(PlayStateManager(), mockk(relaxUnitFun = true))
       val gate = CompletableDeferred<Unit>()
       val pending = launch {
         coordinator.command(original.id, CommandEffect.Position) { gate.await() }

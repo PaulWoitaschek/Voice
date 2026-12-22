@@ -3,6 +3,7 @@ package voice.core.playback.session
 import dev.zacsweers.metro.Inject
 import kotlin.math.abs
 import voice.core.data.Book
+import voice.core.data.BookId
 import voice.core.data.ListeningEvent
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
@@ -36,6 +37,10 @@ class ActivePlayback(
   }
 
   internal fun position(): PlaybackPosition? = player.playbackPosition()
+
+  internal fun playingOrSeeking(ids: Set<BookId>): Boolean =
+    player.currentBookId() in ids &&
+      (player.playbackFacts().wantsPlayback || player.pendingSeeks > 0)
 
   internal fun applyMarkIfLoaded(book: Book) {
     if (player.currentBookId() != book.id) return

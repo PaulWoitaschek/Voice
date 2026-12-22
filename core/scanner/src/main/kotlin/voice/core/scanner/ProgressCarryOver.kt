@@ -4,11 +4,13 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import dev.zacsweers.metro.Inject
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.FileFingerprint
 import voice.core.data.fingerprints
@@ -17,6 +19,8 @@ import voice.core.data.repo.BookMove
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.ScannedBookRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 
 // platform: Audio files show up under a new book id when a folder's mode changes, when a folder is
 // added again through another
@@ -26,15 +30,45 @@ import voice.core.data.store.CurrentBookStore
 internal class ProgressCarryOver(
   private val scannedBooks: ScannedBookRepo,
   private val currentBookStore: CurrentBookStore,
+  private val playback: FileChangePlayback,
 ) {
   suspend fun save(
     stored: BookContent?,
     content: BookContent,
     previousBooks: PreviousBooks,
+    parseResult: ChapterParseResult,
   ) {
-    val move = previousBooks.of(content)
-    if (move == null && stored == content) return
-    val movedIds = scannedBooks.save(stored, content, move)
+    val move = previousBooks.of(content, parseResult.chapters)
+    val replacements = parseResult.replacements
+    if (replacements.isEmpty()) {
+      if (move == null && (stored == null || stored.chapters == content.chapters)) {
+        if (stored != content) {
+          val _ = scannedBooks.save(stored, content, move, replacements)
+        }
+        return
+      }
+      // order: A split can leave the old book selected if the process stops after the database
+      // write.
+      if (
+        move != null &&
+          stored == content &&
+          !previousBooks.hasActiveSource(move) &&
+          currentBookStore.data.first() !in move.books
+      )
+        return
+    }
+    val affected = move?.books.orEmpty().keys + content.id
+    var moved: Set<BookId>? = null
+    val result =
+      playback.changeFiles(affected) {
+        moved = scannedBooks.save(stored, content, move, replacements)
+        moved != null
+      }
+    if (result != FileChangeResult.Saved) {
+      affected.forEach { previousBooks.skipped[it] = result }
+      return
+    }
+    val movedIds = moved.orEmpty()
     if (movedIds.isEmpty()) return
     currentBookStore.updateData { current ->
       if (current in movedIds) content.id else current
@@ -67,6 +101,7 @@ internal class PreviousBooks(
   scanned: Set<BookId>,
   private val chapterRepo: ChapterRepo,
 ) {
+  val skipped = ConcurrentHashMap<BookId, FileChangeResult>()
 
   private val books = library.filter { it.id !in scanned }
   private val returning = library.filter { it.id in scanned }.groupBy { it.addedAt }
@@ -82,13 +117,15 @@ internal class PreviousBooks(
   private val byPlayback = compareBy<BookContent> { it.lastPlayedAt }.thenBy { it.isActive }
   private var byFiles: Map<List<FileFingerprint>, BookContent>? = null
 
-  suspend fun of(content: BookContent): BookMove? = mutex.withLock {
+  fun hasActiveSource(move: BookMove): Boolean = move.books.keys.any { it in inLibrary }
+
+  suspend fun of(content: BookContent, chapters: List<Chapter>): BookMove? = mutex.withLock {
     val isNew = content.id !in inLibrary
     val documents = sharingDocuments(content, isNew)
-    val hasActiveDocuments = documents?.books.orEmpty().keys.any { it in inLibrary }
+    val hasActiveDocuments = documents != null && hasActiveSource(documents)
     val move =
       if (isNew && !hasActiveDocuments) {
-        val files = withSameFiles(content.chapters)
+        val files = withSameFiles(chapters)
         if (documents == null || files?.sameBook in inLibrary) files else documents
       } else documents
     // guard: only one copy can take the notes, position and selection of each file
@@ -125,8 +162,8 @@ internal class PreviousBooks(
     )
   }
 
-  private suspend fun withSameFiles(chapters: List<ChapterId>): BookMove? {
-    val files = chapterRepo.fingerprints(chapters) ?: return null
+  private suspend fun withSameFiles(chapters: List<Chapter>): BookMove? {
+    val files = chapters.fingerprints() ?: return null
     val book = byFiles()[files] ?: return null
     // guard: A previous scan may have already moved this book and left its old path inactive.
     if (
@@ -136,7 +173,7 @@ internal class PreviousBooks(
       return null
     return BookMove(
       books = mapOf(book.id to book.chapters),
-      chapters = book.chapters.zip(chapters).toMap(),
+      chapters = book.chapters.zip(chapters) { old, new -> old to new.id }.toMap(),
       sameBook = book.id,
     )
   }
