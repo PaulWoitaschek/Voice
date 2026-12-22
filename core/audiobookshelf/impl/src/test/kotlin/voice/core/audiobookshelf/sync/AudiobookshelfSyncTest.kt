@@ -79,7 +79,10 @@ class AudiobookshelfSyncTest {
         )
     }
   private val librarySync = mockk<LibrarySync>(relaxUnitFun = true)
-  private val progressSync = mockk<ProgressSync>(relaxUnitFun = true)
+  private val progressSync =
+    mockk<ProgressSync>(relaxUnitFun = true) {
+      every { beginRead() } returns 0L
+    }
   private val bookmarkSync = mockk<BookmarkSync>(relaxUnitFun = true)
 
   private val stats = mockk<ListeningStatsRepo>(relaxUnitFun = true)
@@ -129,7 +132,7 @@ class AudiobookshelfSyncTest {
   fun `a server response for a different listener cannot start a sync`() = runTest {
     coEvery { api.me() } returns AbsUser("other", "other", mediaProgress = firstProgress)
     sync.syncNow(account)
-    coVerify(exactly = 0) { progressSync.syncAll(any(), any(), any()) }
+    coVerify(exactly = 0) { progressSync.syncAll(any(), any(), any(), any()) }
     coVerify(exactly = 0) { librarySync.sync(any()) }
   }
 
@@ -179,7 +182,7 @@ class AudiobookshelfSyncTest {
     sync.syncNow(account)
 
     coVerifyOrder {
-      progressSync.syncAll(account, firstProgress, beforeLibrary = true)
+      progressSync.syncAll(account, firstProgress, 0L, beforeLibrary = true)
       librarySync.sync(account)
     }
   }
@@ -190,9 +193,31 @@ class AudiobookshelfSyncTest {
 
     coVerifyOrder {
       librarySync.sync(account)
-      progressSync.syncAll(account, secondProgress, beforeLibrary = false)
+      progressSync.syncAll(account, secondProgress, 0L, beforeLibrary = false)
       bookmarkSync.sync(account, bookmarks, emptyList())
     }
+  }
+
+  @Test
+  fun `a response without bookmarks leaves local notes alone`() = runTest {
+    coEvery { api.me() } returns
+      audiobookshelfJson.decodeFromString<AbsUser>("""{"id":"user","username":"paul"}""")
+
+    sync.syncNow(account)
+
+    coVerify(exactly = 0) { bookmarkSync.sync(any(), any(), any()) }
+  }
+
+  @Test
+  fun `an explicit empty bookmark list can confirm a deletion`() = runTest {
+    coEvery { api.me() } returns
+      audiobookshelfJson.decodeFromString<AbsUser>(
+        """{"id":"user","username":"paul","bookmarks":[]}""",
+      )
+
+    sync.syncNow(account)
+
+    coVerify(exactly = 1) { bookmarkSync.sync(account, emptyList(), emptyList()) }
   }
 
   @Test
@@ -202,8 +227,8 @@ class AudiobookshelfSyncTest {
 
     sync.syncNow(account)
 
-    coVerify { progressSync.syncAll(account, firstProgress, beforeLibrary = true) }
-    coVerify { progressSync.syncAll(account, secondProgress, beforeLibrary = false) }
+    coVerify { progressSync.syncAll(account, firstProgress, 0L, beforeLibrary = true) }
+    coVerify { progressSync.syncAll(account, secondProgress, 0L, beforeLibrary = false) }
   }
 
   @Test
@@ -213,7 +238,7 @@ class AudiobookshelfSyncTest {
     sync.syncNow(account)
 
     assertEquals(ServerReachability.Unreachable, sync.reachability.value)
-    coVerify(exactly = 0) { progressSync.syncAll(any(), any(), any()) }
+    coVerify(exactly = 0) { progressSync.syncAll(any(), any(), any(), any()) }
     coVerify(exactly = 0) { librarySync.sync(any()) }
   }
 
@@ -266,6 +291,21 @@ class AudiobookshelfSyncTest {
       ),
       sessions.captured,
     )
+  }
+
+  @Test
+  fun `each server request captures its own revision before reading`() = runTest {
+    every { progressSync.beginRead() } returnsMany listOf(10L, 15L)
+    sync.syncNow(account)
+
+    coVerifyOrder {
+      val _ = progressSync.beginRead()
+      val _ = api.me()
+      progressSync.syncAll(account, firstProgress, 10L, beforeLibrary = true)
+      val _ = progressSync.beginRead()
+      val _ = api.me()
+      progressSync.syncAll(account, secondProgress, 15L, beforeLibrary = false)
+    }
   }
 
   @Test

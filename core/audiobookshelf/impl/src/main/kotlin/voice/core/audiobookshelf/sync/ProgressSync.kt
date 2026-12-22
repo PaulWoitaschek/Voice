@@ -4,9 +4,11 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.IOException
-import kotlin.math.abs
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Instant
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
@@ -26,7 +28,6 @@ import voice.core.playback.PlayerController
 import voice.core.playback.RemotePosition
 import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgress
-import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 
 /**
@@ -46,59 +47,110 @@ internal class ProgressSync(
   private val accountStore: AccountStore,
 ) {
 
-  private val mutex = Mutex()
+  private class BookQueue {
+    val mutex = Mutex()
+    var confirmedAt = 0L
+  }
+
+  private val queues = ConcurrentHashMap<String, BookQueue>()
+
+  // order: the server can confirm the same position again while a read is in flight.
+  @Volatile private var revision = 0L
+
+  fun beginRead(): Long = revision
+
+  private fun queue(id: String): BookQueue = queues.computeIfAbsent(id) { BookQueue() }
 
   suspend fun syncAll(
     account: Account,
     serverProgress: List<AbsMediaProgress>,
+    beforeRead: Long,
     beforeLibrary: Boolean = false,
-  ) = mutex.withLock {
-    val progressByItem =
+  ) {
+    val byItem =
       serverProgress
         .filter { it.episodeId == null && it.libraryItemId != null }
         .associateBy { it.libraryItemId!! }
-    val syncedProgress = syncedProgressStore.data.first()
-    val changes = Changes()
-    bookRepository.all().forEach { stale ->
-      val itemId = account.itemId(stale.id) ?: return@forEach
-      // guard: read right before deciding, as sending the books before can take a while
-      val book = bookRepository.get(stale.id) ?: return@forEach
-      val server = progressByItem[itemId]
-      // guard: another length means the server replaced the files. A place set now moves when
-      // the library sync brings the new files, and then looks like a place of this device.
-      if (
-        beforeLibrary &&
-          server != null &&
-          abs(server.duration * 1000 - book.duration) > POSITION_TOLERANCE_MS
-      )
-        return@forEach
-      sync(account, book, syncedProgress[book.id.value], server, changes)
+    val pending = mutableMapOf<BookId, AbsMediaProgress?>()
+    accountStore.withLoginLock {
+      if (!accountStore.isCurrent(account)) return@withLoginLock
+      val current = syncedProgressStore.data.first()
+      val changes = Changes()
+      for (book in bookRepository.all()) {
+        val itemId = account.itemId(book.id) ?: continue
+        val server = byItem[itemId]
+        val synced = current[book.id.value]
+        // order: a report in flight owns this book until its reply arrives.
+        val queue = queues[book.id.value]
+        if (queue != null && (queue.mutex.isLocked || queue.confirmedAt > beforeRead)) {
+          pending[book.id] = server
+          continue
+        }
+        val action = book.decide(synced, server, wantsPlayback(book.id), beforeLibrary)
+        when (action) {
+          is ProgressAction.Send -> pending[book.id] = server
+          is ProgressAction.Local -> changes.add(book, action)
+        }
+      }
+      write(changes)
     }
-    write(account, changes)
+
+    coroutineScope {
+      for ((id, server) in pending) {
+        launch { reconcile(account, id, beforeRead, server, beforeLibrary) }
+      }
+    }
   }
 
-  suspend fun pull(
+  suspend fun pull(account: Account, bookId: BookId) {
+    val beforeRead = beginRead()
+    val server = read(account, bookId) ?: return
+    reconcile(account, bookId, beforeRead, server, beforeLibrary = true)
+  }
+
+  private suspend fun read(account: Account, bookId: BookId): AbsMediaProgress? {
+    val itemId = account.itemId(bookId) ?: return null
+    if (!accountStore.isCurrent(account)) return null
+    return try {
+      http.authenticatedApi(account).progress(itemId).body()
+    } catch (_: IOException) {
+      null
+    } catch (e: SerializationException) {
+      Logger.w(e, "The server answered in an unexpected way")
+      null
+    }
+  }
+
+  private suspend fun reconcile(
     account: Account,
-    bookId: BookId,
-  ) = mutex.withLock {
-    val itemId = account.itemId(bookId) ?: return@withLock
-    val server =
-      try {
-        http.authenticatedApi(account).progress(itemId).body()
-      } catch (_: IOException) {
-        null
-      } catch (e: SerializationException) {
-        Logger.w(e, "The server answered in an unexpected way")
-        null
-      } ?: return@withLock
-    val book = bookRepository.get(bookId) ?: return@withLock
-    val changes = Changes()
-    sync(account, book, syncedProgressStore.data.first()[bookId.value], server, changes)
-    write(account, changes)
+    id: BookId,
+    beforeRead: Long,
+    server: AbsMediaProgress?,
+    beforeLibrary: Boolean,
+  ) {
+    val _ =
+      withBook(account, id) { synced ->
+        // order: a reply can predate a rewind that the server has already confirmed.
+        val latest =
+          if (queue(id.value).confirmedAt > beforeRead) read(account, id) ?: return@withBook
+          else server
+        val book = bookRepository.get(id) ?: return@withBook
+        val action = book.decide(synced, latest, wantsPlayback(id), beforeLibrary)
+        when (action) {
+          is ProgressAction.Send ->
+            send(account, book.id, action.serverLastUpdate)?.let { remember(account, id, it) }
+          is ProgressAction.Local -> {
+            val changes = Changes()
+            changes.add(book, action)
+            accountStore.withLoginLock {
+              if (accountStore.isCurrent(account)) write(changes)
+            }
+          }
+        }
+      }
   }
 
-  private suspend fun write(account: Account, changes: Changes): Unit = accountStore.withLoginLock {
-    if (!accountStore.isCurrent(account)) return@withLoginLock
+  private suspend fun write(changes: Changes) {
     val results = remoteProgress.apply(changes.imports.map { it.first })
     for ((position, progress) in changes.imports) {
       val id = position.book.id
@@ -109,87 +161,71 @@ internal class ProgressSync(
         RemotePositionResult.Retry -> Unit
       }
     }
-    if (changes.synced.isNotEmpty()) syncedProgressStore.updateData { it + changes.synced }
+    confirm(changes.synced)
   }
 
-  suspend fun push(
+  private suspend fun confirm(changes: Map<String, SyncedProgress>) {
+    if (changes.isEmpty()) return
+    val _ = syncedProgressStore.updateData { it + changes }
+    revision++
+    for (id in changes.keys) queue(id).confirmedAt = revision
+  }
+
+  private suspend fun <T> withBook(
     account: Account,
-    bookId: BookId,
-  ): Boolean = mutex.withLock {
-    if (account.itemId(bookId) == null) return@withLock true
-    val book = bookRepository.get(bookId) ?: return@withLock true
-    val synced = syncedProgressStore.data.first()[bookId.value]
-    if (!book.movedAwayFrom(synced)) return@withLock true
-    val sent =
-      send(account, book, serverLastUpdate = synced?.serverLastUpdate ?: 0) ?: return@withLock false
-    remember(account, bookId, sent)
-    true
+    id: BookId,
+    action: suspend (SyncedProgress?) -> T,
+  ): T? {
+    if (account.itemId(id) == null) return null
+    return queue(id.value).mutex.withLock {
+      // order: wait for a batch import before reading the book.
+      val current =
+        accountStore.withLoginLock {
+          if (accountStore.isCurrent(account)) syncedProgressStore.data.first() else null
+        } ?: return@withLock null
+      action(current[id.value])
+    }
   }
 
-  suspend fun markSent(account: Account, book: Book) = mutex.withLock {
-    if (account.itemId(book.id) == null) return@withLock
-    val previous = syncedProgressStore.data.first()[book.id.value]
-    remember(
-      account,
-      book.id,
-      book.syncedProgress(serverLastUpdate = previous?.serverLastUpdate ?: 0),
-    )
+  suspend fun push(account: Account, bookId: BookId): Boolean =
+    withBook(account, bookId) { synced ->
+      val book = bookRepository.get(bookId) ?: return@withBook true
+      if (!book.movedAwayFrom(synced)) return@withBook true
+      val sent =
+        send(account, bookId, serverLastUpdate = synced?.serverLastUpdate ?: 0)
+          ?: return@withBook false
+      remember(account, bookId, sent)
+      true
+    } ?: true
+
+  suspend fun report(account: Account, bookId: BookId, send: suspend (Book) -> Boolean) {
+    val success =
+      withBook(account, bookId) { synced ->
+        val book = savedBook(bookId) ?: return@withBook true
+        if (!accountStore.isCurrent(account)) return@withBook true
+        if (!send(book)) return@withBook false
+        remember(account, bookId, book.syncedProgress(synced?.serverLastUpdate ?: 0))
+        true
+      }
+    if (success == false) {
+      val _ = push(account, bookId)
+    }
   }
 
-  private suspend fun sync(
-    account: Account,
-    book: Book,
-    synced: SyncedProgress?,
-    server: AbsMediaProgress?,
-    changes: Changes,
-  ) {
-    val localChanged = book.movedAwayFrom(synced)
-    val serverProgress = server?.let(book::progressOnServer)
-    // guard: what Voice sent itself comes back with a newer time, which isn't a change of another
-    // device
-    val serverChanged =
-      server != null &&
-        serverProgress != null &&
-        server.lastUpdate > (synced?.serverLastUpdate ?: -1) &&
-        (synced == null || serverProgress.differsFrom(synced))
-    if (
-      server != null &&
-        synced != null &&
-        !serverChanged &&
-        server.lastUpdate > synced.serverLastUpdate
-    ) {
-      changes.synced[book.id.value] = synced.copy(serverLastUpdate = server.lastUpdate)
-    }
-
-    when {
-      serverChanged &&
-        localChanged &&
-        (wantsPlayback(book.id) ||
-          book.content.lastPlayedAt.toEpochMilliseconds() > server.lastUpdate) -> {
-        send(account, book, server.lastUpdate)?.let { changes.synced[book.id.value] = it }
-      }
-      serverChanged -> if (!wantsPlayback(book.id)) changes.queueImport(book, serverProgress)
-      localChanged -> {
-        send(account, book, synced?.serverLastUpdate ?: 0)?.let {
-          changes.synced[book.id.value] = it
-        }
-      }
-    }
+  private suspend fun savedBook(id: BookId): Book? {
+    // order: A restart can undo a seek if the server confirms the position before Voice saves it.
+    playerController.savePositionForSync(id)
+    return bookRepository.get(id)
   }
 
   private suspend fun send(
     account: Account,
-    stored: Book,
+    bookId: BookId,
     serverLastUpdate: Long,
   ): SyncedProgress? {
-    val itemId = account.itemId(stored.id) ?: return null
+    val itemId = account.itemId(bookId) ?: return null
+    val book = savedBook(bookId) ?: return null
     if (!accountStore.isCurrent(account)) return null
-    // guard: while the book plays, the stored position lags behind
-    val book =
-      playerController
-        .livePlaybackState(stored.id)
-        ?.takeIf { it.wantsPlayback }
-        ?.let(stored::overlay) ?: stored
     val durationSeconds = book.duration / 1000.0
     val finished = book.isFinished
     val update =
@@ -230,7 +266,7 @@ internal class ProgressSync(
     progress: SyncedProgress,
   ) = accountStore.withLoginLock {
     if (!accountStore.isCurrent(account)) return@withLoginLock
-    val _ = syncedProgressStore.updateData { it + (bookId.value to progress) }
+    confirm(mapOf(bookId.value to progress))
   }
 }
 
@@ -241,42 +277,21 @@ private fun Book.syncedProgress(serverLastUpdate: Long) =
     serverLastUpdate = serverLastUpdate,
   )
 
-private fun Book.progressOnServer(server: AbsMediaProgress): SyncedProgress {
-  val serverPosition = (server.currentTime * 1000).toLong().coerceIn(0, duration)
-  return SyncedProgress(
-    // product: a book finished elsewhere ends up at its end here, unless it is already in its last
-    // seconds
-    positionMs =
-      if (server.isFinished && duration - serverPosition >= FINISHED_REMAINING_MS) {
-        duration
-      } else {
-        serverPosition
-      },
-    finished = server.isFinished,
-    serverLastUpdate = server.lastUpdate,
-  )
-}
-
-/** format: Small differences come from rounding the position to the seconds the server stores. */
-private fun Book.movedAwayFrom(progress: SyncedProgress?): Boolean {
-  if (progress == null) return position > 0
-  return isFinished != progress.finished ||
-    abs(position - progress.positionMs) > POSITION_TOLERANCE_MS
-}
-
-private fun SyncedProgress.differsFrom(other: SyncedProgress): Boolean {
-  return finished != other.finished || abs(positionMs - other.positionMs) > POSITION_TOLERANCE_MS
-}
-
-private const val POSITION_TOLERANCE_MS = 1_500
-
 private const val BOOK_START_MS = 1_000
 
 private class Changes {
   val synced = mutableMapOf<String, SyncedProgress>()
   val imports = mutableListOf<Pair<RemotePosition, SyncedProgress>>()
 
-  fun queueImport(book: Book, progress: SyncedProgress) {
+  fun add(book: Book, action: ProgressAction.Local) {
+    when (action) {
+      is ProgressAction.Import -> queueImport(book, action.progress)
+      is ProgressAction.Confirm -> synced[book.id.value] = action.progress
+      ProgressAction.Keep -> Unit
+    }
+  }
+
+  private fun queueImport(book: Book, progress: SyncedProgress) {
     val position =
       if (book.movedAwayFrom(progress)) book.positionAt(progress.positionMs)
       else BookPosition(book.content.currentChapter, book.content.positionInChapter)
