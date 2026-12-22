@@ -41,6 +41,7 @@ import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.player.VoicePlayer
+import voice.core.playback.player.disableChapterTimerFor
 import voice.core.playback.player.seekBackBy
 import voice.core.playback.session.MediaId
 import voice.core.playback.session.MediaItemProvider
@@ -53,7 +54,6 @@ import voice.core.playback.session.positionInMediaItem
 import voice.core.playback.session.startForPlay
 import voice.core.playback.session.toMediaIdOrNull
 import voice.core.sleeptimer.SleepTimer
-import voice.core.sleeptimer.SleepTimerState
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -170,13 +170,8 @@ class PlayerControllerImpl(
           startedBeforeMark = category == BookCategory.FINISHED && started,
         )
     }
-    if (
-      applied &&
-        category == BookCategory.FINISHED &&
-        currentBookStoreId.data.first() == bookId &&
-        sleepTimer.value.state.value is SleepTimerState.Enabled.WithEndOfChapter
-    ) {
-      sleepTimer.value.disable()
+    if (applied && category == BookCategory.FINISHED) {
+      sleepTimer.value.disableChapterTimerFor(bookId, currentBookStoreId)
     }
     applied
   }

@@ -240,6 +240,7 @@ class VoicePlayerTest {
       scope = scope,
       volumeGain = VolumeGain(VolumeGainSetter()),
       sleepTimer = sleepTimer,
+      currentBookStore = CurrentBookStore(currentBookStore) { true },
       analytics = analytics,
       historyRecorder = historyRecorder,
       commandSourceResolver = commandSourceResolver,
@@ -2280,6 +2281,22 @@ class VoicePlayerTest {
       playFromOutside(ListeningEvent.Source.Headset)
       runCurrent()
       assertStartedAtBeginning(ListeningEvent.Source.Headset)
+    }
+  }
+
+  @Test
+  fun `a remote finish keeps the chapter timer set for another book`() = scope.runTest {
+    withPausedBook { _, _ ->
+      seekToChapterTwo()
+      currentBookStore.updateData { BookId("other") }
+      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      val remote = currentBook.remoteJump().copy(progress = ReadingProgress.Finished)
+
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(remote))
+      awaitReady()
+
+      player.shouldHavePosition(1, 59_999)
+      assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
     }
   }
 
@@ -4671,12 +4688,14 @@ class VoicePlayerTest {
       sleepTimer.enable(SleepTimerMode.EndOfChapter)
 
       player.seekTo(1, 59_998)
+      runCurrent()
       assertEquals(
         expected = SleepTimerState.Enabled.WithEndOfChapter,
         actual = sleepTimer.state.value,
       )
 
       player.seekTo(1, 59_999)
+      runCurrent()
       assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
     }
 
@@ -4688,6 +4707,7 @@ class VoicePlayerTest {
     sleepTimer.enable(SleepTimerMode.TimedWithDuration(30.seconds))
 
     player.seekTo(1, 59_999)
+    runCurrent()
 
     assertEquals(
       expected = SleepTimerState.Enabled.WithDuration(30.seconds),
