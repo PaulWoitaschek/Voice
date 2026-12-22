@@ -19,8 +19,8 @@ import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
-import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.ChapterRepo
+import voice.core.data.repo.FileChangeRepo
 import voice.core.logging.api.Logger
 
 private const val PAGE_SIZE = 200
@@ -33,7 +33,7 @@ internal class LibrarySync(
   private val contentRepo: BookContentRepo,
   private val bookRepository: BookRepository,
   private val chapterRepo: ChapterRepo,
-  private val bookmarkRepo: BookmarkRepo,
+  private val fileChanges: FileChangeRepo,
   private val accountStore: AccountStore,
 ) {
 
@@ -136,11 +136,12 @@ internal class LibrarySync(
         skipBroken { item.chapters(account) }?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
       val existing = contentRepo.get(account.bookId(item.id))
       // order: read before the new chapters replace them under the same ids
-      val previousChapters = existing?.chapters?.mapNotNull { chapterRepo.get(it) }.orEmpty()
+      val previousChapters = existing?.let { previousFiles(it, chapters) }.orEmpty()
       FetchedBook(account, item, chapters, existing, previousChapters)
     }
-    chapterRepo.put(books.flatMap { it.chapters })
-    val (known, new) = books.partition { it.existing != null }
+    val (replaced, others) = books.partition { it.previousChapters.isNotEmpty() }
+    chapterRepo.put(others.flatMap { it.chapters })
+    val (known, new) = others.partition { it.existing != null }
     withContext(NonCancellable) {
       contentRepo.put(new.mapNotNull { it.content(current = null) })
       // guard: a pause or a seek takes the same lock, so each book is read again inside it
@@ -148,33 +149,34 @@ internal class LibrarySync(
       bookRepository.updateBooks(knownById.keys) { current ->
         knownById.getValue(current.id).content(current) ?: current
       }
-      known.forEach { book ->
-        book.existing!!.metadata.cover?.delete()
-        // guard: the books point at the new files right away, their bookmarks have to follow
-        moveBookmarks(book.existing, book.previousChapters, book.chapters)
-      }
+      known.forEach { it.existing!!.metadata.cover?.delete() }
+    }
+    for (book in replaced) {
+      val saved =
+        fileChanges.replace(
+          previous = book.existing!!,
+          files = book.chapters,
+          remap = { id, time ->
+            book.previousChapters.positionInBook(id, time)?.let(book.chapters::positionAt)
+          },
+          update = book::content,
+        )
+      if (saved) book.existing.metadata.cover?.delete()
     }
   }
 
-  // guard: bookmarks point into a file, and the server can replace the files of a book while the
-  // places in it stay
-  private suspend fun moveBookmarks(
-    existing: BookContent,
-    previousChapters: List<Chapter>,
-    chapters: List<Chapter>,
-  ) {
-    val chapterIds = chapters.map { it.id }.toSet()
-    bookmarkRepo
-      .bookmarks(existing)
-      .filter { it.chapterId !in chapterIds }
-      .forEach { bookmark ->
-        val positionInBook =
-          previousChapters.positionInBook(bookmark.chapterId, bookmark.time) ?: return@forEach
-        val position = chapters.positionAt(positionInBook)
-        bookmarkRepo.addBookmark(
-          bookmark.copy(chapterId = position.chapterId, time = position.positionInChapter),
-        )
+  private suspend fun previousFiles(existing: BookContent, chapters: List<Chapter>): List<Chapter> {
+    val old = existing.chapters.map { chapterRepo.get(it) ?: return emptyList() }
+    if (existing.chapters != chapters.map { it.id }) return old
+    return old
+      .takeIf {
+        old.indices.any { index ->
+          val file = old[index]
+          val next = chapters[index]
+          file.duration != next.duration || file.chapterMarks != next.chapterMarks
+        }
       }
+      .orEmpty()
   }
 }
 

@@ -12,6 +12,7 @@ import voice.core.audiobookshelf.chapterId
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookMetadata
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.MarkData
@@ -86,14 +87,12 @@ internal fun AbsLibraryItem.toBookContent(
   val series = metadata.series?.shown(existing?.metadata?.series)
   val position =
     existing?.let { content ->
-      if (content.currentChapter in chapterIds) {
-        BookPosition(content.currentChapter, content.positionInChapter)
-      } else {
-        // guard: the server replaced the files, the place in the book stays
-        previousChapters
-          .positionInBook(content.currentChapter, content.positionInChapter)
-          ?.let(chapters::positionAt)
-      }
+      previousChapters
+        .positionInBook(content.currentChapter, content.positionInChapter)
+        ?.let(chapters::positionAt)
+        ?: BookPosition(content.currentChapter, content.positionInChapter).takeIf {
+          it.chapterId in chapterIds
+        }
     } ?: BookPosition(chapterIds.first(), 0L)
   return BookContent(
     id = account.bookId(id),
@@ -137,11 +136,6 @@ internal fun AbsLibraryItem.toBookContent(
 internal fun List<AbsSeries>.shown(current: String?): AbsSeries? {
   return firstOrNull { it.name.equals(current, ignoreCase = true) } ?: firstOrNull()
 }
-
-internal data class BookPosition(
-  val chapterId: ChapterId,
-  val positionInChapter: Long,
-)
 
 internal fun Book.positionAt(positionMs: Long): BookPosition = chapters.positionAt(positionMs)
 

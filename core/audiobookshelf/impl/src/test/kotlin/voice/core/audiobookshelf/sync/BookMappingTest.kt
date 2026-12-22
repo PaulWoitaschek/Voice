@@ -17,6 +17,7 @@ import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.chapterId
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
+import voice.core.data.BookPosition
 import voice.core.data.ChapterMark
 import voice.core.data.CustomMetadata
 
@@ -236,6 +237,23 @@ class BookMappingTest {
     val updated = after.toBookContent(testAccount, chapters, existing, previousChapters)
 
     assertEquals(chapters.single().id, updated.currentChapter)
+    assertEquals(70_000, updated.positionInChapter)
+  }
+
+  @Test
+  fun `a different length of the first file keeps the time in the book even with the same files`() {
+    val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 60.0, "b.mp3")))
+    val old = before.chapters(testAccount)!!
+    val existing =
+      before
+        .toBookContent(testAccount, old, existing = null)
+        .copy(currentChapter = old[1].id, positionInChapter = 10_000)
+    val after = item(tracks = listOf(track(1, 0.0, 80.0, "a.mp3"), track(2, 80.0, 40.0, "b.mp3")))
+    val chapters = after.chapters(testAccount)!!
+
+    val updated = after.toBookContent(testAccount, chapters, existing, old)
+
+    assertEquals(chapters.first().id, updated.currentChapter)
     assertEquals(70_000, updated.positionInChapter)
   }
 

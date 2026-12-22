@@ -6,6 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -54,8 +55,9 @@ public class BookRepositoryImpl(
 
   override fun flow(id: BookId): Flow<Book?> {
     return combine(contentRepo.flow(id), customMetadataRepo.flow(id)) { content, custom ->
-      content?.book(custom)
-    }
+        content?.book(custom)
+      }
+      .distinctUntilChanged()
   }
 
   override suspend fun get(id: BookId): Book? {

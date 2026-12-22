@@ -26,13 +26,12 @@ import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
-import voice.core.data.Bookmark
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
-import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LivePlaybackState
@@ -46,6 +45,7 @@ class AudioSeriesRefreshTest {
   private val chapters = mutableMapOf<ChapterId, Chapter>()
   private val chapterRepo =
     mockk<ChapterRepo> {
+      coEvery { get(any<ChapterId>()) } answers { chapters[firstArg<ChapterId>()] }
       coEvery { put(any<List<Chapter>>()) } answers
         {
           firstArg<List<Chapter>>().forEach { chapters[it.id] = it }
@@ -67,8 +67,7 @@ class AudioSeriesRefreshTest {
           contentRepo.get(firstArg())?.let { contentRepo.put(update(it)) }
         }
     }
-  private val bookmarkRepo =
-    mockk<BookmarkRepo>(relaxUnitFun = true) { coEvery { bookmarks(any()) } returns emptyList() }
+  private val fileChanges = MemoryFileChangeRepo(contentRepo, chapterRepo)
   private val downloaded = mutableSetOf<ChapterId>()
   private val downloadStates = MutableStateFlow(emptyMap<BookId, BookDownloadState>())
   private val downloads =
@@ -100,7 +99,7 @@ class AudioSeriesRefreshTest {
       FreeBookLibrary(
         contentRepo = contentRepo,
         chapterRepo = chapterRepo,
-        bookmarkRepo = bookmarkRepo,
+        fileChanges = fileChanges,
         bookRepository = bookRepository,
         downloads = downloads,
         currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)),
@@ -113,8 +112,7 @@ class AudioSeriesRefreshTest {
         catalog = catalog,
         store = store,
         bookRepository = bookRepository,
-        chapterRepo = chapterRepo,
-        bookmarkRepo = bookmarkRepo,
+        fileChanges = fileChanges,
         downloads = downloads,
         playerController = playerController,
         clock = clock,
@@ -287,6 +285,8 @@ class AudioSeriesRefreshTest {
   fun `a different episode with the same title does not take the place or bookmarks`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000)
+    val bookmark = BookPosition(ChapterId(url("2")), 35_000)
+    fileChanges.bookmark = bookmark
     server.enqueue(
       MockResponse(
         body =
@@ -298,7 +298,7 @@ class AudioSeriesRefreshTest {
     refresh.refresh(id)
     assertEquals(ChapterId(url("3")), contentRepo.get(id)!!.currentChapter)
     assertEquals(0, contentRepo.get(id)!!.positionInChapter)
-    coVerify(exactly = 0) { bookmarkRepo.addBookmark(any()) }
+    assertEquals(bookmark, fileChanges.bookmark)
   }
 
   @Test
@@ -361,9 +361,8 @@ class AudioSeriesRefreshTest {
   fun `an episode with a new title and address keeps its place and bookmarks by guid`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000)
-    val bookmark = Bookmark(id, ChapterId(url("2")), "Note", 35_000, now, Bookmark.Id.random())
-    coEvery { bookmarkRepo.bookmarks(any()) } returns
-      listOf(bookmark, bookmark.copy(bookId = BookId("other")))
+    val bookmark = BookPosition(ChapterId(url("2")), 35_000)
+    fileChanges.bookmark = bookmark
     server.enqueue(MockResponse(body = renamedEpisode("new")))
 
     refresh.refresh(id)
@@ -372,8 +371,7 @@ class AudioSeriesRefreshTest {
     assertEquals(ChapterId(url("new")), updated.currentChapter)
     assertEquals(90_000, updated.positionInChapter)
     assertEquals(1, updated.currentChapterIndex)
-    coVerify(exactly = 1) { bookmarkRepo.addBookmark(any()) }
-    coVerify { bookmarkRepo.addBookmark(bookmark.copy(chapterId = ChapterId(url("new")))) }
+    assertEquals(bookmark.copy(chapterId = ChapterId(url("new"))), fileChanges.bookmark)
 
     now += 25.hours
     server.enqueue(MockResponse(body = renamedEpisode("newer")))
@@ -415,23 +413,42 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
+  fun `a moved episode keeps its measured length when the feed omits it`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 90_000)
+    val old = ChapterId(url("2"))
+    chapters[old] = chapters.getValue(old).copy(duration = 700_000)
+    fileChanges.bookmark = BookPosition(old, 650_000)
+    server.enqueue(MockResponse(body = renamedEpisode("new", duration = null)))
+
+    refresh.refresh(id)
+
+    val book = bookRepository.get(id)!!
+    assertEquals(ChapterId(url("new")), book.currentChapter.id)
+    assertEquals(700_000, book.currentChapter.duration)
+    assertEquals(90_000, book.content.positionInChapter)
+    assertEquals(BookPosition(book.currentChapter.id, 650_000), fileChanges.bookmark)
+  }
+
+  @Test
   fun `adding a removed series again keeps the place when the episode moved`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000)
     library.remove(id)
-    server.enqueue(MockResponse(body = renamedEpisode("new")))
+    server.enqueue(MockResponse(body = renamedEpisode("new", duration = null)))
     val wolf = catalog.series(FreeBookLanguage.English)!!.single()
 
     val _ = library.add(catalog.detail(wolf)!!)
 
     assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
     assertEquals(90_000, contentRepo.get(id)!!.positionInChapter)
+    assertEquals(600_000, bookRepository.get(id)!!.currentChapter.duration)
   }
 
-  private fun renamedEpisode(file: String) =
+  private fun renamedEpisode(file: String, duration: String? = "600") =
     feed(
         FeedEpisode("Episode 3", "3", number = 3),
-        FeedEpisode("Renamed $file", file, number = 2),
+        FeedEpisode("Renamed $file", file, number = 2, duration = duration),
         FeedEpisode("Episode 1", "1", number = 1),
       )
       .replace("<guid>$file</guid>", "<guid>2</guid>")
@@ -492,8 +509,7 @@ class AudioSeriesRefreshTest {
         catalog = AudioSeriesCatalog(OkHttpClient()) { "".byteInputStream() },
         store = store,
         bookRepository = bookRepository,
-        chapterRepo = chapterRepo,
-        bookmarkRepo = bookmarkRepo,
+        fileChanges = fileChanges,
         downloads = downloads,
         playerController = playerController,
         clock = clock,

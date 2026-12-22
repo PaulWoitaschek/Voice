@@ -3,6 +3,7 @@ package voice.core.data.repo.internals.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import voice.core.data.BookId
 import voice.core.data.ChapterId
@@ -12,6 +13,11 @@ import voice.core.data.ListeningEvent
 public interface ListeningEventDao {
 
   @Insert public suspend fun insert(event: ListeningEvent)
+
+  @Query("SELECT * FROM listening_event WHERE bookId = :bookId")
+  public suspend fun forBook(bookId: BookId): List<ListeningEvent>
+
+  @Update public suspend fun update(events: List<ListeningEvent>)
 
   @Query("SELECT * FROM listening_event WHERE bookId = :bookId ORDER BY atMillis DESC, id DESC")
   public fun events(bookId: BookId): Flow<List<ListeningEvent>>

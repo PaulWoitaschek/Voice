@@ -19,8 +19,7 @@ import voice.core.data.ChapterId
 import voice.core.data.audioSeriesIdentifier
 import voice.core.data.fitIntoOneBook
 import voice.core.data.repo.BookRepository
-import voice.core.data.repo.BookmarkRepo
-import voice.core.data.repo.ChapterRepo
+import voice.core.data.repo.FileChangeRepo
 import voice.core.logging.api.Logger
 import voice.core.playback.PlayerController
 
@@ -32,8 +31,7 @@ class AudioSeriesRefresh(
   private val catalog: AudioSeriesCatalog,
   private val store: AudioSeriesStore,
   private val bookRepository: BookRepository,
-  private val chapterRepo: ChapterRepo,
-  private val bookmarkRepo: BookmarkRepo,
+  private val fileChanges: FileChangeRepo,
   private val downloads: ServerDownloads,
   private val playerController: PlayerController,
   private val clock: Clock,
@@ -69,7 +67,11 @@ class AudioSeriesRefresh(
       book.chapters.map { chapter ->
         if (chapter.id in inFeed) return@map chapter
         val moved = movedByGuid[chapter.id]?.let { added.remove(it) }
-        if (downloads.isDownloaded(chapter.id)) chapter else moved
+        when {
+          downloads.isDownloaded(chapter.id) -> chapter
+          moved?.duration == 0L -> moved.copy(duration = chapter.duration)
+          else -> moved
+        }
       }
     val updated = retained.filterNotNull() + added.values
     val chapters = updated.map { it.id }
@@ -83,12 +85,17 @@ class AudioSeriesRefresh(
 
     // guard: an existing episode keeps the duration the player found, including ads
     val newFiles = updated.filter { it.id !in existing }
-    if (newFiles.isNotEmpty()) chapterRepo.put(newFiles)
+    val moved =
+      retained
+        .mapIndexedNotNull { index, chapter ->
+          if (chapter != null && chapter.id != before[index]) before[index] to chapter.id else null
+        }
+        .toMap()
     // guard: when a file moves, the player can be ahead of the last saved position
     val live =
       if (before.any { it !in inFeed }) playerController.livePlaybackState(bookId) else null
-    bookRepository.updateBook(bookId) { content ->
-      if (content.isActive && content.chapters == before) {
+    val applied =
+      fileChanges.replace(book.content, newFiles, moved::episodePosition) { content ->
         val latest =
           if (
             live != null &&
@@ -98,19 +105,8 @@ class AudioSeriesRefresh(
             content.copy(positionInChapter = live.positionMs)
           } else content
         latest.withEpisodes(retained, updated)
-      } else {
-        content
       }
-    }
-    val applied = bookRepository.get(bookId)?.content ?: return
-    if (!applied.isActive || applied.chapters != chapters) return
-    val moved =
-      retained
-        .mapIndexedNotNull { index, chapter ->
-          if (chapter != null && chapter.id != before[index]) before[index] to chapter.id else null
-        }
-        .toMap()
-    bookmarkRepo.moveBookmarks(book.content, moved)
+    if (!applied) return
     rememberGuids(identifier, series, chapters, guids)
     playerController.refreshSeries(bookId)
     if (
