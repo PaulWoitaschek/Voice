@@ -4,10 +4,12 @@ import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 import voice.core.data.BookId
 import voice.core.playback.PlaybackFailure
+import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
 
 @Immutable
 data class BookPlayViewState(
+  val chapterStart: PlaybackPosition,
   val chapterName: String?,
   val showPreviousNextButtons: Boolean,
   val title: String,
@@ -87,6 +89,7 @@ internal sealed interface BookPlayDialogViewState {
   data class SelectChapterDialog(val items: List<ItemViewState>) : BookPlayDialogViewState {
 
     data class ItemViewState(
+      val start: PlaybackPosition,
       val number: Int,
       val name: String?,
       val time: String,

@@ -28,7 +28,6 @@ class ListeningHistoryRepoImplTest {
   private val repo =
     ListeningHistoryRepoImpl(
       dao = db.listeningEventDao(),
-      appDb = db,
     )
   private val bookId = BookId("book")
 
@@ -118,11 +117,13 @@ class ListeningHistoryRepoImplTest {
       event(ListeningEvent.Type.Play, now, bookId = unrelatedBook, chapterId = oldChapters[0]),
     )
 
-    repo.moveToBook(
-      from = listOf(bookId),
-      to = newBook,
-      chapters = mapOf(oldChapters[0] to newChapters[0], oldChapters[1] to newChapters[1]),
-    )
+    db
+      .listeningEventDao()
+      .moveHistory(
+        from = listOf(bookId),
+        to = newBook,
+        chapters = mapOf(oldChapters[0] to newChapters[0], oldChapters[1] to newChapters[1]),
+      )
 
     assertEquals(
       expected =
@@ -148,7 +149,9 @@ class ListeningHistoryRepoImplTest {
     val newBook = BookId("new")
     repo.add(event(ListeningEvent.Type.Play, now, chapterId = chapter))
 
-    repo.moveToBook(from = listOf(bookId), to = newBook, chapters = mapOf(chapter to chapter))
+    db
+      .listeningEventDao()
+      .moveHistory(from = listOf(bookId), to = newBook, chapters = mapOf(chapter to chapter))
 
     assertEquals(expected = emptyList(), actual = types())
     assertEquals(

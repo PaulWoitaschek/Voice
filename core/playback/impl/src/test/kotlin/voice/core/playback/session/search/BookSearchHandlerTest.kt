@@ -10,6 +10,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.test.runTest
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -33,7 +34,7 @@ class BookSearchHandlerTest {
   init {
     coEvery { repo.all() } coAnswers { listOf(anotherBook, bookToFind) }
 
-    searchHandler = BookSearchHandler(repo, CurrentBookStore(currentBookId))
+    searchHandler = BookSearchHandler(repo, CurrentBookStore(currentBookId) { true })
   }
 
   @Test
@@ -116,6 +117,7 @@ fun book(
     content =
       BookContent(
         positionInChapter = positionInChapter,
+        status = if (positionInChapter == 0L) BookCategory.NOT_STARTED else BookCategory.CURRENT,
         playbackSpeed = 1F,
         addedAt = Instant.fromEpochMilliseconds(0),
         chapters = chapters.map { it.id },

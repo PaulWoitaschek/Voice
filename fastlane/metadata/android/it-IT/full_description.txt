@@ -21,7 +21,7 @@ Scegli la cartella con i tuoi audiolibri. Voice ti mostra i libri che trova, li 
 • Classifica i segnalibri come preferiti, citazioni, note o da riascoltare
 • La cronologia d'ascolto mostra ogni riproduzione, pausa e salto, così puoi sempre ritrovare il punto in cui eri
 • Vedi quando la tua auto, le cuffie o l'orologio hanno avviato un libro e torna dov'eri con un tocco
-• Sincronizza le cartelle dei tuoi audiolibri, per esempio con Syncthing, e il punto in cui sei, la velocità e i segnalibri ti seguono sugli altri dispositivi
+• Sincronizza le cartelle dei tuoi audiolibri, per esempio con Syncthing, così il punto in cui sei e i segnalibri ti seguono sugli altri dispositivi
 
 <b>La tua libreria, a modo tuo</b>
 

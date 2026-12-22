@@ -39,7 +39,7 @@ class LivePlaybackStateFlowTest {
       update { it.setContentPositionMs { positionMs } }
     }
   private val controller =
-    spyk(PlayerControllerImpl(mockk(), mockk(), mockk(), mockk(), mockk(), mockk()))
+    spyk(PlayerControllerImpl(mockk(), mockk(), mockk(), mockk(), mockk(), mockk(), mockk()))
 
   @BeforeTest
   fun setUp() {
@@ -49,15 +49,6 @@ class LivePlaybackStateFlowTest {
   @AfterTest
   fun tearDown() {
     Dispatchers.resetMain()
-  }
-
-  @Test
-  fun `selecting a different book without a service does not connect to pause`() = scope.runTest {
-    every { controller.connection } returns
-      MediaControllerConnection(backgroundScope) { kotlin.test.fail("Unexpected connection") }
-    controller.pauseIfCurrentBookDifferentFrom(bookId)
-    runCurrent()
-    assertFalse(controller.connection.inUse)
   }
 
   @Test

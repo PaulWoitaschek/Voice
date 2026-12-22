@@ -197,7 +197,7 @@ class ListeningStatsRepoImplTest {
     insert(session("2026-10-07T12:00:00Z", listened = 1.hours, bookId = hyperion))
 
     val merged = BookId("merged")
-    repo.moveToBook(from = listOf(dune), to = merged)
+    db.moveStats(from = listOf(dune), to = merged)
 
     assertEquals(expected = listOf(merged), actual = repo.summary().finishedBooks.map { it.bookId })
     assertEquals(expected = 2.hours, actual = repo.summary().listened)
@@ -231,7 +231,7 @@ class ListeningStatsRepoImplTest {
     repo.add(ListeningTally(day, hyperion, "sleep_timer_shake", 2))
     repo.add(ListeningTally(day, merged, "sleep_timer_night", 1))
 
-    repo.moveToBook(from = listOf(dune, hyperion), to = merged)
+    db.moveStats(from = listOf(dune, hyperion), to = merged)
 
     assertEquals(
       expected =

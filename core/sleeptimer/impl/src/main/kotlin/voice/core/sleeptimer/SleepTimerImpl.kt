@@ -4,7 +4,6 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
-import kotlin.math.max
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -28,6 +27,7 @@ import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
 import voice.core.data.ListeningEvent
 import voice.core.logging.api.Logger
+import voice.core.playback.ListeningTime
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PlayStateManager.PlayState.Playing
@@ -37,6 +37,7 @@ import voice.core.playback.playstate.PlayStateManager.PlayState.Playing
 class SleepTimerImpl
 internal constructor(
   private val playStateManager: PlayStateManager,
+  private val listeningTime: ListeningTime,
   private val shakeDetector: ShakeDetector,
   private val sleepTimerPreferenceStore: SleepTimerPreferenceStore,
   private val playerController: PlayerController,
@@ -83,6 +84,7 @@ internal constructor(
 
   private tailrec suspend fun startCountdown(duration: Duration) {
     Logger.d("startCountdown(duration=$duration)")
+    val end = listeningTime.elapsed + duration
     state.value = SleepTimerState.Enabled.WithDuration(duration)
     playerController.setVolume(1F)
 
@@ -92,7 +94,7 @@ internal constructor(
       // doesn't restart the timer
       val shake = async(start = CoroutineStart.LAZY) { shakeDetector.detect() }
       val trigger =
-        countDown(duration, fadeOutDuration, shake)
+        countDown(end, fadeOutDuration, shake)
           ?: run {
             playerController.setVolume(1F)
             state.value = SleepTimerState.Disabled
@@ -122,7 +124,7 @@ internal constructor(
             ListeningEvent.Type.SleepTimerExtended,
             ListeningEvent.Source.SleepTimer,
           )
-          playerController.play(source = null)
+          playerController.resumeLoadedBook()
         }
         RestartTrigger.Play -> {
           playerController.record(
@@ -136,25 +138,24 @@ internal constructor(
   }
 
   private suspend fun countDown(
-    duration: Duration,
+    end: Duration,
     fadeOutDuration: Duration,
     shake: Deferred<Unit>,
   ): RestartTrigger? {
-    var left = duration
-    var interval = 500.milliseconds
-    while (left > Duration.ZERO) {
-      suspendUntilPlaying()
-      if (left < fadeOutDuration) {
+    while (true) {
+      val left = end - listeningTime.elapsed
+      if (left <= Duration.ZERO) return null
+      state.value = SleepTimerState.Enabled.WithDuration(left)
+      listeningTime.playing.first { it != null }
+      val fading = left < fadeOutDuration
+      if (fading) {
         shake.start()
-        interval = 200.milliseconds
         updateVolume(left, fadeOutDuration)
       }
-      delay(interval)
+      val interval = if (fading) 200.milliseconds else 500.milliseconds
+      delay(minOf(left, interval))
       if (shake.isCompleted) return RestartTrigger.ShakeWhileFading
-      left = max((left - interval).inWholeMilliseconds, 0).milliseconds
-      state.value = SleepTimerState.Enabled.WithDuration(left)
     }
-    return null
   }
 
   private suspend fun awaitRestart(shake: Deferred<Unit>): RestartTrigger? {
@@ -182,12 +183,6 @@ internal constructor(
     val percentage = (left / fadeOutDuration).toFloat().coerceIn(0f, 1f)
     val volume = 1 - FastOutSlowInInterpolator().getInterpolation(1 - percentage)
     playerController.setVolume(volume)
-  }
-
-  private suspend fun suspendUntilPlaying() {
-    if (playStateManager.playState !is Playing) {
-      playStateManager.playStateFlow.first { it is Playing }
-    }
   }
 
   internal companion object {

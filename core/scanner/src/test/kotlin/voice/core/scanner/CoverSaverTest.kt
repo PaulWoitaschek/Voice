@@ -17,6 +17,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -118,6 +119,7 @@ class CoverSaverTest {
         chapters = listOf(chapter),
         currentChapter = chapter,
         positionInChapter = 0,
+        status = BookCategory.NOT_STARTED,
         gain = 0F,
         metadata =
           BookMetadata(

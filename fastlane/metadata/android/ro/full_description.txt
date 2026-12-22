@@ -21,7 +21,7 @@ Alege directorul cu cărțile tale audio. Voice îți arată cărțile găsite, 
 • Marchează semnele de carte ca favorite, citate, note sau pasaje de reascultat
 • Istoricul de ascultare arată fiecare redare, pauză și salt, ca să găsești mereu drumul înapoi
 • Vezi când mașina, căștile sau ceasul au pornit o carte și revii cu o atingere unde erai
-• Sincronizează directoarele cu cărți audio, de exemplu cu Syncthing, iar locul unde ai rămas, viteza și semnele de carte te urmează pe celelalte dispozitive
+• Sincronizează directoarele cu cărți audio, de exemplu cu Syncthing, iar locul unde ai rămas și semnele de carte te urmează pe celelalte dispozitive
 
 <b>Biblioteca ta, cum îți place</b>
 

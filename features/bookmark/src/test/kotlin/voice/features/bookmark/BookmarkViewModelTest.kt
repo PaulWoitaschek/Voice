@@ -11,7 +11,6 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
-import io.mockk.verifyOrder
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -40,8 +39,6 @@ import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
 import voice.core.data.Bookmark
-import voice.core.data.ListeningEvent
-import voice.core.data.store.CurrentBookStore
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LastPlaybackSpeedStore
@@ -85,7 +82,6 @@ class BookmarkViewModelTest {
     mockk<Navigator> {
       every { goBack() } just Runs
     }
-  private var currentBookStore = MemoryDataStore<BookId?>(book.id)
   private val tabsSeen = mutableListOf<Map<String, String>>()
   private val analytics =
     mockk<Analytics>(relaxUnitFun = true) {
@@ -98,7 +94,6 @@ class BookmarkViewModelTest {
     historyTabOpenStore: MemoryDataStore<Boolean> = MemoryDataStore(true),
   ) =
     BookmarkViewModel(
-      currentBookStore = CurrentBookStore(currentBookStore),
       bookRepository =
         mockk {
           every { flow(book.id) } returns flowOf(book)
@@ -231,6 +226,61 @@ class BookmarkViewModelTest {
   }
 
   @Test
+  fun `editing a note keeps the position and kind that changed before the screen refreshed`() {
+    val bookmark = testBookmark(signal, 2.minutes, title = "Static")
+    val moved =
+      bookmark.copy(
+        chapterId = arrival.id,
+        time = 3.minutes.inWholeMilliseconds,
+        kind = Bookmark.Kind.Favorite,
+      )
+    bookmarkRepo.bookmarks.value = listOf(bookmark)
+    val viewModel = viewModel(editBookmarkId = bookmark.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onNoteChange("Signal")
+      bookmarkRepo.bookmarks.value = listOf(moved)
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(
+        expected = listOf(moved.copy(title = "Signal")),
+        actual = bookmarkRepo.bookmarks.value,
+      )
+    }
+  }
+
+  @Test
+  fun `an open editor follows the bookmark to its new chapter and keeps the note`() {
+    val bookmark = testBookmark(signal, 2.minutes)
+    bookmarkRepo.bookmarks.value = listOf(bookmark)
+    val viewModel = viewModel(editBookmarkId = bookmark.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onNoteChange("Signal")
+      bookmarkRepo.bookmarks.value =
+        listOf(bookmark.copy(chapterId = arrival.id, time = 3.minutes.inWholeMilliseconds))
+      val editor = awaitState { it.editor?.chapterNumber == 1 }.editor!!
+      assertEquals(expected = chapterTime(3.minutes), actual = editor.time)
+      assertEquals(expected = "Signal", actual = editor.note)
+    }
+  }
+
+  @Test
+  fun `finishing a note does not restore a bookmark deleted during the edit`() {
+    val bookmark = testBookmark(signal, 2.minutes)
+    bookmarkRepo.bookmarks.value = listOf(bookmark)
+    val viewModel = viewModel(editBookmarkId = bookmark.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onNoteChange("Signal")
+      bookmarkRepo.deleteBookmark(bookmark.id)
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(expected = emptyList(), actual = bookmarkRepo.bookmarks.value)
+    }
+  }
+
+  @Test
   fun `undo removes the bookmark just saved`() {
     val viewModel = viewModel()
     viewModel.test {
@@ -330,7 +380,7 @@ class BookmarkViewModelTest {
       viewModel.onCloseClick()
       scope.testScheduler.advanceUntilIdle()
       verify(exactly = 1) {
-        playerController.setPosition(any(), any(), any())
+        playerController.jumpToBookmark(any(), any(), any())
         navigator.goBack()
       }
     }
@@ -382,7 +432,7 @@ class BookmarkViewModelTest {
   }
 
   @Test
-  fun `clicking a bookmark jumps there and keeps playing`() {
+  fun `clicking a bookmark names the book and closes the screen`() {
     val bookmark = testBookmark(arrival, 2.minutes)
     bookmarkRepo.bookmarks.value = listOf(bookmark)
     playState.value = PlayStateManager.PlayState.Playing(book.id)
@@ -392,38 +442,26 @@ class BookmarkViewModelTest {
       viewModel.onBookmarkClick(bookmark.id)
       scope.testScheduler.advanceUntilIdle()
       verify {
-        playerController.setPosition(
-          2.minutes.inWholeMilliseconds,
-          arrival.id,
-          ListeningEvent.Type.BookmarkJump,
-        )
-        playerController.play()
+        playerController.jumpToBookmark(book.id, 2.minutes.inWholeMilliseconds, arrival.id)
         navigator.goBack()
       }
     }
   }
 
   @Test
-  fun `clicking a bookmark while another book plays stops that book`() {
+  fun `clicking a bookmark while another book plays still names the visible book`() {
     val bookmark = testBookmark(arrival, 2.minutes)
     bookmarkRepo.bookmarks.value = listOf(bookmark)
     playState.value = PlayStateManager.PlayState.Playing(BookId("other"))
-    currentBookStore = MemoryDataStore(BookId("other"))
     val viewModel = viewModel()
     viewModel.test {
       assertFalse(awaitState { it.totalCount == 1 }.playing)
       viewModel.onBookmarkClick(bookmark.id)
       scope.testScheduler.advanceUntilIdle()
-      verifyOrder {
-        playerController.pauseIfCurrentBookDifferentFrom(book.id)
-        playerController.setPosition(
-          2.minutes.inWholeMilliseconds,
-          arrival.id,
-          ListeningEvent.Type.BookmarkJump,
-        )
+      verify {
+        playerController.jumpToBookmark(book.id, 2.minutes.inWholeMilliseconds, arrival.id)
       }
-      verify(exactly = 0) { playerController.play() }
-      assertEquals(expected = book.id, actual = currentBookStore.data.first())
+      verify(exactly = 0) { playerController.playBook(any()) }
     }
   }
 
@@ -465,6 +503,25 @@ class BookmarkViewModelTest {
         viewState()
       }
     }
+
+  @Test
+  fun `editing a note beyond a shorter file keeps its original time`() {
+    val bookmark = testBookmark(signal, 11.minutes)
+    bookmarkRepo.bookmarks.value = listOf(bookmark)
+    val viewModel = viewModel()
+    viewModel.test {
+      awaitState { it.totalCount == 1 }
+      viewModel.onBookmarkLongClick(bookmark.id)
+      val editor = awaitState { it.editor != null }.editor!!
+      assertFalse(editor.canMoveEarlier)
+      assertFalse(editor.canMoveLater)
+      viewModel.onMoveEarlier()
+      viewModel.onNoteChange("Signal")
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(bookmark.copy(title = "Signal"), bookmarkRepo.bookmarks.value.single())
+    }
+  }
 
   @Test
   fun `nudging stops at the start of the chapter`() {
@@ -683,7 +740,7 @@ class BookmarkViewModelTest {
       viewModel.onBookmarkClick(bookmark.id)
       scope.testScheduler.advanceUntilIdle()
       verify(exactly = 1) { analytics.event("bookmark_jump") }
-      verify { playerController.play() }
+      verify { playerController.jumpToBookmark(book.id, bookmark.time, bookmark.chapterId) }
     }
   }
 
@@ -697,7 +754,7 @@ class BookmarkViewModelTest {
       viewModel.onBookmarkClick(bookmark.id)
       scope.testScheduler.advanceUntilIdle()
       verify(exactly = 1) { analytics.event("bookmark_jump") }
-      verify(exactly = 0) { playerController.play(any()) }
+      verify(exactly = 0) { playerController.playBook(any()) }
     }
   }
 }

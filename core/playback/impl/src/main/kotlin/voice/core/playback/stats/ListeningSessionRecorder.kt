@@ -22,6 +22,7 @@ import voice.core.data.BookId
 import voice.core.data.ListeningEvent
 import voice.core.data.ListeningSession
 import voice.core.data.repo.ListeningStatsRepo
+import voice.core.playback.ListeningTime
 import voice.core.playback.player.analyticsName
 import voice.core.playback.session.bookId
 import voice.core.playback.session.toMediaIdOrNull
@@ -31,6 +32,7 @@ import voice.core.playback.session.toMediaIdOrNull
 class ListeningSessionRecorder(
   private val repo: ListeningStatsRepo,
   private val clock: Clock,
+  private val listeningTime: ListeningTime,
   private val zone: () -> ZoneId,
   private val scope: CoroutineScope,
   private val tally: ListeningTallyRecorder,
@@ -38,7 +40,6 @@ class ListeningSessionRecorder(
 ) {
 
   private var session: OpenSession? = null
-  private var playing = false
   private var speed = 1F
   private var place: ListeningEvent.Source? = null
   private var output = AudioOutputDetector.OTHER
@@ -90,7 +91,7 @@ class ListeningSessionRecorder(
     bookId: BookId,
     speed: Float,
   ) {
-    if (playing && session?.bookId == bookId) {
+    if (listeningTime.playing.value?.bookId == bookId) {
       speedChanged(speed)
       return
     }
@@ -100,9 +101,7 @@ class ListeningSessionRecorder(
     val previous = session
     session =
       if (
-        previous != null &&
-          previous.bookId == bookId &&
-          now - previous.endedAtMillis <= CONTINUE_WITHIN
+        previous != null && previous.bookId == bookId && listeningTime.pausedFor <= CONTINUE_WITHIN
       ) {
         previous
       } else {
@@ -113,8 +112,8 @@ class ListeningSessionRecorder(
         )
       }
     this.speed = speed
-    playing = true
-    countedUntil = now
+    countedUntil = 0L
+    listeningTime.start(bookId)
     output = outputDetector.current()
     checkpoints = scope.launch {
       while (true) {
@@ -139,9 +138,9 @@ class ListeningSessionRecorder(
   }
 
   fun stopped() {
-    if (!playing) return
-    count()
-    playing = false
+    val interval = listeningTime.playing.value ?: return
+    listeningTime.stop()
+    count(interval)
     checkpoints?.cancel()
     checkpoints = null
     save()
@@ -151,23 +150,19 @@ class ListeningSessionRecorder(
     val session = session ?: return
     // guard: A book that is opened at its end was not finished just now, and neither was the last
     // one listened to.
-    val justListened =
-      playing || clock.now().toEpochMilliseconds() - session.endedAtMillis <= CONTINUE_WITHIN
-    if (session.bookId != bookId || !justListened) return
+    if (session.bookId != bookId || listeningTime.pausedFor > CONTINUE_WITHIN) return
     count()
     session.reachedEnd = true
     save()
   }
 
-  private fun count() {
-    if (!playing) return
+  private fun count(interval: ListeningTime.Interval? = listeningTime.playing.value) {
+    val now = interval?.elapsed?.inWholeMilliseconds ?: return
     val session = session ?: return
-    val now = clock.now().toEpochMilliseconds()
-    // guard: the clock can be changed, so only count what fits in between two checkpoints
-    val elapsed = (now - countedUntil).coerceIn(0, MAX_COUNTED_AT_ONCE)
+    val elapsed = now - countedUntil
     session.listenedMillis += elapsed
     session.audioMillis += (elapsed * speed).roundToLong()
-    session.endedAtMillis = session.endedAtMillis.coerceAtLeast(now)
+    session.endedAtMillis = session.endedAtMillis.coerceAtLeast(clock.now().toEpochMilliseconds())
     countedUntil = now
     if (elapsed == 0L) return
     // platform: Android can't tell a car from a Bluetooth speaker, but a play from the car is in
@@ -216,10 +211,9 @@ class ListeningSessionRecorder(
 
   private companion object {
     val CHECKPOINT_INTERVAL = 30.seconds
-    val MAX_COUNTED_AT_ONCE = 2.minutes.inWholeMilliseconds
 
     // product: a short break, like answering a question, doesn't end the session
-    val CONTINUE_WITHIN = 5.minutes.inWholeMilliseconds
+    val CONTINUE_WITHIN = 5.minutes
   }
 }
 

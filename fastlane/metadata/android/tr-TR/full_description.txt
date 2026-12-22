@@ -21,7 +21,7 @@ Sesli kitaplarınızın bulunduğu klasörü seçin. Voice bulduğu kitapları s
 • Yer imlerini favori, alıntı, not ya da “Tekrar dinle” olarak işaretleyin
 • Dinleme geçmişiniz her oynatmayı, duraklatmayı ve atlamayı gösterir, böylece kaldığınız yeri her zaman bulursunuz
 • Aracınızın, kulaklığınızın ya da akıllı saatinizin bir kitabı ne zaman başlattığını görün ve tek dokunuşla önceki yerinize dönün
-• Sesli kitap klasörlerinizi örneğin Syncthing ile eşitleyin; kaldığınız yer, hızınız ve yer imleriniz diğer cihazlarınızda da sizinle olsun
+• Sesli kitap klasörlerinizi örneğin Syncthing ile eşitleyin; kaldığınız yer ve yer imleriniz diğer cihazlarınızda da sizinle olsun
 
 <b>Kitaplığınız, istediğiniz gibi</b>
 

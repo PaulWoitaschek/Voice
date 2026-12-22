@@ -11,14 +11,24 @@ import dev.zacsweers.metro.SingleIn
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.security.MessageDigest
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.download.DownloadStorage
+import voice.core.data.BookCategory
 
 @Serializable
 internal data class Account(
@@ -31,7 +41,20 @@ internal data class Account(
   val libraryNames: Map<String, String> = emptyMap(),
   val serverVersion: String,
   val needsLogin: Boolean = false,
-)
+  // compat: DataStore reads the file again before each write, including for older accounts
+  val loginId: Uuid = Uuid.NIL,
+) {
+  @Transient
+  val ownerKey: String =
+    MessageDigest.getInstance("SHA-256")
+      .digest("$serverUrl\n$userId".encodeToByteArray())
+      .toHexString()
+
+  fun sameOwner(other: Account): Boolean = ownerKey == other.ownerKey
+
+  fun sameLogin(other: Account?): Boolean =
+    other != null && loginId == other.loginId && sameOwner(other)
+}
 
 @Serializable
 internal data class Preferences(
@@ -50,10 +73,31 @@ internal data class SyncedProgress(
   val positionMs: Long,
   val finished: Boolean,
   val serverLastUpdate: Long,
-)
+  // format: Audiobookshelf uses zero for both an unopened book and one rewound to the start.
+  val currentAtStart: Boolean = false,
+) {
+  val status: BookCategory
+    get() =
+      when {
+        finished -> BookCategory.FINISHED
+        positionMs > 0 || currentAtStart -> BookCategory.CURRENT
+        else -> BookCategory.NOT_STARTED
+      }
+}
 
 @SingleIn(AppScope::class)
 internal class AccountStore(store: DataStore<Account?>) : DataStore<Account?> by store {
+
+  private val loginLock = Mutex()
+
+  val activeLogin: Flow<Account?> =
+    store.data
+      .map { it?.takeUnless { it.needsLogin } }
+      .distinctUntilChanged { old, new -> old?.sameLogin(new) ?: (new == null) }
+
+  suspend fun <T> withLoginLock(block: suspend () -> T): T = loginLock.withLock { block() }
+
+  suspend fun isCurrent(account: Account): Boolean = account.sameLogin(activeLogin.first())
 
   @Inject
   constructor(

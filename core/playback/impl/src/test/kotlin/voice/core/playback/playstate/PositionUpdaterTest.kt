@@ -52,7 +52,7 @@ class PositionUpdaterTest {
   private val playStateManager = PlayStateManager(playState)
   private val player = FakePlayer(book.id, contentPositionMs = 5_000)
 
-  private val coordinator = PlaybackCoordinator(playStateManager)
+  private val coordinator = PlaybackCoordinator(playStateManager, mockk(relaxUnitFun = true))
   private val updater =
     PositionUpdater(bookRepository, scope.backgroundScope, playStateManager, coordinator)
 

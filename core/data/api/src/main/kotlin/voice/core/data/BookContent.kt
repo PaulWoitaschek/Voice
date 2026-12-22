@@ -24,6 +24,7 @@ public data class BookContent(
   val serverLibraryId: String? = null,
   val markedCompletedAt: Instant? = null,
   @ColumnInfo(defaultValue = "0") val startedBeforeMark: Boolean = false,
+  @ColumnInfo(defaultValue = "'NOT_STARTED'") val status: BookCategory,
 ) {
 
   @Ignore val currentChapterIndex: Int = chapters.indexOf(currentChapter)

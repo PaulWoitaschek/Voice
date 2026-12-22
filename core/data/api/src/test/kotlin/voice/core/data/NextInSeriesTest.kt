@@ -62,7 +62,10 @@ class NextInSeriesTest {
     )
   }
 
-  private fun completed(part: String) = book(series = "Saga", part = part, time = 20_000)
+  private fun completed(part: String) =
+    book(series = "Saga", part = part).update {
+      it.copy(status = BookCategory.FINISHED)
+    }
 
   private fun notStarted(
     part: String,

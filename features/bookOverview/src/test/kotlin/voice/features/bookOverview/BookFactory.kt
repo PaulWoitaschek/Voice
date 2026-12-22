@@ -3,6 +3,7 @@ package voice.features.bookOverview
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -23,10 +24,14 @@ fun book(
   lastPlayedAt: Instant = Instant.fromEpochMilliseconds(0),
   id: BookId = BookId(Uuid.random().toString()),
   hidden: Boolean = false,
+  status: BookCategory =
+    if (time == 0L && currentChapter == chapters.first().id) BookCategory.NOT_STARTED
+    else BookCategory.CURRENT,
 ): Book {
   return Book(
     content =
       BookContent(
+        status = status,
         positionInChapter = time,
         playbackSpeed = 1F,
         addedAt = Instant.fromEpochMilliseconds(0),

@@ -28,7 +28,7 @@ internal class LibrariesPreviews(
     withContext(Dispatchers.IO) {
       val api =
         if (stored) {
-          http.authenticatedApi(account.serverUrl)
+          http.authenticatedApi(account)
         } else {
           http.withToken(account.serverUrl, account.accessToken)
         }
@@ -70,7 +70,10 @@ internal class LibrariesPreviews(
     itemId: String,
     stored: Boolean,
   ): File? {
-    val folder = File(context.cacheDir, "audiobookshelfPreview").apply { mkdirs() }
+    val folder =
+      File(context.cacheDir, "audiobookshelfPreview/${account.ownerKey}/${account.loginId}").apply {
+        mkdirs()
+      }
     val file = File(folder, "$itemId.jpg")
     if (file.exists()) return file
     val url = "${account.serverUrl}api/items/$itemId/cover?width=400&format=jpeg"
@@ -80,7 +83,7 @@ internal class LibrariesPreviews(
       } else {
         Request.Builder().url(url).header("Authorization", "Bearer ${account.accessToken}").build()
       }
-    val client = if (stored) http.authenticatedClient else http.client
+    val client = if (stored) http.authenticatedClient(account) else http.client
     return try {
       client.newCall(request).execute().use { response ->
         if (!response.isSuccessful) return null

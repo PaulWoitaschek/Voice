@@ -5,13 +5,14 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.common.AppInfoProvider
 import voice.core.data.Book
+import voice.core.data.BookCategory
+import voice.core.data.category
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.repo.ListeningSummary
@@ -145,22 +146,16 @@ class ReviewPromptController(
     books: List<Book>,
     summary: ListeningSummary,
   ): ReviewPrompt.Stats {
-    val started = books.filter { it.position > 0 }
+    val started = books.filter { it.category != BookCategory.NOT_STARTED }
     val inLibrary = started.sumOf { it.position }.milliseconds
     return ReviewPrompt.Stats(
       listenedHours = maxOf(inLibrary, summary.listened).inWholeHours.toInt().coerceAtLeast(1),
-      finishedBooks =
-        started.count { it.position >= it.duration - FINISHED_WITHIN.inWholeMilliseconds },
+      finishedBooks = started.count { it.category == BookCategory.FINISHED },
       authors =
         started
           .mapNotNullTo(mutableSetOf()) { it.author?.trim()?.lowercase()?.ifEmpty { null } }
           .size,
     )
-  }
-
-  private companion object {
-    // mirror: the same as [Book.category] uses for a finished book
-    val FINISHED_WITHIN = 5.seconds
   }
 }
 
