@@ -399,26 +399,32 @@ class ProgressSyncTest {
     }
 
   @Test
-  fun `two failed status corrections leave the reported position unconfirmed`() = runTest {
-    val repo = MemoryBookRepository(book(positionMs = 118_000))
-    syncedProgress.updateData {
-      mapOf(bookId.value to SyncedProgress(117_000, finished = false, serverLastUpdate = 10))
-    }
-    val sync = progressSync(repo)
-    repeat(2) { server.enqueue(MockResponse(code = 503)) }
-    server.enqueue(MockResponse(code = 200))
+  fun `a full sync retries two failed corrections without importing the automatic finish`() =
+    runTest {
+      val repo = MemoryBookRepository(book(positionMs = 118_000))
+      syncedProgress.updateData {
+        mapOf(bookId.value to SyncedProgress(117_000, finished = false, serverLastUpdate = 10))
+      }
+      val sync = progressSync(repo)
+      repeat(2) { server.enqueue(MockResponse(code = 503)) }
+      server.enqueue(MockResponse(code = 200))
 
-    sync.report(account, bookId) { true }
-    assertEquals(2, server.requestCount)
-    assertNull(syncedProgress.data.first()[bookId.value])
+      sync.report(account, bookId) { true }
+      assertEquals(2, server.requestCount)
+      progressSync(repo)
+        .syncAll(
+          account,
+          listOf(serverProgress(currentTime = 118.0, lastUpdate = 20, isFinished = true)),
+        )
 
-    assertTrue(progressSync(repo).push(account, bookId))
-    repeat(3) {
-      val request = server.takeRequest(1, TimeUnit.SECONDS)!!
-      assertEquals("/api/me/progress/batch/update", request.url.encodedPath)
+      assertEquals(BookCategory.CURRENT, repo.get(bookId)!!.content.status)
+      assertEquals(118_000L, repo.get(bookId)!!.position)
+      repeat(3) {
+        val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+        assertEquals("/api/me/progress/batch/update", request.url.encodedPath)
+      }
+      assertEquals(BookCategory.CURRENT, syncedProgress.data.first().getValue(bookId.value).status)
     }
-    assertEquals(BookCategory.CURRENT, syncedProgress.data.first().getValue(bookId.value).status)
-  }
 
   @Test
   fun `a seek into the final seconds leaves the book in progress`() = runTest {

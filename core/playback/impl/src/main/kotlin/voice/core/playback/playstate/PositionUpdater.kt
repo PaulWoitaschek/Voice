@@ -97,7 +97,7 @@ class PositionUpdater(
     newPosition: Player.PositionInfo,
     reason: Int,
   ) {
-    flushPosition(seek = reason == Player.DISCONTINUITY_REASON_SEEK)
+    flushPosition(explicitPosition = reason == Player.DISCONTINUITY_REASON_SEEK)
   }
 
   override fun onPlayWhenReadyChanged(
@@ -120,11 +120,11 @@ class PositionUpdater(
     reason: Int,
   ) {
     coordinator.onMediaItemChanged(mediaItem)
-    flushPosition()
+    flushPosition(explicitPosition = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
   }
 
   @IgnorableReturnValue
-  private fun flushPosition(seek: Boolean = false): Job? {
+  private fun flushPosition(explicitPosition: Boolean = false): Job? {
     if (applying) return null
     val player = player ?: return null
     val position = player.playbackPosition() ?: return null
@@ -134,11 +134,15 @@ class PositionUpdater(
     val (bookId, chapterId, positionInChapter) = position
     val at = Clock.System.now()
     return updateBook(bookId, CommandEffect.Position) { content ->
-      if (chapterId in content.chapters) {
+      val index = content.chapters.indexOf(chapterId)
+      if (index >= 0) {
         val saved =
           when {
-            ended -> content.withProgress(ReadingProgress.Finished)
-            seek ||
+            ended ->
+              content.withProgress(
+                ReadingProgress.Finished.afterAppend(content.chapters.getOrNull(index + 1)),
+              )
+            explicitPosition ||
               (content.status != BookCategory.FINISHED &&
                 (content.currentChapter != chapterId ||
                   content.positionInChapter != positionInChapter)) ->
@@ -175,8 +179,10 @@ class PositionUpdater(
     val position = player?.playbackPosition() ?: return false
     suspend fun saved(): Boolean {
       val current = bookRepo.get(position.bookId) ?: return false
-      return current.currentChapter.id == position.chapterId &&
-        current.positionInChapter == position.time
+      if (current.currentChapter.id != position.chapterId) return false
+      if (player?.playbackState == Player.STATE_ENDED)
+        return current.content.status == BookCategory.FINISHED
+      return current.positionInChapter == position.time
     }
     if (position == ignoredPosition || saved()) return true
     flushPositionNow()

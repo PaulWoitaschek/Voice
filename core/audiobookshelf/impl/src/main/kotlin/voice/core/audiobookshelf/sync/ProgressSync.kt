@@ -209,7 +209,12 @@ internal class ProgressSync(
         if (!send(book)) return@withBook false
         val confirmed =
           !book.needsStatus(synced) || (1..2).any { updateStatus(account, book, synced) }
-        val progress = if (confirmed) book.syncedProgress(synced?.serverLastUpdate ?: 0) else null
+        val lastUpdate = synced?.serverLastUpdate ?: 0
+        // format: After a failed correction the server can echo its automatic finish on the next
+        // sync.
+        val progress =
+          if (confirmed) book.syncedProgress(lastUpdate)
+          else SyncedProgress(book.duration, finished = true, serverLastUpdate = lastUpdate)
         remember(account, bookId, progress)
         true
       }
@@ -280,16 +285,9 @@ internal class ProgressSync(
   private suspend fun remember(
     account: Account,
     bookId: BookId,
-    progress: SyncedProgress?,
+    progress: SyncedProgress,
   ) = accountStore.withLoginLock {
-    if (!accountStore.isCurrent(account)) return@withLoginLock
-    if (progress != null) {
-      confirm(mapOf(bookId.value to progress))
-    } else {
-      // guard: A previous confirmation within the tolerance would suppress the next upload.
-      val _ = syncedProgressStore.updateData { it - bookId.value }
-      queue(bookId.value).confirmedAt = ++revision
-    }
+    if (accountStore.isCurrent(account)) confirm(mapOf(bookId.value to progress))
   }
 }
 

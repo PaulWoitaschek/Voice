@@ -191,7 +191,7 @@ class BookMappingTest {
   }
 
   @Test
-  fun `a finished book stays at the end when the server adds a file`() {
+  fun `a finished book reopens at the first track the server appends`() {
     val tracks = listOf(track(1, 0.0, 10.0, "a.mp3"), track(2, 10.0, 10.0, "b.mp3"))
     val before = item(tracks)
     val chapters = before.chapters(testAccount)!!
@@ -210,21 +210,39 @@ class BookMappingTest {
 
     val replacement =
       item(
-        tracks = tracks + track(3, 20.0, 25.0, "c.mp3"),
+        tracks = tracks + listOf(track(3, 20.0, 25.0, "c.mp3"), track(4, 45.0, 15.0, "d.mp3")),
         metadata = AbsBookMetadata(title = "Renamed"),
       )
     val files = replacement.chapters(testAccount)!!
     val updated = replacement.toBookContent(testAccount, files, existing, chapters)
 
     assertEquals("Renamed", updated.metadata.name)
-    assertEquals(files.last().id, updated.currentChapter)
+    assertEquals(files[2].id, updated.currentChapter)
     assertEquals(0, updated.positionInChapter)
-    assertEquals(45_000L, Book(updated, files, CustomMetadata(updated.id)).position)
-    assertEquals(BookCategory.FINISHED, updated.status)
+    assertEquals(20_000L, Book(updated, files, CustomMetadata(updated.id)).position)
+    assertEquals(BookCategory.CURRENT, updated.status)
     assertEquals(1.5F, updated.playbackSpeed)
     assertEquals(Instant.fromEpochMilliseconds(5_000), updated.lastPlayedAt)
     assertEquals(Instant.fromEpochMilliseconds(6_000), updated.markedCompletedAt)
     assertEquals(true, updated.startedBeforeMark)
+  }
+
+  @Test
+  fun `replacing a finished book with a longer edition keeps it finished`() {
+    val before = item(tracks = listOf(track(1, 0.0, 10.0, "a.mp3")))
+    val chapters = before.chapters(testAccount)!!
+    val existing =
+      before
+        .toBookContent(testAccount, chapters, existing = null)
+        .copy(status = BookCategory.FINISHED)
+    val tracks = listOf(track(1, 0.0, 20.0, "b.mp3"), track(2, 20.0, 25.0, "c.mp3"))
+    val after = item(tracks, audioFiles = tracks.map { audioFile(it, "new${it.index}") })
+    val files = after.chapters(testAccount)!!
+
+    val updated = after.toBookContent(testAccount, files, existing, chapters)
+
+    assertEquals(BookCategory.FINISHED, updated.status)
+    assertEquals(45_000L, Book(updated, files, CustomMetadata(updated.id)).position)
   }
 
   @Test

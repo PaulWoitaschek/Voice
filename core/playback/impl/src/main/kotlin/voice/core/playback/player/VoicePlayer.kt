@@ -24,7 +24,6 @@ import voice.core.data.BookId
 import voice.core.data.ListeningEvent
 import voice.core.data.isAudioSeries
 import voice.core.data.isRemote
-import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
@@ -415,13 +414,8 @@ class VoicePlayer(
     if (bookId != player.currentBookId()) {
       localCommand()
       stopped = true
-      // product: A setting must not make an older position win the next folder sync.
-      if (
-        bookId != null &&
-          !bookId.isStreamed &&
-          !playWhenReady &&
-          commandSourceResolver.current() == null
-      ) {
+      // product: A setting must not reopen a finished book or change the time used for sync.
+      if (bookId != null && !playWhenReady && commandSourceResolver.current() == null) {
         positionUpdater.applySavedPosition {
           super.setMediaItems(mediaItems, startIndex, startPositionMs)
         }
@@ -517,7 +511,7 @@ class VoicePlayer(
   private fun autoRewind() {
     // guard: Clearing a pending play request must not rewind the book.
     val facts = player.playbackFacts()
-    if (facts.ended || facts.failed) return
+    if (facts.ended || facts.failed || restartOnPlay == player.currentBookId()) return
     val currentPosition =
       player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: ZERO
     if (currentPosition > ZERO) {

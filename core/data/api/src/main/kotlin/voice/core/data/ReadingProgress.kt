@@ -6,6 +6,11 @@ public sealed interface ReadingProgress {
   public data class InProgress(val position: BookPosition) : ReadingProgress
 
   public data object Finished : ReadingProgress {
+    public fun afterFileChange(previous: List<ChapterId>, files: List<ChapterId>): ReadingProgress {
+      val appended = files.size > previous.size && files.subList(0, previous.size) == previous
+      return afterAppend(if (appended) files[previous.size] else null)
+    }
+
     public fun afterAppend(firstNew: ChapterId?): ReadingProgress =
       if (firstNew == null) this else InProgress(BookPosition(firstNew, 0))
   }

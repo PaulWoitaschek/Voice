@@ -118,7 +118,7 @@ class AudioSeriesRefresh(
       }
     }
     val appending = chapters.take(before.size) == before
-    if (appending) {
+    if (appending && book.content.progress != ReadingProgress.Finished) {
       if (!save()) return FileChangeResult.Rejected
       playerController.refreshSeries(bookId)
     } else {

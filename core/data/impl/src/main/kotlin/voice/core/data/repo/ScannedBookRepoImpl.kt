@@ -131,7 +131,12 @@ private fun BookMove.applyTo(
             saved.position.positionInChapter,
           ),
         )
-      else -> saved
+      ReadingProgress.Finished -> {
+        val last = chapters.getValue(source.currentChapter)
+        val next = content.chapters.getOrNull(content.chapters.indexOf(last) + 1)
+        ReadingProgress.Finished.afterAppend(next)
+      }
+      ReadingProgress.NotStarted -> saved
     }
   return withEdits
     .withProgress(progress)

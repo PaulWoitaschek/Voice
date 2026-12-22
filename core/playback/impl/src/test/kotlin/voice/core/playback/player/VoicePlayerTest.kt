@@ -2051,8 +2051,31 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `the old playlist ending cannot finish a newly appended episode`() = scope.runTest {
+    withPausedBook { _, book ->
+      player.seekTo(1, 58_000)
+      awaitReady()
+      runCurrent()
+      val files = book.chapters + oneChapter()
+      currentBook =
+        currentBook.copy(
+          chapters = files,
+          content = currentBook.content.copy(chapters = files.map { it.id }),
+        )
+      TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(files.last().id, currentBook.currentChapter.id)
+      assertEquals(0L, currentBook.positionInChapter)
+    }
+  }
+
+  @Test
   fun `a manual finish while playing pauses at the end`() = scope.runTest {
     withPausedBook { app, book ->
+      autoRewindAmountStore.updateData { 2.seconds }
       seekToChapterTwo()
       player.play()
       runCurrent()
@@ -2561,6 +2584,34 @@ class VoicePlayerTest {
     shadowOf(Looper.getMainLooper()).idle()
   }
 
+  @Test
+  fun `an append after playback ends accepts a different decoder duration`() = scope.runTest {
+    withAppController {
+      finishBook()
+      runCurrent()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+      val old = currentBook.chapters
+      currentBook =
+        currentBook.copy(chapters = listOf(old.first(), old.last().copy(duration = 60_008)))
+
+      val result =
+        coordinator.changeFiles(setOf(bookId)) {
+          val content = currentBook.content
+          val files = currentBook.chapters + twoChaptersOfAMinute().first()
+          currentBook =
+            currentBook.copy(
+              chapters = files,
+              content = content.withFiles(files.map { it.id }, content.metadata),
+            )
+          true
+        }
+
+      assertEquals(FileChangeResult.Saved, result)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(120_008L, currentBook.position)
+    }
+  }
+
   private fun appendChapterAfterFinish() {
     val finished =
       currentBook.content.copy(
@@ -2678,8 +2729,10 @@ class VoicePlayerTest {
     restartBook(ListeningEvent.Source.Headset)
 
   private fun restartBook(source: ListeningEvent.Source) = scope.runTest {
-    finishBook()
     withAppController { app ->
+      finishBook()
+      runCurrent()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
       if (source == ListeningEvent.Source.Widget) {
         app.playSelected(bookId, source)
       } else {
@@ -2687,7 +2740,10 @@ class VoicePlayerTest {
         Util.handlePlayButtonAction(sessionController)
       }
       shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
       player.shouldHavePosition(0, 0)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(0L, currentBook.position)
       assertTrue(player.playWhenReady)
       assertEquals(source, playPlaces.single())
       assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
@@ -3769,6 +3825,31 @@ class VoicePlayerTest {
     }
 
   @Test
+  fun `changing only the speed of a finished audio series keeps it finished`() = scope.runTest {
+    val id = BookId("podcast://series/story")
+    currentBookStore.updateData { id }
+    val saved =
+      book(twoChaptersOfAMinute(), id).update {
+        it.copy(
+          status = BookCategory.FINISHED,
+          currentChapter = it.chapters.last(),
+          lastPlayedAt = clock.now(),
+        )
+      }
+    currentBook = saved
+    coEvery { repository.get(id) } answers { currentBook }
+
+    withAppController { app ->
+      app.setSpeed(id, 1.25F)
+      runControllerCommands()
+      awaitReady()
+      updater.saveAndRelease()
+      runCurrent()
+      assertEquals(saved.content.copy(playbackSpeed = 1.25F), currentBook.content)
+    }
+  }
+
+  @Test
   fun `after a cold speed change a newer place still arrives and a local seek still counts`() =
     scope.runTest {
       val saved = book(twoChaptersOfAMinute(), bookId)
@@ -3790,17 +3871,22 @@ class VoicePlayerTest {
     }
 
   @Test
-  fun `choosing a chapter from the car still saves the requested place`() = scope.runTest {
-    val saved = book(twoChaptersOfAMinute(), bookId)
-    currentBook = saved
-    withAppController {
-      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Car)
-      player.setMediaItems(mediaItemProvider.playbackItems(saved), 1, 5000)
-      runCurrent()
-      assertEquals(65_000L, currentBook.position)
-      assertTrue(currentBook.content.lastPlayedAt > saved.content.lastPlayedAt)
+  fun `choosing a chapter from the car saves the requested place in a finished book`() =
+    scope.runTest {
+      val saved =
+        book(twoChaptersOfAMinute(), bookId).update {
+          it.copy(status = BookCategory.FINISHED, currentChapter = it.chapters.last())
+        }
+      currentBook = saved
+      withAppController {
+        every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Car)
+        player.setMediaItems(mediaItemProvider.playbackItems(saved), 1, 5000)
+        runCurrent()
+        assertEquals(BookCategory.CURRENT, currentBook.content.status)
+        assertEquals(65_000L, currentBook.position)
+        assertTrue(currentBook.content.lastPlayedAt > saved.content.lastPlayedAt)
+      }
     }
-  }
 
   @Test
   fun `changing speed after a book ends keeps its time and leaves the next book paused`() =

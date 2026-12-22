@@ -421,6 +421,25 @@ class MediaScannerTest {
   }
 
   @Test
+  fun `joining a finished book and a new file opens the new file`() = test {
+    val folder = folder("audiobooks")
+    val first = audioFile(folder, "1.mp3")
+    scan(FolderType.SingleFile, first)
+    val book = bookContentRepo.get(BookId(first.toUri()))!!
+    bookContentRepo.put(
+      book.copy(status = BookCategory.FINISHED, lastPlayedAt = Instant.fromEpochMilliseconds(5000)),
+    )
+
+    val next = audioFile(folder, "2.mp3")
+    scan(FolderType.SingleFolder, folder)
+
+    val joined = bookContentRepo.get(BookId(folder.toUri()))!!
+    assertEquals(BookCategory.CURRENT, joined.status)
+    assertEquals(ChapterId(next.toUri()), joined.currentChapter)
+    assertEquals(0L, joined.positionInChapter)
+  }
+
+  @Test
   fun `progress follows the most recently played book when a library becomes a single book`() =
     test {
       val audiobookFolder = folder("audiobooks")

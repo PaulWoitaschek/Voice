@@ -221,6 +221,7 @@ class AudioSeriesRefreshTest {
     assertEquals(BookCategory.CURRENT, book.category)
     assertEquals(ChapterId(url("4")), book.content.currentChapter)
     assertEquals(0L, book.content.positionInChapter)
+    verify(exactly = 0) { playerController.refreshSeries(id) }
   }
 
   @Test

@@ -10,7 +10,6 @@ import voice.core.audiobookshelf.api.AbsTrack
 import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.chapterId
 import voice.core.data.Book
-import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookMetadata
 import voice.core.data.BookPosition
@@ -19,6 +18,7 @@ import voice.core.data.ChapterId
 import voice.core.data.MarkData
 import voice.core.data.ReadingProgress
 import voice.core.data.progress
+import voice.core.data.status
 
 // format: the durations of the tracks and the chapters don't line up to the millisecond
 private const val BOUNDARY_TOLERANCE_SECONDS = 0.5
@@ -88,11 +88,16 @@ internal fun AbsLibraryItem.toBookContent(
   val chapterIds = chapters.map { it.id }
   val metadata = media.metadata
   val series = metadata.series?.shown(existing?.metadata?.series)
+  val progress =
+    when (val saved = existing?.progress) {
+      ReadingProgress.Finished ->
+        ReadingProgress.Finished.afterFileChange(existing.chapters, chapterIds)
+      else -> saved ?: ReadingProgress.NotStarted
+    }
   val position =
-    when (val progress = existing?.progress) {
+    when (progress) {
       ReadingProgress.Finished -> BookPosition(chapterIds.last(), 0)
-      ReadingProgress.NotStarted,
-      null -> BookPosition(chapterIds.first(), 0)
+      ReadingProgress.NotStarted -> BookPosition(chapterIds.first(), 0)
       is ReadingProgress.InProgress -> {
         val saved = progress.position
         previousChapters
@@ -133,7 +138,7 @@ internal fun AbsLibraryItem.toBookContent(
         fileLastModified = null,
       ),
     serverLibraryId = libraryId,
-    status = existing?.status ?: BookCategory.NOT_STARTED,
+    status = progress.status,
     markedCompletedAt = existing?.markedCompletedAt,
     startedBeforeMark = existing?.startedBeforeMark ?: false,
   )

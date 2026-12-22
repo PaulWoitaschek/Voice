@@ -34,10 +34,7 @@ public fun BookContent.withFiles(ids: List<ChapterId>, scanned: BookMetadata): B
       is ReadingProgress.InProgress ->
         if (value.position.chapterId in ids) value
         else ReadingProgress.InProgress(BookPosition(ids.first(), 0))
-      ReadingProgress.Finished -> {
-        val appended = ids.size > chapters.size && ids.subList(0, chapters.size) == chapters
-        ReadingProgress.Finished.afterAppend(if (appended) ids[chapters.size] else null)
-      }
+      ReadingProgress.Finished -> ReadingProgress.Finished.afterFileChange(chapters, ids)
     }
   return withProgress(next, ids)
     .copy(
