@@ -15,6 +15,9 @@ Voice is a modular Android audiobook player.
 
 ## Ownership
 
+Before reporting or fixing a playback or sync bug, check [accepted limits](docs/accepted-limits.md).
+Compare the trigger, allowed effect and counterexample. Investigate any additional harm or uncertain match.
+
 If you know the next step and have permission, take it.
 Verify your work under realistic conditions whenever possible.
 Before your final reply, always check whether anything slowed your work.
