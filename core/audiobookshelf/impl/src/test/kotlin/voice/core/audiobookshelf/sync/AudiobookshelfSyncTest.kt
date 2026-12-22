@@ -18,11 +18,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -621,8 +624,20 @@ class AudiobookshelfSyncTest {
     }
   }
 
+  private suspend fun assertSyncCountAfter(expected: Int, trigger: () -> Unit) {
+    val syncJob = CompletableDeferred<Job>()
+    coEvery { librarySync.sync(account, any(), any()) } coAnswers
+      {
+        val _ = syncJob.complete(currentCoroutineContext().job)
+      }
+
+    trigger()
+    withTimeout(5_000) { syncJob.await().join() }
+    coVerify(exactly = expected) { librarySync.sync(account, any(), any()) }
+  }
+
   @Test
-  fun `the initial sync runs when Android refuses to let Voice watch the network`() = runTest {
+  fun `the initial sync runs when Android refuses to let Voice watch the network`() = runBlocking {
     val connectivityManager =
       mockk<ConnectivityManager> {
         every { registerDefaultNetworkCallback(any()) } throws SecurityException()
@@ -630,10 +645,7 @@ class AudiobookshelfSyncTest {
     every { context.getSystemService(ConnectivityManager::class.java) } returns connectivityManager
 
     try {
-      sync.start()
-      coVerify(exactly = 1, timeout = 5_000) {
-        librarySync.sync(account, any(), any())
-      }
+      assertSyncCountAfter(1) { sync.start() }
     } finally {
       sync.cancel()
     }
@@ -653,15 +665,9 @@ class AudiobookshelfSyncTest {
       }
 
     try {
-      sync.start()
-      coVerify(exactly = 1, timeout = 5_000) {
-        librarySync.sync(account, any(), any())
-      }
-      withTimeout(5_000) { sync.syncing.first { !it } }
-
-      callback.captured.onCapabilitiesChanged(mockk<Network>(), capabilities)
-      coVerify(exactly = 2, timeout = 5_000) {
-        librarySync.sync(account, any(), any())
+      assertSyncCountAfter(1) { sync.start() }
+      assertSyncCountAfter(2) {
+        callback.captured.onCapabilitiesChanged(mockk<Network>(), capabilities)
       }
     } finally {
       sync.cancel()
