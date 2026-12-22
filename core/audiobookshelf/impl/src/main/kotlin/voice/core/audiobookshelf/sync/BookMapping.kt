@@ -89,7 +89,7 @@ internal fun AbsLibraryItem.toBookContent(
     existing?.let { content ->
       previousChapters
         .positionInBook(content.currentChapter, content.positionInChapter)
-        ?.let(chapters::positionAt)
+        ?.let(chapters::entryAt)
         ?: BookPosition(content.currentChapter, content.positionInChapter).takeIf {
           it.chapterId in chapterIds
         }
@@ -137,13 +137,15 @@ internal fun List<AbsSeries>.shown(current: String?): AbsSeries? {
   return firstOrNull { it.name.equals(current, ignoreCase = true) } ?: firstOrNull()
 }
 
-internal fun Book.positionAt(positionMs: Long): BookPosition = chapters.positionAt(positionMs)
+internal fun Book.positionAt(positionMs: Long): BookPosition =
+  chapters.entryAt(positionMs.coerceIn(0, duration))
 
-internal fun List<Chapter>.positionAt(positionMs: Long): BookPosition {
-  var remaining = positionMs.coerceIn(0, sumOf { it.duration })
+// guard: A temporary shorter edition must preserve entry times until the original files return.
+internal fun List<Chapter>.entryAt(positionMs: Long): BookPosition {
+  var remaining = positionMs
   forEachIndexed { index, chapter ->
     if (remaining < chapter.duration || index == lastIndex) {
-      return BookPosition(chapter.id, remaining.coerceAtMost(chapter.duration))
+      return BookPosition(chapter.id, remaining)
     }
     remaining -= chapter.duration
   }

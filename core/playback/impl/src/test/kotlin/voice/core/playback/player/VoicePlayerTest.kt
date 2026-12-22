@@ -454,10 +454,10 @@ class VoicePlayerTest {
   }
 
   private suspend fun TestScope.failAtTwentySeconds() {
-    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
+    setMediaItems(twoChaptersOfAMinute())
     seekTimeStore.updateData { 20.seconds }
     player.prepare()
-    player.play()
+    TestPlayerRunHelper.play(internalPlayer).untilPosition(0, 20_000)
     val _ =
       internalPlayer
         .createMessage { _, _ ->
@@ -1192,6 +1192,16 @@ class VoicePlayerTest {
       player.shouldHavePosition(1, 20_000)
       assertFalse(player.playWhenReady)
       assertEquals(20_000L, historyEvents.single().toTime)
+    }
+  }
+
+  @Test
+  fun `a history jump beyond a shorter file records its new end`() = scope.runTest {
+    withPausedBook { app, book ->
+      app.jumpFromHistory(book.id, 80_000, book.chapters.last().id)
+      awaitSkip()
+      player.shouldHavePosition(1, 59_999)
+      assertEquals(player.currentPosition, historyEvents.single().toTime)
     }
   }
 

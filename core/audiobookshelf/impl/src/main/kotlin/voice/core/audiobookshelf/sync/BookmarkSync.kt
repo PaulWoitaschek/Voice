@@ -76,6 +76,7 @@ internal class BookmarkSync(
   ) {
     val local = bookmarkRepo.bookmarks(book.content).groupBy { book.key(book.secondOf(it)) }
     val onServer = server.groupBy { book.key(it.time.toLong()) }
+    val validTimes = 0.0..book.duration / 1000.0
     for (key in previousKeys) {
       if (key !in local && key !in onServer) synced -= key
     }
@@ -85,6 +86,13 @@ internal class BookmarkSync(
       // guard: after a collision, the surviving note can be a different one with the same title.
       if (here.size > 1 || there.size > 1) {
         synced -= key
+        continue
+      }
+      // guard: clamping a note to the old files looks like a deletion at its original time.
+      if (
+        there.any { it.time !in validTimes } || here.any { it.timeInBook(book) > book.duration }
+      ) {
+        if (here.isEmpty()) synced -= key
         continue
       }
       val change = book.change(here.singleOrNull(), there.singleOrNull(), synced[key]) ?: continue
@@ -167,10 +175,10 @@ private fun Response<Unit>.isSuccessfulOrGone(): Boolean = isSuccessful || code(
 private fun Double.asPathSegment(): String =
   if (this % 1.0 == 0.0) toLong().toString() else toString()
 
-private fun Book.secondOf(bookmark: Bookmark): Long {
-  val chapterStart = chapters.takeWhile { it.id != bookmark.chapterId }.sumOf { it.duration }
-  return (chapterStart + bookmark.time) / 1000
-}
+private fun Book.secondOf(bookmark: Bookmark): Long = bookmark.timeInBook(this) / 1000
+
+private fun Bookmark.timeInBook(book: Book): Long =
+  book.chapters.takeWhile { it.id != chapterId }.sumOf { it.duration } + time
 
 private fun Book.bookmarkAt(bookmark: AbsBookmark): Bookmark {
   val position = positionAt((bookmark.time * 1000).toLong())

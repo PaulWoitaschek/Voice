@@ -230,6 +230,111 @@ class BookmarkSyncTest {
   }
 
   @Test
+  fun `a server bookmark beyond the old files arrives once when the longer files arrive`() =
+    runTest {
+      val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
+      val remote = listOf(AbsBookmark("item", "Later", 80.0))
+      val sync = bookmarkSync()
+      server.enqueue(MockResponse(code = 200))
+
+      sync.sync(account, remote, books = listOf(short))
+
+      assertEquals(emptyMap(), synced.data.first())
+      coVerify(exactly = 0) {
+        val _ = bookmarkRepo.replaceBookmark(any(), any())
+      }
+
+      sync.sync(account, remote, books = listOf(book))
+
+      val added = slot<Bookmark>()
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(null, capture(added))
+      }
+      assertEquals(chapters[1].id, added.captured.chapterId)
+      assertEquals(20_000, added.captured.time)
+      hasBookmarks(added.captured)
+      sync.sync(account, remote, books = listOf(book))
+
+      assertEquals(0, server.requestCount)
+      assertEquals(mapOf("${book.id.value}@80" to "Later"), synced.data.first())
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(any(), any())
+      }
+    }
+
+  @Test
+  fun `server times outside the book leave only their own seconds pending`() = runTest {
+    val previous = mapOf("${book.id.value}@0" to "Start", "${book.id.value}@120" to "End")
+    synced.updateData { previous }
+    hasBookmarks(
+      bookmark(chapter = 0, timeMs = 0, title = "Start"),
+      bookmark(chapter = 0, timeMs = 30_000, title = "Middle"),
+    )
+    server.enqueue(MockResponse(code = 200))
+
+    bookmarkSync()
+      .sync(
+        account,
+        listOf(
+          AbsBookmark("item", "Before", -0.1),
+          AbsBookmark("item", "Middle", 30.0),
+          AbsBookmark("item", "End", 120.1),
+        ),
+      )
+
+    assertEquals(
+      mapOf("${book.id.value}@0" to "Start", "${book.id.value}@30" to "Middle"),
+      synced.data.first(),
+    )
+    assertEquals(0, server.requestCount)
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
+  }
+
+  @Test
+  fun `a missing local note beyond the old end cannot delete the server note after a retry`() =
+    runTest {
+      val sync = bookmarkSync()
+      val key = "${book.id.value}@80"
+      synced.updateData { mapOf(key to "Later") }
+      val remote = listOf(AbsBookmark("item", "Later", 80.0))
+      val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
+      server.enqueue(MockResponse(code = 200))
+
+      sync.sync(account, remote, books = listOf(short))
+      sync.sync(account, remote, books = listOf(book))
+
+      assertEquals(0, server.requestCount)
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(null, any())
+      }
+      assertEquals(mapOf(key to "Later"), synced.data.first())
+    }
+
+  @Test
+  fun `a local note beyond a temporary end waits until both files return`() = runTest {
+    val sync = bookmarkSync()
+    val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
+    val shared = mapOf("${book.id.value}@80" to "Later")
+    synced.updateData { shared }
+    hasBookmarks(bookmark(1, 50_000, "Later"), bookmark(1, 51_000, "New"))
+    server.enqueue(MockResponse(code = 200))
+
+    sync.sync(account, emptyList(), books = listOf(short))
+
+    assertEquals(0, server.requestCount)
+    assertEquals(shared, synced.data.first())
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
+    hasBookmarks(bookmark(1, 20_000, "Later"), bookmark(1, 21_000, "New"))
+    sync.sync(account, listOf(AbsBookmark("item", "Later", 80.0)), books = listOf(book))
+    assertEquals(shared + ("${book.id.value}@81" to "New"), synced.data.first())
+    assertEquals(1, server.requestCount)
+  }
+
+  @Test
   fun `an untitled server bookmark stays untitled until the server deletes it`() = runTest {
     val sync = bookmarkSync()
     val remote = listOf(AbsBookmark("item", null, 30.0))

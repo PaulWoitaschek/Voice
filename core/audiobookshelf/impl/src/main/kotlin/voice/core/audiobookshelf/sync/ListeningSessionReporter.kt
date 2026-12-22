@@ -95,12 +95,14 @@ internal class ListeningSessionReporter(
       var next = REPORT_INTERVAL
 
       suspend fun report(elapsed: Duration) {
-        progressSync.report(account, bookId) { book ->
-          send(book) {
-            // order: a pause can cancel a request that the server already received.
-            (elapsed - reported).also { reported = elapsed }
+        try {
+          progressSync.report(account, bookId) { book ->
+            send(book) {
+              // order: a pause can cancel a request that the server already received.
+              (elapsed - reported).also { reported = elapsed }
+            }
           }
-        }
+        } catch (_: IOException) {}
       }
 
       try {

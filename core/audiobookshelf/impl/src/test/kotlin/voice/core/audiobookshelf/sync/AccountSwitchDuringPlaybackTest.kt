@@ -5,6 +5,8 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.spyk
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -60,7 +62,7 @@ class AccountSwitchDuringPlaybackTest {
   private val second = serverBook("second")
   private val selection = CurrentBookStore(MemoryDataStore(book.id))
   private val repo = MemoryBookRepository(book, second)
-  private val synced = SyncedProgressStore(MemoryDataStore(emptyMap()))
+  private val synced = spyk(SyncedProgressStore(MemoryDataStore(emptyMap())))
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val states = PlayStateManager(playState)
@@ -268,6 +270,26 @@ class AccountSwitchDuringPlaybackTest {
     coVerify(exactly = 1) {
       val _ = api.closeSession("session", any())
     }
+  }
+
+  @Test
+  fun `a failed local confirmation keeps reporting without repeating listening time`() = runTest {
+    val reports = mutableListOf<SessionSyncRequest>()
+    coEvery { api.syncSession("session", capture(reports)) } returns Response.success(Unit)
+    coEvery { synced.updateData(any()) } throws IOException() andThenAnswer { callOriginal() }
+    val listening = startReporting()
+    listening.start(book.id)
+    advanceTimeBy(30_000)
+    repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    runCurrent()
+    assertTrue(synced.data.first().isEmpty())
+
+    advanceTimeBy(30_000)
+    repo.updateBook(book.id) { it.copy(positionInChapter = 60_000) }
+    runCurrent()
+
+    assertEquals(listOf(30.0, 30.0), reports.map { it.timeListened })
+    assertEquals(60_000, synced.data.first().getValue(book.id.value).positionMs)
   }
 
   @Test
