@@ -18,7 +18,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -199,15 +198,7 @@ class BookSearchViewModel(
 
   fun onPlayClick(id: BookId) {
     saveRecentSearch(query.text.toString())
-    scope.launch {
-      if (currentBookStore.data.first() == id) {
-        playerController.playPause()
-      } else {
-        playerController.pauseIfCurrentBookDifferentFrom(id)
-        currentBookStore.updateData { id }
-        playerController.play()
-      }
-    }
+    playerController.playPause(id)
   }
 
   fun onFoldersClick() {

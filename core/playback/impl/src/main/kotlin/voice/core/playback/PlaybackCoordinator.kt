@@ -56,12 +56,28 @@ class PlaybackCoordinator(private val state: PlayStateManager) {
     bookId: BookId,
     effect: CommandEffect,
     controllerJob: Job? = null,
-    action: suspend () -> Unit,
+    action: suspend (previous: Job?) -> Unit,
   ) {
     val command = Command(bookId, effect, controllerJob)
     if (controllerJob != null && operations.any { it is Mark && command.changesPositionOf(it.id) })
       return
-    track(command, action)
+    val previous = if (controllerJob == null) null else pendingControllerJob(bookId)
+    track(command) {
+      action(previous)
+    }
+  }
+
+  internal fun targetsAnotherBook(bookId: BookId): Boolean = operations.any {
+    it is Command && it.job != null && it.id != bookId
+  }
+
+  private fun pendingControllerJob(bookId: BookId): Job? {
+    var previous: Job? = null
+    for (command in operations) {
+      if (command !is Command || command.job == null) continue
+      if (command.id == bookId) previous = command.job else command.job.cancel()
+    }
+    return previous
   }
 
   private suspend fun track(operation: Operation, action: suspend () -> Unit) {

@@ -71,7 +71,7 @@ class StartDestinationProviderTest {
 
     coVerifyOrder {
       serverLibrary.refreshProgress(serverBook)
-      playerController.play()
+      playerController.playSelected(serverBook)
     }
     assertEquals(listOf(Destination.BookOverview, Destination.Playback(serverBook)), destinations)
   }
@@ -82,10 +82,10 @@ class StartDestinationProviderTest {
 
     val _ = provider(serverBook)(playCurrent)
     advanceTimeBy(2.seconds)
-    verify(exactly = 0) { playerController.play() }
+    verify(exactly = 0) { playerController.playSelected(serverBook) }
 
     advanceTimeBy(2.seconds)
-    verify { playerController.play() }
+    verify { playerController.playSelected(serverBook) }
   }
 
   @Test
@@ -94,7 +94,7 @@ class StartDestinationProviderTest {
 
     val _ = provider(bookId)(playCurrent)
 
-    verify { playerController.play() }
+    verify { playerController.playSelected(bookId) }
     coVerify(exactly = 0) { serverLibrary.refreshProgress(any()) }
   }
 

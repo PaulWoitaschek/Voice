@@ -18,7 +18,6 @@ import voice.core.data.BookId
 import voice.core.data.ListeningEvent
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
-import voice.core.logging.api.Logger
 import voice.core.playback.PlayerControllerImpl
 
 class WidgetButtonReceiver : BroadcastReceiver() {
@@ -50,33 +49,29 @@ class WidgetButtonReceiver : BroadcastReceiver() {
   }
 
   private suspend fun execute(action: Action, requestedId: String?) {
-    val selected = currentBookStore.data.first()
+    val id =
+      if (action == Action.PlayBook) BookId(requestedId ?: return)
+      else currentBookStore.data.first() ?: return
     val source = ListeningEvent.Source.Widget
     when (action) {
       Action.PlayBook -> {
-        val id = BookId(requestedId ?: return)
-        if (bookRepository.get(id)?.content?.isActive != true) {
-          Logger.d("Can't play a book that's not in the library")
-          return
-        }
-        player.withBook(id, selected) {
+        player.withBook(id, switch = true, checkActive = true) { selected ->
+          if (bookRepository.get(id)?.content?.isActive != true) return@withBook
           if (selected != id) select(selected, source)
           play(source, toggle = selected == id)
         }
       }
       Action.StartOver -> {
-        val id = selected ?: return
-        val book = bookRepository.get(id)?.takeIf { it.content.isActive } ?: return
-        player.withBook(id) {
+        player.withBook(id, checkActive = true) {
+          val book = bookRepository.get(id)?.takeIf { it.content.isActive } ?: return@withBook
           seek(0, book.chapters.first().id, ListeningEvent.Type.Seek, source)
           play(source, toggle = false)
         }
       }
       Action.PlayPause,
-      Action.Play ->
-        player.withBook(selected ?: return) { play(source, toggle = action == Action.PlayPause) }
-      Action.FastForward -> player.withBook(selected ?: return) { fastForward(source) }
-      Action.Rewind -> player.withBook(selected ?: return) { rewind(source) }
+      Action.Play -> player.withBook(id) { play(source, toggle = action == Action.PlayPause) }
+      Action.FastForward -> player.withBook(id) { fastForward(source) }
+      Action.Rewind -> player.withBook(id) { rewind(source) }
     }
   }
 

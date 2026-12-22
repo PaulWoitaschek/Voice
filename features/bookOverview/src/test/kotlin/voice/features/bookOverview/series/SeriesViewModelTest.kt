@@ -5,7 +5,6 @@ import app.cash.turbine.test
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import io.mockk.verifyOrder
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -13,7 +12,6 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -21,7 +19,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import voice.core.audiobookshelf.download.BookDownloadState
-import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
@@ -50,11 +47,11 @@ class SeriesViewModelTest {
     Dispatchers.resetMain()
   }
 
-  private val testDispatcher = UnconfinedTestDispatcher()
-  private val dispatcherProvider =
-    DispatcherProvider(testDispatcher, testDispatcher, testDispatcher)
   private val navigator = mockk<Navigator>(relaxed = true)
-  private val playerController = mockk<PlayerController>(relaxed = true)
+  private val playerController =
+    mockk<PlayerController>(relaxUnitFun = true) {
+      every { livePlaybackStateFlow(any()) } returns flowOf(null)
+    }
   private val currentBookStore = MemoryDataStore<BookId?>(null)
   private val books = MutableStateFlow<List<Book>>(emptyList())
   private val playState =
@@ -221,29 +218,12 @@ class SeriesViewModelTest {
   }
 
   @Test
-  fun `the button plays another book and stays on the series`() = runTest {
+  fun `the button plays or pauses its book and stays on the series`() {
     val book = book(series = "Saga", time = 1_000)
-    currentBookStore.updateData { BookId("other") }
 
     viewModel().onActionClick(book.id)
 
-    assertEquals(expected = book.id, actual = currentBookStore.data.first())
-    verifyOrder {
-      playerController.pauseIfCurrentBookDifferentFrom(book.id)
-      playerController.play(any())
-    }
-    verify(exactly = 0) { navigator.goTo(any()) }
-  }
-
-  @Test
-  fun `the button plays and pauses the current book`() = runTest {
-    val book = book(series = "Saga", time = 1_000)
-    currentBookStore.updateData { book.id }
-
-    viewModel().onActionClick(book.id)
-
-    verify(exactly = 1) { playerController.playPause() }
-    verify(exactly = 0) { playerController.play(any()) }
+    verify(exactly = 1) { playerController.playPause(book.id) }
     verify(exactly = 0) { navigator.goTo(any()) }
   }
 
@@ -286,7 +266,6 @@ class SeriesViewModelTest {
         mockk {
           every { states } returns downloads
         },
-      dispatcherProvider = dispatcherProvider,
       name = "Saga",
     )
   }

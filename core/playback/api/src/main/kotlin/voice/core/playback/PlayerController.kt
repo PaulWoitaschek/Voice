@@ -11,10 +11,10 @@ import voice.core.playback.misc.Decibel
 interface PlayerController {
 
   fun setPosition(
+    bookId: BookId,
     time: Long,
     id: ChapterId,
     type: ListeningEvent.Type = ListeningEvent.Type.Seek,
-    source: ListeningEvent.Source = ListeningEvent.Source.App,
   )
 
   fun jumpFromHistory(bookId: BookId, time: Long, id: ChapterId)
@@ -23,10 +23,9 @@ interface PlayerController {
 
   suspend fun markBook(bookId: BookId, category: BookCategory)
 
-  fun pauseIfCurrentBookDifferentFrom(
-    id: BookId,
-    source: ListeningEvent.Source = ListeningEvent.Source.App,
-  )
+  fun openBook(bookId: BookId)
+
+  fun playBook(bookId: BookId)
 
   fun pause()
 
@@ -34,19 +33,21 @@ interface PlayerController {
 
   fun refreshSeries(id: BookId)
 
-  fun skipSilence(skip: Boolean)
+  fun skipSilence(bookId: BookId, skip: Boolean)
 
-  fun fastForward(source: ListeningEvent.Source = ListeningEvent.Source.App)
+  fun fastForward(bookId: BookId)
 
-  fun rewind(source: ListeningEvent.Source = ListeningEvent.Source.App)
+  fun rewind(bookId: BookId)
 
-  fun previous()
+  fun previous(bookId: BookId)
 
-  fun next()
+  fun next(bookId: BookId)
 
-  fun play(source: ListeningEvent.Source? = ListeningEvent.Source.App)
+  fun playSelected(bookId: BookId, source: ListeningEvent.Source = ListeningEvent.Source.App)
 
-  fun playPause(source: ListeningEvent.Source = ListeningEvent.Source.App)
+  fun resumeLoadedBook()
+
+  fun playPause(bookId: BookId)
 
   fun record(
     type: ListeningEvent.Type,
@@ -55,9 +56,9 @@ interface PlayerController {
 
   fun pauseWithRewind(rewind: Duration)
 
-  fun setSpeed(speed: Float)
+  fun setSpeed(bookId: BookId, speed: Float)
 
-  fun setGain(gain: Decibel)
+  fun setGain(bookId: BookId, gain: Decibel)
 
   fun setVolume(volume: Float)
 

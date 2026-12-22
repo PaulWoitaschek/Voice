@@ -406,7 +406,7 @@ class BookmarkViewModelTest {
       verify {
         playerController.jumpToBookmark(book.id, 2.minutes.inWholeMilliseconds, arrival.id)
       }
-      verify(exactly = 0) { playerController.play() }
+      verify(exactly = 0) { playerController.playBook(any()) }
     }
   }
 
@@ -680,7 +680,7 @@ class BookmarkViewModelTest {
       viewModel.onBookmarkClick(bookmark.id)
       scope.testScheduler.advanceUntilIdle()
       verify(exactly = 1) { analytics.event("bookmark_jump") }
-      verify(exactly = 0) { playerController.play(any()) }
+      verify(exactly = 0) { playerController.playBook(any()) }
     }
   }
 }
