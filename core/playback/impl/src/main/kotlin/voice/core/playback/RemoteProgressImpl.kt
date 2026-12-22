@@ -6,7 +6,10 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.IOException
+import kotlinx.coroutines.flow.first
+import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 
@@ -17,18 +20,26 @@ class RemoteProgressImpl(
   private val bookRepository: BookRepository,
   private val coordinator: PlaybackCoordinator,
   private val loadedProgress: LoadedBookProgress,
+  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
 ) : RemoteProgress {
 
-  override suspend fun apply(positions: List<RemotePosition>): Map<BookId, RemotePositionResult> {
+  override suspend fun apply(positions: List<RemotePosition>): Map<BookId, RemotePositionResult> =
+    coordinator.writeRemotePositions {
+      applyLocked(positions)
+    }
+
+  private suspend fun applyLocked(
+    positions: List<RemotePosition>,
+  ): Map<BookId, RemotePositionResult> {
     val results = mutableMapOf<BookId, RemotePositionResult>()
     val unloaded = mutableMapOf<BookId, RemotePosition>()
     for (position in positions) {
       val id = position.book.id
-      val current = bookRepository.get(id)?.content
+      val current = bookRepository.get(id)
       val result =
-        current?.let {
-          position.check(it, blocked = coordinator.busy(id) || coordinator.conflictsWith(position))
-        } ?: RemotePositionResult.Retry
+        if (current == null || current.chapters != position.book.chapters)
+          RemotePositionResult.Retry
+        else position.check(current.content, blocked = coordinator.busy(id))
       results[id] = result
       if (result != RemotePositionResult.Applied) continue
       val loaded = loadedProgress.applyIfLoaded(position)
@@ -39,17 +50,21 @@ class RemoteProgressImpl(
       // perf: Each write updates the whole library.
       val saved = mutableMapOf<BookId, RemotePositionResult>()
       val _ = saveProgress {
-        coordinator.writeRemotePositions {
-          bookRepository.updateBooks(unloaded.keys) { current ->
-            val position = unloaded.getValue(current.id)
-            val result =
-              position.check(
-                current,
-                blocked = coordinator.loadedOrBusy(current) || coordinator.conflictsWith(position),
-              )
-            saved[current.id] = result
-            if (result == RemotePositionResult.Applied) position.applyTo(current) else current
-          }
+        val defaultSpeed =
+          if (unloaded.values.any { it.book.content.needsFolderSpeed })
+            lastPlaybackSpeedStore.data.first()
+          else null
+        bookRepository.updateBooks(unloaded.keys) { current ->
+          val position = unloaded.getValue(current.id)
+          val result = position.check(current, blocked = coordinator.loadedOrBusy(current))
+          saved[current.id] = result
+          if (result != RemotePositionResult.Applied) return@updateBooks current
+          // order: Once sync sets lastPlayedAt, Play can no longer choose the default speed.
+          val local =
+            if (defaultSpeed != null && current.needsFolderSpeed)
+              current.copy(playbackSpeed = defaultSpeed)
+            else current
+          position.applyTo(local)
         }
         results.putAll(saved)
       }
@@ -57,6 +72,9 @@ class RemoteProgressImpl(
     return results
   }
 }
+
+private val BookContent.needsFolderSpeed: Boolean
+  get() = !id.isStreamed && needsDefaultSpeed
 
 internal suspend fun <T> saveProgress(write: suspend () -> T): T? =
   try {

@@ -318,8 +318,6 @@ class BookOverviewViewModel(
         library.books
           .find { it.id == currentBook.id }
           ?.takeIf {
-            // guard: a book counts as completed in its last seconds, and a pause there would rewind
-            // it
             it.category == BookCategory.FINISHED &&
               playState != PlayStateManager.PlayState.Playing(it.id)
           }
@@ -617,15 +615,7 @@ class BookOverviewViewModel(
   private fun selectedIds(): Set<BookId> = selection.orEmpty() intersect shownBookIds
 
   internal fun onPlayClick(id: BookId) {
-    scope.launch {
-      if (currentBookStoreDataStore.data.first() == id) {
-        playerController.playPause()
-      } else {
-        playerController.pauseIfCurrentBookDifferentFrom(id)
-        currentBookStoreDataStore.updateData { id }
-        playerController.play()
-      }
-    }
+    playerController.playPause(id)
   }
 
   fun onShowFoldersClick() {

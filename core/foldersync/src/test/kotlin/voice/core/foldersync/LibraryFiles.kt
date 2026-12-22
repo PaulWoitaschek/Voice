@@ -5,6 +5,7 @@ import android.provider.DocumentsContract
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -61,6 +62,9 @@ fun book(
         chapters = chapters.map { it.id },
         currentChapter = chapters[currentFile].id,
         positionInChapter = position,
+        status =
+          if (position == 0L && currentFile == 0) BookCategory.NOT_STARTED
+          else BookCategory.CURRENT,
         gain = 0F,
         metadata =
           BookMetadata(
@@ -92,9 +96,9 @@ fun book(
 internal fun place(
   file: Int = 1,
   position: Long = 3000,
-  speed: Float = 1F,
   playedAt: Long = 2000,
-): SyncedPlace = SyncedPlace(file = file, position = position, speed = speed, playedAt = playedAt)
+  status: BookCategory = BookCategory.CURRENT,
+): SyncedPlace = SyncedPlace(file = file, position = position, playedAt = playedAt, status = status)
 
 internal fun Book.bookmark(
   file: Int = 1,

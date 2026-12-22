@@ -17,6 +17,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
@@ -25,10 +26,8 @@ import voice.core.common.MainScope
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.Bookmark
-import voice.core.data.ListeningEvent
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
-import voice.core.data.store.CurrentBookStore
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
 import voice.core.playback.LastPlaybackSpeedStore
@@ -41,7 +40,6 @@ import voice.navigation.Navigator
 
 @AssistedInject
 class BookmarkViewModel(
-  private val currentBookStore: CurrentBookStore,
   private val bookRepository: BookRepository,
   private val bookmarkRepo: BookmarkRepo,
   private val currentBookResolver: CurrentBookResolver,
@@ -114,6 +112,12 @@ class BookmarkViewModel(
     this.book = book
     this.bookmarks = bookmarks
 
+    LaunchedEffect(bookmarks) {
+      val pending = draft ?: return@LaunchedEffect
+      val latest = bookmarks.find { it.id == pending.bookmark.id } ?: return@LaunchedEffect
+      draft = pending.withBookmark(latest)
+    }
+
     LaunchedEffect(Unit) {
       if (!openedEditorFromNavigation && editBookmarkId != null) {
         openedEditorFromNavigation = true
@@ -184,7 +188,7 @@ class BookmarkViewModel(
       showChapter = index.chapterCount > 1,
       time = location.time,
       percent = location.percent,
-      canMoveEarlier = draft.time > 0,
+      canMoveEarlier = draft.time in 1..chapterDuration,
       canMoveLater = draft.time < chapterDuration,
     )
   }
@@ -208,21 +212,9 @@ class BookmarkViewModel(
     if (leaving) return
     val bookmark = bookmarks.find { it.id == id } ?: return
     leaving = true
-    val wasPlaying = playStateManager.playState == PlayStateManager.PlayState.Playing(bookId)
     analytics.event("bookmark_jump")
-    scope.launch {
-      playerController.pauseIfCurrentBookDifferentFrom(bookId)
-      currentBookStore.updateData { bookId }
-      playerController.setPosition(
-        bookmark.time,
-        bookmark.chapterId,
-        ListeningEvent.Type.BookmarkJump,
-      )
-      if (wasPlaying) {
-        playerController.play()
-      }
-      navigator.goBack()
-    }
+    playerController.jumpToBookmark(bookId, bookmark.time, bookmark.chapterId)
+    navigator.goBack()
   }
 
   fun onBookmarkLongClick(id: Bookmark.Id) {
@@ -273,6 +265,7 @@ class BookmarkViewModel(
     val draft = draft ?: return
     val book = book ?: return
     val chapterDuration = BookIndex(book).chapterDuration(draft.bookmark.chapterId) ?: return
+    if (draft.time > chapterDuration) return
     this.draft = draft.copy(time = (draft.time + offset).coerceIn(0L, chapterDuration))
   }
 
@@ -280,15 +273,14 @@ class BookmarkViewModel(
   internal fun onEditorDone() {
     val draft = draft ?: return
     this.draft = null
-    val updated =
-      draft.bookmark.copy(
-        title = draft.note.trim().takeIf { it.isNotEmpty() },
-        kind = draft.kind,
-        time = draft.time,
-      )
+    val updated = draft.updated()
     if (updated != draft.bookmark) {
       scope.launch {
-        bookmarkRepo.addBookmark(updated)
+        var pending = draft
+        while (!bookmarkRepo.replaceBookmark(pending.bookmark, pending.updated())) {
+          val latest = bookmarkRepo.flow().first().find { it.id == updated.id } ?: return@launch
+          pending = draft.withBookmark(latest)
+        }
       }
     }
     val noteWritten = updated.title != null && updated.title != draft.bookmark.title
@@ -367,7 +359,20 @@ class BookmarkViewModel(
     val note: String,
     val kind: Bookmark.Kind,
     val time: Long,
-  )
+  ) {
+    fun withBookmark(latest: Bookmark): Draft =
+      copy(
+        bookmark = latest,
+        note = if (note == bookmark.title.orEmpty()) latest.title.orEmpty() else note,
+        kind = if (kind == bookmark.kind) latest.kind else kind,
+        time =
+          if (latest.chapterId == bookmark.chapterId && latest.time == bookmark.time) time
+          else latest.time,
+      )
+
+    fun updated(): Bookmark =
+      bookmark.copy(title = note.trim().takeIf { it.isNotEmpty() }, kind = kind, time = time)
+  }
 
   @AssistedFactory
   interface Factory {

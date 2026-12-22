@@ -2,23 +2,29 @@ package voice.core.audiobookshelf.sync
 
 import kotlin.math.roundToLong
 import kotlin.time.Instant
-import voice.core.audiobookshelf.AudiobookshelfIds
+import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.api.AbsChapter
 import voice.core.audiobookshelf.api.AbsLibraryItem
 import voice.core.audiobookshelf.api.AbsSeries
 import voice.core.audiobookshelf.api.AbsTrack
+import voice.core.audiobookshelf.bookId
+import voice.core.audiobookshelf.chapterId
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookMetadata
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.MarkData
+import voice.core.data.ReadingProgress
+import voice.core.data.progress
+import voice.core.data.status
 
 // format: the durations of the tracks and the chapters don't line up to the millisecond
 private const val BOUNDARY_TOLERANCE_SECONDS = 0.5
 
 // guard: null when the server couldn't read a file of the book, Voice can't play it then
-internal fun AbsLibraryItem.chapters(): List<Chapter>? {
+internal fun AbsLibraryItem.chapters(account: Account): List<Chapter>? {
   val bookChapters = media.chapters.orEmpty().sortedBy { it.start }
   // compat: only the audio files carry the file id on every server, like the official app reads it
   val inoByPath = media.audioFiles.orEmpty().associate { it.metadata?.path to it.ino }
@@ -31,7 +37,7 @@ internal fun AbsLibraryItem.chapters(): List<Chapter>? {
       val duration = track.duration ?: return null
       val marks = track.marks(duration, bookChapters)
       Chapter(
-        id = AudiobookshelfIds.chapterId(itemId = id, trackIndex = track.index, ino = ino),
+        id = account.chapterId(itemId = id, trackIndex = track.index, ino = ino),
         name = marks.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: track.name(),
         duration = (duration * 1000).roundToLong().coerceAtLeast(1),
         // mirror: [LibrarySync.sync] compares it with updatedAt to find the changed items
@@ -74,6 +80,7 @@ private fun AbsTrack.name(): String {
 }
 
 internal fun AbsLibraryItem.toBookContent(
+  account: Account,
   chapters: List<Chapter>,
   existing: BookContent?,
   previousChapters: List<Chapter> = emptyList(),
@@ -81,25 +88,27 @@ internal fun AbsLibraryItem.toBookContent(
   val chapterIds = chapters.map { it.id }
   val metadata = media.metadata
   val series = metadata.series?.shown(existing?.metadata?.series)
+  val progress =
+    when (val saved = existing?.progress) {
+      ReadingProgress.Finished ->
+        ReadingProgress.Finished.afterFileChange(existing.chapters, chapterIds)
+      else -> saved ?: ReadingProgress.NotStarted
+    }
   val position =
-    existing?.let { content ->
-      when {
-        content.currentChapterIndex == 0 && content.positionInChapter == 0L ->
-          BookPosition(chapterIds.first(), 0L)
-        content.currentChapter == previousChapters.lastOrNull()?.id &&
-          content.positionInChapter == previousChapters.last().duration &&
-          chapterIds.toSet() == content.chapters.toSet() ->
-          BookPosition(chapterIds.last(), chapters.last().duration)
-        content.currentChapter in chapterIds ->
-          BookPosition(content.currentChapter, content.positionInChapter)
-        else ->
-          previousChapters
-            .positionInBook(content.currentChapter, content.positionInChapter)
-            ?.let(chapters::positionAt)
+    when (progress) {
+      ReadingProgress.Finished -> BookPosition(chapterIds.last(), 0)
+      ReadingProgress.NotStarted -> BookPosition(chapterIds.first(), 0)
+      is ReadingProgress.InProgress -> {
+        val saved = progress.position
+        previousChapters
+          .positionInBook(saved.chapterId, saved.positionInChapter)
+          ?.let(chapters::entryAt)
+          ?: saved.takeIf { it.chapterId in chapterIds }
+          ?: BookPosition(chapterIds.first(), 0)
       }
-    } ?: BookPosition(chapterIds.first(), 0L)
+    }
   return BookContent(
-    id = AudiobookshelfIds.bookId(id),
+    id = account.bookId(id),
     playbackSpeed = existing?.playbackSpeed ?: 1F,
     skipSilence = existing?.skipSilence ?: false,
     isActive = true,
@@ -129,6 +138,7 @@ internal fun AbsLibraryItem.toBookContent(
         fileLastModified = null,
       ),
     serverLibraryId = libraryId,
+    status = progress.status,
     markedCompletedAt = existing?.markedCompletedAt,
     startedBeforeMark = existing?.startedBeforeMark ?: false,
   )
@@ -141,18 +151,15 @@ internal fun List<AbsSeries>.shown(current: String?): AbsSeries? {
   return firstOrNull { it.name.equals(current, ignoreCase = true) } ?: firstOrNull()
 }
 
-internal data class BookPosition(
-  val chapterId: ChapterId,
-  val positionInChapter: Long,
-)
+internal fun Book.positionAt(positionMs: Long): BookPosition =
+  chapters.entryAt(positionMs.coerceIn(0, duration))
 
-internal fun Book.positionAt(positionMs: Long): BookPosition = chapters.positionAt(positionMs)
-
-internal fun List<Chapter>.positionAt(positionMs: Long): BookPosition {
-  var remaining = positionMs.coerceIn(0, sumOf { it.duration })
+// guard: A temporary shorter edition must preserve entry times until the original files return.
+internal fun List<Chapter>.entryAt(positionMs: Long): BookPosition {
+  var remaining = positionMs
   forEachIndexed { index, chapter ->
     if (remaining < chapter.duration || index == lastIndex) {
-      return BookPosition(chapter.id, remaining.coerceAtMost(chapter.duration))
+      return BookPosition(chapter.id, remaining)
     }
     remaining -= chapter.duration
   }
@@ -166,10 +173,3 @@ internal fun List<Chapter>.positionInBook(
   if (none { it.id == chapterId }) return null
   return takeWhile { it.id != chapterId }.sumOf { it.duration } + positionInChapter
 }
-
-// format: the server's line, as it resets a finished book to its start when it's told the book
-// isn't finished
-internal const val FINISHED_REMAINING_MS = 10_000L
-
-internal val Book.isFinished: Boolean
-  get() = position > 0 && duration - position < FINISHED_REMAINING_MS

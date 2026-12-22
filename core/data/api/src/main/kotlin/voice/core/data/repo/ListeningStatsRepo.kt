@@ -38,11 +38,6 @@ public interface ListeningStatsRepo {
   ): Flow<Duration?>
 
   public suspend fun add(tally: ListeningTally)
-
-  public suspend fun moveToBook(
-    from: List<BookId>,
-    to: BookId,
-  )
 }
 
 public data class ListeningSummary(

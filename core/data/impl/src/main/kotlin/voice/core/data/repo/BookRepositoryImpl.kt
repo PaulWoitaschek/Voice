@@ -11,6 +11,7 @@ import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.CustomMetadata
+import voice.core.data.isRemote
 import voice.core.logging.api.Logger
 
 @SingleIn(AppScope::class)
@@ -52,10 +53,7 @@ public class BookRepositoryImpl(
   }
 
   override fun flow(id: BookId): Flow<Book?> {
-    return combine(contentRepo.flow(id), customMetadataRepo.flow(id), chapterRepo.version) {
-        content,
-        custom,
-        _ ->
+    return combine(contentRepo.flow(id), customMetadataRepo.flow(id)) { content, custom ->
         content?.book(custom)
       }
       .distinctUntilChanged()
@@ -96,8 +94,10 @@ public class BookRepositoryImpl(
   }
 
   private suspend fun BookContent.book(custom: CustomMetadata): Book? {
+    // guard: a car can request an old media id after its owner signed out
+    if (!isActive && id.isRemote) return null
     warmUp()
-    val chapterVersion = chapterRepo.version.value
+    val chapterVersion = chapterRepo.version
     // perf: a position save replaces one content, so the others are the same objects as before
     built[id]?.let {
       if (

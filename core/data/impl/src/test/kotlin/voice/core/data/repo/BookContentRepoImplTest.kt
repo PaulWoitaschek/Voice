@@ -12,6 +12,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.runner.RunWith
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -49,6 +50,7 @@ class BookContentRepoImplTest {
       chapters = chapters,
       currentChapter = chapters.first(),
       positionInChapter = 0,
+      status = BookCategory.NOT_STARTED,
       gain = 0F,
       metadata =
         BookMetadata(

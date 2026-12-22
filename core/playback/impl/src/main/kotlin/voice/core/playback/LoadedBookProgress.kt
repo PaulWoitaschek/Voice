@@ -9,7 +9,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import voice.core.data.repo.BookRepository
-import voice.core.playback.playstate.PositionUpdater.LocalChanges
+import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.session.ActivePlayback
 
 @SingleIn(AppScope::class)
@@ -18,13 +18,13 @@ class LoadedBookProgress(
   private val bookRepository: BookRepository,
   private val coordinator: PlaybackCoordinator,
 ) {
-  suspend fun applyIfLoaded(position: RemotePosition): RemotePositionResult? =
-    withContext(Dispatchers.Main.immediate) {
-      coordinator.writeRemotePositions {
-        val session = coordinator.session ?: return@writeRemotePositions null
-        applyLoaded(session, position)
-      }
+  suspend fun applyIfLoaded(position: RemotePosition): RemotePositionResult? {
+    if (!coordinator.loadedOrBusy(position.book.content)) return null
+    return withContext(Dispatchers.Main.immediate) {
+      val session = coordinator.session ?: return@withContext null
+      applyLoaded(session, position)
     }
+  }
 
   private suspend fun applyLoaded(
     session: ActivePlayback,
@@ -36,40 +36,28 @@ class LoadedBookProgress(
     val target = session.target(position) ?: return RemotePositionResult.LocalChange
     if (
       coordinator.busy(book.id) ||
-        coordinator.conflictsWith(position) ||
-        !position.startsAt(from) ||
-        !session.readyAt(from, target) ||
-        (position.speed != null && !session.matchesSpeed(book.content.playbackSpeed))
+        !position.startsAt(from, session.player.playbackFacts().ended) ||
+        !session.readyAt(from, target)
     )
       return RemotePositionResult.LocalChange
 
     val updater = session.positionUpdater
-    val edits = updater.trackChanges()
-    val result = saveProgress { saveLoaded(position, edits) } ?: return RemotePositionResult.Retry
+    updater.trackPositionChanges()
+    val result = saveProgress { saveLoaded(position, updater) } ?: return RemotePositionResult.Retry
     if (result != RemotePositionResult.Applied) return result
 
     if (coordinator.session !== session || session.position()?.bookId != book.id) return result
-    val keepPosition =
-      edits.positionChanged || coordinator.hasCommand(book.id, CommandEffect.Position)
-    if (!keepPosition && session.readyAt(from, target)) {
+    if (!updater.blocksImport(book.id) && session.readyAt(from, target)) {
       session.seek(position, from, target)
     } else if (session.position() == from) {
       updater.saveCurrentPosition()
-    }
-    val speed = position.speed
-    if (speed != null && !edits.speedChanged) {
-      if (coordinator.hasCommand(book.id, CommandEffect.Speed)) {
-        updater.saveSpeed(book.id, book.content.playbackSpeed)
-      } else {
-        session.applySpeed(speed)
-      }
     }
     return result
   }
 
   private suspend fun saveLoaded(
     position: RemotePosition,
-    edits: LocalChanges,
+    updater: PositionUpdater,
   ): RemotePositionResult {
     val request = currentCoroutineContext()
     var result = RemotePositionResult.Retry
@@ -77,14 +65,8 @@ class LoadedBookProgress(
     withContext(NonCancellable) {
       bookRepository.updateBook(position.book.id) { current ->
         request.ensureActive()
-        if (coordinator.hasCommand(position.book.id, CommandEffect.Speed)) edits.speedChanged = true
-        val proposal = if (edits.speedChanged) position.copy(speed = null) else position
-        result =
-          proposal.check(
-            current,
-            blocked = edits.positionChanged || coordinator.conflictsWith(proposal),
-          )
-        if (result == RemotePositionResult.Applied) proposal.applyTo(current) else current
+        result = position.check(current, blocked = updater.blocksImport(current.id))
+        if (result == RemotePositionResult.Applied) position.applyTo(current) else current
       }
     }
     return result

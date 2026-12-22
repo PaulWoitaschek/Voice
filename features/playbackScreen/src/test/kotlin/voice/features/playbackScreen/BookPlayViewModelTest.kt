@@ -1,11 +1,9 @@
 package voice.features.playbackScreen
 
 import app.cash.turbine.test
-import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
@@ -37,6 +35,7 @@ import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -47,11 +46,9 @@ import voice.core.data.CustomMetadata
 import voice.core.data.ListeningEvent
 import voice.core.data.MarkData
 import voice.core.data.repo.BookmarkRepo
-import voice.core.data.store.CurrentBookStore
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
-import voice.core.playback.CurrentBookResolver
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlaybackError
@@ -60,6 +57,7 @@ import voice.core.playback.PlayerController
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
+import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.sleeptimer.SleepTimer
@@ -68,6 +66,7 @@ import voice.core.sleeptimer.SleepTimerMode.TimedWithDuration
 import voice.core.sleeptimer.SleepTimerPreference
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.sleeptimer.SleepTimerState
+import voice.features.playbackScreen.batteryOptimization.BatteryOptimization
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -123,21 +122,12 @@ class BookPlayViewModelTest {
         }
     }
 
-  private val player = mockk<PlayerController>()
+  private val player = mockk<PlayerController>(relaxUnitFun = true)
+  private val serverLibrary = mockk<ServerLibrary>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
-  private val playStateManager =
-    mockk<PlayStateManager> {
-      every { playStateFlow } returns MutableStateFlow(PlayStateManager.PlayState.Paused)
-      every { playState } returns PlayStateManager.PlayState.Paused
-    }
-  private val currentBookStoreId = MemoryDataStore<BookId?>(book.id)
-  private val currentBookResolver =
-    mockk<CurrentBookResolver> {
-      coEvery { book(book.id) } returns book
-    }
-  private val serverLibrary =
-    mockk<ServerLibrary>(relaxUnitFun = true) {
-      every { unavailableBooks } returns flowOf(emptySet())
+  private val batteryOptimization =
+    mockk<BatteryOptimization>(relaxUnitFun = true) {
+      coEvery { shouldRequest() } returns false
     }
   private val bookmarkRepository =
     mockk<BookmarkRepo> {
@@ -151,54 +141,23 @@ class BookPlayViewModelTest {
           title = null,
         )
     }
-  private val viewModel =
-    BookPlayViewModel(
-      bookRepository =
-        mockk {
-          coEvery { get(book.id) } returns book
-          every { flow(book.id) } returns MutableStateFlow(book)
-          every { flow() } returns MutableStateFlow(listOf(book))
-        },
-      currentBookResolver = currentBookResolver,
-      player = player,
-      sleepTimer = sleepTimer,
-      playStateManager = playStateManager,
-      currentBookStoreId = CurrentBookStore(currentBookStoreId),
-      navigator = mockk(),
-      bookmarkRepository = bookmarkRepository,
-      volumeGainFormatter = mockk(),
-      batteryOptimization = mockk(),
-      sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerDataStore),
-      seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
-      bookId = book.id,
-      audioSeriesRefresh = mockk(relaxUnitFun = true),
-      dispatcherProvider =
-        DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
-      kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
-      historyRecorder = historyRecorder,
-      clock = clock,
-      serverLibrary = serverLibrary,
-      lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
-      playerTimesStore = PlayerTimesStore(MemoryDataStore(PlayerTimes())),
-      analytics = analytics,
-    )
+  private val viewModel by lazy { viewModel() }
 
   @Test
-  fun `opening a server book refreshes only that book`() = scope.runTest {
+  fun `opening an Audiobookshelf book refreshes only that book`() = scope.runTest {
     val serverBook = book(id = BookId("abs://item/book"))
-    val _ = viewModel(book = serverBook, serverLibrary = serverLibrary)
+    val _ = viewModel(book = serverBook)
     runCurrent()
 
+    verify(exactly = 1) { player.openBook(serverBook.id) }
     verify(exactly = 1) { serverLibrary.refreshBook(serverBook.id) }
     verify(exactly = 0) { serverLibrary.sync(any()) }
   }
 
   @Test
   fun `opening a local book or a free book skips Audiobookshelf`() = scope.runTest {
-    val _ =
-      viewModel(book = book(id = BookId("content://local/book")), serverLibrary = serverLibrary)
-    val _ =
-      viewModel(book = book(id = BookId("podcast://series/book")), serverLibrary = serverLibrary)
+    val _ = viewModel(book = book(id = BookId("content://local/book")))
+    val _ = viewModel(book = book(id = BookId("podcast://series/book")))
     runCurrent()
 
     verify(exactly = 0) { serverLibrary.refreshBook(any()) }
@@ -386,49 +345,89 @@ class BookPlayViewModelTest {
     }
 
   @Test
-  fun `the open chapter list follows the book and a tap seeks to the displayed chapter`() =
+  fun onCurrentChapterClickShowsDialogWithCorrectState() = scope.runTest {
+    val _ = backgroundScope.launchStartedMolecule { viewModel.viewState() }
+    viewModel.onCurrentChapterClick()
+    runCurrent()
+
+    val dialogState =
+      assertIs<BookPlayDialogViewState.SelectChapterDialog>(viewModel.dialogState.value)
+
+    assertEquals(
+      expected =
+        listOf(
+          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[0].id, 0),
+            number = 1,
+            name = "Chapter Start",
+            time = "0:00",
+          ),
+          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[0].id, 120000),
+            number = 2,
+            name = "Middle Section",
+            time = "2:00",
+          ),
+          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[0].id, 240000),
+            number = 3,
+            name = null,
+            time = "4:00",
+          ),
+          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[1].id, 0),
+            number = 4,
+            name = "Chapter Start",
+            time = "5:00",
+          ),
+          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[1].id, 120000),
+            number = 5,
+            name = "Middle Section",
+            time = "7:00",
+          ),
+          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(book.id, book.chapters[1].id, 240000),
+            number = 6,
+            name = null,
+            time = "9:00",
+          ),
+        ),
+      actual = dialogState.items,
+    )
+  }
+
+  @Test
+  fun `the open chapter list shows edited names and times and a tap seeks to the displayed chapter`() =
     scope.runTest {
       val books = MutableStateFlow(book)
-      coEvery { currentBookResolver.book(book.id) } answers { books.value }
-      every { player.setPosition(any(), any(), any()) } just Runs
-      val viewModel = viewModel(bookFlow = books, player = player)
+      val viewModel = viewModel(bookFlow = books)
+      val _ = backgroundScope.launchStartedMolecule { viewModel.viewState() }
       viewModel.onCurrentChapterClick()
+      runCurrent()
 
-      backgroundScope
-        .launchStartedMolecule { viewModel.viewState() }
-        .test {
-          runCurrent()
-          val choices = expectMostRecentItem()!!.chapterChoices
-          assertEquals(
-            listOf(
-              Triple(1, "Chapter Start", "0:00"),
-              Triple(2, "Middle Section", "2:00"),
-              Triple(3, null, "4:00"),
-              Triple(4, "Chapter Start", "5:00"),
-              Triple(5, "Middle Section", "7:00"),
-              Triple(6, null, "9:00"),
-            ),
-            choices.map { Triple(it.number, it.name, it.time) },
-          )
-          val first = book.chapters.first().copy(markData = listOf(MarkData(0L, "Opening")))
-          books.value = book.copy(chapters = listOf(first, book.chapters.last()))
-          runCurrent()
+      fun secondRow() =
+        assertIs<BookPlayDialogViewState.SelectChapterDialog>(viewModel.dialogState.value).items[1]
 
-          val updated = expectMostRecentItem()!!.chapterChoices
-          assertEquals("Opening", updated.first().name)
-          assertEquals("Chapter Start", updated[1].name)
-          viewModel.onChapterClick(choices[1])
-          runCurrent()
-          verify(exactly = 0) { player.setPosition(any(), any(), any()) }
-          viewModel.onChapterClick(updated[1])
-          runCurrent()
+      val old = secondRow()
+      assertEquals("Middle Section", old.name)
+      val first =
+        book.chapters
+          .first()
+          .copy(markData = listOf(MarkData(0L, "Opening"), MarkData(90_000L, "Arrival")))
+      books.value = book.copy(chapters = listOf(first, book.chapters.last()))
+      runCurrent()
 
-          verify(exactly = 1) {
-            player.setPosition(0L, book.chapters.last().id, ListeningEvent.Type.ChapterChange)
-          }
-          assertNull(viewModel.dialogState.value)
-          cancelAndIgnoreRemainingEvents()
-        }
+      val updated = secondRow()
+      assertEquals("Arrival", updated.name)
+      assertEquals("1:30", updated.time)
+      viewModel.onChapterClick(old.start)
+      verify(exactly = 0) { player.setPosition(any(), any(), any(), any()) }
+      viewModel.onChapterClick(updated.start)
+      verify(exactly = 1) {
+        player.setPosition(book.id, 90_000L, first.id, ListeningEvent.Type.ChapterChange)
+      }
+      assertNull(viewModel.dialogState.value)
     }
 
   @Test
@@ -666,11 +665,6 @@ class BookPlayViewModelTest {
 
   @Test
   fun `a big jump offers the way back`() = scope.runTest {
-    val player =
-      mockk<PlayerController> {
-        every { setPosition(any(), any(), any()) } just Runs
-      }
-    val viewModel = viewModel(player = player)
     val from =
       PlaybackPosition(
         bookId = book.id,
@@ -701,6 +695,7 @@ class BookPlayViewModelTest {
         runCurrent()
         verify(exactly = 1) {
           player.setPosition(
+            bookId = book.id,
             time = from.time,
             id = from.chapterId,
             type = ListeningEvent.Type.JumpBack,
@@ -769,14 +764,9 @@ class BookPlayViewModelTest {
   }
 
   @Test
-  fun `opening a book lets another book play on`() = scope.runTest {
-    val otherBook = BookId("other")
-    val currentBookStore = MemoryDataStore<BookId?>(otherBook)
-    val player = mockk<PlayerController>()
+  fun `opening a book while another plays shows the open book as paused`() = scope.runTest {
     val viewModel =
       viewModel(
-        player = player,
-        currentBookStore = currentBookStore,
         playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(BookId("other"))),
       )
 
@@ -788,121 +778,103 @@ class BookPlayViewModelTest {
         assertEquals(expected = null, actual = awaitItem())
         assertEquals(expected = false, actual = awaitItem()!!.playing)
       }
-    verify(exactly = 0) { player.pauseIfCurrentBookDifferentFrom(any()) }
-    assertEquals(expected = otherBook, actual = currentBookStore.data.first())
+    verify(exactly = 1) { player.openBook(book.id) }
   }
 
   @Test
-  fun `opening a book while nothing plays makes it the current book`() = scope.runTest {
-    val currentBookStore = MemoryDataStore<BookId?>(BookId("other"))
-    val player = mockk<PlayerController>()
+  fun `play targets the open book and checks battery optimization when another book plays`() =
+    scope.runTest {
+      coEvery { batteryOptimization.shouldRequest() } returns true
+      val viewModel =
+        viewModel(
+          playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(BookId("other"))),
+        )
 
-    val _ = viewModel(player = player, currentBookStore = currentBookStore)
-    runCurrent()
+      viewModel.playPause()
+      runCurrent()
 
-    verify { player.pauseIfCurrentBookDifferentFrom(book.id) }
-    assertEquals(expected = book.id, actual = currentBookStore.data.first())
-  }
-
-  @Test
-  fun `playing the opened book stops the other book`() = scope.runTest {
-    val currentBookStore = MemoryDataStore<BookId?>(BookId("other"))
-    val player = mockk<PlayerController> { every { play() } just Runs }
-    val viewModel =
-      viewModel(
-        player = player,
-        currentBookStore = currentBookStore,
-        playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(BookId("other"))),
+      verify(exactly = 1) { player.playPause(book.id) }
+      assertEquals(
+        BookPlayViewEffect.RequestIgnoreBatteryOptimization,
+        viewModel.viewEffects.first(),
       )
+      coVerify { batteryOptimization.onBatteryOptimizationsRequested() }
+    }
+
+  @Test
+  fun `pause targets the open book without checking battery optimization`() = scope.runTest {
+    val viewModel =
+      viewModel(playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(book.id)))
 
     viewModel.playPause()
     runCurrent()
 
-    verifyOrder {
-      player.pauseIfCurrentBookDifferentFrom(book.id)
-      player.play()
+    verify(exactly = 1) { player.playPause(book.id) }
+    coVerify(exactly = 0) {
+      val _ = batteryOptimization.shouldRequest()
     }
-    assertEquals(expected = book.id, actual = currentBookStore.data.first())
   }
 
   @Test
-  fun `skipping in the opened book stops the other book`() = scope.runTest {
-    val currentBookStore = MemoryDataStore<BookId?>(BookId("other"))
-    val player = mockk<PlayerController> { every { fastForward() } just Runs }
-    val viewModel =
-      viewModel(
-        player = player,
-        currentBookStore = currentBookStore,
-        playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(BookId("other"))),
-      )
-
+  fun `skips and chapter changes target the open book`() = scope.runTest {
     viewModel.fastForward()
+    viewModel.rewind()
+    viewModel.next()
+    viewModel.previous()
     runCurrent()
 
     verifyOrder {
-      player.pauseIfCurrentBookDifferentFrom(book.id)
-      player.fastForward()
+      player.openBook(book.id)
+      player.fastForward(book.id)
+      player.rewind(book.id)
+      player.next(book.id)
+      player.previous(book.id)
     }
-    assertEquals(expected = book.id, actual = currentBookStore.data.first())
   }
 
   @Test
-  fun `skipping in the current book doesn't switch books`() = scope.runTest {
-    val player = mockk<PlayerController> { every { fastForward() } just Runs }
-    val viewModel = viewModel(player = player)
+  fun `a seek in the current mark reaches the player before the next tap`() = scope.runTest {
+    val live = MutableStateFlow<LivePlaybackState?>(null)
+    val viewModel = viewModel(livePlaybackFlow = live)
+    val chapter = book.chapters.first().id
+    backgroundScope
+      .launchStartedMolecule { viewModel.viewState() }
+      .test {
+        assertNull(awaitItem())
+        assertEquals(book.currentChapter.id, awaitItem()!!.chapterStart.chapterId)
+        live.value = LivePlaybackState(book.id, chapter, 250_000, true, 1F)
+        viewModel.seekTo(awaitItem()!!.chapterStart, 10.seconds)
+        viewModel.playPause()
 
-    viewModel.fastForward()
-    runCurrent()
-
-    verify(exactly = 1) { player.fastForward() }
-    verify(exactly = 0) { player.pauseIfCurrentBookDifferentFrom(any()) }
+        verifyOrder {
+          player.setPosition(book.id, 250_000, chapter)
+          player.playPause(book.id)
+        }
+      }
   }
 
   @Test
-  fun `a chapter that no longer exists doesn't stop the other book`() = scope.runTest {
-    val otherBook = BookId("other")
-    val currentBookStore = MemoryDataStore<BookId?>(otherBook)
-    val player = mockk<PlayerController>()
-    val viewModel =
-      viewModel(
-        player = player,
-        currentBookStore = currentBookStore,
-        playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(BookId("other"))),
-      )
-
-    viewModel.onChapterClick(
-      BookPlayViewState.ChapterChoice(99, "Removed", "0:00", ChapterId("removed"), 0L),
-    )
-    runCurrent()
-
-    verify(exactly = 0) { player.pauseIfCurrentBookDifferentFrom(any()) }
-    assertEquals(expected = otherBook, actual = currentBookStore.data.first())
-  }
-
-  @Test
-  fun `the speed sheet only stops the other book once the speed changes`() = scope.runTest {
-    val otherBook = BookId("other")
-    val currentBookStore = MemoryDataStore<BookId?>(otherBook)
-    val player = mockk<PlayerController> { every { setSpeed(any()) } just Runs }
-    val viewModel =
-      viewModel(
-        player = player,
-        currentBookStore = currentBookStore,
-        playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(BookId("other"))),
-      )
-
+  fun `the speed sheet changes the open book only when the speed changes`() = scope.runTest {
     viewModel.onPlaybackSpeedIconClick()
     runCurrent()
-    verify(exactly = 0) { player.pauseIfCurrentBookDifferentFrom(any()) }
-    assertEquals(expected = otherBook, actual = currentBookStore.data.first())
+    verify(exactly = 0) { player.setSpeed(any(), any()) }
 
     viewModel.onPlaybackSpeedChanged(1.5F)
     runCurrent()
-    verifyOrder {
-      player.pauseIfCurrentBookDifferentFrom(book.id)
-      player.setSpeed(1.5F)
+
+    verify(exactly = 1) { player.setSpeed(book.id, 1.5F) }
+  }
+
+  @Test
+  fun `volume gain and skip silence target the open book`() = scope.runTest {
+    viewModel.onVolumeGainChanged(Decibel(3F))
+    viewModel.skipSilence(true)
+    runCurrent()
+
+    verify {
+      player.setGain(book.id, Decibel(3F))
+      player.skipSilence(book.id, true)
     }
-    assertEquals(expected = book.id, actual = currentBookStore.data.first())
   }
 
   @Test
@@ -938,11 +910,9 @@ class BookPlayViewModelTest {
   }
 
   @Test
-  fun `book 2 plays its last seconds, up next shows once it stops`() = scope.runTest {
-    val second =
-      book(series = "Saga", part = "2").completed().update {
-        it.copy(positionInChapter = it.positionInChapter - 3_000)
-      }
+  fun `pausing in the last seconds does not offer the next book`() = scope.runTest {
+    val book = book(series = "Saga", part = "2")
+    val second = book.update { it.copy(positionInChapter = book.currentChapter.duration - 3_000) }
     val third = book(series = "Saga", part = "3").notStarted()
     val playStateFlow =
       MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(second.id))
@@ -960,7 +930,7 @@ class BookPlayViewModelTest {
         playStateFlow.value = PlayStateManager.PlayState.Paused
         runCurrent()
 
-        assertEquals(expected = third.id, actual = expectMostRecentItem()!!.upNext?.id)
+        assertNull(expectMostRecentItem()!!.upNext)
       }
   }
 
@@ -968,18 +938,10 @@ class BookPlayViewModelTest {
   fun `a tap on up next starts book 3 and the player shows it`() = scope.runTest {
     val second = book(series = "Saga", part = "2").completed()
     val third = book(series = "Saga", part = "3").notStarted()
-    val currentBookStore = MemoryDataStore<BookId?>(second.id)
-    val player =
-      mockk<PlayerController> {
-        every { pauseIfCurrentBookDifferentFrom(third.id) } just Runs
-        every { play() } just Runs
-      }
     val navigator = mockk<Navigator>(relaxUnitFun = true)
     val viewModel =
       viewModel(
         book = second,
-        player = player,
-        currentBookStore = currentBookStore,
         library = listOf(second, third),
         navigator = navigator,
       )
@@ -988,11 +950,7 @@ class BookPlayViewModelTest {
     runCurrent()
 
     verifyOrder {
-      player.pauseIfCurrentBookDifferentFrom(third.id)
-      player.play()
-    }
-    assertEquals(expected = third.id, actual = currentBookStore.data.first())
-    verifyOrder {
+      player.playBook(third.id)
       navigator.goTo(Destination.Playback(third.id))
       navigator.remove(Destination.Playback(second.id))
     }
@@ -1002,15 +960,9 @@ class BookPlayViewModelTest {
   fun `book 3 in progress, book 2 ends, up next is book 3 at its place`() = scope.runTest {
     val second = book(series = "Saga", part = "2").completed()
     val third = book(series = "Saga", part = "3")
-    val player =
-      mockk<PlayerController> {
-        every { pauseIfCurrentBookDifferentFrom(third.id) } just Runs
-        every { play() } just Runs
-      }
     val viewModel =
       viewModel(
         book = second,
-        player = player,
         library = listOf(second, third),
         navigator = mockk(relaxUnitFun = true),
       )
@@ -1026,27 +978,19 @@ class BookPlayViewModelTest {
     viewModel.onUpNextClick(third.id)
     runCurrent()
 
-    verify(exactly = 1) { player.play() }
+    verify(exactly = 1) { player.playBook(third.id) }
     verify(exactly = 0) { player.setPosition(any(), any(), any(), any()) }
   }
 
   @Test
-  fun `another book plays, completed book 2 opened, a tap on up next pauses it and starts book 3`() =
+  fun `another book plays, completed book 2 opened, a tap on up next starts book 3`() =
     scope.runTest {
       val other = BookId("other")
       val second = book(series = "Saga", part = "2").completed()
       val third = book(series = "Saga", part = "3").notStarted()
-      val currentBookStore = MemoryDataStore<BookId?>(other)
-      val player =
-        mockk<PlayerController> {
-          every { pauseIfCurrentBookDifferentFrom(third.id) } just Runs
-          every { play() } just Runs
-        }
       val viewModel =
         viewModel(
           book = second,
-          player = player,
-          currentBookStore = currentBookStore,
           playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(other)),
           library = listOf(second, third),
           navigator = mockk(relaxUnitFun = true),
@@ -1059,17 +1003,15 @@ class BookPlayViewModelTest {
           runCurrent()
           assertEquals(expected = third.id, actual = expectMostRecentItem()!!.upNext?.id)
         }
-      assertEquals(expected = other, actual = currentBookStore.data.first())
 
       viewModel.onUpNextClick(third.id)
       runCurrent()
 
       verifyOrder {
-        player.pauseIfCurrentBookDifferentFrom(third.id)
-        player.play()
+        player.openBook(second.id)
+        player.playBook(third.id)
       }
-      verify(exactly = 0) { player.pauseIfCurrentBookDifferentFrom(second.id) }
-      assertEquals(expected = third.id, actual = currentBookStore.data.first())
+      verify(exactly = 0) { player.playBook(second.id) }
     }
 
   @Test
@@ -1079,7 +1021,6 @@ class BookPlayViewModelTest {
     val viewModel =
       viewModel(
         book = second,
-        currentBookStore = MemoryDataStore(third.id),
         playStateFlow = MutableStateFlow(PlayStateManager.PlayState.Playing(third.id)),
         library = listOf(second, third),
       )
@@ -1118,8 +1059,6 @@ class BookPlayViewModelTest {
 
   private fun viewModel(
     book: Book = this.book,
-    player: PlayerController? = null,
-    currentBookStore: MemoryDataStore<BookId?> = MemoryDataStore(book.id),
     kioskMode: Boolean = false,
     livePlaybackFlow: MutableStateFlow<LivePlaybackState?> = MutableStateFlow(null),
     playStateFlow: MutableStateFlow<PlayStateManager.PlayState> =
@@ -1129,35 +1068,32 @@ class BookPlayViewModelTest {
     library: List<Book> = listOf(book),
     navigator: Navigator = mockk(),
     unavailableBooks: Set<BookId> = emptySet(),
-    serverLibrary: ServerLibrary = mockk {
-      every { this@mockk.unavailableBooks } returns flowOf(unavailableBooks)
-    },
     playerTimes: MemoryDataStore<PlayerTimes> = MemoryDataStore(PlayerTimes()),
   ): BookPlayViewModel {
     return BookPlayViewModel(
       bookRepository =
         mockk {
-          coEvery { get(book.id) } returns book
           every { flow(book.id) } returns bookFlow
           every { flow() } returns MutableStateFlow(library)
         },
-      currentBookResolver = currentBookResolver,
+      currentBookResolver =
+        mockk {
+          coEvery { book(book.id) } coAnswers
+            {
+              yield()
+              book
+            }
+        },
       player =
-        (player ?: mockk()).apply {
-          every { pauseIfCurrentBookDifferentFrom(book.id) } just Runs
+        player.apply {
           every { livePlaybackStateFlow(book.id) } returns livePlaybackFlow
         },
       sleepTimer = sleepTimer,
-      playStateManager =
-        mockk {
-          every { this@mockk.playStateFlow } returns playStateFlow
-          every { playState } returns playStateFlow.value
-        },
-      currentBookStoreId = CurrentBookStore(currentBookStore),
+      playStateManager = PlayStateManager(playStateFlow),
       navigator = navigator,
-      bookmarkRepository = mockk(),
-      volumeGainFormatter = mockk(),
-      batteryOptimization = mockk { coEvery { shouldRequest() } returns false },
+      bookmarkRepository = bookmarkRepository,
+      volumeGainFormatter = VolumeGainFormatter(),
+      batteryOptimization = batteryOptimization,
       sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerDataStore),
       seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
       bookId = book.id,
@@ -1171,7 +1107,10 @@ class BookPlayViewModelTest {
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(kioskMode)),
       historyRecorder = historyRecorder,
       clock = clock,
-      serverLibrary = serverLibrary,
+      serverLibrary =
+        serverLibrary.apply {
+          every { this@apply.unavailableBooks } returns flowOf(unavailableBooks)
+        },
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(lastPlaybackSpeed)),
       playerTimesStore = PlayerTimesStore(playerTimes),
       analytics = analytics,
@@ -1207,6 +1146,7 @@ private fun book(
     content =
       BookContent(
         positionInChapter = 2.5.minutes.inWholeMilliseconds,
+        status = BookCategory.CURRENT,
         playbackSpeed = 1F,
         addedAt = Instant.fromEpochMilliseconds(addedAtMillis),
         chapters = chapters.map { it.id },
@@ -1236,11 +1176,19 @@ private fun book(
 }
 
 private fun Book.completed(): Book = update {
-  it.copy(currentChapter = chapters.last().id, positionInChapter = chapters.last().duration)
+  it.copy(
+    status = BookCategory.FINISHED,
+    currentChapter = chapters.last().id,
+    positionInChapter = chapters.last().duration,
+  )
 }
 
 private fun Book.notStarted(): Book = update {
-  it.copy(currentChapter = chapters.first().id, positionInChapter = 0)
+  it.copy(
+    status = BookCategory.NOT_STARTED,
+    currentChapter = chapters.first().id,
+    positionInChapter = 0,
+  )
 }
 
 private fun chapter(): Chapter {

@@ -3,6 +3,7 @@ package voice.core.search
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -28,6 +29,9 @@ fun book(
     content =
       BookContent(
         positionInChapter = time,
+        status =
+          if (time == 0L && currentChapter == chapters.first().id) BookCategory.NOT_STARTED
+          else BookCategory.CURRENT,
         playbackSpeed = 1F,
         addedAt = Instant.fromEpochMilliseconds(0),
         chapters = chapters.map { it.id },

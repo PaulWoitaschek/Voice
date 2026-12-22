@@ -2,6 +2,7 @@ package voice.core.audiobookshelf.sync
 
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import java.util.concurrent.TimeUnit
@@ -20,6 +21,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
+import retrofit2.Response
 import voice.core.audiobookshelf.MemoryBookRepository
 import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.account.Account
@@ -27,6 +29,8 @@ import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.SyncedBookmarksStore
 import voice.core.audiobookshelf.api.AbsBookmark
 import voice.core.audiobookshelf.api.AbsChapter
+import voice.core.audiobookshelf.api.AudiobookshelfApi
+import voice.core.audiobookshelf.api.BookmarkRequest
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.Book
 import voice.core.data.Bookmark
@@ -44,13 +48,18 @@ class BookmarkSyncTest {
       chapters = listOf(AbsChapter(0.0, 60.0, "One"), AbsChapter(60.0, 120.0, "Two")),
       id = "item",
     )
-  private val chapters = item.chapters()!!
-  private val book =
-    item.toBookContent(chapters, existing = null).let { Book(it, chapters, CustomMetadata(it.id)) }
+  private val chapters by lazy { item.chapters(account)!! }
+  private val book by lazy {
+    item.toBookContent(account, chapters, existing = null).let {
+      Book(it, chapters, CustomMetadata(it.id))
+    }
+  }
+  private val accounts by lazy { AccountStore(MemoryDataStore<Account?>(account)) }
   private val synced = MemoryDataStore<Map<String, String>>(emptyMap())
   private val bookmarkRepo =
     mockk<BookmarkRepo>(relaxUnitFun = true) {
       coEvery { bookmarks(any()) } returns emptyList()
+      coEvery { replaceBookmark(any(), any()) } returns true
     }
 
   @Before
@@ -74,6 +83,118 @@ class BookmarkSyncTest {
   }
 
   @Test
+  fun `a server deletion cannot remove the surviving note after a collision`() = runTest {
+    val original = mapOf("${book.id.value}@30" to "Old")
+    synced.updateData { original }
+    val other = bookmark(chapter = 0, timeMs = 30_800, title = "Old")
+    hasBookmarks(bookmark(chapter = 0, timeMs = 30_100, title = "Old"), other)
+    val sync = bookmarkSync()
+
+    sync.sync(account, serverBookmarks = emptyList())
+
+    assertEquals(0, server.requestCount)
+    hasBookmarks(other)
+    server.enqueue(MockResponse(code = 200))
+    sync.sync(account, serverBookmarks = emptyList())
+
+    assertEquals("POST", server.takeRequest(1, TimeUnit.SECONDS)!!.method)
+    assertEquals(original, synced.data.first())
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
+  }
+
+  @Test
+  fun `two local notes in one second stay here while another second syncs`() = runTest {
+    hasBookmarks(
+      bookmark(chapter = 0, timeMs = 30_100, title = "First"),
+      bookmark(chapter = 0, timeMs = 30_800, title = "Second"),
+      bookmark(chapter = 0, timeMs = 35_200, title = "Unique"),
+    )
+    repeat(2) { server.enqueue(MockResponse(code = 200)) }
+
+    bookmarkSync().sync(account, serverBookmarks = emptyList())
+
+    assertEquals(1, server.requestCount)
+    assertEquals(mapOf("${book.id.value}@35" to "Unique"), synced.data.first())
+  }
+
+  @Test
+  fun `a local deletion cannot remove the surviving server note after a collision`() = runTest {
+    val original = mapOf("${book.id.value}@30" to "Old")
+    synced.updateData { original }
+    val other = AbsBookmark("item", "Old", 30.4)
+    val sync = bookmarkSync()
+    server.enqueue(MockResponse(code = 200))
+
+    sync.sync(account, listOf(AbsBookmark("item", "Old", 30.1), other))
+    sync.sync(account, listOf(other))
+
+    assertEquals(0, server.requestCount)
+    assertEquals(original, synced.data.first())
+    coVerify(exactly = 1) {
+      val _ = bookmarkRepo.replaceBookmark(null, match { it.time == 30_400L })
+    }
+  }
+
+  @Test
+  fun `a rename survives a deletion on the other device`() = runTest {
+    val localKey = "${book.id.value}@30"
+    val remoteKey = "${book.id.value}@40"
+    synced.updateData { mapOf(localKey to "Old", remoteKey to "Old") }
+    hasBookmarks(bookmark(chapter = 0, timeMs = 30_100, title = "Here"))
+    server.enqueue(MockResponse(code = 200))
+
+    bookmarkSync().sync(account, listOf(AbsBookmark("item", "There", 40.0)))
+
+    assertEquals("POST", server.takeRequest(1, TimeUnit.SECONDS)!!.method)
+    assertEquals(mapOf(localKey to "Here", remoteKey to "There"), synced.data.first())
+    coVerify(exactly = 1) {
+      val _ = bookmarkRepo.replaceBookmark(null, match { it.title == "There" })
+    }
+  }
+
+  @Test
+  fun `different notes at the same second cannot establish a shared title`() = runTest {
+    hasBookmarks(bookmark(chapter = 0, timeMs = 30_100, title = "Here"))
+    val sync = bookmarkSync()
+
+    repeat(2) { sync.sync(account, listOf(AbsBookmark("item", "There", 30.6))) }
+
+    assertEquals(emptyMap(), synced.data.first())
+    assertEquals(0, server.requestCount)
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
+  }
+
+  @Test
+  fun `a rename during an upload stays pending for the next sync`() = runTest {
+    val note = bookmark(chapter = 0, timeMs = 30_100, title = "Here")
+    val key = "${book.id.value}@30"
+    synced.updateData { mapOf(key to "Old") }
+    hasBookmarks(note)
+    val api = mockk<AudiobookshelfApi>()
+    coEvery { api.updateBookmark("item", BookmarkRequest(30.6, "Here")) } coAnswers
+      {
+        hasBookmarks(note.copy(title = "Latest"))
+        Response.success(Unit)
+      }
+    coEvery { api.updateBookmark("item", BookmarkRequest(30.6, "Latest")) } returns
+      Response.success(Unit)
+    val sync = bookmarkSync(mockk { every { authenticatedApi(account) } returns api })
+
+    sync.sync(account, listOf(AbsBookmark("item", "There", 30.6)))
+    assertEquals("Here", synced.data.first()[key])
+    sync.sync(account, listOf(AbsBookmark("item", "Here", 30.6)))
+
+    assertEquals("Latest", synced.data.first()[key])
+    coVerify(exactly = 1) {
+      val _ = api.updateBookmark("item", BookmarkRequest(30.6, "Latest"))
+    }
+  }
+
+  @Test
   fun `a bookmark set here goes to the server, named after its chapter`() = runTest {
     hasBookmarks(bookmark(chapter = 1, timeMs = 20_000, title = null))
     server.enqueue(MockResponse(code = 200))
@@ -86,10 +207,9 @@ class BookmarkSyncTest {
     val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
     assertEquals(80.0, body.getValue("time").jsonPrimitive.double)
     assertEquals("Two", body.getValue("title").jsonPrimitive.content)
-    assertEquals(mapOf("item@80" to "Two"), synced.data.first())
+    assertEquals(mapOf("${book.id.value}@80" to "Two"), synced.data.first())
     coVerify(exactly = 0) {
-      bookmarkRepo.addBookmark(any())
-      bookmarkRepo.deleteBookmark(any())
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
     }
   }
 
@@ -99,7 +219,9 @@ class BookmarkSyncTest {
       .sync(account, listOf(AbsBookmark("item", "From the server", 30.0, createdAt = 1_000)))
 
     val added = slot<Bookmark>()
-    coVerify(exactly = 1) { bookmarkRepo.addBookmark(capture(added)) }
+    coVerify(exactly = 1) {
+      val _ = bookmarkRepo.replaceBookmark(null, capture(added))
+    }
     val bookmark = added.captured
     assertEquals(chapters[0].id, bookmark.chapterId)
     assertEquals(30_000, bookmark.time)
@@ -108,8 +230,138 @@ class BookmarkSyncTest {
   }
 
   @Test
+  fun `a server bookmark beyond the old files arrives once when the longer files arrive`() =
+    runTest {
+      val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
+      val remote = listOf(AbsBookmark("item", "Later", 80.0))
+      val sync = bookmarkSync()
+      server.enqueue(MockResponse(code = 200))
+
+      sync.sync(account, remote, books = listOf(short))
+
+      assertEquals(emptyMap(), synced.data.first())
+      coVerify(exactly = 0) {
+        val _ = bookmarkRepo.replaceBookmark(any(), any())
+      }
+
+      sync.sync(account, remote, books = listOf(book))
+
+      val added = slot<Bookmark>()
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(null, capture(added))
+      }
+      assertEquals(chapters[1].id, added.captured.chapterId)
+      assertEquals(20_000, added.captured.time)
+      hasBookmarks(added.captured)
+      sync.sync(account, remote, books = listOf(book))
+
+      assertEquals(0, server.requestCount)
+      assertEquals(mapOf("${book.id.value}@80" to "Later"), synced.data.first())
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(any(), any())
+      }
+    }
+
+  @Test
+  fun `server times outside the book leave only their own seconds pending`() = runTest {
+    val previous = mapOf("${book.id.value}@0" to "Start", "${book.id.value}@120" to "End")
+    synced.updateData { previous }
+    hasBookmarks(
+      bookmark(chapter = 0, timeMs = 0, title = "Start"),
+      bookmark(chapter = 0, timeMs = 30_000, title = "Middle"),
+    )
+    server.enqueue(MockResponse(code = 200))
+
+    bookmarkSync()
+      .sync(
+        account,
+        listOf(
+          AbsBookmark("item", "Before", -0.1),
+          AbsBookmark("item", "Middle", 30.0),
+          AbsBookmark("item", "End", 120.1),
+        ),
+      )
+
+    assertEquals(
+      mapOf("${book.id.value}@0" to "Start", "${book.id.value}@30" to "Middle"),
+      synced.data.first(),
+    )
+    assertEquals(0, server.requestCount)
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
+  }
+
+  @Test
+  fun `a missing local note beyond the old end cannot delete the server note after a retry`() =
+    runTest {
+      val sync = bookmarkSync()
+      val key = "${book.id.value}@80"
+      synced.updateData { mapOf(key to "Later") }
+      val remote = listOf(AbsBookmark("item", "Later", 80.0))
+      val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
+      server.enqueue(MockResponse(code = 200))
+
+      sync.sync(account, remote, books = listOf(short))
+      sync.sync(account, remote, books = listOf(book))
+
+      assertEquals(0, server.requestCount)
+      coVerify(exactly = 1) {
+        val _ = bookmarkRepo.replaceBookmark(null, any())
+      }
+      assertEquals(mapOf(key to "Later"), synced.data.first())
+    }
+
+  @Test
+  fun `a local note beyond a temporary end waits until both files return`() = runTest {
+    val sync = bookmarkSync()
+    val short = book.copy(chapters = chapters.map { it.copy(duration = 30_000) })
+    val shared = mapOf("${book.id.value}@80" to "Later")
+    synced.updateData { shared }
+    hasBookmarks(bookmark(1, 50_000, "Later"), bookmark(1, 51_000, "New"))
+    server.enqueue(MockResponse(code = 200))
+
+    sync.sync(account, emptyList(), books = listOf(short))
+
+    assertEquals(0, server.requestCount)
+    assertEquals(shared, synced.data.first())
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
+    hasBookmarks(bookmark(1, 20_000, "Later"), bookmark(1, 21_000, "New"))
+    sync.sync(account, listOf(AbsBookmark("item", "Later", 80.0)), books = listOf(book))
+    assertEquals(shared + ("${book.id.value}@81" to "New"), synced.data.first())
+    assertEquals(1, server.requestCount)
+  }
+
+  @Test
+  fun `an untitled server bookmark stays untitled until the server deletes it`() = runTest {
+    val sync = bookmarkSync()
+    val remote = listOf(AbsBookmark("item", null, 30.0))
+    server.enqueue(MockResponse(code = 200))
+    sync.sync(account, remote)
+    val added = slot<Bookmark>()
+    coVerify(exactly = 1) {
+      val _ = bookmarkRepo.replaceBookmark(null, capture(added))
+    }
+    assertNull(added.captured.title)
+    hasBookmarks(added.captured)
+
+    sync.sync(account, remote)
+    assertEquals(0, server.requestCount)
+    assertEquals(mapOf("${book.id.value}@30" to ""), synced.data.first())
+
+    sync.sync(account, serverBookmarks = emptyList())
+    coVerify(exactly = 1) {
+      val _ = bookmarkRepo.replaceBookmark(added.captured, null)
+    }
+    assertEquals(0, server.requestCount)
+    assertEquals(emptyMap(), synced.data.first())
+  }
+
+  @Test
   fun `a bookmark deleted here is deleted on the server`() = runTest {
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     server.enqueue(MockResponse(code = 200))
 
     bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old", 30.0)))
@@ -122,20 +374,22 @@ class BookmarkSyncTest {
 
   @Test
   fun `a bookmark deleted on the server is deleted here`() = runTest {
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     val bookmark = bookmark(chapter = 0, timeMs = 30_000, title = "Old")
     hasBookmarks(bookmark)
 
     bookmarkSync().sync(account, serverBookmarks = emptyList())
 
-    coVerify { bookmarkRepo.deleteBookmark(bookmark.id) }
+    coVerify {
+      val _ = bookmarkRepo.replaceBookmark(bookmark, null)
+    }
     assertEquals(0, server.requestCount)
   }
 
   @Test
   fun `a bookmark recreated here after both sides deleted it goes to the server`() = runTest {
     val sync = bookmarkSync()
-    synced.updateData { mapOf("item@30" to "Old", "other@30" to "Other") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old", "other@30" to "Other") }
     sync.sync(account, serverBookmarks = emptyList())
 
     val replacement = bookmark(chapter = 0, timeMs = 30_000, title = "New")
@@ -143,19 +397,21 @@ class BookmarkSyncTest {
     server.enqueue(MockResponse(code = 200))
     sync.sync(account, serverBookmarks = emptyList())
 
-    coVerify(exactly = 0) { bookmarkRepo.deleteBookmark(replacement.id) }
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(replacement, null)
+    }
     val request = server.takeRequest(1, TimeUnit.SECONDS)!!
     assertEquals("POST", request.method)
     val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
     assertEquals(30.0, body.getValue("time").jsonPrimitive.double)
     assertEquals("New", body.getValue("title").jsonPrimitive.content)
-    assertEquals(mapOf("item@30" to "New", "other@30" to "Other"), synced.data.first())
+    assertEquals(mapOf("${book.id.value}@30" to "New", "other@30" to "Other"), synced.data.first())
   }
 
   @Test
   fun `a bookmark recreated on the server after both sides deleted it shows up here`() = runTest {
     val sync = bookmarkSync()
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     sync.sync(account, serverBookmarks = emptyList())
 
     server.enqueue(MockResponse(code = 200))
@@ -163,26 +419,57 @@ class BookmarkSyncTest {
 
     assertNull(server.takeRequest(0, TimeUnit.SECONDS))
     coVerify(exactly = 1) {
-      bookmarkRepo.addBookmark(match { it.time == 30_000L && it.title == "New" })
+      val _ = bookmarkRepo.replaceBookmark(null, match { it.time == 30_000L && it.title == "New" })
     }
-    assertEquals(mapOf("item@30" to "New"), synced.data.first())
+    assertEquals(mapOf("${book.id.value}@30" to "New"), synced.data.first())
+  }
+
+  @Test
+  fun `a local rename during an import keeps the last shared title`() = runTest {
+    val note = bookmark(chapter = 0, timeMs = 30_000, title = "Old")
+    val key = "${book.id.value}@30"
+    synced.updateData { mapOf(key to "Old") }
+    hasBookmarks(note)
+    coEvery { bookmarkRepo.replaceBookmark(note, note.copy(title = "Remote")) } returns false
+
+    bookmarkSync().sync(account, listOf(AbsBookmark("item", "Remote", 30.0)))
+
+    assertEquals("Old", synced.data.first()[key])
+  }
+
+  @Test
+  fun `a reply after sign out cannot confirm a bookmark`() = runTest {
+    hasBookmarks(bookmark(chapter = 0, timeMs = 30_000, title = "Here"))
+    val api = mockk<AudiobookshelfApi>()
+    coEvery { api.addBookmark("item", any()) } coAnswers
+      {
+        accounts.updateData { null }
+        Response.success(Unit)
+      }
+
+    bookmarkSync(mockk { every { authenticatedApi(account) } returns api })
+      .sync(account, emptyList())
+
+    assertEquals(emptyMap(), synced.data.first())
   }
 
   @Test
   fun `a title changed on the server comes over`() = runTest {
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     val bookmark = bookmark(chapter = 0, timeMs = 30_000, title = "Old")
     hasBookmarks(bookmark)
 
     bookmarkSync().sync(account, listOf(AbsBookmark("item", "New", 30.0)))
 
-    coVerify { bookmarkRepo.addBookmark(bookmark.copy(title = "New")) }
-    assertEquals(mapOf("item@30" to "New"), synced.data.first())
+    coVerify {
+      val _ = bookmarkRepo.replaceBookmark(bookmark, bookmark.copy(title = "New"))
+    }
+    assertEquals(mapOf("${book.id.value}@30" to "New"), synced.data.first())
   }
 
   @Test
   fun `when both sides renamed a bookmark, the title of this device wins`() = runTest {
-    synced.updateData { mapOf("item@30" to "Old") }
+    synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     hasBookmarks(bookmark(chapter = 0, timeMs = 30_000, title = "Here"))
     server.enqueue(MockResponse(code = 200))
 
@@ -199,16 +486,15 @@ class BookmarkSyncTest {
         .content,
     )
     coVerify(exactly = 0) {
-      bookmarkRepo.addBookmark(any())
-      bookmarkRepo.deleteBookmark(any())
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
     }
-    assertEquals(mapOf("item@30" to "Here"), synced.data.first())
+    assertEquals(mapOf("${book.id.value}@30" to "Here"), synced.data.first())
   }
 
   @Test
   fun `a bookmark another app set at a fraction of a second is deleted at its exact time`() =
     runTest {
-      synced.updateData { mapOf("item@30" to "Old") }
+      synced.updateData { mapOf("${book.id.value}@30" to "Old") }
       server.enqueue(MockResponse(code = 200))
 
       bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old", 30.6)))
@@ -223,16 +509,15 @@ class BookmarkSyncTest {
     coEvery { bookmarkRepo.bookmarks(book.content) } returns bookmarks.toList()
   }
 
-  private fun bookmarkSync(): BookmarkSync {
+  private fun bookmarkSync(
+    http: AudiobookshelfHttp = AudiobookshelfHttp(accounts, OkHttpClient()),
+  ): BookmarkSync {
     return BookmarkSync(
-      http =
-        AudiobookshelfHttp(
-          AccountStore(MemoryDataStore<Account?>(account)),
-          OkHttpClient(),
-        ),
+      http = http,
       bookRepository = MemoryBookRepository(book),
       bookmarkRepo = bookmarkRepo,
       syncedBookmarksStore = SyncedBookmarksStore(synced),
+      accountStore = accounts,
     )
   }
 

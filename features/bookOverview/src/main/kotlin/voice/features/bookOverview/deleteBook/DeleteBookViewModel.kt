@@ -95,7 +95,7 @@ class DeleteBookViewModel(
         if (deleted) {
           navigator.remove(Destination.Playback(state.id))
           // order: first, so that the player cannot load the book again before it unloads it
-          currentBookStore.updateData { if (it == state.id) null else it }
+          currentBookStore.clearIf { it == state.id }
           playerController.unload(state.id)
         }
         mediaScanTrigger.scan(restartIfScanning = true)

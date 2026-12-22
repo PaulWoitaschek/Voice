@@ -25,7 +25,7 @@ internal data class AbsUser(
   val accessToken: String? = null,
   val refreshToken: String? = null,
   val mediaProgress: List<AbsMediaProgress> = emptyList(),
-  val bookmarks: List<AbsBookmark> = emptyList(),
+  val bookmarks: List<AbsBookmark>? = null,
 )
 
 @Serializable internal data class LibrariesResponse(val libraries: List<AbsLibrary>)
@@ -148,11 +148,9 @@ internal data class ProgressUpdate(
   val currentTime: Double,
   val duration: Double,
   val progress: Double,
-  /**
-   * format: Told that a finished book isn't finished, the server starts it over. Without the flag
-   * it takes the time and un-finishes the book by itself, as long as the time changed.
-   */
+  val markAsFinishedTimeRemaining: Double?,
   val isFinished: Boolean? = null,
+  val libraryItemId: String? = null,
 )
 
 @Serializable

@@ -21,7 +21,7 @@ Kies de map met je luisterboeken. Voice laat je de gevonden boeken zien, voegt z
 • Markeer bladwijzers als favoriet, citaat, notitie of plek om terug te luisteren
 • Je luistergeschiedenis toont elke start, pauze en sprong, zodat je altijd je weg terugvindt
 • Zie wanneer je auto, koptelefoon of horloge een boek startte, en ga met één tik terug naar waar je was
-• Synchroniseer je luisterboekmappen, bijvoorbeeld met Syncthing, en waar je gebleven bent, je snelheid en je bladwijzers gaan mee naar je andere apparaten
+• Synchroniseer je luisterboekmappen, bijvoorbeeld met Syncthing, dan gaan je plek en je bladwijzers mee naar je andere apparaten
 
 <b>Jouw bibliotheek, jouw manier</b>
 

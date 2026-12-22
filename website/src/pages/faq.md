@@ -191,10 +191,11 @@ On some devices (e.g. Samsung S20fe) shake-to-resume may not work reliably.
 
 ## How do I continue a book on another device?
 
-Voice keeps your place, your playback speed, your bookmarks, the titles and authors you gave your books and the books
-you hid from your library in a hidden `.voice` folder inside each audiobook folder you added. Sync these folders between
-your devices with a tool of your own, like [Syncthing](https://syncthing.net), and when you open Voice on the other
-device, it picks up where you left off.
+Voice saves your place and bookmarks in a hidden `.voice` folder inside each audiobook folder you added.
+It also saves your changes to titles and authors and remembers which books you hid.
+Sync these folders between your devices with a tool like [Syncthing](https://syncthing.net).
+When you open Voice on the other device, it picks up where you left off.
+Each device keeps its own playback speed for each book.
 
 - Add the same folder on every device, and the same way, for example as "Every folder is a book" on both. Where the
   folder is on each device doesn't matter.

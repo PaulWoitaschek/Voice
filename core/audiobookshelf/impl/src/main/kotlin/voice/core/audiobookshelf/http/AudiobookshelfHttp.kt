@@ -38,21 +38,20 @@ internal class AudiobookshelfHttp(
       .readTimeout(30, TimeUnit.SECONDS)
       .build()
 
-  val authenticatedClient: OkHttpClient =
-    client
-      .newBuilder()
-      .addInterceptor(AccessTokenInterceptor())
-      .authenticator(TokenRefresher())
-      .build()
-
   private val apis = ConcurrentHashMap<String, AudiobookshelfApi>()
-  private val authenticatedApis = ConcurrentHashMap<String, AudiobookshelfApi>()
+  private var authenticated: LoginHttp? = null
 
   fun api(serverUrl: String): AudiobookshelfApi =
     apis.getOrPut(serverUrl) { retrofit(serverUrl, client) }
 
-  fun authenticatedApi(serverUrl: String): AudiobookshelfApi {
-    return authenticatedApis.getOrPut(serverUrl) { retrofit(serverUrl, authenticatedClient) }
+  fun authenticatedApi(account: Account): AudiobookshelfApi = forLogin(account).api
+
+  fun authenticatedClient(account: Account): OkHttpClient = forLogin(account).client
+
+  @Synchronized
+  private fun forLogin(account: Account): LoginHttp {
+    return authenticated?.takeIf { account.sameLogin(it.login) }
+      ?: LoginHttp(account).also { authenticated = it }
   }
 
   fun withToken(
@@ -81,20 +80,21 @@ internal class AudiobookshelfHttp(
       .create()
   }
 
-  private fun currentAccount(): Account? = runBlocking { accountStore.data.first() }
+  private inner class LoginHttp(val login: Account) : Interceptor, Authenticator {
+    val client =
+      this@AudiobookshelfHttp.client.newBuilder().addInterceptor(this).authenticator(this).build()
+    val api = retrofit(login.serverUrl, client)
 
-  private inner class AccessTokenInterceptor : Interceptor {
+    private fun currentAccount(): Account? = runBlocking {
+      accountStore.activeLogin.first()?.takeIf(login::sameLogin)
+    }
+
     override fun intercept(chain: Interceptor.Chain): Response {
       val request = chain.request()
-      val account = currentAccount()
-      if (account == null || !request.url.toString().startsWith(account.serverUrl)) {
-        return chain.proceed(request)
-      }
+      if (!request.url.toString().startsWith(login.serverUrl)) return chain.proceed(request)
+      val account = currentAccount() ?: throw IOException("The login is no longer active")
       return chain.proceed(request.withToken(account.accessToken))
     }
-  }
-
-  private inner class TokenRefresher : Authenticator {
 
     override fun authenticate(
       route: Route?,
@@ -103,7 +103,7 @@ internal class AudiobookshelfHttp(
       val request = response.request
       synchronized(this) {
         val account = currentAccount() ?: return null
-        if (!request.url.toString().startsWith(account.serverUrl) || account.needsLogin) return null
+        if (!request.url.toString().startsWith(account.serverUrl)) return null
         if (response.priorResponse != null) return null
 
         val usedToken = request.header("Authorization")?.removePrefix("Bearer ")
@@ -114,7 +114,7 @@ internal class AudiobookshelfHttp(
 
         val refreshed =
           try {
-            api(account.serverUrl).refresh(account.refreshToken).execute()
+            this@AudiobookshelfHttp.api(account.serverUrl).refresh(account.refreshToken).execute()
           } catch (e: IOException) {
             Logger.w(e, "Could not refresh the access token")
             return null
@@ -125,20 +125,32 @@ internal class AudiobookshelfHttp(
         if (!refreshed.isSuccessful || accessToken == null || refreshToken == null) {
           if (refreshed.code() == 401 || refreshed.code() == 403) {
             Logger.w("The server declined the refresh token, signing in again is needed")
-            runBlocking {
-              accountStore.updateData { it?.copy(needsLogin = true) }
-            }
+            val _ = updateLogin(account) { it.copy(needsLogin = true) }
           }
           return null
         }
-        runBlocking {
-          accountStore.updateData {
-            it?.copy(accessToken = accessToken, refreshToken = refreshToken, needsLogin = false)
-          }
-        }
-        return request.withToken(accessToken)
+        if (user.id != account.userId) return null
+        val updated =
+          updateLogin(account) { it.copy(accessToken = accessToken, refreshToken = refreshToken) }
+            ?: return null
+        return request.withToken(updated.accessToken)
       }
     }
+
+    private fun updateLogin(previous: Account, change: (Account) -> Account): Account? =
+      runBlocking {
+        accountStore
+          .updateData { current ->
+            if (
+              current != null &&
+                login.sameLogin(current) &&
+                current.refreshToken == previous.refreshToken
+            )
+              change(current)
+            else current
+          }
+          ?.takeIf { login.sameLogin(it) && !it.needsLogin }
+      }
   }
 }
 

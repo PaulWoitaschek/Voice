@@ -24,7 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,16 +39,18 @@ import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
-import voice.core.audiobookshelf.AudiobookshelfIds
 import voice.core.audiobookshelf.MemoryBookRepository
 import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.Preferences
 import voice.core.audiobookshelf.account.PreferencesStore
+import voice.core.audiobookshelf.chapterId
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.audiobookshelf.serverBook
+import voice.core.audiobookshelf.streamedBook
+import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
-import voice.core.data.Chapter
 
 @RunWith(AndroidJUnit4::class)
 class SdCardDownloadsTest {
@@ -64,27 +66,18 @@ class SdCardDownloadsTest {
       every { present } returns cardPresent
     }
   private val preferences = MemoryDataStore(Preferences())
-  private val books = List(3) { book(it) }
+  private lateinit var account: Account
+  private lateinit var books: List<Book>
+  private lateinit var accountStore: AccountStore
   private lateinit var media: AudiobookshelfMedia
   private lateinit var downloads: AudiobookshelfDownloads
 
   @Before
   fun setUp() {
     server.start()
-    val accountStore =
-      AccountStore(
-        MemoryDataStore<Account?>(
-          Account(
-            serverUrl = server.url("/").toString(),
-            userId = "user",
-            username = "paul",
-            accessToken = "access",
-            refreshToken = "refresh",
-            libraryIds = listOf("library"),
-            serverVersion = "2.37.1",
-          ),
-        ),
-      )
+    account = testAccount.copy(serverUrl = server.url("/").toString())
+    accountStore = AccountStore(MemoryDataStore(account))
+    books = List(3) { serverBook("item$it", account) }
     val preferencesStore = PreferencesStore(preferences)
     media =
       AudiobookshelfMedia(
@@ -118,6 +111,7 @@ class SdCardDownloadsTest {
 
     downloaded(books[0])
 
+    assertEquals("Bearer ${account.accessToken}", server.takeRequest().headers["Authorization"])
     assertTrue(cardFolder.walk().any { it.name.endsWith(".exo") })
     assertFalse(phoneFolder.walk().any { it.name.endsWith(".exo") })
   }
@@ -221,20 +215,19 @@ class SdCardDownloadsTest {
   fun `replacing a downloaded file keeps the downloads of other books`() {
     val book = books.first()
     val other = books[1]
-    downloaded(book)
+    val old = account.chapterId("item0", 1, "old")
+    val replacement = book.chapters.single().id
+    downloaded(streamedBook(book.id.value, old.value))
     downloaded(other)
+    server.close()
     start()
-    val _ = await { downloads.states.first { it.size == 2 } }
-    val old = book.chapters.single()
-    val replacement = old.copy(id = AudiobookshelfIds.chapterId("item0", 1, "new"))
-    every { book.content.isActive } returns true
-    every { book.chapters } returns listOf(replacement)
+    assertTrue(await { downloads.isDownloaded(old) })
 
     await { downloads.reconcile(book.id) }
 
     val index = downloads.downloadManager.downloadIndex
     eventually {
-      index.getDownload(old.id.value) == null && index.getDownload(replacement.id.value) != null
+      index.getDownload(old.value) == null && index.getDownload(replacement.value) != null
     }
     assertEquals(
       Download.STATE_COMPLETED,
@@ -278,12 +271,99 @@ class SdCardDownloadsTest {
     start()
     val _ = await { downloads.states.first { it.isNotEmpty() } }
 
-    await { downloads.removeAll() }
+    await { downloads.removeServerDownloads() }
     // order: the downloads leave the states before their files are gone
     eventually { downloads.downloadManager.downloadIndex.getDownloads().use { it.count == 0 } }
 
     assertTrue(media.cache()!!.keys.isEmpty())
     assertFalse(cardFolder.walk().any { it.name.endsWith(".exo") })
+  }
+
+  @Test
+  fun `another account cannot play the previous download when the SD card comes back`() {
+    chooseSdCard()
+    downloaded(books[0])
+    start()
+    val _ = await { downloads.states.first { it.isNotEmpty() } }
+    server.close()
+    cardPresent.value = false
+    await {
+      val _ = accountStore.updateData { null }
+      downloads.removeServerDownloads()
+    }
+    eventually { downloads.downloadManager.downloadIndex.getDownloads().use { it.count == 0 } }
+    val second = account.copy(userId = "second")
+    val _ = await { accountStore.updateData { second } }
+    cardPresent.value = true
+
+    assertFailsWith<IOException> { play(books[0]) }
+    assertFailsWith<IOException> { play(serverBook("item0", second)) }
+  }
+
+  @Test
+  fun `a queued download can start after renewal only for the same account`() {
+    val chapter = books.first().chapters.single().id.value
+    val request = DownloadRequest.Builder(chapter, chapter.toUri()).build()
+    server.enqueue(MockResponse.Builder().code(200).body(Buffer().write(AUDIO)).build())
+    val other = account.copy(loginId = Uuid.random(), userId = "other")
+    val _ = await { accountStore.updateData { other } }
+
+    assertFailsWith<IOException> { media.downloader(request, Runnable::run).download(null) }
+    assertEquals(0, server.requestCount)
+
+    val renewed = account.copy(loginId = Uuid.random(), accessToken = "renewed")
+    val _ = await { accountStore.updateData { renewed } }
+    media.downloader(request, Runnable::run).download(null)
+
+    assertEquals("Bearer renewed", server.takeRequest().headers["Authorization"])
+    assertContentEquals(AUDIO, play(books.first()))
+  }
+
+  @Test
+  fun `an expired login still plays its own downloads offline`() {
+    downloaded(books[0])
+    server.close()
+    val _ = await { accountStore.updateData { account.copy(needsLogin = true) } }
+
+    assertContentEquals(AUDIO, play(books[0]))
+  }
+
+  @Test
+  fun `a player created before signing out cannot open cached audio under a new login`() {
+    downloaded(books[0])
+    val source = media.playbackDataSourceFactory.createDataSource()
+    val _ = await { accountStore.updateData { account.copy(loginId = Uuid.random()) } }
+
+    try {
+      assertFailsWith<IOException> {
+        source.open(DataSpec(books[0].chapters.single().id.value.toUri()))
+      }
+    } finally {
+      source.close()
+    }
+  }
+
+  @Test
+  fun `an old download without an owner cannot play after the update`() {
+    val uri = "abs://item/item0/track/1/ino"
+    val cache = media.cache()!!
+    val size = AUDIO.size.toLong()
+    val span = cache.startReadWrite(uri, 0, size)
+    val file = cache.startFile(uri, 0, size)
+    file.writeBytes(AUDIO)
+    cache.commitFile(file, size)
+    cache.releaseHoleSpan(span)
+
+    assertFailsWith<IOException> { play(uri) }
+    assertEquals(0, server.requestCount)
+  }
+
+  @Test
+  fun `a free book on the same host plays without an account token`() {
+    server.enqueue(MockResponse.Builder().body(Buffer().write(AUDIO)).build())
+
+    assertContentEquals(AUDIO, play(server.url("/free/audio.mp3").toString()))
+    assertNull(server.takeRequest().headers["Authorization"])
   }
 
   private fun chooseSdCard() {
@@ -311,10 +391,12 @@ class SdCardDownloadsTest {
       .putDownload(Download(request, state, 0, 0, AUDIO.size.toLong(), 0, 0))
   }
 
-  private fun play(book: Book): ByteArray {
+  private fun play(book: Book): ByteArray = play(book.chapters.single().id.value)
+
+  private fun play(uri: String): ByteArray {
     val dataSource = media.playbackDataSourceFactory.createDataSource()
     try {
-      dataSource.open(DataSpec(book.chapters.single().id.value.toUri()))
+      dataSource.open(DataSpec(uri.toUri()))
       val buffer = ByteArray(AUDIO.size)
       var read = 0
       while (read < buffer.size) {
@@ -355,23 +437,6 @@ class SdCardDownloadsTest {
   }
 
   private fun <T> MemoryDataStore<T>.value(): T = await { data.first() }
-
-  private fun book(index: Int): Book {
-    val chapter =
-      Chapter(
-        id = AudiobookshelfIds.chapterId("item$index", trackIndex = 1, ino = "ino$index"),
-        name = null,
-        duration = 60_000,
-        fileLastModified = Instant.fromEpochMilliseconds(0),
-        fileSize = AUDIO.size.toLong(),
-        markData = emptyList(),
-      )
-    return mockk {
-      every { id } returns AudiobookshelfIds.bookId("item$index")
-      every { chapters } returns listOf(chapter)
-      every { name } returns "Book $index"
-    }
-  }
 
   private companion object {
     val AUDIO = ByteArray(4096) { it.toByte() }

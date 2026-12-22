@@ -7,12 +7,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
-import voice.core.audiobookshelf.AudiobookshelfIds
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.api.AbsLibraryItem
 import voice.core.audiobookshelf.api.AudiobookshelfApi
 import voice.core.audiobookshelf.api.BatchGetRequest
+import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.itemId
 import voice.core.audiobookshelf.trackRef
@@ -22,19 +22,20 @@ import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
 import voice.core.data.fitIntoOneBook
-import voice.core.data.isRemote
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
-import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.ChapterRepo
+import voice.core.data.repo.FileChangeRepo
 import voice.core.logging.api.Logger
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 
 private const val PAGE_SIZE = 200
 private const val DETAILS_CHUNK_SIZE = 50
 private const val BOOKS_PER_WRITE = 1_000
 
 internal enum class BookChange {
-  Details,
+  Marks,
   Files,
 }
 
@@ -44,58 +45,59 @@ internal class LibrarySync(
   private val contentRepo: BookContentRepo,
   private val bookRepository: BookRepository,
   private val chapterRepo: ChapterRepo,
-  private val bookmarkRepo: BookmarkRepo,
+  private val fileChanges: FileChangeRepo,
   private val accountStore: AccountStore,
+  private val playback: FileChangePlayback,
 ) {
 
-  // format: editing chapters or reordering tracks can leave the item's updatedAt unchanged
-  suspend fun refreshBook(bookId: BookId): BookChange? {
-    val itemId = bookId.itemId ?: return null
-    val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return null
-    val stored = contentRepo.get(bookId) ?: return null
-    if (
-      !stored.isActive ||
-        (stored.serverLibraryId != null && stored.serverLibraryId !in account.libraryIds)
-    )
-      return null
-    val item = details(account, itemId) ?: return null
+  // format: Audiobookshelf can change chapter marks and track order without changing updatedAt.
+  suspend fun refreshBook(
+    account: Account,
+    bookId: BookId,
+    pending: MutableMap<BookId, FileChangeResult>,
+  ): BookChange? {
+    val itemId = account.itemId(bookId) ?: return null
+    val stored = contentRepo.get(bookId)?.takeIf { it.isActive } ?: return null
+    if (stored.serverLibraryId != null && stored.serverLibraryId !in account.libraryIds) return null
+    val api = http.authenticatedApi(account)
+    val item =
+      try {
+        api.items(BatchGetRequest(listOf(itemId))).libraryItems.singleOrNull()
+      } catch (_: IOException) {
+        null
+      } catch (_: HttpException) {
+        null
+      } catch (_: SerializationException) {
+        null
+      } ?: return null
     if (item.id != itemId || item.mediaType != "book" || item.isInvalid || item.isMissing)
       return null
-    val current = accountStore.data.first() ?: return null
-    if (
-      current.needsLogin ||
-        current.serverUrl != account.serverUrl ||
-        current.userId != account.userId ||
-        item.libraryId !in current.libraryIds
-    )
-      return null
-    val existing = contentRepo.get(bookId)?.takeIf { it.isActive } ?: return null
-    val book = fetchedBook(item, existing) ?: return null
-    val updated =
-      skipBroken { item.toBookContent(book.chapters, existing, book.previousChapters) }
-        ?: return null
-    if (book.chapters == book.previousChapters && updated == existing) return BookChange.Details
-    if (!updated.chapters.fitIntoOneBook()) return null
-    storeBooks(listOf(book))
-    return if (updated.chapters.toSet() == existing.chapters.toSet()) BookChange.Details
-    else BookChange.Files
-  }
-
-  private suspend fun details(account: Account, itemId: String): AbsLibraryItem? {
-    val api = http.authenticatedApi(account.serverUrl)
-    return try {
-      api.items(BatchGetRequest(listOf(itemId))).libraryItems.singleOrNull()
-    } catch (_: IOException) {
-      null
-    } catch (_: HttpException) {
-      null
-    } catch (_: SerializationException) {
-      null
+    return accountStore.withLoginLock {
+      val current = accountStore.activeLogin.first() ?: return@withLoginLock null
+      if (!account.sameLogin(current) || item.libraryId !in current.libraryIds)
+        return@withLoginLock null
+      val book = fetch(account, item, stored) ?: return@withLoginLock null
+      if (book.previousChapters.isEmpty()) return@withLoginLock null
+      val ids = book.chapters.map { it.id }
+      if (!ids.fitIntoOneBook()) return@withLoginLock null
+      val sameRevision =
+        book.previousChapters.first().fileLastModified.toEpochMilliseconds() == item.updatedAt
+      if (sameRevision && ids == stored.chapters && book.sameFiles) {
+        val saved =
+          fileChanges.replace(stored, book.chapters, remap = { _, _ -> null }, update = { it })
+        return@withLoginLock BookChange.Marks.takeIf { saved }
+      }
+      replace(book, pending)
+      BookChange.Files.takeIf { bookId !in pending && ids.toSet() != stored.chapters.toSet() }
     }
   }
 
-  suspend fun sync(account: Account) {
-    val api = http.authenticatedApi(account.serverUrl)
+  suspend fun sync(
+    account: Account,
+    pending: MutableMap<BookId, FileChangeResult>,
+    retry: Set<BookId>,
+  ) {
+    val api = http.authenticatedApi(account)
     val books =
       account.libraryIds
         .flatMap { libraryId -> allItems(api, libraryId) }
@@ -105,12 +107,13 @@ internal class LibrarySync(
     // format: the server flags items whose files it can't reach right now, their books stay as they
     // are, downloads included
     val flagged =
-      books.filter { it.isMissing || it.isInvalid }.map { AudiobookshelfIds.bookId(it.id) }.toSet()
+      books.filter { it.isMissing || it.isInvalid }.map { account.bookId(it.id) }.toSet()
 
-    val stored = contentRepo.all().filter { it.id.isRemote }.associateBy { it.id }
+    val stored = contentRepo.all().filter { account.itemId(it.id) != null }.associateBy { it.id }
 
     val changed = items.filter { item ->
-      val content = stored[AudiobookshelfIds.bookId(item.id)] ?: return@filter true
+      val content = stored[account.bookId(item.id)] ?: return@filter true
+      if (content.id in retry) return@filter true
       val firstChapter = chapterRepo.get(content.chapters.first())
       firstChapter == null || firstChapter.fileLastModified.toEpochMilliseconds() != item.updatedAt
     }
@@ -128,18 +131,18 @@ internal class LibrarySync(
         }
       } catch (e: IOException) {
         // guard: on a weak connection, the next sync continues from the books that got through
-        store(fetched)
+        store(account, fetched, pending)
         throw e
       } catch (e: HttpException) {
-        store(fetched)
+        store(account, fetched, pending)
         throw e
       }
-      store(fetched)
+      store(account, fetched, pending)
     }
 
-    val onServer = items.map { AudiobookshelfIds.bookId(it.id) }.toSet()
-    val libraryOf = books.associate { AudiobookshelfIds.bookId(it.id) to it.libraryId }
-    val remote = contentRepo.all().filter { it.id.isRemote }
+    val onServer = items.map { account.bookId(it.id) }.toSet()
+    val libraryOf = books.associate { account.bookId(it.id) to it.libraryId }
+    val remote = contentRepo.all().filter { account.itemId(it.id) != null }
     // compat: a backup leaves out the cover files of older versions, the cover then loads from the
     // server
     val missingCovers = remote.filter { it.metadata.cover?.exists() == false }.map { it.id }.toSet()
@@ -156,7 +159,9 @@ internal class LibrarySync(
     bookRepository.updateBooks(outdated.toSet()) { it.synced() }
     // order: stored after the books got their library, so a library never shows without its books
     val libraryNames = api.libraries().libraries.associate { it.id to it.name }
-    accountStore.updateData { it?.copy(libraryNames = libraryNames) }
+    accountStore.updateData { current ->
+      if (account.sameLogin(current)) current?.copy(libraryNames = libraryNames) else current
+    }
   }
 
   private suspend fun allItems(
@@ -185,45 +190,17 @@ internal class LibrarySync(
     return items
   }
 
-  private suspend fun store(items: List<AbsLibraryItem>) {
+  private suspend fun store(
+    account: Account,
+    items: List<AbsLibraryItem>,
+    pending: MutableMap<BookId, FileChangeResult>,
+  ) {
     val books = items.mapNotNull { item ->
-      fetchedBook(item, contentRepo.get(AudiobookshelfIds.bookId(item.id)))
+      fetch(account, item, contentRepo.get(account.bookId(item.id)))
     }
-    storeBooks(books)
-  }
-
-  private suspend fun fetchedBook(item: AbsLibraryItem, existing: BookContent?): FetchedBook? {
-    val chapters = skipBroken { item.chapters() }?.takeIf { it.isNotEmpty() } ?: return null
-    // order: read before the new chapters replace them under the same ids
-    val previousChapters = existing?.chapters?.mapNotNull { chapterRepo.get(it) }.orEmpty()
-    if (previousChapters.isEmpty()) return FetchedBook(item, chapters, existing, previousChapters)
-    // compat: the track index can change, but downloads and playback still use the original id
-    val byFile = previousChapters.associateBy { it.id.trackRef?.ino }
-    if (
-      byFile.size != previousChapters.size ||
-        chapters.distinctBy { it.id.trackRef?.ino }.size != chapters.size
-    ) {
-      return FetchedBook(item, chapters, existing, previousChapters)
-    }
-    val tracks = chapters.map { chapter ->
-      val previous = byFile[chapter.id.trackRef?.ino] ?: return@map chapter
-      // platform: the player can measure a more accurate duration than the server
-      val duration =
-        if (
-          previous.fileLastModified == chapter.fileLastModified &&
-            previous.fileSize == chapter.fileSize
-        )
-          previous.duration
-        else chapter.duration
-      if (chapter.id == previous.id && duration == chapter.duration) chapter
-      else chapter.copy(id = previous.id, duration = duration)
-    }
-    return FetchedBook(item, tracks, existing, previousChapters)
-  }
-
-  private suspend fun storeBooks(books: List<FetchedBook>) {
-    chapterRepo.put(books.flatMap { it.chapters })
-    val (known, new) = books.partition { it.existing != null }
+    val (replaced, others) = books.partition { it.previousChapters.isNotEmpty() }
+    chapterRepo.put(others.flatMap { it.chapters })
+    val (known, new) = others.partition { it.existing != null }
     withContext(NonCancellable) {
       contentRepo.put(new.mapNotNull { it.content(current = null) })
       // guard: a pause or a seek takes the same lock, so each book is read again inside it
@@ -231,49 +208,85 @@ internal class LibrarySync(
       bookRepository.updateBooks(knownById.keys) { current ->
         knownById.getValue(current.id).content(current) ?: current
       }
-      known.forEach { book ->
-        book.existing!!.metadata.cover?.delete()
-        // guard: the books point at the new files right away, their bookmarks have to follow
-        moveBookmarks(book.existing, book.previousChapters, book.chapters)
-      }
+      known.forEach { it.existing!!.metadata.cover?.delete() }
     }
+    for (book in replaced) replace(book, pending)
   }
 
-  // guard: bookmarks point into a file, and the server can replace the files of a book while the
-  // places in it stay
-  private suspend fun moveBookmarks(
-    existing: BookContent,
-    previousChapters: List<Chapter>,
-    chapters: List<Chapter>,
-  ) {
-    val chapterIds = chapters.map { it.id }.toSet()
-    bookmarkRepo
-      .bookmarks(existing)
-      .filter { it.chapterId !in chapterIds }
-      .forEach { bookmark ->
-        val positionInBook =
-          previousChapters.positionInBook(bookmark.chapterId, bookmark.time) ?: return@forEach
-        val position = chapters.positionAt(positionInBook)
-        bookmarkRepo.addBookmark(
-          bookmark.copy(chapterId = position.chapterId, time = position.positionInChapter),
+  private suspend fun replace(book: FetchedBook, pending: MutableMap<BookId, FileChangeResult>) {
+    val result =
+      playback.changeFiles(setOf(book.id)) {
+        fileChanges.replace(
+          previous = book.existing!!,
+          files = book.chapters,
+          remap = { id, time ->
+            book.remapFrom.positionInBook(id, time)?.let(book.chapters::entryAt)
+          },
+          update = book::content,
         )
       }
+    if (result == FileChangeResult.Saved) book.existing!!.metadata.cover?.delete()
+    else pending[book.id] = result
+  }
+
+  private suspend fun fetch(
+    account: Account,
+    item: AbsLibraryItem,
+    existing: BookContent?,
+  ): FetchedBook? {
+    val tracks = skipBroken { item.chapters(account) }?.takeIf { it.isNotEmpty() } ?: return null
+    if (existing == null) return FetchedBook(account, item, tracks, null, emptyList())
+    val old = existing.chapters.mapNotNull { chapterRepo.get(it) }
+    if (old.size != existing.chapters.size)
+      return FetchedBook(account, item, tracks, existing, emptyList())
+    // compat: The track number changes on reorder. The file ID still identifies the download.
+    fun Chapter.ino() = account.trackRef(id.value)?.ino
+    val byFile = old.associateBy { it.ino() }
+    val unique = byFile.size == old.size && tracks.distinctBy { it.ino() }.size == tracks.size
+    val chapters =
+      if (!unique) tracks
+      else
+        tracks.map { track ->
+          val previous = byFile[track.ino() ?: return@map track] ?: return@map track
+          // platform: Playback can measure the duration more accurately than the server.
+          val unchanged =
+            previous.fileLastModified == track.fileLastModified &&
+              previous.fileSize == track.fileSize
+          track.copy(
+            id = previous.id,
+            duration = if (unchanged) previous.duration else track.duration,
+          )
+        }
+    val changed =
+      old.size != chapters.size ||
+        old.indices.any { i ->
+          old[i].id != chapters[i].id ||
+            old[i].chapterMarks != chapters[i].chapterMarks ||
+            old[i].duration != chapters[i].duration
+        }
+    return FetchedBook(account, item, chapters, existing, if (changed) old else emptyList())
   }
 }
 
 private class FetchedBook(
+  private val account: Account,
   val item: AbsLibraryItem,
   val chapters: List<Chapter>,
   val existing: BookContent?,
   val previousChapters: List<Chapter>,
 ) {
 
-  val id = AudiobookshelfIds.bookId(item.id)
+  val id = account.bookId(item.id)
+  val sameFiles =
+    previousChapters.isNotEmpty() &&
+      previousChapters.associate { it.id to it.duration } ==
+        chapters.associate { it.id to it.duration }
+  val remapFrom = if (sameFiles) emptyList() else previousChapters
 
   fun content(current: BookContent?): BookContent? {
     return skipBroken {
       val content =
-        item.toBookContent(chapters, current, previousChapters).let {
+        item.toBookContent(account, chapters, current, remapFrom).let {
           // compat: a change on the server can bring a new cover, older versions kept the old one
           // in a file
           it.copy(metadata = it.metadata.copy(cover = null))

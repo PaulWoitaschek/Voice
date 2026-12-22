@@ -1,6 +1,7 @@
 package voice.features.playbackScreen
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,8 +25,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerLibrary
 import voice.core.common.DispatcherProvider
@@ -34,6 +33,7 @@ import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Bookmark
+import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
 import voice.core.data.category
 import voice.core.data.displayName
@@ -44,7 +44,6 @@ import voice.core.data.nextInSeries
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.seriesLine
-import voice.core.data.store.CurrentBookStore
 import voice.core.freebooks.AudioSeriesRefresh
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
@@ -54,6 +53,7 @@ import voice.core.playback.PlayerController
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.Jump
 import voice.core.playback.history.ListeningHistoryRecorder
+import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
@@ -75,7 +75,6 @@ class BookPlayViewModel(
   private val player: PlayerController,
   private val sleepTimer: SleepTimer,
   private val playStateManager: PlayStateManager,
-  private val currentBookStoreId: CurrentBookStore,
   private val navigator: Navigator,
   private val bookmarkRepository: BookmarkRepo,
   private val volumeGainFormatter: VolumeGainFormatter,
@@ -95,7 +94,6 @@ class BookPlayViewModel(
 ) {
 
   private val scope = MainScope(dispatcherProvider)
-  private val selection = Mutex()
 
   private val viewEffectChannel = Channel<BookPlayViewEffect>(Channel.UNLIMITED)
   internal val viewEffects: Flow<BookPlayViewEffect> = viewEffectChannel.receiveAsFlow()
@@ -104,14 +102,9 @@ class BookPlayViewModel(
     field = mutableStateOf<BookPlayDialogViewState?>(null)
 
   init {
-    // product: a playing book goes on, only an idle player switches to the opened book
-    inOrder {
-      if (playStateManager.playState !is PlayStateManager.PlayState.Playing) {
-        selectBook()
-      }
-    }
-    scope.launch { audioSeriesRefresh.refresh(bookId) }
+    player.openBook(bookId)
     if (bookId.isRemote) serverLibrary.refreshBook(bookId)
+    scope.launch { audioSeriesRefresh.refresh(bookId) }
   }
 
   @Composable
@@ -144,22 +137,30 @@ class BookPlayViewModel(
       livePlaybackState?.showsPauseButton
         ?: (managerPlayState == PlayStateManager.PlayState.Playing(bookId))
 
-    val currentMark = book.currentChapter.markForPosition(book.content.positionInChapter)
+    val currentMark = book.currentMark
     val positionInCurrentMark =
       if (showsPauseButton && currentMark.durationMs > 0) {
-        val relativePosition = book.content.positionInChapter - currentMark.startMs
+        val relativePosition = book.positionInChapter - currentMark.startMs
         relativePosition.coerceIn(0L, currentMark.durationMs)
       } else {
-        book.content.positionInChapter - currentMark.startMs
+        book.positionInChapter - currentMark.startMs
       }
 
     val sleepTime = remember { sleepTimer.state }.collectAsState().value
     val skipAmount =
       remember { seekTimeStore.data }.collectAsState(initial = null).value ?: DEFAULT_SKIP_AMOUNT
     val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
+    LaunchedEffect(
+      book.chapters,
+      dialogState.value is BookPlayDialogViewState.SelectChapterDialog,
+    ) {
+      if (dialogState.value is BookPlayDialogViewState.SelectChapterDialog) {
+        dialogState.value = book.chapterDialog(chapterCount)
+      }
+    }
     val hasMoreThanOneChapter = chapterCount > 1
     val chapterNumber =
-      book.chapters.take(book.content.currentChapterIndex).sumOf { it.chapterMarks.count() } +
+      book.chapters.take(book.currentChapterIndex).sumOf { it.chapterMarks.count() } +
         book.currentChapter.chapterMarks.indexOf(currentMark) +
         1
     val lastJump = remember { historyRecorder.lastJump }.collectAsState().value
@@ -168,7 +169,6 @@ class BookPlayViewModel(
     }
       .collectAsState(initial = emptySet())
       .value
-    // guard: a book counts as completed in its last seconds, and a pause there would rewind it
     val nextBook =
       if (book.category == BookCategory.FINISHED && !showsPauseButton) {
         remember {
@@ -190,6 +190,7 @@ class BookPlayViewModel(
       title = book.name,
       author = book.author,
       showPreviousNextButtons = hasMoreThanOneChapter,
+      chapterStart = PlaybackPosition(bookId, book.currentChapter.id, currentMark.startMs),
       chapterName = currentMark.displayName(chapterNumber, chapterCount),
       duration = currentMark.durationMs.milliseconds,
       playedTime = positionInCurrentMark.milliseconds,
@@ -202,10 +203,6 @@ class BookPlayViewModel(
       bookPlayedTime = book.position.coerceIn(0L, book.duration).milliseconds,
       bookDuration = book.duration.milliseconds,
       chapterSegments = book.chapterSegments(),
-      chapterChoices =
-        if (dialogState.value == BookPlayDialogViewState.SelectChapterDialog) {
-          remember(book.chapters) { book.chapterChoices(chapterCount) }
-        } else emptyList(),
       skipAmount = skipAmount,
       jumpBack = lastJump?.let { jumpBackViewState(book, it, chapterNumber) },
       unavailable = book.id in unavailableBooks,
@@ -254,6 +251,7 @@ class BookPlayViewModel(
       title = currentlyPlaying.title,
       author = currentlyPlaying.author,
       showPreviousNextButtons = true,
+      chapterStart = PlaybackPosition(bookId, ChapterId(bookId.value), 0L),
       chapterName = currentlyPlaying.chapter,
       duration = 14.hours + 27.minutes,
       playedTime = 10.hours + 24.minutes,
@@ -331,55 +329,47 @@ class BookPlayViewModel(
 
   fun onPlaybackSpeedChanged(speed: Float) {
     dialogState.value = BookPlayDialogViewState.SpeedDialog(speed)
-    withSelectedBook { player.setSpeed(speed) }
+    player.setSpeed(bookId, speed)
   }
 
   fun onVolumeGainChanged(gain: Decibel) {
     dialogState.value = volumeGainDialogViewState(gain)
-    withSelectedBook { player.setGain(gain) }
+    player.setGain(bookId, gain)
   }
 
   fun next() {
-    withSelectedBook { player.next() }
+    player.next(bookId)
   }
 
   fun previous() {
-    withSelectedBook { player.previous() }
+    player.previous(bookId)
   }
 
   fun playPause() {
-    inOrder {
-      val startsPlaying = playStateManager.playState != PlayStateManager.PlayState.Playing(bookId)
-      val switched = selectBook()
-      // guard: a toggle could pause, if it runs before the other book is paused
-      if (switched) player.play() else player.playPause()
-      if (startsPlaying) {
-        scope.launch {
-          if (batteryOptimization.shouldRequest()) {
-            viewEffectChannel.trySend(BookPlayViewEffect.RequestIgnoreBatteryOptimization)
-            batteryOptimization.onBatteryOptimizationsRequested()
-          }
+    val startsPlaying = playStateManager.playState != PlayStateManager.PlayState.Playing(bookId)
+    player.playPause(bookId)
+    if (startsPlaying) {
+      scope.launch {
+        if (batteryOptimization.shouldRequest()) {
+          viewEffectChannel.trySend(BookPlayViewEffect.RequestIgnoreBatteryOptimization)
+          batteryOptimization.onBatteryOptimizationsRequested()
         }
       }
     }
   }
 
   fun rewind() {
-    withSelectedBook { player.rewind() }
+    player.rewind(bookId)
   }
 
   fun onUpNextClick(id: BookId) {
-    inOrder {
-      player.pauseIfCurrentBookDifferentFrom(id)
-      currentBookStoreId.updateData { id }
-      player.play()
-      navigator.goTo(Destination.Playback(id))
-      navigator.remove(Destination.Playback(bookId))
-    }
+    player.playBook(id)
+    navigator.goTo(Destination.Playback(id))
+    navigator.remove(Destination.Playback(bookId))
   }
 
   fun fastForward() {
-    withSelectedBook { player.fastForward() }
+    player.fastForward(bookId)
   }
 
   fun onCloseClick() {
@@ -396,17 +386,14 @@ class BookPlayViewModel(
 
   fun onCurrentChapterClick() {
     if (kioskModeFeatureFlag.get()) return
-    dialogState.value = BookPlayDialogViewState.SelectChapterDialog
+    dialogState.value = BookPlayDialogViewState.SelectChapterDialog(emptyList())
   }
 
-  fun onChapterClick(choice: BookPlayViewState.ChapterChoice) {
-    inOrder {
-      val chapter = currentBook()?.chapters?.find { it.id == choice.chapterId } ?: return@inOrder
-      if (chapter.chapterMarks.none { it.startMs == choice.startMs }) return@inOrder
-      selectBook()
-      player.setPosition(choice.startMs, choice.chapterId, ListeningEvent.Type.ChapterChange)
-      dialogState.value = null
-    }
+  fun onChapterClick(target: PlaybackPosition) {
+    val dialog = dialogState.value as? BookPlayDialogViewState.SelectChapterDialog ?: return
+    if (dialog.items.none { it.start == target }) return
+    player.setPosition(bookId, target.time, target.chapterId, ListeningEvent.Type.ChapterChange)
+    dialogState.value = null
   }
 
   fun onPlaybackSpeedIconClick() {
@@ -458,9 +445,7 @@ class BookPlayViewModel(
 
   fun onJumpBackClick(id: Long) {
     val jump = jump(id) ?: return
-    withSelectedBook {
-      player.setPosition(jump.from.time, jump.from.chapterId, ListeningEvent.Type.JumpBack)
-    }
+    player.setPosition(bookId, jump.from.time, jump.from.chapterId, ListeningEvent.Type.JumpBack)
   }
 
   fun onJumpBackExpire(id: Long) {
@@ -471,14 +456,8 @@ class BookPlayViewModel(
   private fun jump(id: Long): Jump? =
     historyRecorder.lastJump.value?.takeIf { it.at.toEpochMilliseconds() == id }
 
-  fun seekTo(position: Duration) {
-    inOrder {
-      val book = currentBook() ?: return@inOrder
-      val currentChapter = book.currentChapter
-      val currentMark = currentChapter.markForPosition(book.content.positionInChapter)
-      selectBook()
-      player.setPosition(currentMark.startMs + position.inWholeMilliseconds, currentChapter.id)
-    }
+  fun seekTo(start: PlaybackPosition, position: Duration) {
+    player.setPosition(bookId, start.time + position.inWholeMilliseconds, start.chapterId)
   }
 
   fun toggleSleepTimer() {
@@ -502,38 +481,12 @@ class BookPlayViewModel(
     navigator.goTo(Destination.BatteryOptimization)
   }
 
-  fun toggleSkipSilence() {
-    inOrder {
-      val skipSilence = currentBook()?.content?.skipSilence ?: return@inOrder
-      selectBook()
-      player.skipSilence(!skipSilence)
-    }
+  fun skipSilence(skip: Boolean) {
+    player.skipSilence(bookId, skip)
   }
 
   private suspend fun currentBook(): Book? {
     return currentBookResolver.book(bookId)
-  }
-
-  // order: while the book switches, a later tap must not reach the player first
-  private fun inOrder(action: suspend () -> Unit) {
-    scope.launch {
-      selection.withLock { action() }
-    }
-  }
-
-  private fun withSelectedBook(action: () -> Unit) {
-    inOrder {
-      selectBook()
-      action()
-    }
-  }
-
-  @IgnorableReturnValue
-  private suspend fun selectBook(): Boolean {
-    if (currentBookStoreId.data.first() == bookId) return false
-    player.pauseIfCurrentBookDifferentFrom(bookId)
-    currentBookStoreId.updateData { bookId }
-    return true
   }
 
   @AssistedFactory
@@ -546,25 +499,26 @@ private val DEFAULT_SKIP_AMOUNT = 20.seconds
 
 private val MAX_VOLUME_GAIN = Decibel(9F)
 
-private fun Book.chapterChoices(chapterCount: Int): List<BookPlayViewState.ChapterChoice> =
-  buildList {
+private fun Book.chapterDialog(chapterCount: Int): BookPlayDialogViewState.SelectChapterDialog {
+  val items = buildList {
     var offset = 0L
     chapters.forEach { chapter ->
       chapter.chapterMarks.forEach { mark ->
         val number = size + 1
         add(
-          BookPlayViewState.ChapterChoice(
+          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(id, chapter.id, mark.startMs),
             number = number,
             name = mark.displayName(number, chapterCount),
             time = formatTime(offset + mark.startMs),
-            chapterId = chapter.id,
-            startMs = mark.startMs,
           ),
         )
       }
       offset += chapter.duration
     }
   }
+  return BookPlayDialogViewState.SelectChapterDialog(items)
+}
 
 private fun Book.chapterSegments(): List<Float> {
   if (duration <= 0L) return emptyList()

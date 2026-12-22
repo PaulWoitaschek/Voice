@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.features.bookOverview.book
@@ -25,7 +26,7 @@ class AuthorActionsViewModelTest {
   private val first = book(author = "Lena Morgan", series = "Saga", time = 0)
   private val second = book(author = "Lena Morgan", series = "Saga", time = 0)
   private val single = book(author = "Lena Morgan", time = 0)
-  private val finished = book(author = "Lena Morgan", time = 20_000)
+  private val finished = book(author = "Lena Morgan", status = BookCategory.FINISHED)
   private val books = MutableStateFlow(listOf(first, second, single, finished))
   private val repo = mockk<BookRepository> { every { flow() } returns books }
   private val bookSelectionRequests = BookSelectionRequests()

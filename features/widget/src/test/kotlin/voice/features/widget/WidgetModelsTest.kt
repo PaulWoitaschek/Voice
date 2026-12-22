@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import voice.core.data.BookCategory
 import voice.core.data.MarkData
 import voice.core.sleeptimer.SleepTimerState
 
@@ -77,22 +78,21 @@ class WidgetModelsTest {
   }
 
   @Test
-  fun `a book within five seconds of its end is finished`() {
-    val single = chapter(duration = 10.minutes.inWholeMilliseconds)
+  fun `the widget shows the saved status even in the last five seconds`() {
+    val single = chapter(duration = (10.minutes + 3.seconds).inWholeMilliseconds)
 
     val almost =
       book(
         chapters = listOf(single),
-        positionInChapter = (10.minutes - 6.seconds).inWholeMilliseconds,
+        positionInChapter = single.duration - 4.seconds.inWholeMilliseconds,
       )
-    val finished =
-      book(
-        chapters = listOf(single),
-        positionInChapter = (10.minutes - 4.seconds).inWholeMilliseconds,
-      )
+    val finished = almost.update { it.copy(status = BookCategory.FINISHED) }
 
     assertFalse(nowPlayingBook(almost, playing = false, SleepTimerState.Disabled, now).finished)
-    assertTrue(nowPlayingBook(finished, playing = false, SleepTimerState.Disabled, now).finished)
+    val completed = nowPlayingBook(finished, playing = false, SleepTimerState.Disabled, now)
+    assertTrue(completed.finished)
+    assertEquals(1F, completed.progress)
+    assertEquals(0.seconds, completed.remaining)
   }
 
   @Test
@@ -158,10 +158,11 @@ class WidgetModelsTest {
     val single = chapter()
     val finished =
       book(
-        chapters = listOf(single),
-        positionInChapter = single.duration,
-        lastPlayedAt = Instant.fromEpochSeconds(8),
-      )
+          chapters = listOf(single),
+          positionInChapter = single.duration,
+          lastPlayedAt = Instant.fromEpochSeconds(8),
+        )
+        .update { it.copy(status = BookCategory.FINISHED) }
     val current = book(lastPlayedAt = Instant.fromEpochSeconds(1))
 
     val shelf =
@@ -173,6 +174,15 @@ class WidgetModelsTest {
 
     assertEquals(listOf(current.id, recent.id, started.id), shelf.map { it.id })
     assertEquals(listOf(true, false, false), shelf.map { it.playing })
+  }
+
+  @Test
+  fun `the shelf includes a book rewound to zero and excludes a manual finish`() {
+    val started = book().update { it.copy(status = BookCategory.CURRENT) }
+    val finished =
+      book(positionInChapter = 5_000).update { it.copy(status = BookCategory.FINISHED) }
+    val shelf = shelfBooks(listOf(started, finished), currentBookId = null, playing = false)
+    assertEquals(listOf(started.id), shelf.map { it.id })
   }
 
   @Test

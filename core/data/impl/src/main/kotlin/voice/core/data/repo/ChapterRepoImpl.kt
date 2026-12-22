@@ -4,9 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import java.util.Collections
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
+import java.util.concurrent.atomic.AtomicInteger
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.repo.internals.dao.ChapterDao
@@ -18,8 +16,10 @@ import voice.core.data.runForMaxSqlVariableNumber
 public class ChapterRepoImpl(private val dao: ChapterDao) : ChapterRepo {
 
   private val cache: MutableMap<ChapterId, Chapter?> = Collections.synchronizedMap(mutableMapOf())
-  internal val version: StateFlow<Int>
-    field = MutableStateFlow(0)
+  private val puts = AtomicInteger()
+
+  internal val version: Int
+    get() = puts.get()
 
   override suspend fun get(id: ChapterId): Chapter? {
     val cached = cache[id]
@@ -51,7 +51,11 @@ public class ChapterRepoImpl(private val dao: ChapterDao) : ChapterRepo {
   override suspend fun put(chapters: List<Chapter>) {
     if (chapters.isEmpty()) return
     dao.insertAll(chapters)
+    publish(chapters)
+  }
+
+  internal fun publish(chapters: List<Chapter>) {
     chapters.forEach { cache[it.id] = it }
-    version.update { it + 1 }
+    puts.incrementAndGet()
   }
 }

@@ -10,6 +10,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -18,12 +19,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
@@ -36,12 +41,17 @@ import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.audiobookshelf.itemId
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.isRemote
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
+import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
+import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
+import voice.core.playback.awaitPause
 import voice.core.playback.playstate.PlayStateManager
 
 private val MIN_SYNC_INTERVAL = 1.minutes
@@ -63,6 +73,7 @@ internal constructor(
   private val contentRepo: BookContentRepo,
   private val playStateManager: PlayStateManager,
   private val context: Context,
+  private val currentBookStore: CurrentBookStore,
 ) {
 
   // guard: a sync must never take the app down, whatever the server answers
@@ -77,6 +88,8 @@ internal constructor(
   private val mutex = Mutex()
   private val bookRefreshes = scope + SupervisorJob(scope.coroutineContext.job)
   private var syncJob: Job? = null
+  private var retryOnPause: Job? = null
+  @Volatile private var pendingFiles: Set<BookId> = emptySet()
   private var started = false
   private var lastSyncAt: Long? = null
 
@@ -92,9 +105,11 @@ internal constructor(
   internal fun start() {
     if (started) return
     started = true
-    scope.launch { hideBooksWithoutAccount() }
+    scope.launch {
+      accountStore.withLoginLock { hideOtherAccounts(accountStore.data.first()) }
+    }
     listeningSessionReporter.start(scope)
-    pushLocalChanges()
+    scope.launch { pushLocalChanges() }
     syncWhenOnline()
     sync(force = true)
   }
@@ -120,7 +135,7 @@ internal constructor(
         try {
           do {
             resyncRequested = false
-            val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: break
+            val account = accountStore.activeLogin.first() ?: break
             syncNow(account)
           } while (resyncRequested)
         } finally {
@@ -132,15 +147,23 @@ internal constructor(
 
   internal fun refreshBook(bookId: BookId): Job = bookRefreshes.launch {
     mutex.withLock {
-      val change = librarySync.refreshBook(bookId)
-      // order: a library sync can update the stored chapters before the player opens offline
-      playerController.refreshSeries(bookId)
-      if (change == BookChange.Files) downloads.reconcile(bookId)
+      val account = accountStore.activeLogin.first() ?: return@withLock
+      if (bookId in pendingFiles) return@withLock
+      val pending = mutableMapOf<BookId, FileChangeResult>()
+      val change = librarySync.refreshBook(account, bookId, pending)
+      if (!accountStore.isCurrent(account)) return@withLock
+      if (pending.isNotEmpty()) rememberPendingFiles(account, pending, complete = false)
+      when (change) {
+        BookChange.Marks -> playerController.refreshSeries(bookId)
+        BookChange.Files -> downloads.reconcile(bookId)
+        null -> Unit
+      }
     }
   }
 
   internal suspend fun refreshProgress(bookId: BookId) {
-    val account = accountStore.data.first()?.takeUnless { it.needsLogin } ?: return
+    val account = accountStore.activeLogin.first() ?: return
+    if (bookId in pendingFiles) return
     progressSync.pull(account, bookId)
   }
 
@@ -148,32 +171,47 @@ internal constructor(
     resyncRequested = false
     syncJob?.cancelAndJoin()
     bookRefreshes.coroutineContext.job.children.forEach { it.cancelAndJoin() }
+    retryOnPause?.cancelAndJoin()
   }
 
-  // guard: the books of a server stay hidden while signed out, for example after a restore from a
-  // backup without the login
-  private suspend fun hideBooksWithoutAccount() {
-    if (accountStore.data.first() != null) return
-    contentRepo
-      .all()
-      .filter { it.isActive && it.id.isRemote }
-      .forEach { contentRepo.put(it.copy(isActive = false)) }
+  internal suspend fun hideOtherAccounts(account: Account?) {
+    fun BookId.hidden() = isRemote && account?.itemId(this) == null
+    val hidden = contentRepo.all().filter { it.isActive && it.id.hidden() }.map { it.id }.toSet()
+    if (hidden.isNotEmpty()) bookRepository.updateBooks(hidden) { it.copy(isActive = false) }
+    currentBookStore.clearIf { it.hidden() }
   }
 
   internal suspend fun syncNow(account: Account) {
     try {
-      val api = http.authenticatedApi(account.serverUrl)
+      val api = http.authenticatedApi(account)
+      val beforeFirstRead = progressSync.beginRead()
       val userBeforeLibrary = api.me()
+      if (userBeforeLibrary.id != account.userId || !accountStore.isCurrent(account)) return
       reachability.value = ServerReachability.Reachable
       // order: the library sync can take a while, and a book that starts to play before its place
       // arrived overwrites the place of the other device
-      progressSync.syncAll(account, userBeforeLibrary.mediaProgress, beforeLibrary = true)
-      syncLibrary(account)
+      progressSync.syncAll(
+        account,
+        userBeforeLibrary.mediaProgress,
+        beforeFirstRead,
+        beforeLibrary = true,
+        pendingFiles = pendingFiles,
+      )
+      val libraryReady = syncLibrary(account)
       // order: this covers the books the library sync just fetched and what moved during it
+      val beforeSecondRead = progressSync.beginRead()
       val user = api.me()
-      val books = bookRepository.all()
-      progressSync.syncAll(account, user.mediaProgress)
-      bookmarkSync.sync(account, user.bookmarks, books)
+      if (user.id != account.userId || !accountStore.isCurrent(account)) return
+      // guard: A bookmark in a longer replacement would move to the end of the old files.
+      val books = bookRepository.all().filterNot { it.id in pendingFiles }
+      progressSync.syncAll(
+        account,
+        user.mediaProgress,
+        beforeSecondRead,
+        beforeLibrary = !libraryReady,
+        pendingFiles = pendingFiles,
+      )
+      user.bookmarks?.let { bookmarkSync.sync(account, it, books) }
       lastSyncAt = SystemClock.elapsedRealtime()
       try {
         listeningSessionSync.sync(account, api, user.mediaProgress)
@@ -190,55 +228,93 @@ internal constructor(
     }
   }
 
-  // guard: a book that moved since Voice started, like after a seek. What moved before goes through
-  // the sync, which first
-  // checks whether another device listened since.
-  private fun pushLocalChanges() {
-    scope.launch {
-      var previous: Map<BookId, Long>? = null
-      bookRepository
-        .flow()
-        .map { books ->
-          books.filter { it.id.isRemote }.associate { it.id to it.position }
-        }
-        .distinctUntilChanged()
-        // perf: while playing the position changes all the time and the listening session sends it
-        .debounce(3.seconds)
-        .collect { positions ->
-          val before = previous
-          if (before == null) {
-            previous = positions
-            return@collect
-          }
-          // mirror: [ListeningSessionReporter] sends the position of the book that plays
-          val playing = (playStateManager.playState as? PlayStateManager.PlayState.Playing)?.bookId
-          val moved =
-            positions.keys.filter { it in before && before[it] != positions[it] && it != playing }
-          val pushed = mutableSetOf<BookId>()
-          val account = accountStore.data.first()?.takeUnless { it.needsLogin }
-          if (account != null) {
-            for (bookId in moved) {
-              if (!progressSync.push(account, bookId)) break
-              pushed += bookId
-            }
-          }
-          // guard: what couldn't go up stays moved, so it goes up with the next change
-          previous = positions.mapValues { (bookId, position) ->
-            if (bookId in moved && bookId !in pushed) before.getValue(bookId) else position
-          }
-        }
+  internal suspend fun pushLocalChanges() {
+    accountStore.activeLogin.collectLatest { account ->
+      if (account != null) pushLocalChanges(account)
     }
   }
 
-  private suspend fun syncLibrary(account: Account) {
+  private suspend fun pushLocalChanges(account: Account) = coroutineScope {
+    class Watcher(bookId: BookId) {
+      val signals = Channel<Unit>(Channel.CONFLATED)
+      val retry = AtomicBoolean()
+      val job = launch {
+        signals.receiveAsFlow().debounce(3.seconds).collect {
+          // mirror: [ListeningSessionReporter] sends the position of the book that plays
+          val playing = playStateManager.playState == PlayStateManager.PlayState.Playing(bookId)
+          if (playing || bookId in pendingFiles) return@collect
+          val pushed =
+            try {
+              progressSync.push(account, bookId)
+            } catch (_: IOException) {
+              false
+            }
+          retry.set(!pushed)
+        }
+      }
+    }
+
+    var previous = emptyMap<BookId, Pair<Long, BookCategory>>()
+    val watchers = mutableMapOf<BookId, Watcher>()
+    bookRepository
+      .flow()
+      .map { books ->
+        books
+          .filter { account.itemId(it.id) != null && it.id !in pendingFiles }
+          .associate { it.id to (it.position to it.content.status) }
+      }
+      .distinctUntilChanged()
+      .collect { positions ->
+        for (removed in watchers.keys - positions.keys) {
+          watchers.remove(removed)?.job?.cancel()
+        }
+        for ((bookId, position) in positions) {
+          // order: only the full sync can compare a stored position with the server on first read.
+          val before = previous[bookId] ?: continue
+          val retry = watchers[bookId]?.retry?.getAndSet(false) == true
+          if (!retry && before == position) continue
+          val _ = watchers.getOrPut(bookId) { Watcher(bookId) }.signals.trySend(Unit)
+        }
+        previous = positions
+      }
+  }
+
+  private suspend fun syncLibrary(account: Account): Boolean {
+    val pending = mutableMapOf<BookId, FileChangeResult>()
+    var complete = false
     try {
-      librarySync.sync(account)
-      downloads.reconcile()
+      librarySync.sync(account, pending, pendingFiles)
+      complete = true
     } catch (e: HttpException) {
-      // guard: the progress and the bookmarks still go both ways
       Logger.w(e, "Could not sync the library: HTTP ${e.code()}")
     } catch (e: SerializationException) {
       Logger.w(e, "The server answered the library sync in an unexpected way")
+    } finally {
+      if (accountStore.isCurrent(account)) {
+        rememberPendingFiles(account, pending, complete)
+        if (complete) downloads.reconcile()
+      }
+    }
+    return complete
+  }
+
+  private fun rememberPendingFiles(
+    account: Account,
+    pending: Map<BookId, FileChangeResult>,
+    complete: Boolean,
+  ) {
+    val previous = pendingFiles
+    // guard: a later batch can fail after playback deferred a replacement.
+    pendingFiles = if (complete) pending.keys else previous + pending.keys
+    val deferred = pending.filterValues { it == FileChangeResult.Deferred }.keys
+    val playing = (playStateManager.playState as? PlayStateManager.PlayState.Playing)?.bookId
+    val retry = playing in deferred || deferred.any { it !in previous }
+    if (complete || retry) retryOnPause?.cancel()
+    if (retry) {
+      retryOnPause = scope.launch {
+        playStateManager.awaitPause(deferred)
+        if (accountStore.isCurrent(account)) sync(force = true)
+      }
     }
   }
 
@@ -276,6 +352,8 @@ internal constructor(
   }
 
   internal fun onSignedOut() {
+    pendingFiles = emptySet()
+    lastSyncAt = null
     reachability.value = ServerReachability.Unknown
   }
 }

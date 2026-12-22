@@ -21,7 +21,7 @@ Valitse kansio, jossa äänikirjasi ovat. Voice näyttää löytämänsä kirjat
 • Merkitse kirjanmerkit suosikeiksi, lainauksiksi, muistiinpanoiksi tai kohdiksi, joihin haluat palata
 • Kuunteluhistoria näyttää jokaisen toiston, tauon ja siirtymän, joten löydät aina takaisin
 • Katso, milloin auto, kuulokkeet tai kello käynnisti kirjan, ja palaa yhdellä napautuksella sinne, missä olit
-• Synkronoi äänikirjakansiosi esimerkiksi Syncthingillä, niin kuuntelukohta, nopeus ja kirjanmerkit kulkevat mukanasi muille laitteillesi
+• Synkronoi äänikirjakansiosi esimerkiksi Syncthingillä, niin kuuntelukohta ja kirjanmerkit kulkevat mukanasi muille laitteillesi
 
 <b>Sinun kirjastosi, sinun tavallasi</b>
 

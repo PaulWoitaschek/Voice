@@ -62,6 +62,9 @@ internal interface AudiobookshelfApi {
     @Body update: ProgressUpdate,
   ): Response<Unit>
 
+  @PATCH("api/me/progress/batch/update")
+  suspend fun updateProgressBatch(@Body updates: List<ProgressUpdate>): Response<Unit>
+
   @POST("api/me/item/{itemId}/bookmark")
   suspend fun addBookmark(
     @Path("itemId") itemId: String,

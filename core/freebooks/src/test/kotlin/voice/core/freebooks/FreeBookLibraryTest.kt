@@ -18,6 +18,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import voice.core.audiobookshelf.ServerDownloads
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
@@ -26,6 +27,8 @@ import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.FileChangePlayback
+import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
 
 class FreeBookLibraryTest {
@@ -34,7 +37,7 @@ class FreeBookLibraryTest {
   private val chapterRepo = mockk<ChapterRepo>(relaxUnitFun = true)
   private val downloads = mockk<ServerDownloads>(relaxUnitFun = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null))
+  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
 
   // mirror: writes like [BookRepositoryImpl.updateBooks]
   private val bookRepository =
@@ -54,11 +57,15 @@ class FreeBookLibraryTest {
     FreeBookLibrary(
       contentRepo = contentRepo,
       chapterRepo = chapterRepo,
-      bookmarkRepo = mockk(),
+      fileChanges = MemoryFileChangeRepo(contentRepo, chapterRepo),
       bookRepository = bookRepository,
       downloads = downloads,
       currentBookStore = currentBookStore,
       playerController = playerController,
+      playback =
+        FileChangePlayback { _, save ->
+          if (save()) FileChangeResult.Saved else FileChangeResult.Rejected
+        },
       seriesStore = seriesStore,
       clock = clock,
     )
@@ -179,7 +186,7 @@ class FreeBookLibraryTest {
   @Test
   fun `the book that plays stops when it is removed`() = runTest {
     val id = library.add(wolf)
-    currentBookStore.updateData { id }
+    currentBookStore.selectPlaying(id)
 
     library.remove(id)
 
@@ -191,7 +198,7 @@ class FreeBookLibraryTest {
   fun `another book keeps playing when a book is removed`() = runTest {
     val id = library.add(wolf)
     val other = BookId("content://folder/other")
-    currentBookStore.updateData { other }
+    currentBookStore.selectPlaying(other)
 
     library.remove(id)
 
@@ -229,6 +236,49 @@ class FreeBookLibraryTest {
   }
 
   @Test
+  fun `adding a finished series again offers new episodes at the previous end`() = runTest {
+    val id = library.add(wolf.copy(chapters = wolf.chapters.take(1)))
+    contentRepo.put(
+      contentRepo.get(id)!!.copy(status = BookCategory.FINISHED, positionInChapter = 1_200_000),
+    )
+    library.remove(id)
+
+    val _ = library.add(wolf)
+
+    val stored = contentRepo.get(id)!!
+    assertEquals(BookCategory.CURRENT, stored.status)
+    assertEquals(stored.chapters[1], stored.currentChapter)
+    assertEquals(0L, stored.positionInChapter)
+  }
+
+  @Test
+  fun `a new series starts at the new first episode after a reorder`() = runTest {
+    val id = library.add(wolf)
+    library.remove(id)
+
+    val _ = library.add(wolf.copy(chapters = wolf.chapters.reversed()))
+
+    val stored = contentRepo.get(id)!!
+    assertEquals(BookCategory.NOT_STARTED, stored.status)
+    assertEquals(ChapterId(second), stored.currentChapter)
+    assertEquals(0L, stored.positionInChapter)
+  }
+
+  @Test
+  fun `adding a series again keeps changes made while its episodes load`() = runTest {
+    val id = library.add(wolf)
+    library.remove(id)
+    coEvery { chapterRepo.put(any<List<Chapter>>()) } coAnswers { listenTo(id) }
+
+    val _ = library.add(wolf)
+
+    val book = contentRepo.get(id)!!
+    assertEquals(ChapterId(second), book.currentChapter)
+    assertEquals(90_000, book.positionInChapter)
+    assertEquals(1.5F, book.playbackSpeed)
+  }
+
+  @Test
   fun `a removed book whose chapter is gone starts again when it is added again`() = runTest {
     val id = library.add(wolf)
     listenTo(id)
@@ -250,7 +300,8 @@ class FreeBookLibraryTest {
       FreeBookLibrary(
         contentRepo = contentRepo,
         chapterRepo = chapterRepo,
-        bookmarkRepo = mockk(),
+        fileChanges = mockk(),
+        playback = mockk(),
         bookRepository = bookRepository,
         downloads = downloads,
         currentBookStore = currentBookStore,
@@ -274,6 +325,7 @@ class FreeBookLibraryTest {
         .copy(
           currentChapter = ChapterId(second),
           positionInChapter = 90_000,
+          status = BookCategory.CURRENT,
           playbackSpeed = 1.5F,
           lastPlayedAt = Instant.fromEpochMilliseconds(5_000),
         ),

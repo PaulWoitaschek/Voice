@@ -90,10 +90,10 @@ fun BookPlayScreen(bookId: BookId) {
       onPlayClick = viewModel::playPause,
       onFastForwardClick = viewModel::fastForward,
       onRewindClick = viewModel::rewind,
-      onSeek = viewModel::seekTo,
+      onSeek = { viewModel.seekTo(viewState.chapterStart, it) },
       onBookmarkClick = viewModel::onBookmarkClick,
       onBookmarkLongClick = viewModel::onBookmarkLongClick,
-      onSkipSilenceClick = viewModel::toggleSkipSilence,
+      onSkipSilenceClick = { viewModel.skipSilence(!viewState.skipSilence) },
       onSleepTimerClick = viewModel::toggleSleepTimer,
       onVolumeBoostClick = viewModel::onVolumeGainIconClick,
       onSpeedChangeClick = viewModel::onPlaybackSpeedIconClick,
@@ -125,9 +125,9 @@ fun BookPlayScreen(bookId: BookId) {
           onDismiss = viewModel::dismissDialog,
         )
       }
-      BookPlayDialogViewState.SelectChapterDialog -> {
+      is BookPlayDialogViewState.SelectChapterDialog -> {
         ChapterSheet(
-          items = viewState.chapterChoices,
+          dialogState = dialogState,
           currentChapterNumber = viewState.chapterNumber,
           playing = viewState.playing,
           onChapterClick = viewModel::onChapterClick,

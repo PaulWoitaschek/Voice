@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
-import voice.core.audiobookshelf.AudiobookshelfIds
 import voice.core.audiobookshelf.api.AbsAudioFile
 import voice.core.audiobookshelf.api.AbsAudioFileMetadata
 import voice.core.audiobookshelf.api.AbsBookMedia
@@ -15,7 +14,11 @@ import voice.core.audiobookshelf.api.AbsLibraryItem
 import voice.core.audiobookshelf.api.AbsSeries
 import voice.core.audiobookshelf.api.AbsTrack
 import voice.core.audiobookshelf.audiobookshelfJson
+import voice.core.audiobookshelf.chapterId
+import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
+import voice.core.data.BookCategory
+import voice.core.data.BookPosition
 import voice.core.data.ChapterMark
 import voice.core.data.CustomMetadata
 
@@ -29,7 +32,7 @@ class BookMappingTest {
         chapters = listOf(AbsChapter(0.0, 54.0, "Kapitel 1"), AbsChapter(54.0, 105.0, "Kapitel 2")),
       )
 
-    val chapters = item.chapters()!!
+    val chapters = item.chapters(testAccount)!!
 
     assertEquals(listOf("Kapitel 1", "Kapitel 2"), chapters.map { it.name })
     assertEquals(listOf(54_000L, 51_000L), chapters.map { it.duration })
@@ -50,7 +53,7 @@ class BookMappingTest {
           ),
       )
 
-    val chapter = item.chapters()!!.single()
+    val chapter = item.chapters(testAccount)!!.single()
 
     assertEquals("Das Kapitelbuch", chapter.name)
     assertEquals(
@@ -68,7 +71,7 @@ class BookMappingTest {
         chapters = listOf(AbsChapter(0.0, 90.0, "Long one"), AbsChapter(90.0, 120.0, "Short one")),
       )
 
-    val second = item.chapters()!![1]
+    val second = item.chapters(testAccount)!![1]
 
     assertEquals(listOf("Long one", "Short one"), second.chapterMarks.map { it.name })
     assertEquals(listOf(0L, 30_000L), second.chapterMarks.map { it.startMs })
@@ -83,10 +86,10 @@ class BookMappingTest {
 
     assertEquals(
       listOf(
-        AudiobookshelfIds.chapterId("item", trackIndex = 1, ino = "11"),
-        AudiobookshelfIds.chapterId("item", trackIndex = 2, ino = "22"),
+        testAccount.chapterId("item", trackIndex = 1, ino = "11"),
+        testAccount.chapterId("item", trackIndex = 2, ino = "22"),
       ),
-      item.chapters()!!.map { it.id },
+      item.chapters(testAccount)!!.map { it.id },
     )
   }
 
@@ -104,8 +107,8 @@ class BookMappingTest {
       )
 
     assertEquals(
-      listOf(AudiobookshelfIds.chapterId("7", trackIndex = 1, ino = "88")),
-      item.chapters()?.map { it.id },
+      listOf(testAccount.chapterId("7", trackIndex = 1, ino = "88")),
+      item.chapters(testAccount)?.map { it.id },
     )
   }
 
@@ -116,8 +119,8 @@ class BookMappingTest {
     val item = item(tracks = listOf(track), audioFiles = listOf(excluded, audioFile(track, "4711")))
 
     assertEquals(
-      listOf(AudiobookshelfIds.chapterId("item", trackIndex = 1, ino = "4711")),
-      item.chapters()?.map { it.id },
+      listOf(testAccount.chapterId("item", trackIndex = 1, ino = "4711")),
+      item.chapters(testAccount)?.map { it.id },
     )
   }
 
@@ -125,7 +128,7 @@ class BookMappingTest {
   fun `a track without an audio file at its path leaves the book out`() {
     val item = item(tracks = listOf(track(1, 0.0, 10.0, "a.mp3")), audioFiles = emptyList())
 
-    assertNull(item.chapters())
+    assertNull(item.chapters(testAccount))
   }
 
   @Test
@@ -134,7 +137,7 @@ class BookMappingTest {
     val series = listOf(AbsSeries("Space Operas", "4"), AbsSeries("The Expanse", "1"))
     val item =
       item(tracks = tracks, metadata = AbsBookMetadata(title = "Leviathan Wakes", series = series))
-    val existing = item.toBookContent(item.chapters()!!, existing = null)
+    val existing = item.toBookContent(testAccount, item.chapters(testAccount)!!, existing = null)
 
     val shown = existing.copy(metadata = existing.metadata.copy(series = "The Expanse", part = "1"))
     val gone = existing.copy(metadata = existing.metadata.copy(series = "Expanse", part = "1"))
@@ -142,10 +145,22 @@ class BookMappingTest {
       existing.copy(metadata = existing.metadata.copy(series = "the expanse", part = "1"))
 
     assertEquals("Space Operas", existing.metadata.series)
-    assertEquals("1", item.toBookContent(item.chapters()!!, shown).metadata.part)
-    assertEquals("The Expanse", item.toBookContent(item.chapters()!!, shown).metadata.series)
-    assertEquals("Space Operas", item.toBookContent(item.chapters()!!, gone).metadata.series)
-    assertEquals("The Expanse", item.toBookContent(item.chapters()!!, otherCase).metadata.series)
+    assertEquals(
+      "1",
+      item.toBookContent(testAccount, item.chapters(testAccount)!!, shown).metadata.part,
+    )
+    assertEquals(
+      "The Expanse",
+      item.toBookContent(testAccount, item.chapters(testAccount)!!, shown).metadata.series,
+    )
+    assertEquals(
+      "Space Operas",
+      item.toBookContent(testAccount, item.chapters(testAccount)!!, gone).metadata.series,
+    )
+    assertEquals(
+      "The Expanse",
+      item.toBookContent(testAccount, item.chapters(testAccount)!!, otherCase).metadata.series,
+    )
   }
 
   @Test
@@ -163,7 +178,7 @@ class BookMappingTest {
           ),
       )
 
-    val content = item.toBookContent(item.chapters()!!, existing = null)
+    val content = item.toBookContent(testAccount, item.chapters(testAccount)!!, existing = null)
 
     assertEquals("Title", content.metadata.name)
     assertEquals("Author", content.metadata.author)
@@ -176,29 +191,36 @@ class BookMappingTest {
   }
 
   @Test
-  fun `an update keeps where the listener is and how they listen`() {
-    val item = item(tracks = listOf(track(1, 0.0, 10.0, "a.mp3"), track(2, 10.0, 10.0, "b.mp3")))
-    val chapters = item.chapters()!!
+  fun `a finished book reopens at the first track the server appends`() {
+    val tracks = listOf(track(1, 0.0, 10.0, "a.mp3"), track(2, 10.0, 10.0, "b.mp3"))
+    val before = item(tracks)
+    val chapters = before.chapters(testAccount)!!
     val existing =
-      item
-        .toBookContent(chapters, existing = null)
+      before
+        .toBookContent(testAccount, chapters, existing = null)
         .copy(
           currentChapter = chapters[1].id,
           positionInChapter = 4_000,
+          status = BookCategory.FINISHED,
           playbackSpeed = 1.5F,
           lastPlayedAt = Instant.fromEpochMilliseconds(5_000),
           markedCompletedAt = Instant.fromEpochMilliseconds(6_000),
           startedBeforeMark = true,
         )
 
-    val updated =
-      item
-        .copy(media = item.media.copy(metadata = AbsBookMetadata(title = "Renamed")))
-        .toBookContent(chapters, existing)
+    val replacement =
+      item(
+        tracks = tracks + listOf(track(3, 20.0, 25.0, "c.mp3"), track(4, 45.0, 15.0, "d.mp3")),
+        metadata = AbsBookMetadata(title = "Renamed"),
+      )
+    val files = replacement.chapters(testAccount)!!
+    val updated = replacement.toBookContent(testAccount, files, existing, chapters)
 
     assertEquals("Renamed", updated.metadata.name)
-    assertEquals(chapters[1].id, updated.currentChapter)
-    assertEquals(4_000, updated.positionInChapter)
+    assertEquals(files[2].id, updated.currentChapter)
+    assertEquals(0, updated.positionInChapter)
+    assertEquals(20_000L, Book(updated, files, CustomMetadata(updated.id)).position)
+    assertEquals(BookCategory.CURRENT, updated.status)
     assertEquals(1.5F, updated.playbackSpeed)
     assertEquals(Instant.fromEpochMilliseconds(5_000), updated.lastPlayedAt)
     assertEquals(Instant.fromEpochMilliseconds(6_000), updated.markedCompletedAt)
@@ -206,47 +228,67 @@ class BookMappingTest {
   }
 
   @Test
-  fun `reordering files leaves unplayed books at the start and finished books at the end`() {
-    val item = item(listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 30.0, "b.mp3")))
-    val old = item.chapters()!!
-    val start = item.toBookContent(old, existing = null)
-    val end = start.copy(currentChapter = old.last().id, positionInChapter = 30_000)
+  fun `replacing a finished book with a longer edition keeps it finished`() {
+    val before = item(tracks = listOf(track(1, 0.0, 10.0, "a.mp3")))
+    val chapters = before.chapters(testAccount)!!
+    val existing =
+      before
+        .toBookContent(testAccount, chapters, existing = null)
+        .copy(status = BookCategory.FINISHED)
+    val tracks = listOf(track(1, 0.0, 20.0, "b.mp3"), track(2, 20.0, 25.0, "c.mp3"))
+    val after = item(tracks, audioFiles = tracks.map { audioFile(it, "new${it.index}") })
+    val files = after.chapters(testAccount)!!
 
-    val unplayed = item.toBookContent(old.reversed(), start, old)
-    val finished = item.toBookContent(old.reversed(), end, old)
+    val updated = after.toBookContent(testAccount, files, existing, chapters)
 
-    assertEquals(old.last().id, unplayed.currentChapter)
-    assertEquals(0, unplayed.positionInChapter)
-    assertEquals(old.first().id, finished.currentChapter)
-    assertEquals(60_000, finished.positionInChapter)
+    assertEquals(BookCategory.FINISHED, updated.status)
+    assertEquals(45_000L, Book(updated, files, CustomMetadata(updated.id)).position)
   }
 
   @Test
   fun `files replaced on the server keep the place in the book`() {
     val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 60.0, "b.mp3")))
-    val previousChapters = before.chapters()!!
+    val previousChapters = before.chapters(testAccount)!!
     val existing =
       before
-        .toBookContent(previousChapters, existing = null)
+        .toBookContent(testAccount, previousChapters, existing = null)
         .copy(
           currentChapter = previousChapters[1].id,
           positionInChapter = 10_000,
+          status = BookCategory.CURRENT,
         )
     val merged = track(1, 0.0, 120.0, "book.m4b")
     val after = item(tracks = listOf(merged), audioFiles = listOf(audioFile(merged, "merged")))
-    val chapters = after.chapters()!!
+    val chapters = after.chapters(testAccount)!!
 
-    val updated = after.toBookContent(chapters, existing, previousChapters)
+    val updated = after.toBookContent(testAccount, chapters, existing, previousChapters)
 
     assertEquals(chapters.single().id, updated.currentChapter)
     assertEquals(70_000, updated.positionInChapter)
   }
 
   @Test
+  fun `a different length of the first file keeps the time in the book even with the same files`() {
+    val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 60.0, "b.mp3")))
+    val old = before.chapters(testAccount)!!
+    val existing =
+      before
+        .toBookContent(testAccount, old, existing = null)
+        .copy(currentChapter = old[1].id, positionInChapter = 10_000, status = BookCategory.CURRENT)
+    val after = item(tracks = listOf(track(1, 0.0, 80.0, "a.mp3"), track(2, 80.0, 40.0, "b.mp3")))
+    val chapters = after.chapters(testAccount)!!
+
+    val updated = after.toBookContent(testAccount, chapters, existing, old)
+
+    assertEquals(chapters.first().id, updated.currentChapter)
+    assertEquals(70_000, updated.positionInChapter)
+  }
+
+  @Test
   fun `a position in the book points into the right file`() {
     val item = item(tracks = listOf(track(1, 0.0, 54.0, "a.mp3"), track(2, 54.0, 51.0, "b.mp3")))
-    val chapters = item.chapters()!!
-    val content = item.toBookContent(chapters, existing = null)
+    val chapters = item.chapters(testAccount)!!
+    val content = item.toBookContent(testAccount, chapters, existing = null)
     val book = Book(content, chapters, CustomMetadata(content.id))
 
     assertEquals(BookPosition(chapters[1].id, 26_000), book.positionAt(80_000))
@@ -255,25 +297,18 @@ class BookMappingTest {
   }
 
   @Test
-  fun `the last ten seconds count as finished, like on the server`() {
+  fun `shorter files do not finish a book`() {
     val item = item(tracks = listOf(track(1, 0.0, 100.0, "a.mp3")))
-    val chapters = item.chapters()!!
-    val content = item.toBookContent(chapters, existing = null)
+    val chapters = item.chapters(testAccount)!!
+    val content = item.toBookContent(testAccount, chapters, existing = null)
+    val started = content.copy(positionInChapter = 92_000, status = BookCategory.CURRENT)
 
-    assertEquals(
-      false,
-      Book(content.copy(positionInChapter = 89_000), chapters, CustomMetadata(content.id))
-        .isFinished,
-    )
-    assertEquals(
-      true,
-      Book(content.copy(positionInChapter = 92_000), chapters, CustomMetadata(content.id))
-        .isFinished,
-    )
-    assertEquals(
-      false,
-      Book(content.copy(positionInChapter = 0), chapters, CustomMetadata(content.id)).isFinished,
-    )
+    val shorter = chapters.map { it.copy(duration = 80_000) }
+    val updated = item.toBookContent(testAccount, shorter, started, chapters)
+
+    assertEquals(BookCategory.NOT_STARTED, content.status)
+    assertEquals(80_000L, updated.positionInChapter)
+    assertEquals(BookCategory.CURRENT, updated.status)
   }
 }
 
