@@ -40,6 +40,7 @@ import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.itemId
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.isRemote
 import voice.core.data.repo.BookContentRepo
@@ -174,7 +175,7 @@ internal constructor(
         beforeLibrary = true,
         pendingFiles = pendingFiles,
       )
-      syncLibrary(account)
+      val libraryReady = syncLibrary(account)
       // order: this covers the books the library sync just fetched and what moved during it
       val beforeSecondRead = progressSync.beginRead()
       val user = api.me()
@@ -185,6 +186,7 @@ internal constructor(
         account,
         user.mediaProgress,
         beforeSecondRead,
+        beforeLibrary = !libraryReady,
         pendingFiles = pendingFiles,
       )
       user.bookmarks?.let { bookmarkSync.sync(account, it, books) }
@@ -230,14 +232,14 @@ internal constructor(
       }
     }
 
-    var previous = emptyMap<BookId, Long>()
+    var previous = emptyMap<BookId, Pair<Long, BookCategory>>()
     val watchers = mutableMapOf<BookId, Watcher>()
     bookRepository
       .flow()
       .map { books ->
         books
           .filter { account.itemId(it.id) != null && it.id !in pendingFiles }
-          .associate { it.id to it.position }
+          .associate { it.id to (it.position to it.content.status) }
       }
       .distinctUntilChanged()
       .collect { positions ->
@@ -255,7 +257,7 @@ internal constructor(
       }
   }
 
-  private suspend fun syncLibrary(account: Account) {
+  private suspend fun syncLibrary(account: Account): Boolean {
     val pending = mutableMapOf<BookId, FileChangeResult>()
     var complete = false
     try {
@@ -271,6 +273,7 @@ internal constructor(
         if (complete) downloads.reconcile()
       }
     }
+    return complete
   }
 
   private fun rememberPendingFiles(

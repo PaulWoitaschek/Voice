@@ -13,9 +13,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.BookPosition
+import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
+import voice.core.data.withProgress
 import voice.core.logging.api.Logger
 import voice.core.playback.CommandEffect
 import voice.core.playback.PlaybackCoordinator
@@ -93,7 +97,7 @@ class PositionUpdater(
     newPosition: Player.PositionInfo,
     reason: Int,
   ) {
-    flushPosition()
+    flushPosition(explicitPosition = reason == Player.DISCONTINUITY_REASON_SEEK)
   }
 
   override fun onPlayWhenReadyChanged(
@@ -116,24 +120,38 @@ class PositionUpdater(
     reason: Int,
   ) {
     coordinator.onMediaItemChanged(mediaItem)
-    flushPosition()
+    flushPosition(explicitPosition = reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
   }
 
   @IgnorableReturnValue
-  private fun flushPosition(): Job? {
+  private fun flushPosition(explicitPosition: Boolean = false): Job? {
     if (applying) return null
-    val position = player?.playbackPosition() ?: return null
+    val player = player ?: return null
+    val position = player.playbackPosition() ?: return null
+    val ended = player.playbackState == Player.STATE_ENDED
     if (position == ignoredPosition) return null
     localCommand()
     val (bookId, chapterId, positionInChapter) = position
     val at = Clock.System.now()
     return updateBook(bookId, CommandEffect.Position) { content ->
-      if (chapterId in content.chapters) {
-        content.copy(
-          currentChapter = chapterId,
-          positionInChapter = positionInChapter,
-          lastPlayedAt = at,
-        )
+      val index = content.chapters.indexOf(chapterId)
+      if (index >= 0) {
+        val saved =
+          when {
+            ended ->
+              content.withProgress(
+                ReadingProgress.Finished.afterAppend(content.chapters.getOrNull(index + 1)),
+              )
+            explicitPosition ||
+              (content.status != BookCategory.FINISHED &&
+                (content.currentChapter != chapterId ||
+                  content.positionInChapter != positionInChapter)) ->
+              content.withProgress(
+                ReadingProgress.InProgress(BookPosition(chapterId, positionInChapter)),
+              )
+            else -> content
+          }
+        saved.copy(lastPlayedAt = at)
       } else {
         Logger.v("Media item not in the current book")
         content
@@ -160,9 +178,11 @@ class PositionUpdater(
   internal suspend fun flushForFileChange(): Boolean {
     val position = player?.playbackPosition() ?: return false
     suspend fun saved(): Boolean {
-      val current = bookRepo.get(position.bookId)?.content ?: return false
-      return current.currentChapter == position.chapterId &&
-        current.positionInChapter == position.time
+      val current = bookRepo.get(position.bookId) ?: return false
+      if (current.currentChapter.id != position.chapterId) return false
+      if (player?.playbackState == Player.STATE_ENDED)
+        return current.content.status == BookCategory.FINISHED
+      return current.positionInChapter == position.time
     }
     if (position == ignoredPosition || saved()) return true
     flushPositionNow()

@@ -3,6 +3,7 @@ package voice.core.audiobookshelf
 import kotlin.time.Instant
 import voice.core.audiobookshelf.account.Account
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -50,6 +51,7 @@ internal fun streamedBook(
         chapters = listOf(chapterId),
         currentChapter = chapterId,
         positionInChapter = 0,
+        status = BookCategory.NOT_STARTED,
         gain = 0F,
         metadata =
           BookMetadata(

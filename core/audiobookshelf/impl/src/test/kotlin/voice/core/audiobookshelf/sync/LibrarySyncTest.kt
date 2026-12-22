@@ -36,6 +36,7 @@ import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookPosition
@@ -295,7 +296,14 @@ class LibrarySyncTest {
     var place: BookContent? = null
     val changes = FileChangeRepo { previous, _, remap, update ->
       bookmark = remap(old[1].id, 10_000)
-      place = update(previous.copy(currentChapter = old[1].id, positionInChapter = 15_000))
+      place =
+        update(
+          previous.copy(
+            status = BookCategory.CURRENT,
+            currentChapter = old[1].id,
+            positionInChapter = 15_000,
+          ),
+        )
       true
     }
     val changed = item(tracks = listOf(track(1, 0.0, 50.0, "a.mp3"), track(2, 50.0, 70.0, "b.mp3")))
@@ -313,7 +321,9 @@ class LibrarySyncTest {
     val before = item(tracks = listOf(track(1, 0.0, 100.0, "a.mp3")), updatedAt = 1_000)
     val old = before.chapters(account)!!
     val content =
-      before.toBookContent(account, old, existing = null).copy(positionInChapter = 80_000)
+      before
+        .toBookContent(account, old, existing = null)
+        .copy(status = BookCategory.CURRENT, positionInChapter = 80_000)
     val changed = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
     server.enqueue(json(LibraryItemsResponse(results = listOf(changed), total = 1)))
     server.enqueue(json(BatchGetResponse(listOf(changed))))
@@ -353,7 +363,7 @@ class LibrarySyncTest {
           }
         coEvery { put(any<List<Chapter>>()) } answers
           {
-            current = current.copy(positionInChapter = 20_000)
+            current = current.copy(status = BookCategory.CURRENT, positionInChapter = 20_000)
           }
       }
     val changed = before.copy(updatedAt = 2_000)
@@ -384,7 +394,7 @@ class LibrarySyncTest {
           {
             val written = firstArg<List<BookContent>>()
             if (written.any { it.id == account.bookId("added") }) {
-              current = current.copy(positionInChapter = 20_000)
+              current = current.copy(status = BookCategory.CURRENT, positionInChapter = 20_000)
             }
             written.filter { it.id == current.id }.forEach { current = it }
           }

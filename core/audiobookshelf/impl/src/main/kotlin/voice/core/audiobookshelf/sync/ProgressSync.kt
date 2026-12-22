@@ -21,8 +21,10 @@ import voice.core.audiobookshelf.api.ProgressUpdate
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.itemId
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
-import voice.core.data.BookPosition
+import voice.core.data.ReadingProgress
+import voice.core.data.progress
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.PlayerController
@@ -141,7 +143,7 @@ internal class ProgressSync(
         val action = book.decide(synced, latest, wantsPlayback(id), beforeLibrary)
         when (action) {
           is ProgressAction.Send ->
-            send(account, book.id, action.serverLastUpdate)?.let { remember(account, id, it) }
+            send(account, book.id, action.previous)?.let { remember(account, id, it) }
           is ProgressAction.Local -> {
             val changes = Changes()
             changes.add(book, action)
@@ -194,23 +196,28 @@ internal class ProgressSync(
     withBook(account, bookId) { synced ->
       val book = bookRepository.get(bookId) ?: return@withBook true
       if (!book.movedAwayFrom(synced)) return@withBook true
-      val sent =
-        send(account, bookId, serverLastUpdate = synced?.serverLastUpdate ?: 0)
-          ?: return@withBook false
+      val sent = send(account, bookId, synced) ?: return@withBook false
       remember(account, bookId, sent)
       true
     } ?: true
 
   suspend fun report(account: Account, bookId: BookId, send: suspend (Book) -> Boolean) {
-    val success =
+    val reported =
       withBook(account, bookId) { synced ->
         val book = savedBook(bookId) ?: return@withBook true
         if (!accountStore.isCurrent(account)) return@withBook true
         if (!send(book)) return@withBook false
-        remember(account, bookId, book.syncedProgress(synced?.serverLastUpdate ?: 0))
+        val confirmed =
+          !book.needsStatus(synced) || (1..2).any { updateStatus(account, book, synced) }
+        val lastUpdate = synced?.serverLastUpdate ?: 0
+        // format: The next sync can return the server's automatic finish.
+        val progress =
+          if (confirmed) book.syncedProgress(lastUpdate)
+          else SyncedProgress(book.duration, finished = true, serverLastUpdate = lastUpdate)
+        remember(account, bookId, progress)
         true
       }
-    if (success == false) {
+    if (reported == false) {
       val _ = push(account, bookId)
     }
   }
@@ -224,38 +231,49 @@ internal class ProgressSync(
   private suspend fun send(
     account: Account,
     bookId: BookId,
-    serverLastUpdate: Long,
+    previous: SyncedProgress?,
   ): SyncedProgress? {
-    val itemId = account.itemId(bookId) ?: return null
     val book = savedBook(bookId) ?: return null
-    if (!accountStore.isCurrent(account)) return null
+    if (!updateStatus(account, book, previous)) return null
+    return book.syncedProgress(previous?.serverLastUpdate ?: 0)
+  }
+
+  private suspend fun updateStatus(
+    account: Account,
+    book: Book,
+    previous: SyncedProgress?,
+  ): Boolean {
+    val itemId = account.itemId(book.id) ?: return false
+    if (!accountStore.isCurrent(account)) return false
     val durationSeconds = book.duration / 1000.0
-    val finished = book.isFinished
+    val finished = book.content.status == BookCategory.FINISHED
     val update =
       ProgressUpdate(
         currentTime = book.position / 1000.0,
         duration = durationSeconds,
-        progress =
-          if (finished) 1.0 else (book.position.toDouble() / book.duration).coerceIn(0.0, 1.0),
+        progress = (book.position.toDouble() / book.duration).coerceIn(0.0, 1.0),
+        // format: A changed time makes the server recompute completion, even with an explicit flag.
+        markAsFinishedTimeRemaining = if (finished) null else 0.0,
         isFinished =
           when {
             finished -> true
-            // format: told that a finished book isn't, the server starts it over, which is right
-            // for a book at its start
-            book.position < BOOK_START_MS -> false
+            book.position == 0L -> false
             else -> null
           },
       )
     return try {
-      val response = http.authenticatedApi(account).updateProgress(itemId, update)
-      if (response.isSuccessful) {
-        book.syncedProgress(serverLastUpdate)
-      } else {
-        Logger.w("Could not send the progress: HTTP ${response.code()}")
-        null
-      }
+      val api = http.authenticatedApi(account)
+      val response =
+        if (book.needsStatus(previous) && update.isFinished == null) {
+          // format: Clearing a finish resets the server position to zero.
+          val restore = update.copy(libraryItemId = itemId)
+          val reset = restore.copy(isFinished = false, currentTime = 0.0, progress = 0.0)
+          api.updateProgressBatch(listOf(reset, restore))
+        } else api.updateProgress(itemId, update)
+      if (!response.isSuccessful) Logger.w("Could not send the progress: HTTP ${response.code()}")
+      response.isSuccessful
     } catch (_: IOException) {
-      null
+      false
     }
   }
 
@@ -268,19 +286,21 @@ internal class ProgressSync(
     bookId: BookId,
     progress: SyncedProgress,
   ) = accountStore.withLoginLock {
-    if (!accountStore.isCurrent(account)) return@withLoginLock
-    confirm(mapOf(bookId.value to progress))
+    if (accountStore.isCurrent(account)) confirm(mapOf(bookId.value to progress))
   }
 }
+
+// format: The server can finish a book during a session in the last ten seconds.
+private fun Book.needsStatus(previous: SyncedProgress?): Boolean =
+  duration - position < 10_000 || previous?.finished == true
 
 private fun Book.syncedProgress(serverLastUpdate: Long) =
   SyncedProgress(
     positionMs = position,
-    finished = isFinished,
+    finished = content.status == BookCategory.FINISHED,
+    currentAtStart = content.status == BookCategory.CURRENT && position == 0L,
     serverLastUpdate = serverLastUpdate,
   )
-
-private const val BOOK_START_MS = 1_000
 
 private class Changes {
   val synced = mutableMapOf<String, SyncedProgress>()
@@ -295,14 +315,19 @@ private class Changes {
   }
 
   private fun queueImport(book: Book, progress: SyncedProgress) {
-    val position =
-      if (book.movedAwayFrom(progress)) book.positionAt(progress.positionMs)
-      else BookPosition(book.content.currentChapter, book.content.positionInChapter)
+    val reading =
+      when (progress.status) {
+        BookCategory.FINISHED -> ReadingProgress.Finished
+        BookCategory.NOT_STARTED -> ReadingProgress.NotStarted
+        BookCategory.CURRENT ->
+          if (book.movedAwayFrom(progress))
+            ReadingProgress.InProgress(book.positionAt(progress.positionMs))
+          else book.content.progress
+      }
     imports +=
       RemotePosition(
         book = book,
-        chapterId = position.chapterId,
-        positionInChapter = position.positionInChapter,
+        progress = reading,
         playedAt =
           maxOf(
             book.content.lastPlayedAt,

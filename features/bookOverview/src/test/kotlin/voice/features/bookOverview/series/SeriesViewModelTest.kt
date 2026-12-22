@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
@@ -65,7 +66,14 @@ class SeriesViewModelTest {
   @Test
   fun `the books are in order and the header names their author once`() = runTest {
     val second = book(name = "Second", series = "Saga", part = "2", author = "Author", time = 0)
-    val first = book(name = "First", series = "saga", part = "1", author = "Author", time = 20_000)
+    val first =
+      book(
+        name = "First",
+        series = "saga",
+        part = "1",
+        author = "Author",
+        status = BookCategory.FINISHED,
+      )
     val other = book(name = "Other", series = "Other", author = "Author")
     books.value = listOf(second, other, first)
 
@@ -133,7 +141,7 @@ class SeriesViewModelTest {
 
   @Test
   fun `without a book in progress the button starts the first book not finished`() = runTest {
-    val first = book(series = "Saga", part = "1", time = 20_000)
+    val first = book(series = "Saga", part = "1", status = BookCategory.FINISHED)
     val second = book(series = "Saga", time = 0)
     books.value = listOf(first, second)
 
@@ -153,7 +161,11 @@ class SeriesViewModelTest {
 
   @Test
   fun `a finished series has no button`() = runTest {
-    books.value = listOf(book(series = "Saga", time = 20_000), book(series = "Saga", time = 20_000))
+    books.value =
+      listOf(
+        book(series = "Saga", status = BookCategory.FINISHED),
+        book(series = "Saga", status = BookCategory.FINISHED),
+      )
 
     testState {
       assertEquals(expected = null, actual = awaitItem()!!.action)
@@ -230,15 +242,20 @@ class SeriesViewModelTest {
       assertSame(during.books.last(), later.books.last())
 
       playback.value = live.copy(chapterId = first.chapters.last().id, positionMs = 9_000)
-      val finished = awaitItem()!!
-      assertEquals(expected = 1, actual = finished.finishedCount)
-      assertEquals(expected = true, actual = finished.books.first().finished)
-      assertEquals(expected = second.id, actual = finished.action?.bookId)
-      assertSame(during.books.last(), finished.books.last())
-      assertEquals(assertNotNull(second.coverUrl), finished.covers.first())
+      val nearEnd = awaitItem()!!
+      assertEquals(expected = 0, actual = nearEnd.finishedCount)
+      assertSame(during.books.last(), nearEnd.books.last())
 
       playback.value = live.copy(chapterId = second.currentChapter.id)
       assertEquals(expected = before, actual = awaitItem())
+
+      books.value = listOf(second, first.update { it.copy(status = BookCategory.FINISHED) })
+      val finished = awaitItem()!!
+      assertEquals(expected = 1, actual = finished.finishedCount)
+      assertEquals(expected = true, actual = finished.books.first().finished)
+      assertEquals(expected = 1F, actual = finished.books.first().book.progress)
+      assertEquals(expected = second.id, actual = finished.action?.bookId)
+      assertEquals(assertNotNull(second.coverUrl), finished.covers.first())
     }
   }
 

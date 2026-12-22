@@ -39,9 +39,9 @@ class MemoryBookmarkRepo(vararg bookmarks: Bookmark) : BookmarkRepo {
     val bookmark =
       Bookmark(
         bookId = book.id,
-        chapterId = book.content.currentChapter,
+        chapterId = book.currentChapter.id,
         title = title,
-        time = book.content.positionInChapter,
+        time = book.positionInChapter,
         addedAt = Instant.fromEpochMilliseconds(0),
         id = Bookmark.Id.random(),
       )

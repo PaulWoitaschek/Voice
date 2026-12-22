@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ListeningSession
@@ -1094,6 +1095,7 @@ class ListeningStatsViewModelTest {
           book(
             chapters = listOf(chapter(duration = 10.hours.inWholeMilliseconds)),
             time = 10.hours.inWholeMilliseconds,
+            status = BookCategory.FINISHED,
           ),
         )
       sessions.value =

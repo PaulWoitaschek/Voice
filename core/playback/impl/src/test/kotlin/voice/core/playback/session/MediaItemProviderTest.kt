@@ -95,6 +95,15 @@ class MediaItemProviderTest {
   }
 
   @Test
+  fun `cold play restarts a finished book even when its place is in the middle`() {
+    val current = libraryBook("Current", 30_000)
+    val finished = current.update { it.copy(status = BookCategory.FINISHED) }
+    assertEquals(0L, finished.startForPlay().position)
+    assertEquals(30_000L, current.startForPlay().position)
+    assertEquals(59_999L, libraryBook("Current", 59_999).startForPlay().position)
+  }
+
+  @Test
   fun `books not started and finished show only their author`() {
     val subtitles =
       listOf(0L, 60_000L).map { position ->
@@ -422,6 +431,7 @@ class MediaItemProviderTest {
       content =
         book.content.copy(
           lastPlayedAt = lastPlayedAt,
+          status = if (position == chapter.duration) BookCategory.FINISHED else book.content.status,
           playbackSpeed = 1.5F,
           metadata = book.content.metadata.copy(name = name, author = "Author"),
         ),

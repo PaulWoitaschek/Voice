@@ -42,6 +42,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.runner.RunWith
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
@@ -236,7 +237,7 @@ class LibrarySessionCallbackTest {
 
   @Test
   fun `a reset during resumption starts the book at its new position`() = scope.runTest {
-    val book = addBook { it.copy(positionInChapter = 12_000) }
+    val book = addBook { it.copy(status = BookCategory.CURRENT, positionInChapter = 12_000) }
     currentBookStore.selectPlaying(book.id)
     coEvery { voicePlayer.saveDefaultSpeed(book) } answers
       {
@@ -250,14 +251,14 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
-  fun `resumption restarts only a book at its end`() = scope.runTest {
-    val book = addBook { it.copy(positionInChapter = 20_000) }
+  fun `resumption restarts only a finished book`() = scope.runTest {
+    val book = addBook { it.copy(positionInChapter = 13_000, status = BookCategory.FINISHED) }
     currentBookStore.selectPlaying(book.id)
     val complete = callback.onPlaybackResumption(session, notification, true)
     runCurrent()
     assertEquals(0, complete.get().startIndex)
     assertEquals(0L, complete.get().startPositionMs)
-    books[book.id] = book.update { it.copy(positionInChapter = 13_000) }
+    books[book.id] = book.update { it.copy(status = BookCategory.CURRENT) }
     val near = callback.onPlaybackResumption(session, notification, true)
     runCurrent()
     assertEquals(1, near.get().startIndex)
@@ -268,7 +269,7 @@ class LibrarySessionCallbackTest {
   fun `a voice search starts the matching book at its saved position`() = scope.runTest {
     val selected = addBook()
     currentBookStore.selectPlaying(selected.id)
-    val book = addBook { it.copy(positionInChapter = 12_000) }
+    val book = addBook { it.copy(status = BookCategory.CURRENT, positionInChapter = 12_000) }
     val request =
       MediaItem.Builder()
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(book.name).build())
@@ -290,8 +291,8 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
-  fun `a chapter mark from another app plays the whole book from that mark`() = scope.runTest {
-    val book = addBook()
+  fun `a chapter mark from the car opens a finished book at that mark`() = scope.runTest {
+    val book = addBook { it.copy(status = BookCategory.FINISHED) }
     val marks = mediaItemProvider.playbackItems(book)
     val settings = book.content.copy(playbackSpeed = 1.5F)
     coEvery { voicePlayer.saveDefaultSpeed(book) } answers
@@ -302,7 +303,7 @@ class LibrarySessionCallbackTest {
     val result =
       callback.onSetMediaItems(
         session,
-        controller(OTHER_PACKAGE, OTHER_UID),
+        controller(ANDROID_AUTO_PACKAGE, OTHER_UID),
         mutableListOf(marks[1]),
         0,
         500,
@@ -315,7 +316,7 @@ class LibrarySessionCallbackTest {
     assertEquals(0, items.startPositionMs)
     assertEquals(book.id, currentBookStore.data.first())
     coVerify(exactly = 1) { voicePlayer.saveDefaultSpeed(book) }
-    verify { voicePlayer.applySettings(settings) }
+    verify { voicePlayer.applySettings(settings.copy(status = BookCategory.CURRENT)) }
   }
 
   @Test
@@ -435,7 +436,7 @@ class LibrarySessionCallbackTest {
   fun `resuming during an import reads the new position after the write`() = scope.runTest {
     val book = addBook()
     currentBookStore.selectPlaying(book.id)
-    val updated = book.update { it.copy(positionInChapter = 3_000) }
+    val updated = book.update { it.copy(status = BookCategory.CURRENT, positionInChapter = 3_000) }
 
     val result = coordinator.writeRemotePositions {
       val resume = callback.onPlaybackResumption(session, notification, true)
@@ -530,7 +531,9 @@ class LibrarySessionCallbackTest {
   @Test
   fun `when Android Auto connects, the current book starts at its stored position`() =
     scope.runTest {
-      val book = addBook { it.copy(gain = 3F, positionInChapter = 13_000) }
+      val book = addBook {
+        it.copy(status = BookCategory.CURRENT, gain = 3F, positionInChapter = 13_000)
+      }
       currentBookStore.selectPlaying(book.id)
       val marks = mediaItemProvider.playbackItems(book)
       every { voicePlayer.playbackState } returns Player.STATE_IDLE

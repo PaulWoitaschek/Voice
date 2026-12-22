@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.json.Json
+import voice.core.data.BookCategory
 import voice.core.data.Bookmark
 
 /**
@@ -41,6 +42,7 @@ internal data class SyncedPlace(
   val file: Int,
   val position: Long,
   val playedAt: Long,
+  val status: BookCategory? = null,
 ) {
   // compat: Older versions require speed and ignore zero.
   @OptIn(ExperimentalSerializationApi::class)

@@ -34,7 +34,11 @@ class LoadedBookProgress(
     val from = session.position() ?: return null
     if (from.bookId != book.id || from.chapterId !in book.content.chapters) return null
     val target = session.target(position) ?: return RemotePositionResult.LocalChange
-    if (coordinator.busy(book.id) || !position.startsAt(from) || !session.readyAt(from, target))
+    if (
+      coordinator.busy(book.id) ||
+        !position.startsAt(from, session.player.playbackFacts().ended) ||
+        !session.readyAt(from, target)
+    )
       return RemotePositionResult.LocalChange
 
     val updater = session.positionUpdater

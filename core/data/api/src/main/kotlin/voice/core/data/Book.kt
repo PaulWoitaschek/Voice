@@ -50,13 +50,19 @@ public data class Book(
         id.value.takeIf { id.isAudioSeries }
       }
 
-  val currentChapter: Chapter = chapters[content.currentChapterIndex]
-  val currentMark: ChapterMark = currentChapter.markForPosition(content.positionInChapter)
+  val currentChapterIndex: Int =
+    when (content.status) {
+      BookCategory.NOT_STARTED -> 0
+      BookCategory.CURRENT -> content.currentChapterIndex
+      BookCategory.FINISHED -> chapters.lastIndex
+    }
+  val currentChapter: Chapter = chapters[currentChapterIndex]
+  val positionInChapter: Long = content.progress.positionIn(chapters).positionInChapter
+  val currentMark: ChapterMark = currentChapter.markForPosition(positionInChapter)
 
-  val position: Long =
-    chapters.takeWhile { it.id != content.currentChapter }.sumOf { it.duration } +
-      content.positionInChapter
   val duration: Long = chapters.sumOf { it.duration }
+  val position: Long =
+    chapters.subList(0, currentChapterIndex).sumOf { it.duration } + positionInChapter
 
   public inline fun update(update: (BookContent) -> BookContent): Book {
     return copy(content = update(content))
@@ -67,12 +73,13 @@ public data class Book(
     playbackSpeed: Float,
   ): Book {
     val addedAudioTime = (elapsedTime * playbackSpeed).toLong()
-    var remainingPositionInChapter = content.positionInChapter + addedAudioTime
-    for (index in content.currentChapterIndex until chapters.size) {
+    var remainingPositionInChapter = positionInChapter + addedAudioTime
+    for (index in currentChapterIndex until chapters.size) {
       val chapter = chapters[index]
       if (remainingPositionInChapter < chapter.duration || index == chapters.lastIndex) {
         return update {
           it.copy(
+            status = BookCategory.CURRENT,
             currentChapter = chapter.id,
             positionInChapter = remainingPositionInChapter.coerceAtMost(chapter.duration),
           )

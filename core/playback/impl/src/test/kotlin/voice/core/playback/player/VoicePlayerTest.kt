@@ -69,14 +69,17 @@ import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.ChapterMark
 import voice.core.data.ListeningEvent
 import voice.core.data.ListeningTally
 import voice.core.data.MarkData
+import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
+import voice.core.data.repo.withFiles
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.FileChangeResult
@@ -206,13 +209,6 @@ class VoicePlayerTest {
   private val repository =
     mockk<BookRepository> {
       coEvery { get(bookId) } answers { currentBook }
-      coEvery { updateWithLastChapter(any(), any()) } coAnswers
-        {
-          val update = secondArg<(BookContent, Chapter) -> BookContent>()
-          (self as BookRepository).updateBook(firstArg()) {
-            update(it, currentBook.chapters.last())
-          }
-        }
       coEvery { updateBook(any(), any()) } answers
         {
           currentBook = currentBook.update(secondArg<(BookContent) -> BookContent>())
@@ -229,6 +225,7 @@ class VoicePlayerTest {
       LastPlaybackSpeedStore(lastPlaybackSpeedStore),
     )
   private val updater = PositionUpdater(repository, scope.backgroundScope, playState, coordinator)
+  private lateinit var session: MediaSession
   private lateinit var sessionController: MediaController
   private lateinit var activePlayback: ActivePlayback
   private val player =
@@ -344,10 +341,15 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `cold Play at the saved end restarts once with the book speed`() = scope.runTest {
+  fun `cold Play after completion saves the start and uses the book speed`() = scope.runTest {
     currentBook =
-      book(oneChapter(), bookId).update {
-        it.copy(lastPlayedAt = clock.now(), positionInChapter = 20_000, playbackSpeed = 1.25F)
+      book(twoChaptersOfAMinute(), bookId).update {
+        it.copy(
+          lastPlayedAt = clock.now(),
+          currentChapter = it.chapters.last(),
+          status = BookCategory.FINISHED,
+          playbackSpeed = 1.25F,
+        )
       }
     lastPlaybackSpeedStore.updateData { 1.75F }
     withAppController { app ->
@@ -356,6 +358,8 @@ class VoicePlayerTest {
       awaitReady()
       runCurrent()
       assertEquals(1.25F, player.playbackParameters.speed)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(0L, currentBook.position)
       assertEquals(0L, historyEvents.single().time)
       verify(exactly = 1) {
         val _ = mediaItemProvider.mediaItemsWithStartPosition(any())
@@ -370,9 +374,11 @@ class VoicePlayerTest {
       withAppController { app ->
         app.fastForward(bookId)
         awaitSkip()
+        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+        runControllerCommands()
+        assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
         player.shouldHavePosition(0, 2_000)
         assertFalse(player.playWhenReady)
-        assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
         verify(exactly = 1) {
           val _ = mediaItemProvider.mediaItemsWithStartPosition(any())
         }
@@ -1541,7 +1547,7 @@ class VoicePlayerTest {
   @Test
   fun `an impossible target never reaches storage`() = scope.runTest {
     withPausedBook { _, book ->
-      val result = remoteProgress.apply(book.remoteJump().copy(positionInChapter = 70_000))
+      val result = remoteProgress.apply(book.remoteJump(70_000))
       assertEquals(RemotePositionResult.LocalChange, result)
       player.shouldHavePosition(0, 0)
       assertEquals(book, currentBook)
@@ -1615,17 +1621,14 @@ class VoicePlayerTest {
   @Test
   fun `headset play keeps the old end after a scan adds a file`() = scope.runTest {
     finishBook()
-    currentBook =
-      book(currentBook.chapters + twoChaptersOfAMinute().first(), bookId).update {
-        it.copy(currentChapter = currentBook.chapters.last().id, positionInChapter = 59_000)
-      }
+    appendChapterAfterFinish()
     withAppController {
       every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       Util.handlePlayButtonAction(sessionController)
       shadowOf(Looper.getMainLooper()).idle()
       runCurrent()
       assertTrue(player.playWhenReady)
-      assertTrue(player.currentMediaItemIndex > 0)
+      assertStartedAtPreviousEnd()
       assertEquals(3, player.mediaItemCount)
     }
   }
@@ -1679,10 +1682,7 @@ class VoicePlayerTest {
       awaitReady()
       runCurrent()
       assertEquals(25_000L, currentBook.position)
-      val fresh =
-        currentBook
-          .remoteJump()
-          .copy(playedAt = Clock.System.now() + 30.seconds, positionInChapter = 40_000)
+      val fresh = currentBook.remoteJump(40_000).copy(playedAt = Clock.System.now() + 30.seconds)
       assertEquals(RemotePositionResult.Applied, remoteProgress.apply(fresh))
       awaitReady()
       player.shouldHavePosition(1, 40_000)
@@ -1691,19 +1691,16 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `app play loads the new file and keeps the old end`() = scope.runTest {
-    finishBook()
-    currentBook =
-      book(currentBook.chapters + twoChaptersOfAMinute().first(), bookId).update {
-        it.copy(currentChapter = currentBook.chapters.last().id, positionInChapter = 59_000)
-      }
+  fun `cold play after a scan appends a file keeps the old end`() = scope.runTest {
+    currentBook = book(twoChaptersOfAMinute(), bookId)
+    appendChapterAfterFinish()
     withAppController { app ->
-      app.playSelected(bookId)
-      shadowOf(Looper.getMainLooper()).idle()
+      app.playBook(bookId)
       runCurrent()
+      awaitReady()
       assertTrue(player.playWhenReady)
       assertEquals(3, player.mediaItemCount)
-      assertTrue(player.currentMediaItemIndex > 0)
+      assertStartedAtPreviousEnd()
     }
   }
 
@@ -1773,7 +1770,9 @@ class VoicePlayerTest {
       val save = async {
         coordinator.changeFiles(setOf(book.id)) {
           committed.await()
-          currentBook = book.update { it.copy(positionInChapter = 25_000) }
+          currentBook = book.update {
+            it.copy(status = BookCategory.CURRENT, positionInChapter = 25_000)
+          }
           true
         }
       }
@@ -1834,7 +1833,9 @@ class VoicePlayerTest {
     withPausedBook { _, book ->
       val result =
         coordinator.changeFiles(setOf(book.id)) {
-          currentBook = book.update { it.copy(positionInChapter = 25_000) }
+          currentBook = book.update {
+            it.copy(status = BookCategory.CURRENT, positionInChapter = 25_000)
+          }
           coEvery { repository.get(book.id) } answers
             {
               activePlayback.detach()
@@ -1948,7 +1949,7 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `a prologue added after the reset write keeps the saved chapter at zero`() = scope.runTest {
+  fun `a prologue added after the reset becomes the start of the new book`() = scope.runTest {
     withPausedBook { app, book ->
       seekToChapterTwo()
       val first = book.chapters.first().id
@@ -1957,7 +1958,8 @@ class VoicePlayerTest {
         currentBook =
           book.copy(
             chapters = chapters,
-            content = currentBook.content.copy(chapters = chapters.map { it.id }),
+            content =
+              currentBook.content.withFiles(chapters.map { it.id }, currentBook.content.metadata),
           )
       }
 
@@ -1965,9 +1967,10 @@ class VoicePlayerTest {
       awaitReady()
       runCurrent()
 
-      assertEquals(first, currentBook.content.currentChapter)
+      val prologue = currentBook.chapters.first().id
+      assertEquals(prologue, currentBook.content.currentChapter)
       assertEquals(0L, currentBook.content.positionInChapter)
-      assertEquals(PlaybackPosition(book.id, first, 0), player.playbackPosition())
+      assertEquals(PlaybackPosition(book.id, prologue, 0), player.playbackPosition())
 
       app.setPosition(bookId, 5_000, first)
       awaitSkip()
@@ -1998,31 +2001,152 @@ class VoicePlayerTest {
   }
 
   @Test
-  fun `marking finished uses the last chapter at the time of the write`() = scope.runTest {
+  fun `marking finished uses the end of the latest files`() = scope.runTest {
     withPausedBook { app, saved ->
-      val longer = book(saved.chapters + oneChapter(), saved.id)
+      val longer = book(saved.chapters + oneChapter(), saved.id, positionInChapter = 10_000)
       beforePositionWrite(saved) { currentBook = longer }
-
       app.markBook(saved.id, BookCategory.FINISHED)
-
       assertEquals(longer.duration, currentBook.position)
-      assertEquals(longer.chapters.last().id, currentBook.content.currentChapter)
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
     }
   }
 
   @Test
-  fun `next immediately after marking finished keeps the book at its end`() = scope.runTest {
+  fun `a rewind after marking finished moves from the end and reopens the book`() = scope.runTest {
     withPausedBook { app, book ->
-      app.connection.withController {}
-      val next = async {
-        app.markBook(book.id, BookCategory.FINISHED)
-        app.next(bookId)
-      }
-      runControllerCommands()
-      next.await()
-      runControllerCommands()
-      player.shouldHavePosition(1, 59_999)
+      app.markBook(book.id, BookCategory.FINISHED)
+      seekTimeStore.updateData { 20.seconds }
+      app.rewind(bookId)
+      awaitSkip()
+      player.shouldHavePosition(1, player.duration - 20_000)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+    }
+  }
+
+  @Test
+  fun `first play and a rewind to zero both keep the book current`() = scope.runTest {
+    withPausedBook { _, _ ->
+      assertEquals(BookCategory.NOT_STARTED, currentBook.content.status)
+      player.play()
+      player.pause()
+      runCurrent()
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      seekToChapterTwo()
+      player.seekTo(0, 0)
+      runCurrent()
+      assertEquals(0L, currentBook.position)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+    }
+  }
+
+  @Test
+  fun `only the actual end finishes a book during playback`() = scope.runTest {
+    withPausedBook { _, _ ->
+      player.seekTo(1, 58_000)
+      awaitReady()
+      runCurrent()
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+    }
+  }
+
+  @Test
+  fun `the old playlist ending cannot finish a newly appended episode`() = scope.runTest {
+    withPausedBook { _, book ->
+      player.seekTo(1, 58_000)
+      awaitReady()
+      runCurrent()
+      val files = book.chapters + oneChapter()
+      currentBook =
+        currentBook.copy(
+          chapters = files,
+          content = currentBook.content.copy(chapters = files.map { it.id }),
+        )
+      TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(files.last().id, currentBook.currentChapter.id)
+      assertEquals(0L, currentBook.positionInChapter)
+    }
+  }
+
+  @Test
+  fun `a manual finish while playing pauses at the end`() = scope.runTest {
+    withPausedBook { app, book ->
+      autoRewindAmountStore.updateData { 2.seconds }
+      seekToChapterTwo()
+      player.play()
+      runCurrent()
+      currentBook = book
+      app.markBook(book.id, BookCategory.FINISHED)
+      runCurrent()
+      assertFalse(player.playWhenReady)
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
       assertEquals(book.duration, currentBook.position)
+      assertTrue(currentBook.content.startedBeforeMark)
+    }
+  }
+
+  @Test
+  fun `marking current after a manual finish starts at zero`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      app.markBook(book.id, BookCategory.FINISHED)
+      app.markBook(book.id, BookCategory.CURRENT)
+      awaitReady()
+      player.shouldHavePosition(0, 0)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(0L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a bookmark reopens a finished book at the requested position`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      app.markBook(book.id, BookCategory.FINISHED)
+      awaitReady()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+
+      app.jumpToBookmark(book.id, 20_000, book.chapters.last().id)
+      awaitSkip()
+      runCurrent()
+
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(80_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `headset play after a manual finish starts at the beginning`() = scope.runTest {
+    withPausedBook { app, book ->
+      seekToChapterTwo()
+      app.markBook(book.id, BookCategory.FINISHED)
+      awaitReady()
+      playFromOutside(ListeningEvent.Source.Headset)
+      runCurrent()
+      assertStartedAtBeginning(ListeningEvent.Source.Headset)
+    }
+  }
+
+  @Test
+  fun `a remote finish moves to the end and restarts on play`() = scope.runTest {
+    withPausedBook { _, _ ->
+      seekToChapterTwo()
+      val remote = currentBook.remoteJump().copy(progress = ReadingProgress.Finished)
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(remote))
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+      assertEquals(currentBook.duration, currentBook.position)
+      awaitReady()
+      player.shouldHavePosition(1, 59_999)
+      playFromOutside(ListeningEvent.Source.Headset)
+      runCurrent()
+      assertStartedAtBeginning(ListeningEvent.Source.Headset)
     }
   }
 
@@ -2039,14 +2163,12 @@ class VoicePlayerTest {
 
       assertEquals(other, currentBookStore.data.first())
       assertEquals(book.duration, currentBook.position)
-      assertEquals(
-        PlaybackPosition(book.id, book.chapters.last().id, 59_999),
-        player.playbackPosition(),
-      )
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+      player.shouldHavePosition(1, player.duration)
       assertFalse(player.playWhenReady)
       assertEquals(currentBook.content.lastPlayedAt, currentBook.content.markedCompletedAt)
       assertTrue(currentBook.content.startedBeforeMark)
-      assertEquals(60_000L, historyEvents.last().toTime)
+      assertTrue(historyEvents.isEmpty())
     }
   }
 
@@ -2062,11 +2184,13 @@ class VoicePlayerTest {
         assertFalse(currentBook.content.startedBeforeMark)
         assertEquals(1.5F, currentBook.content.playbackSpeed)
         assertEquals(book.duration, currentBook.position)
+        assertEquals(BookCategory.FINISHED, currentBook.content.status)
 
         val beforeCurrent = Clock.System.now()
         app.markBook(book.id, BookCategory.CURRENT)
         assertTrue(currentBook.content.lastPlayedAt in beforeCurrent..Clock.System.now())
-        assertEquals(1L, currentBook.position)
+        assertEquals(0L, currentBook.position)
+        assertEquals(BookCategory.CURRENT, currentBook.content.status)
         assertNull(currentBook.content.markedCompletedAt)
         assertFalse(currentBook.content.startedBeforeMark)
         verify(exactly = 0) {
@@ -2086,10 +2210,10 @@ class VoicePlayerTest {
       app.markBook(book.id, BookCategory.CURRENT)
       awaitReady()
       runCurrent()
-      assertEquals(1L, currentBook.position)
+      assertEquals(0L, currentBook.position)
       assertEquals(1.75F, currentBook.content.playbackSpeed)
       assertEquals(4F, currentBook.content.gain)
-      player.shouldHavePosition(0, 1)
+      player.shouldHavePosition(0, 0)
     }
   }
 
@@ -2168,9 +2292,7 @@ class VoicePlayerTest {
       app.playSelected(bookId, ListeningEvent.Source.Widget)
       runControllerCommands()
 
-      player.shouldHavePosition(0, 0)
-      assertEquals(0L, currentBook.position)
-      assertTrue(player.playWhenReady)
+      assertStartedAtBeginning(ListeningEvent.Source.Widget)
     }
   }
 
@@ -2458,6 +2580,85 @@ class VoicePlayerTest {
     shadowOf(Looper.getMainLooper()).idle()
   }
 
+  @Test
+  fun `a remote jump after playback ends accepts a different decoder duration`() = scope.runTest {
+    withAppController {
+      finishBook()
+      runCurrent()
+      val old = currentBook.chapters
+      currentBook =
+        currentBook.copy(chapters = listOf(old.first(), old.last().copy(duration = 60_008)))
+
+      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(currentBook.remoteJump()))
+      awaitReady()
+      player.shouldHavePosition(1, 20_000)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(80_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `an append after playback ends accepts a different decoder duration`() = scope.runTest {
+    withAppController {
+      finishBook()
+      runCurrent()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+      val old = currentBook.chapters
+      currentBook =
+        currentBook.copy(chapters = listOf(old.first(), old.last().copy(duration = 60_008)))
+
+      val result =
+        coordinator.changeFiles(setOf(bookId)) {
+          val content = currentBook.content
+          val files = currentBook.chapters + twoChaptersOfAMinute().first()
+          currentBook =
+            currentBook.copy(
+              chapters = files,
+              content = content.withFiles(files.map { it.id }, content.metadata),
+            )
+          true
+        }
+
+      assertEquals(FileChangeResult.Saved, result)
+      assertEquals(BookCategory.CURRENT, currentBook.content.status)
+      assertEquals(120_008L, currentBook.position)
+    }
+  }
+
+  private fun appendChapterAfterFinish() {
+    val finished =
+      currentBook.content.copy(
+        status = BookCategory.FINISHED,
+        currentChapter = currentBook.chapters.last().id,
+        positionInChapter = currentBook.chapters.last().duration,
+      )
+    val chapters = currentBook.chapters + twoChaptersOfAMinute().first()
+    currentBook =
+      currentBook.copy(
+        chapters = chapters,
+        content = finished.withFiles(chapters.map { it.id }, finished.metadata),
+      )
+    assertEquals(BookCategory.CURRENT, currentBook.content.status)
+    assertEquals(120_000L, currentBook.position)
+  }
+
+  private fun assertStartedAtBeginning(source: ListeningEvent.Source) {
+    val play = historyEvents.single { it.type == ListeningEvent.Type.Play }
+    assertEquals(source, play.source)
+    assertEquals(currentBook.chapters.first().id, play.chapterId)
+    assertEquals(0L, play.time)
+    assertEquals(0, player.currentMediaItemIndex)
+    assertTrue(player.playWhenReady)
+    assertEquals(BookCategory.CURRENT, currentBook.content.status)
+    assertEquals(0L, currentBook.position)
+  }
+
+  private fun assertStartedAtPreviousEnd() {
+    val play = historyEvents.single { it.type == ListeningEvent.Type.Play }
+    val position = currentBook.content.chapters.indexOf(play.chapterId) * 60_000L + play.time
+    assertTrue(position in 119_999L..120_001L)
+  }
+
   private fun rewindFinishedBook(source: ListeningEvent.Source) = scope.runTest {
     finishBook()
     withAppController { app ->
@@ -2476,34 +2677,50 @@ class VoicePlayerTest {
     }
   }
 
-  @Test
-  fun `a changed last mark after a scan keeps the previous end in a longer book`() = scope.runTest {
+  private fun TestScope.finishBeforeLengthCorrection() {
     finishBook()
     val previous = currentBook.chapters.last()
     val longer = previous.copy(duration = 80_000)
     currentBook =
       book(currentBook.chapters.dropLast(1) + longer, bookId).update {
-        it.copy(currentChapter = previous.id, positionInChapter = 59_000)
+        it.copy(
+          status = BookCategory.FINISHED,
+          currentChapter = previous.id,
+          positionInChapter = 59_000,
+        )
       }
+  }
+
+  @Test
+  fun `headset play after a scan corrects the length restarts the finished book`() = scope.runTest {
+    finishBeforeLengthCorrection()
+    withAppController {
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      Util.handlePlayButtonAction(sessionController)
+      shadowOf(Looper.getMainLooper()).idle()
+      runCurrent()
+      assertStartedAtBeginning(ListeningEvent.Source.Headset)
+    }
+  }
+
+  @Test
+  fun `app play after a scan corrects the length restarts the finished book`() = scope.runTest {
+    finishBeforeLengthCorrection()
     withAppController { app ->
       app.playSelected(bookId)
       runCurrent()
-      player.shouldHavePosition(1, 59_000)
-      assertTrue(player.playWhenReady)
+      assertStartedAtBeginning(ListeningEvent.Source.App)
     }
   }
 
   @Test
   fun `play after a scan adds a file keeps the previous end`() = scope.runTest {
     finishBook()
-    currentBook =
-      book(currentBook.chapters + twoChaptersOfAMinute().first(), bookId).update {
-        it.copy(currentChapter = currentBook.chapters.last().id, positionInChapter = 59_000)
-      }
+    appendChapterAfterFinish()
     withAppController { app ->
       app.playSelected(bookId)
-      shadowOf(Looper.getMainLooper()).idle()
-      assertTrue(player.currentMediaItemIndex > 0)
+      runControllerCommands()
+      assertStartedAtPreviousEnd()
       assertTrue(player.playWhenReady)
     }
   }
@@ -2535,8 +2752,10 @@ class VoicePlayerTest {
     restartBook(ListeningEvent.Source.Headset)
 
   private fun restartBook(source: ListeningEvent.Source) = scope.runTest {
-    finishBook()
     withAppController { app ->
+      finishBook()
+      runCurrent()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
       if (source == ListeningEvent.Source.Widget) {
         app.playSelected(bookId, source)
       } else {
@@ -2544,11 +2763,10 @@ class VoicePlayerTest {
         Util.handlePlayButtonAction(sessionController)
       }
       shadowOf(Looper.getMainLooper()).idle()
-      player.shouldHavePosition(0, 0)
-      assertTrue(player.playWhenReady)
+      runCurrent()
+      assertStartedAtBeginning(source)
       assertEquals(source, playPlaces.single())
       assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
-      assertEquals(source, historyEvents.single().source)
     }
   }
 
@@ -2920,7 +3138,7 @@ class VoicePlayerTest {
       afterPositionWrite(book) { withContext(Dispatchers.Main) { updater.release() } }
       assertEquals(
         RemotePositionResult.Applied,
-        remoteProgress.apply(remote.copy(positionInChapter = 30_000)),
+        remoteProgress.apply(book.remoteJump(30_000)),
       )
       assertEquals(90_000L, currentBook.position)
       runCurrent()
@@ -3353,7 +3571,7 @@ class VoicePlayerTest {
   fun `a remote jump to the end keeps the file duration and time at the last mark`() =
     scope.runTest {
       withPausedBook { _, book ->
-        val remote = book.remoteJump().copy(positionInChapter = 60_000)
+        val remote = book.remoteJump(60_000)
         assertEquals(RemotePositionResult.Applied, loadedProgress.applyIfLoaded(remote))
         shadowOf(Looper.getMainLooper()).idle()
         runCurrent()
@@ -3606,7 +3824,11 @@ class VoicePlayerTest {
     scope.runTest {
       val saved =
         book(twoChaptersOfAMinute(), bookId).update {
-          it.copy(positionInChapter = 5_000, lastPlayedAt = Instant.fromEpochSeconds(1))
+          it.copy(
+            status = BookCategory.CURRENT,
+            positionInChapter = 5_000,
+            lastPlayedAt = Instant.fromEpochSeconds(1),
+          )
         }
       currentBook = saved
       withAppController { app ->
@@ -3620,6 +3842,31 @@ class VoicePlayerTest {
         assertEquals(saved.content.copy(playbackSpeed = 1.25F), currentBook.content)
       }
     }
+
+  @Test
+  fun `changing only the speed of a finished audio series keeps it finished`() = scope.runTest {
+    val id = BookId("podcast://series/story")
+    currentBookStore.updateData { id }
+    val saved =
+      book(twoChaptersOfAMinute(), id).update {
+        it.copy(
+          status = BookCategory.FINISHED,
+          currentChapter = it.chapters.last(),
+          lastPlayedAt = clock.now(),
+        )
+      }
+    currentBook = saved
+    coEvery { repository.get(id) } answers { currentBook }
+
+    withAppController { app ->
+      app.setSpeed(id, 1.25F)
+      runControllerCommands()
+      awaitReady()
+      updater.saveAndRelease()
+      runCurrent()
+      assertEquals(saved.content.copy(playbackSpeed = 1.25F), currentBook.content)
+    }
+  }
 
   @Test
   fun `after a cold speed change a newer place still arrives and a local seek still counts`() =
@@ -3643,17 +3890,25 @@ class VoicePlayerTest {
     }
 
   @Test
-  fun `choosing a chapter from the car still saves the requested place`() = scope.runTest {
-    val saved = book(twoChaptersOfAMinute(), bookId)
-    currentBook = saved
-    withAppController {
-      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Car)
-      player.setMediaItems(mediaItemProvider.playbackItems(saved), 1, 5000)
-      runCurrent()
-      assertEquals(65_000L, currentBook.position)
-      assertTrue(currentBook.content.lastPlayedAt > saved.content.lastPlayedAt)
+  fun `choosing a chapter from the car saves the requested place in a finished book`() =
+    scope.runTest {
+      val saved =
+        book(twoChaptersOfAMinute(), bookId).update {
+          it.copy(status = BookCategory.FINISHED, currentChapter = it.chapters.last())
+        }
+      currentBook = saved
+      withAppController {
+        every { commandSourceResolver.current() } answers
+          {
+            session.controllerForCurrentRequest?.let { CommandSource(ListeningEvent.Source.Car) }
+          }
+        sessionController.setMediaItems(mediaItemProvider.playbackItems(saved), 1, 5000)
+        runControllerCommands()
+        assertEquals(BookCategory.CURRENT, currentBook.content.status)
+        assertEquals(65_000L, currentBook.position)
+        assertTrue(currentBook.content.lastPlayedAt > saved.content.lastPlayedAt)
+      }
     }
-  }
 
   @Test
   fun `changing speed after a book ends keeps its time and leaves the next book paused`() =
@@ -3757,8 +4012,12 @@ class VoicePlayerTest {
   private suspend fun RemoteProgress.apply(position: RemotePosition) =
     apply(listOf(position)).getValue(position.book.id)
 
-  private fun Book.remoteJump() =
-    RemotePosition(this, chapters.last().id, 20_000, Instant.fromEpochSeconds(123))
+  private fun Book.remoteJump(time: Long = 20_000) =
+    RemotePosition(
+      this,
+      ReadingProgress.InProgress(BookPosition(chapters.last().id, time)),
+      Instant.fromEpochSeconds(123),
+    )
 
   private suspend fun TestScope.withPausedBook(
     playbackSpeed: Float = 1F,
@@ -3772,7 +4031,7 @@ class VoicePlayerTest {
 
   private suspend fun withAppController(block: suspend (PlayerControllerImpl) -> Unit) {
     val context = ApplicationProvider.getApplicationContext<Application>()
-    val session = MediaSession.Builder(context, player).build()
+    session = MediaSession.Builder(context, player).build()
     val connection = MediaController.Builder(context, session.token).buildAsync()
     try {
       shadowOf(Looper.getMainLooper()).idle()
@@ -4490,6 +4749,10 @@ class VoicePlayerTest {
         it.copy(
           currentChapter = currentChapter.id,
           positionInChapter = positionInChapter,
+          status =
+            if (currentChapter == chapters.first() && positionInChapter == 0L)
+              BookCategory.NOT_STARTED
+            else BookCategory.CURRENT,
           playbackSpeed = playbackSpeed,
           lastPlayedAt = lastPlayedAt,
           gain = gain,

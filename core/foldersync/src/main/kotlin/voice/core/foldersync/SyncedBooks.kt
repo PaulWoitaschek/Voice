@@ -3,10 +3,10 @@ package voice.core.foldersync
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import voice.core.data.Book
-import voice.core.data.BookContent
 import voice.core.data.Bookmark
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
+import voice.core.data.legacyCategory
 
 internal fun List<Book>.toSyncedBook(
   bookmarks: Map<ChapterId, List<Bookmark>>,
@@ -25,7 +25,7 @@ internal fun List<Book>.toSyncedBook(
     .toMap()
   val deletedNow = (own?.bookmarks.orEmpty().keys - localBookmarks.keys).associateWith { now }
   return SyncedBook(
-    place = played.content.place(),
+    place = played.place(own?.place),
     name = syncedText(played.custom.name, files.name, own?.name, ownFileExists, now),
     author = syncedText(played.custom.author, files.author, own?.author, ownFileExists, now),
     series = syncedText(played.custom.series, files.series, own?.series, ownFileExists, now),
@@ -61,12 +61,21 @@ private fun List<Book>.played(): Book =
       },
   )
 
-internal fun BookContent.place(): SyncedPlace? {
-  if (lastPlayedAt == Instant.fromEpochMilliseconds(0)) return null
+private fun Book.place(previous: SyncedPlace?): SyncedPlace? {
+  val place = place() ?: return null
+  if (previous == null || previous.status != null) return place
+  // compat: Keep equivalent legacy entries to avoid rewriting the sync file.
+  val legacy = legacyCategory(currentChapter.id, positionInChapter)
+  return if (previous.copy(status = legacy) == place) previous else place
+}
+
+internal fun Book.place(): SyncedPlace? {
+  if (content.lastPlayedAt == Instant.fromEpochMilliseconds(0)) return null
   return SyncedPlace(
     file = currentChapterIndex,
     position = positionInChapter,
-    playedAt = lastPlayedAt.toEpochMilliseconds(),
+    playedAt = content.lastPlayedAt.toEpochMilliseconds(),
+    status = content.status,
   )
 }
 

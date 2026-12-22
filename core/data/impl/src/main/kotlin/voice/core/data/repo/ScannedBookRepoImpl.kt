@@ -7,11 +7,15 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
+import voice.core.data.ReadingProgress
 import voice.core.data.SQLITE_MAX_VARIABLE_NUMBER
+import voice.core.data.progress
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.runForMaxSqlVariableNumber
+import voice.core.data.withProgress
 
 @ContributesBinding(AppScope::class)
 public class ScannedBookRepoImpl(
@@ -118,14 +122,30 @@ private fun BookMove.applyTo(
       (source.lastPlayedAt == content.lastPlayedAt && source != same)
   )
     return withEdits
-  return withEdits.copy(
-    currentChapter = chapters.getValue(source.currentChapter),
-    positionInChapter = source.positionInChapter,
-    lastPlayedAt = source.lastPlayedAt,
-    playbackSpeed = source.playbackSpeed,
-    skipSilence = source.skipSilence,
-    gain = source.gain,
-    markedCompletedAt = source.markedCompletedAt,
-    startedBeforeMark = source.startedBeforeMark,
-  )
+  val progress =
+    when (val saved = source.progress) {
+      is ReadingProgress.InProgress ->
+        ReadingProgress.InProgress(
+          BookPosition(
+            chapters.getValue(saved.position.chapterId),
+            saved.position.positionInChapter,
+          ),
+        )
+      ReadingProgress.Finished -> {
+        val last = chapters.getValue(source.currentChapter)
+        val next = content.chapters.getOrNull(content.chapters.indexOf(last) + 1)
+        ReadingProgress.Finished.afterAppend(next)
+      }
+      ReadingProgress.NotStarted -> saved
+    }
+  return withEdits
+    .withProgress(progress)
+    .copy(
+      lastPlayedAt = source.lastPlayedAt,
+      playbackSpeed = source.playbackSpeed,
+      skipSilence = source.skipSilence,
+      gain = source.gain,
+      markedCompletedAt = source.markedCompletedAt,
+      startedBeforeMark = source.startedBeforeMark,
+    )
 }

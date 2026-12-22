@@ -134,13 +134,13 @@ class BookPlayViewModel(
       livePlaybackState?.showsPauseButton
         ?: (managerPlayState == PlayStateManager.PlayState.Playing(bookId))
 
-    val currentMark = book.currentChapter.markForPosition(book.content.positionInChapter)
+    val currentMark = book.currentMark
     val positionInCurrentMark =
       if (showsPauseButton && currentMark.durationMs > 0) {
-        val relativePosition = book.content.positionInChapter - currentMark.startMs
+        val relativePosition = book.positionInChapter - currentMark.startMs
         relativePosition.coerceIn(0L, currentMark.durationMs)
       } else {
-        book.content.positionInChapter - currentMark.startMs
+        book.positionInChapter - currentMark.startMs
       }
 
     val sleepTime = remember { sleepTimer.state }.collectAsState().value
@@ -149,7 +149,7 @@ class BookPlayViewModel(
     val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
     val hasMoreThanOneChapter = chapterCount > 1
     val chapterNumber =
-      book.chapters.take(book.content.currentChapterIndex).sumOf { it.chapterMarks.count() } +
+      book.chapters.take(book.currentChapterIndex).sumOf { it.chapterMarks.count() } +
         book.currentChapter.chapterMarks.indexOf(currentMark) +
         1
     val lastJump = remember { historyRecorder.lastJump }.collectAsState().value
@@ -158,7 +158,6 @@ class BookPlayViewModel(
     }
       .collectAsState(initial = emptySet())
       .value
-    // guard: a book counts as completed in its last seconds, and a pause there would rewind it
     val nextBook =
       if (book.category == BookCategory.FINISHED && !showsPauseButton) {
         remember {

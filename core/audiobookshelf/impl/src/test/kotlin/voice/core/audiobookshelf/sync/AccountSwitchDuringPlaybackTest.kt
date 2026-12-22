@@ -39,6 +39,7 @@ import voice.core.audiobookshelf.api.SessionSyncRequest
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.serverBook
 import voice.core.audiobookshelf.testAccount
+import voice.core.data.BookCategory
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.ListeningTime
@@ -112,7 +113,7 @@ class AccountSwitchDuringPlaybackTest {
 
   @Test
   fun `a full read checks only the book whose position was confirmed again`() = runTest {
-    repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 30_000) }
     assertTrue(progress.push(testAccount, book.id))
     val beforeRead = progress.beginRead()
     coEvery { api.syncSession(any(), any()) } returns Response.success(Unit)
@@ -157,7 +158,7 @@ class AccountSwitchDuringPlaybackTest {
     playState.value = PlayStateManager.PlayState.Playing(book.id)
     listening.start(book.id)
     advanceTimeBy(15_000)
-    repo.updateBook(book.id) { it.copy(positionInChapter = 20_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 20_000) }
     listening.stop()
     playState.value = PlayStateManager.PlayState.Paused
     runCurrent()
@@ -174,10 +175,12 @@ class AccountSwitchDuringPlaybackTest {
 
   @Test
   fun `a late upload only confirms the position that it sent`() = runTest {
-    repo.updateBook(book.id) { it.copy(positionInChapter = 45_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 45_000) }
     coEvery { api.updateProgress("item", match { it.currentTime == 45.0 }) } coAnswers
       {
-        repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+        repo.updateBook(book.id) {
+          it.copy(status = BookCategory.CURRENT, positionInChapter = 30_000)
+        }
         Response.success(Unit)
       }
 
@@ -201,7 +204,7 @@ class AccountSwitchDuringPlaybackTest {
       }
 
     playAndPause()
-    repo.updateBook(book.id) { it.copy(positionInChapter = 45_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 45_000) }
     val push = async { progress.push(testAccount, book.id) }
     runCurrent()
     val sentBeforeReply = push.isCompleted
@@ -224,7 +227,9 @@ class AccountSwitchDuringPlaybackTest {
         reply.await()
         Response.success(Unit)
       }
-    repo.updateBooks(setOf(book.id, second.id)) { it.copy(positionInChapter = 30_000) }
+    repo.updateBooks(setOf(book.id, second.id)) {
+      it.copy(status = BookCategory.CURRENT, positionInChapter = 30_000)
+    }
 
     val slow = async { progress.push(testAccount, book.id) }
     runCurrent()
@@ -247,7 +252,7 @@ class AccountSwitchDuringPlaybackTest {
     listening.start(book.id)
     advanceTimeBy(10_000)
     listening.stop()
-    repo.updateBook(book.id) { it.copy(positionInChapter = 45_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 45_000) }
     advanceTimeBy(40_000)
     listening.start(book.id)
     advanceTimeBy(20_000)
@@ -280,12 +285,12 @@ class AccountSwitchDuringPlaybackTest {
     val listening = startReporting()
     listening.start(book.id)
     advanceTimeBy(30_000)
-    repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 30_000) }
     runCurrent()
     assertTrue(synced.data.first().isEmpty())
 
     advanceTimeBy(30_000)
-    repo.updateBook(book.id) { it.copy(positionInChapter = 60_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.FINISHED, positionInChapter = 60_000) }
     runCurrent()
 
     assertEquals(listOf(30.0, 30.0), reports.map { it.timeListened })
@@ -405,7 +410,7 @@ class AccountSwitchDuringPlaybackTest {
         Response.success(Unit)
       }
     coEvery { api.syncSession(any(), any()) } returns Response.success(Unit)
-    repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 30_000) }
     val push = async { progress.push(testAccount, book.id) }
     val listening = startReporting()
     listening.start(book.id)
@@ -445,7 +450,9 @@ class AccountSwitchDuringPlaybackTest {
     coEvery { api.syncSession(any(), any()) } returns Response.success(Unit)
     coEvery { player.savePositionForSync(book.id) } coAnswers
       {
-        repo.updateBook(book.id) { it.copy(positionInChapter = 37_000) }
+        repo.updateBook(book.id) {
+          it.copy(status = BookCategory.CURRENT, positionInChapter = 37_000)
+        }
       }
     playAndPause()
 
@@ -483,7 +490,11 @@ class AccountSwitchDuringPlaybackTest {
   @Test
   fun `a late refresh cannot send a newer local position to the next listener`() = runTest {
     repo.updateBook(book.id) {
-      it.copy(positionInChapter = 30_000, lastPlayedAt = Instant.fromEpochMilliseconds(9_000))
+      it.copy(
+        status = BookCategory.CURRENT,
+        positionInChapter = 30_000,
+        lastPlayedAt = Instant.fromEpochMilliseconds(9_000),
+      )
     }
     coEvery { api.progress("item") } coAnswers
       {
@@ -501,7 +512,7 @@ class AccountSwitchDuringPlaybackTest {
 
   @Test
   fun `the next listener cannot refresh or upload a book from the last account`() = runTest {
-    repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 30_000) }
     accounts.updateData { other }
 
     progress.pull(other, book.id)
@@ -519,7 +530,7 @@ class AccountSwitchDuringPlaybackTest {
 
   @Test
   fun `an upload that ends after sign out cannot confirm a position`() = runTest {
-    repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 30_000) }
     coEvery { api.updateProgress(any(), any()) } coAnswers
       {
         accounts.updateData { null }
@@ -589,7 +600,7 @@ class AccountSwitchDuringPlaybackTest {
   }
 
   private suspend fun TestScope.playAndPause() {
-    repo.updateBook(book.id) { it.copy(positionInChapter = 30_000) }
+    repo.updateBook(book.id) { it.copy(status = BookCategory.CURRENT, positionInChapter = 30_000) }
     val _ = startReporting()
     playState.value = PlayStateManager.PlayState.Paused
     runCurrent()

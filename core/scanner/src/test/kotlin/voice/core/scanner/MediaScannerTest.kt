@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -147,7 +148,10 @@ class MediaScannerTest {
     val contentWithPositionAtLastChapter =
       bookContentRepo
         .get(BookId(book1.toUri()))!!
-        .copy(currentChapter = ChapterId(book1Chapters.last().toUri()))
+        .copy(
+          currentChapter = ChapterId(book1Chapters.last().toUri()),
+          status = BookCategory.CURRENT,
+        )
     bookContentRepo.put(contentWithPositionAtLastChapter)
 
     book1Chapters.forEach { it.toUri().toFile().delete() }
@@ -291,6 +295,7 @@ class MediaScannerTest {
       chapters = listOf(ChapterId(chapter)),
       currentChapter = ChapterId(chapter),
       positionInChapter = 0,
+      status = BookCategory.NOT_STARTED,
       gain = 0F,
       metadata =
         BookMetadata(
@@ -416,6 +421,25 @@ class MediaScannerTest {
   }
 
   @Test
+  fun `joining a finished book and a new file opens the new file`() = test {
+    val folder = folder("audiobooks")
+    val first = audioFile(folder, "1.mp3")
+    scan(FolderType.SingleFile, first)
+    val book = bookContentRepo.get(BookId(first.toUri()))!!
+    bookContentRepo.put(
+      book.copy(status = BookCategory.FINISHED, lastPlayedAt = Instant.fromEpochMilliseconds(5000)),
+    )
+
+    val next = audioFile(folder, "2.mp3")
+    scan(FolderType.SingleFolder, folder)
+
+    val joined = bookContentRepo.get(BookId(folder.toUri()))!!
+    assertEquals(BookCategory.CURRENT, joined.status)
+    assertEquals(ChapterId(next.toUri()), joined.currentChapter)
+    assertEquals(0L, joined.positionInChapter)
+  }
+
+  @Test
   fun `progress follows the most recently played book when a library becomes a single book`() =
     test {
       val audiobookFolder = folder("audiobooks")
@@ -529,7 +553,7 @@ class MediaScannerTest {
     assertEquals(true, bookContentRepo.get(id)?.isActive)
 
     rejectSave = false
-    bookRepo.updateBook(id) { it.copy(positionInChapter = 350) }
+    bookRepo.updateBook(id) { it.copy(positionInChapter = 350, status = BookCategory.CURRENT) }
     scan(FolderType.Root, library)
     val newId = BookId(renamed.toUri())
     assertEquals(newId, currentBookStore.data.first())
@@ -1027,6 +1051,7 @@ class MediaScannerTest {
         it.copy(
           currentChapter = ChapterId(second.toUri()),
           positionInChapter = 500,
+          status = BookCategory.CURRENT,
           metadata = it.metadata.copy(cover = cover),
         )
       }
@@ -1052,7 +1077,11 @@ class MediaScannerTest {
 
     beforeSave = {
       bookRepo.updateBook(id) {
-        it.copy(positionInChapter = 500, lastPlayedAt = Instant.parse("2026-01-02T10:00:00Z"))
+        it.copy(
+          positionInChapter = 500,
+          status = BookCategory.CURRENT,
+          lastPlayedAt = Instant.parse("2026-01-02T10:00:00Z"),
+        )
       }
     }
     scan(FolderType.SingleFolder, book)
@@ -1093,6 +1122,7 @@ class MediaScannerTest {
       val updated = bookRepo.get(id)!!
       assertEquals(old.id, updated.content.currentChapter)
       assertEquals(600L, updated.content.positionInChapter)
+      assertEquals(BookCategory.CURRENT, updated.content.status)
       assertEquals(600L, updated.currentChapter.duration)
       assertEquals(updated.currentChapter, db.chapterDao().chapter(old.id))
     }
@@ -1968,6 +1998,7 @@ class MediaScannerTest {
         content.copy(
           currentChapter = ChapterId(chapter.toUri()),
           positionInChapter = position,
+          status = BookCategory.CURRENT,
           lastPlayedAt = playedAt,
           playbackSpeed = 1.5F,
         ),

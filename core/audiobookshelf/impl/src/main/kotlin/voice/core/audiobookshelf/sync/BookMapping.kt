@@ -16,6 +16,9 @@ import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.MarkData
+import voice.core.data.ReadingProgress
+import voice.core.data.progress
+import voice.core.data.status
 
 // format: the durations of the tracks and the chapters don't line up to the millisecond
 private const val BOUNDARY_TOLERANCE_SECONDS = 0.5
@@ -85,15 +88,25 @@ internal fun AbsLibraryItem.toBookContent(
   val chapterIds = chapters.map { it.id }
   val metadata = media.metadata
   val series = metadata.series?.shown(existing?.metadata?.series)
+  val progress =
+    when (val saved = existing?.progress) {
+      ReadingProgress.Finished ->
+        ReadingProgress.Finished.afterFileChange(existing.chapters, chapterIds)
+      else -> saved ?: ReadingProgress.NotStarted
+    }
   val position =
-    existing?.let { content ->
-      previousChapters
-        .positionInBook(content.currentChapter, content.positionInChapter)
-        ?.let(chapters::entryAt)
-        ?: BookPosition(content.currentChapter, content.positionInChapter).takeIf {
-          it.chapterId in chapterIds
-        }
-    } ?: BookPosition(chapterIds.first(), 0L)
+    when (progress) {
+      ReadingProgress.Finished -> BookPosition(chapterIds.last(), 0)
+      ReadingProgress.NotStarted -> BookPosition(chapterIds.first(), 0)
+      is ReadingProgress.InProgress -> {
+        val saved = progress.position
+        previousChapters
+          .positionInBook(saved.chapterId, saved.positionInChapter)
+          ?.let(chapters::entryAt)
+          ?: saved.takeIf { it.chapterId in chapterIds }
+          ?: BookPosition(chapterIds.first(), 0)
+      }
+    }
   return BookContent(
     id = account.bookId(id),
     playbackSpeed = existing?.playbackSpeed ?: 1F,
@@ -125,6 +138,7 @@ internal fun AbsLibraryItem.toBookContent(
         fileLastModified = null,
       ),
     serverLibraryId = libraryId,
+    status = progress.status,
     markedCompletedAt = existing?.markedCompletedAt,
     startedBeforeMark = existing?.startedBeforeMark ?: false,
   )
@@ -159,10 +173,3 @@ internal fun List<Chapter>.positionInBook(
   if (none { it.id == chapterId }) return null
   return takeWhile { it.id != chapterId }.sumOf { it.duration } + positionInChapter
 }
-
-// format: the server's line, as it resets a finished book to its start when it's told the book
-// isn't finished
-internal const val FINISHED_REMAINING_MS = 10_000L
-
-internal val Book.isFinished: Boolean
-  get() = position > 0 && duration - position < FINISHED_REMAINING_MS

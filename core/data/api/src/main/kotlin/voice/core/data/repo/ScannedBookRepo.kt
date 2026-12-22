@@ -3,8 +3,12 @@ package voice.core.data.repo
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
+import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.ReadingProgress
+import voice.core.data.progress
+import voice.core.data.withProgress
 
 public fun interface ScannedBookRepo {
   public suspend fun save(
@@ -22,18 +26,23 @@ public class BookMove(
 )
 
 public fun BookContent.withFiles(ids: List<ChapterId>, scanned: BookMetadata): BookContent {
-  val missing = currentChapter !in ids
   val sameFirstFile =
     chapters.first() == ids.first() && metadata.fileLastModified == scanned.fileLastModified
-  return copy(
-    chapters = ids,
-    currentChapter = if (missing) ids.first() else currentChapter,
-    positionInChapter = if (missing) 0 else positionInChapter,
-    isActive = true,
-    metadata =
-      scanned.copy(
-        cover = metadata.cover,
-        noEmbeddedCover = metadata.noEmbeddedCover && sameFirstFile,
-      ),
-  )
+  val next =
+    when (val value = progress) {
+      ReadingProgress.NotStarted -> value
+      is ReadingProgress.InProgress ->
+        if (value.position.chapterId in ids) value
+        else ReadingProgress.InProgress(BookPosition(ids.first(), 0))
+      ReadingProgress.Finished -> ReadingProgress.Finished.afterFileChange(chapters, ids)
+    }
+  return withProgress(next, ids)
+    .copy(
+      isActive = true,
+      metadata =
+        scanned.copy(
+          cover = metadata.cover,
+          noEmbeddedCover = metadata.noEmbeddedCover && sameFirstFile,
+        ),
+    )
 }

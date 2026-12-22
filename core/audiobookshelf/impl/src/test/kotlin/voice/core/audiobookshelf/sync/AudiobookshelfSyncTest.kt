@@ -54,6 +54,7 @@ import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.serverBook
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.Bookmark
 import voice.core.data.ServerListeningSession
@@ -171,7 +172,23 @@ class AudiobookshelfSyncTest {
     return library
   }
 
-  private fun Book.at(position: Long) = update { it.copy(positionInChapter = position) }
+  private fun Book.at(position: Long) = update {
+    it.copy(positionInChapter = position, status = BookCategory.CURRENT)
+  }
+
+  @Test
+  fun `a status change sends progress without moving the position`() = runTest {
+    val book = serverBook("item", account)
+    val library = observe(book)
+    library.value = listOf(book.at(0))
+    advanceTimeBy(4_000)
+    library.value = listOf(book.update { it.copy(status = BookCategory.FINISHED) })
+    advanceTimeBy(4_000)
+
+    coVerify(exactly = 2) {
+      val _ = progressSync.push(account, book.id)
+    }
+  }
 
   @Test
   fun `a seek right after startup goes up once and stored places wait for the full sync`() =
@@ -478,7 +495,15 @@ class AudiobookshelfSyncTest {
             pendingFiles = emptySet(),
           )
         }
-        coVerify { progressSync.syncAll(account, firstProgress, 0L, pendingFiles = setOf(old.id)) }
+        coVerify {
+          progressSync.syncAll(
+            account,
+            firstProgress,
+            0L,
+            beforeLibrary = true,
+            pendingFiles = setOf(old.id),
+          )
+        }
         coVerify { bookmarkSync.sync(account, notes, listOf(other)) }
         coVerify(exactly = 0) { progressSync.pull(account, old.id) }
       } finally {
@@ -610,7 +635,7 @@ class AudiobookshelfSyncTest {
   }
 
   @Test
-  fun `when the library fails, the places still go both ways`() = runTest {
+  fun `a failed library refresh keeps the length check for both reads`() = runTest {
     coEvery { librarySync.sync(account, any()) } throws
       HttpException(Response.error<Unit>(500, "".toResponseBody()))
 
@@ -630,7 +655,7 @@ class AudiobookshelfSyncTest {
         account,
         secondProgress,
         0L,
-        beforeLibrary = false,
+        beforeLibrary = true,
         pendingFiles = emptySet(),
       )
     }

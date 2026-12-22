@@ -1,7 +1,8 @@
 package voice.core.data
 
-import java.util.concurrent.TimeUnit.SECONDS
+import kotlinx.serialization.Serializable
 
+@Serializable
 public enum class BookCategory {
   CURRENT,
   NOT_STARTED,
@@ -9,16 +10,18 @@ public enum class BookCategory {
 }
 
 public val Book.category: BookCategory
-  get() {
-    return if (position == 0L) {
-      BookCategory.NOT_STARTED
-    } else if (id.isAudioSeries && content.currentChapterIndex < chapters.lastIndex) {
-      BookCategory.CURRENT
-    } else {
-      if (position >= duration - SECONDS.toMillis(5)) {
-        BookCategory.FINISHED
-      } else {
-        BookCategory.CURRENT
-      }
-    }
+  get() = content.status
+
+public fun Book.legacyCategory(chapterId: ChapterId, positionInChapter: Long): BookCategory {
+  val position = chapters.takeWhile { it.id != chapterId }.sumOf { it.duration } + positionInChapter
+  return id.legacyCategory(position, duration, chapterId == chapters.last().id)
+}
+
+// compat: Older databases and folder files stored only the position.
+public fun BookId.legacyCategory(position: Long, duration: Long, lastFile: Boolean): BookCategory =
+  when {
+    position == 0L -> BookCategory.NOT_STARTED
+    isAudioSeries && !lastFile -> BookCategory.CURRENT
+    duration - position <= 5_000L -> BookCategory.FINISHED
+    else -> BookCategory.CURRENT
   }

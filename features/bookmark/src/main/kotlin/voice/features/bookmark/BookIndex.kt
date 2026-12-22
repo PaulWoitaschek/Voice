@@ -44,7 +44,7 @@ internal class BookIndex(private val book: Book) {
 
   val duration: Long = book.duration
 
-  val current: BookLocation? = locate(book.content.currentChapter, book.content.positionInChapter)
+  val current: BookLocation? = locate(book.currentChapter.id, book.positionInChapter)
 
   val segments: List<Float> =
     if (duration <= 0L) {

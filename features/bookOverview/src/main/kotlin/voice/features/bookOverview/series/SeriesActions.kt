@@ -162,7 +162,7 @@ private fun SeriesActionsContent(
     Spacer(Modifier.height(24.dp))
     AnimatedContent(
       // ux: keyed by the item, so new counts don't swap the step again
-      targetState = state.statuses.find { it.item == confirming },
+      targetState = state.statuses.find { it.item == confirming && it.resets > 0 },
       contentKey = { it?.item },
       transitionSpec = {
         val enter =

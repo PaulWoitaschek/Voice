@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.runner.RunWith
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -121,6 +122,7 @@ class ProgressCarryOverTest {
         .copy(
           currentChapter = oldChapters[1],
           positionInChapter = 42,
+          status = BookCategory.FINISHED,
           lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"),
         )
     customs.put(CustomMetadata(old.id, name = "Renamed", cover = File("cover.webp")))
@@ -157,7 +159,8 @@ class ProgressCarryOverTest {
       expected =
         new.copy(
           currentChapter = newChapters[1],
-          positionInChapter = 42,
+          positionInChapter = 0,
+          status = BookCategory.FINISHED,
           lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"),
         ),
       actual = carried,
@@ -309,7 +312,7 @@ class ProgressCarryOverTest {
               ),
             chapters = chapters.take(1),
           )
-          .copy(lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"))
+          .copy(status = BookCategory.CURRENT, lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"))
       val hyperion =
         bookContent(
             id =
@@ -318,7 +321,7 @@ class ProgressCarryOverTest {
               ),
             chapters = chapters.drop(1),
           )
-          .copy(lastPlayedAt = Instant.parse("2026-01-02T10:00:00Z"))
+          .copy(status = BookCategory.CURRENT, lastPlayedAt = Instant.parse("2026-01-02T10:00:00Z"))
       currentBookStore.updateData { dune.id }
       val merged =
         bookContent(
@@ -328,6 +331,7 @@ class ProgressCarryOverTest {
 
       val carried = carryOver(merged, previous = listOf(dune, hyperion))
 
+      assertEquals(BookCategory.CURRENT, carried.status)
       assertEquals(expected = chapters[1], actual = carried.currentChapter)
       assertEquals(expected = merged.id, actual = currentBookStore.data.first())
     }
@@ -375,6 +379,7 @@ class ProgressCarryOverTest {
           )
           .copy(
             currentChapter = oldChapters[1],
+            status = BookCategory.FINISHED,
             lastPlayedAt = markedAt,
             markedCompletedAt = markedAt,
             startedBeforeMark = true,
@@ -412,6 +417,7 @@ class ProgressCarryOverTest {
         .copy(
           currentChapter = oldChapters[1],
           positionInChapter = 42,
+          status = BookCategory.CURRENT,
           lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"),
         )
     customs.put(CustomMetadata(old.id, name = "Renamed", cover = File("cover.webp")))
@@ -445,6 +451,7 @@ class ProgressCarryOverTest {
         new.copy(
           currentChapter = newChapters[1],
           positionInChapter = 42,
+          status = BookCategory.CURRENT,
           lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"),
         ),
       actual = carried,
@@ -596,7 +603,11 @@ class ProgressCarryOverTest {
             BookId(documentUri(tree = "primary:Audiobooks", document = "primary:Audiobooks/Book")),
           chapters = listOf(file("primary:Audiobooks/Book/1.mp3")),
         )
-        .copy(positionInChapter = 42, lastPlayedAt = Instant.parse("2026-01-02T10:00:00Z"))
+        .copy(
+          positionInChapter = 42,
+          status = BookCategory.CURRENT,
+          lastPlayedAt = Instant.parse("2026-01-02T10:00:00Z"),
+        )
     val copy =
       bookContent(
         id = BookId(documentUri(tree = "primary:Audiobooks", document = "primary:Audiobooks/Copy")),
@@ -622,6 +633,7 @@ class ProgressCarryOverTest {
         .copy(
           currentChapter = oldIntro,
           positionInChapter = 42,
+          status = BookCategory.CURRENT,
           lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"),
         )
     val new =
@@ -659,6 +671,7 @@ class ProgressCarryOverTest {
         .copy(
           currentChapter = oldChapters[1],
           positionInChapter = 42,
+          status = BookCategory.CURRENT,
           lastPlayedAt = Instant.parse("2026-01-01T10:00:00Z"),
         )
     val newChapters = chapters("Moved")
@@ -766,6 +779,7 @@ class ProgressCarryOverTest {
       chapters = chapters,
       currentChapter = chapters.first(),
       positionInChapter = 0,
+      status = BookCategory.NOT_STARTED,
       gain = 0F,
       metadata =
         BookMetadata(

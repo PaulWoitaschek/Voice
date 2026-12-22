@@ -52,10 +52,10 @@ internal constructor(
       val bookMark =
         Bookmark(
           title = title,
-          time = book.content.positionInChapter,
+          time = book.positionInChapter,
           id = Bookmark.Id.random(),
           addedAt = clock.now(),
-          chapterId = book.content.currentChapter,
+          chapterId = book.currentChapter.id,
           bookId = book.id,
         )
       addBookmark(bookMark)

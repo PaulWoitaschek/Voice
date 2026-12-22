@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.runner.RunWith
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookMetadata
@@ -86,7 +87,9 @@ class BookRepositoryImplTest {
     val next = chapter().copy(id = ChapterId("new"))
     val files = FileChangeRepoImpl(db, contentRepo, chapterRepo)
     chapterRepo.put(chapter())
-    contentRepo.put(before.copy(positionInChapter = 200, playbackSpeed = 1.5F))
+    contentRepo.put(
+      before.copy(status = BookCategory.CURRENT, positionInChapter = 200, playbackSpeed = 1.5F),
+    )
     val note =
       Bookmark(before.id, before.currentChapter, "Note", 400, before.addedAt, Bookmark.Id.random())
     val other = note.copy(bookId = BookId("other"), id = Bookmark.Id.random())
@@ -162,7 +165,11 @@ class BookRepositoryImplTest {
   fun `a stored media id cannot reopen a server book after sign out`() = runTest {
     val book =
       content(name = "Dune", author = "Herbert")
-        .copy(id = BookId("abs://item/owner/item"), positionInChapter = 500)
+        .copy(
+          id = BookId("abs://item/owner/item"),
+          status = BookCategory.CURRENT,
+          positionInChapter = 500,
+        )
     chapterRepo.put(chapter())
     contentRepo.put(book)
     assertEquals(500, repo.get(book.id)?.position)
@@ -299,18 +306,18 @@ class BookRepositoryImplTest {
   }
 
   @Test
-  fun `a finish uses the updated duration even when the file ID stays the same`() = runTest {
+  fun `a finish survives a new duration and a fresh read from Room`() = runTest {
     val book = content(name = "Dune", author = "Herbert")
     chapterRepo.put(chapter())
     contentRepo.put(book)
     assertEquals(1000, repo.get(book.id)!!.duration)
+    repo.updateBook(book.id) { it.copy(status = BookCategory.FINISHED) }
+
     chapterRepo.put(chapter().copy(duration = 2000))
 
-    repo.updateWithLastChapter(book.id) { content, last ->
-      content.copy(currentChapter = last.id, positionInChapter = last.duration)
-    }
-
-    assertEquals(2000, repo.get(book.id)!!.position)
+    assertEquals(BookCategory.FINISHED, db.bookContentDao().all().single().status)
+    assertEquals(2000L, repo.get(book.id)!!.duration)
+    assertEquals(2000L, repo.get(book.id)!!.position)
   }
 
   @Test
@@ -351,6 +358,7 @@ class BookRepositoryImplTest {
       chapters = listOf(ChapterId("chapter")),
       currentChapter = ChapterId("chapter"),
       positionInChapter = 0,
+      status = BookCategory.NOT_STARTED,
       gain = 0F,
       metadata =
         BookMetadata(
