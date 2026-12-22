@@ -124,7 +124,7 @@ class MediaItemProviderTest {
   }
 
   @Test
-  fun `a chapter picked in the car plays the whole book from that chapter`() = runTest {
+  fun `a chapter picked in the car plays the whole book from that chapter`() {
     val chapters =
       listOf("First", "Second").map {
         Chapter(
@@ -136,10 +136,10 @@ class MediaItemProviderTest {
           fileSize = 0,
         )
       }
-    books += book(chapters)
-    val marks = provider.playbackItems(books.single())
+    val book = book(chapters)
+    val marks = provider.playbackItems(book)
 
-    val items = provider.mediaItemsWithStartPosition(marks[1].mediaId)!!
+    val items = provider.mediaItemsWithStartPosition(book, book.playbackItems()[1].mediaId)
 
     assertEquals(expected = marks.map { it.mediaId }, actual = items.mediaItems.map { it.mediaId })
     assertEquals(expected = 1, actual = items.startIndex)
@@ -273,7 +273,7 @@ class MediaItemProviderTest {
   }
 
   @Test
-  fun `a chapter mark whose end moved since the car got it still plays from that mark`() = runTest {
+  fun `a chapter mark whose end moved since the car got it still plays from that mark`() {
     val chapter =
       Chapter(
         id = ChapterId("file"),
@@ -283,17 +283,16 @@ class MediaItemProviderTest {
         markData = listOf(MarkData(0, "One"), MarkData(12_000, "Two")),
         fileSize = 0,
       )
-    books += book(listOf(chapter))
-    val lastMark = provider.playbackItems(books.single())[1].mediaId.toMediaIdOrNull()
-    val outdated = (lastMark as MediaId.ChapterMark).copy(endMs = 15_000)
+    val book = book(listOf(chapter))
+    val outdated = book.playbackItems()[1].mediaId.copy(endMs = 15_000)
 
-    val items = provider.mediaItemsWithStartPosition(outdated.encode())!!
+    val items = provider.mediaItemsWithStartPosition(book, outdated)
 
     assertEquals(expected = 1, actual = items.startIndex)
   }
 
   @Test
-  fun `a chapter mark that a rescan removed starts where the book stopped`() = runTest {
+  fun `a chapter mark that a rescan removed starts where the book stopped`() {
     val chapter =
       Chapter(
         id = ChapterId("file"),
@@ -303,11 +302,10 @@ class MediaItemProviderTest {
         markData = listOf(MarkData(0, "One"), MarkData(12_000, "Two")),
         fileSize = 0,
       )
-    books += book(listOf(chapter), positionInChapter = 15_000)
-    val lastMark = provider.playbackItems(books.single())[1].mediaId.toMediaIdOrNull()
-    val removed = (lastMark as MediaId.ChapterMark).copy(markIndex = 2)
+    val book = book(listOf(chapter), positionInChapter = 15_000)
+    val removed = book.playbackItems()[1].mediaId.copy(markIndex = 2)
 
-    val items = provider.mediaItemsWithStartPosition(removed.encode())!!
+    val items = provider.mediaItemsWithStartPosition(book, removed)
 
     assertEquals(expected = 1, actual = items.startIndex)
     assertEquals(expected = 3_000, actual = items.startPositionMs)

@@ -41,9 +41,6 @@ class ListeningHistoryRecorder(
   val lastJump: StateFlow<Jump?>
     field = MutableStateFlow<Jump?>(null)
 
-  var lastSource: ListeningEvent.Source? = null
-    private set
-
   // product: a shake starts the timer again, and its next stop is still the same night
   private var sleepTimerStopped = false
 
@@ -64,7 +61,6 @@ class ListeningHistoryRecorder(
         toChapterId = to?.chapterId,
         toTime = to?.time,
       )
-    lastSource = source
     updateLastJump(event, position, to)
     countSleepTimer(type, position.bookId)
     scope.launch {
