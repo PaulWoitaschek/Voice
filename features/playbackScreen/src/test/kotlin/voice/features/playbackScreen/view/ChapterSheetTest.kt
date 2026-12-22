@@ -2,13 +2,16 @@ package voice.features.playbackScreen.view
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
@@ -71,6 +74,33 @@ class ChapterSheetTest {
     compose.onNodeWithText("Departure").assertIsSelected()
     compose.onNodeWithText("Arrival").assertIsNotSelected()
     compose.onNodeWithText("2 / 2").assertExists()
+  }
+
+  @Test
+  fun `a tap on an updated chapter uses its new start`() {
+    val start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 120_000L)
+    val first = SelectChapterDialog.ItemViewState(start.copy(time = 0), 1, "Prologue", "0:00")
+    var chapter by mutableStateOf(SelectChapterDialog.ItemViewState(start, 2, "Departure", "2:00"))
+    var selected: PlaybackPosition? = null
+    compose.setContent {
+      VoiceTheme {
+        ChapterSheet(
+          dialogState = SelectChapterDialog(listOf(first, chapter)),
+          currentChapterNumber = 1,
+          playing = false,
+          onChapterClick = { selected = it },
+          onDismiss = {},
+        )
+      }
+    }
+    compose.onNodeWithText("Departure").assertIsDisplayed()
+
+    chapter = chapter.copy(start = start.copy(time = 90_000L), name = "Arrival", time = "1:30")
+
+    compose.onNodeWithText("Departure").assertDoesNotExist()
+    compose.onNodeWithText("1:30").assertIsDisplayed()
+    compose.onNodeWithText("Arrival").performClick()
+    assertEquals(chapter.start, selected)
   }
 
   @Test

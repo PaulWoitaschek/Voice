@@ -56,6 +56,8 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     val previous = playlist ?: return
     val updated = applyChapterMarks(items.mediaItems) ?: return
     if (updated.files.take(previous.files.size) == previous.files) {
+      // guard: moving a chapter boundary must not trigger the end-of-chapter timer
+      reportedItemIndex = updated.itemIndexFor(player.currentMediaItemIndex, player.contentPosition)
       // guard: reopening the stream for a new episode would interrupt playback and can change ads
       player.addMediaItems(updated.fileMediaItems().drop(previous.files.size))
       registerBoundaryMessages(updated)

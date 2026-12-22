@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import voice.core.playback.history.PlaybackPosition
 import voice.core.strings.R as StringsR
 import voice.core.ui.NowPlayingBars
 import voice.core.ui.bookText
@@ -46,10 +47,11 @@ internal fun ChapterSheet(
   dialogState: BookPlayDialogViewState.SelectChapterDialog,
   currentChapterNumber: Int,
   playing: Boolean,
-  onChapterClick: (number: Int) -> Unit,
+  onChapterClick: (PlaybackPosition) -> Unit,
   onDismiss: () -> Unit,
 ) {
   val items = dialogState.items
+  if (items.isEmpty()) return
   val selectedIndex = items.indexOfFirst { it.number == currentChapterNumber }
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -89,7 +91,7 @@ internal fun ChapterSheet(
           played = selectedIndex >= 0 && index < selectedIndex,
           playing = playing,
           shape = segmentedShape(index = index, count = items.size),
-          onClick = { onChapterClick(chapter.number) },
+          onClick = { onChapterClick(chapter.start) },
         )
       }
     }

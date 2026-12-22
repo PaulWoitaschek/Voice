@@ -29,7 +29,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
@@ -48,6 +50,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.FileChangeResult
+import voice.core.playback.PlayerController
 import voice.core.playback.awaitPause
 import voice.core.playback.playstate.PlayStateManager
 
@@ -63,6 +66,7 @@ internal constructor(
   private val progressSync: ProgressSync,
   private val bookmarkSync: BookmarkSync,
   private val downloads: AudiobookshelfDownloads,
+  private val playerController: PlayerController,
   private val listeningSessionReporter: ListeningSessionReporter,
   private val listeningSessionSync: ListeningSessionSync,
   private val bookRepository: BookRepository,
@@ -82,6 +86,7 @@ internal constructor(
         },
     )
   private val mutex = Mutex()
+  private val bookRefreshes = scope + SupervisorJob(scope.coroutineContext.job)
   private var syncJob: Job? = null
   private var retryOnPause: Job? = null
   @Volatile private var pendingFiles: Set<BookId> = emptySet()
@@ -140,6 +145,22 @@ internal constructor(
     }
   }
 
+  internal fun refreshBook(bookId: BookId): Job = bookRefreshes.launch {
+    mutex.withLock {
+      val account = accountStore.activeLogin.first() ?: return@withLock
+      if (bookId in pendingFiles) return@withLock sync(force = true)
+      val pending = mutableMapOf<BookId, FileChangeResult>()
+      val change = librarySync.refreshBook(account, bookId, pending)
+      if (!accountStore.isCurrent(account)) return@withLock
+      if (pending.isNotEmpty()) rememberPendingFiles(account, pending, complete = false)
+      when (change) {
+        BookChange.Marks -> playerController.refreshSeries(bookId)
+        BookChange.Files -> downloads.reconcile(bookId)
+        null -> Unit
+      }
+    }
+  }
+
   internal suspend fun refreshProgress(bookId: BookId) {
     val account = accountStore.activeLogin.first() ?: return
     if (bookId in pendingFiles) return
@@ -149,6 +170,7 @@ internal constructor(
   internal suspend fun cancel() {
     resyncRequested = false
     syncJob?.cancelAndJoin()
+    bookRefreshes.coroutineContext.job.children.forEach { it.cancelAndJoin() }
     retryOnPause?.cancelAndJoin()
   }
 
@@ -261,7 +283,7 @@ internal constructor(
     val pending = mutableMapOf<BookId, FileChangeResult>()
     var complete = false
     try {
-      librarySync.sync(account, pending)
+      librarySync.sync(account, pending, pendingFiles)
       complete = true
     } catch (e: HttpException) {
       Logger.w(e, "Could not sync the library: HTTP ${e.code()}")

@@ -295,6 +295,55 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `renaming a server chapter keeps the live position and the chapter timer`() = scope.runTest {
+    val id = BookId("abs://item/account/story")
+    setMediaItems(oneChapter(), bookId = id, positionInChapter = 5_000)
+    player.prepare()
+    awaitReady()
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    withAppController { app ->
+      val file = currentBook.chapters.single()
+      player.play()
+      runCurrent()
+      assertTrue(player.isPlaying)
+      val before = internalPlayer.currentPosition
+      val edited = file.copy(markData = listOf(MarkData(0, "Opening"), MarkData(4_000, "Next")))
+      currentBook = book(listOf(edited), id)
+      coEvery { repository.get(id) } answers { currentBook }
+      app.refreshSeries(id)
+      runCurrent()
+      assertEquals(2, player.mediaItemCount)
+      assertTrue(player.isPlaying)
+      assertEquals(before, internalPlayer.currentPosition)
+      player.shouldHavePosition(1, before - 4_000)
+      assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+    }
+  }
+
+  @Test
+  fun `a server chapter edit keeps a headset skip waiting for its interval`() = scope.runTest {
+    val id = BookId("abs://item/account/story")
+    setMediaItems(oneChapter(), bookId = id, positionInChapter = 5_000)
+    player.prepare()
+    awaitReady()
+    withAppController { app ->
+      val delay = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(delay.await()) }
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      player.seekToNext()
+      runCurrent()
+      val edited = currentBook.chapters.single().copy(markData = listOf(MarkData(0, "Opening")))
+      currentBook = book(listOf(edited), id)
+      coEvery { repository.get(id) } answers { currentBook }
+      app.refreshSeries(id)
+      runCurrent()
+      delay.complete(2.seconds)
+      awaitSkip()
+      player.shouldHavePosition(0, 7_000)
+    }
+  }
+
+  @Test
   fun `series refresh keeps the live position and ignores a detached service`() = scope.runTest {
     val id = BookId("podcast://series/story")
     setMediaItems(oneChapter(), bookId = id, positionInChapter = 5_000)

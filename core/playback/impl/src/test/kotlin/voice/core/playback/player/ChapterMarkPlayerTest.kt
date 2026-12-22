@@ -96,6 +96,25 @@ class ChapterMarkPlayerTest {
   }
 
   @Test
+  fun `a new chapter boundary keeps the place in the file`() {
+    val file = singleFileWithThreeMarks()
+    setBook(listOf(file), startItemIndex = 1, positionInItemMs = 1_000)
+    val transitions = recordDiscontinuities(Player.DISCONTINUITY_REASON_AUTO_TRANSITION)
+    val updated = file.copy(markData = listOf(MarkData(0, "Opening"), MarkData(8_000, "Two")))
+    book = book(listOf(updated), book.id, positionInChapter = 6_000)
+
+    player.refreshSeries(mediaItemProvider.mediaItemsWithStartPosition(book))
+    TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(exoPlayer)
+
+    assertEquals(Player.STATE_READY, player.playbackState)
+    assertEquals(2, player.mediaItemCount)
+    assertEquals(0, player.currentMediaItemIndex)
+    assertEquals(6_000L, player.currentPosition)
+    assertEquals(6_000L, exoPlayer.currentPosition)
+    assertTrue(transitions.isEmpty())
+  }
+
+  @Test
   fun `the current episode disappears and playback moves to the start of the next episode`() {
     val first = chapter(15_000)
     val second = chapter(20_000)

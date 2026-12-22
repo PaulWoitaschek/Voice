@@ -373,6 +373,10 @@ class VoicePlayer(
   }
 
   fun refreshSeries(items: MediaItemsWithStartPosition) {
+    if (player.currentBookId()?.isRemote == true) {
+      player.refreshSeries(items)
+      return
+    }
     cancelPendingSeeks()
     if (player.playbackFacts().needsPreparation) {
       // platform: an ended player can still have playWhenReady set

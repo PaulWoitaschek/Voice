@@ -82,6 +82,10 @@ internal constructor(
     audiobookshelfSync.sync(force)
   }
 
+  override fun refreshBook(bookId: BookId) {
+    val _ = audiobookshelfSync.refreshBook(bookId)
+  }
+
   override suspend fun refreshProgress(bookId: BookId) {
     audiobookshelfSync.refreshProgress(bookId)
   }

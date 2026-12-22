@@ -45,8 +45,10 @@ import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.Preferences
 import voice.core.audiobookshelf.account.PreferencesStore
+import voice.core.audiobookshelf.chapterId
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.serverBook
+import voice.core.audiobookshelf.streamedBook
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
 
@@ -207,6 +209,30 @@ class SdCardDownloadsTest {
     assertIs<BookDownloadState.Downloaded>(
       await { downloads.states.first { books[0].id in it } }[books[0].id],
     )
+  }
+
+  @Test
+  fun `replacing a downloaded file keeps the downloads of other books`() {
+    val book = books.first()
+    val other = books[1]
+    val old = account.chapterId("item0", 1, "old")
+    val replacement = book.chapters.single().id
+    downloaded(streamedBook(book.id.value, old.value))
+    downloaded(other)
+    server.close()
+    start()
+
+    await { downloads.reconcile(book.id) }
+
+    val index = downloads.downloadManager.downloadIndex
+    eventually {
+      index.getDownload(old.value) == null && index.getDownload(replacement.value) != null
+    }
+    assertEquals(
+      Download.STATE_COMPLETED,
+      index.getDownload(other.chapters.single().id.value)?.state,
+    )
+    assertContentEquals(AUDIO, play(other))
   }
 
   @Test

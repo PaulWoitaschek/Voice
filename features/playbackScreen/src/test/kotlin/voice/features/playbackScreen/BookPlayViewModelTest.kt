@@ -32,6 +32,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.yield
 import voice.core.analytics.api.Analytics
+import voice.core.audiobookshelf.ServerLibrary
 import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -122,6 +123,7 @@ class BookPlayViewModelTest {
     }
 
   private val player = mockk<PlayerController>(relaxUnitFun = true)
+  private val serverLibrary = mockk<ServerLibrary>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val batteryOptimization =
     mockk<BatteryOptimization>(relaxUnitFun = true) {
@@ -140,6 +142,26 @@ class BookPlayViewModelTest {
         )
     }
   private val viewModel by lazy { viewModel() }
+
+  @Test
+  fun `opening an Audiobookshelf book refreshes only that book`() = scope.runTest {
+    val serverBook = book(id = BookId("abs://item/book"))
+    val _ = viewModel(book = serverBook)
+    runCurrent()
+
+    verify(exactly = 1) { player.openBook(serverBook.id) }
+    verify(exactly = 1) { serverLibrary.refreshBook(serverBook.id) }
+    verify(exactly = 0) { serverLibrary.sync(any()) }
+  }
+
+  @Test
+  fun `opening a local book or a free book skips Audiobookshelf`() = scope.runTest {
+    val _ = viewModel(book = book(id = BookId("content://local/book")))
+    val _ = viewModel(book = book(id = BookId("podcast://series/book")))
+    runCurrent()
+
+    verify(exactly = 0) { serverLibrary.refreshBook(any()) }
+  }
 
   @Test
   fun sleepTimerValueChanging() = scope.runTest {
@@ -324,6 +346,7 @@ class BookPlayViewModelTest {
 
   @Test
   fun onCurrentChapterClickShowsDialogWithCorrectState() = scope.runTest {
+    val _ = backgroundScope.launchStartedMolecule { viewModel.viewState() }
     viewModel.onCurrentChapterClick()
     runCurrent()
 
@@ -375,26 +398,37 @@ class BookPlayViewModelTest {
   }
 
   @Test
-  fun onChapterClickSetsPositionAndDismissesDialog() = scope.runTest {
-    viewModel.onCurrentChapterClick()
-    runCurrent()
+  fun `the open chapter list shows edited names and times and a tap seeks to the displayed chapter`() =
+    scope.runTest {
+      val books = MutableStateFlow(book)
+      val viewModel = viewModel(bookFlow = books)
+      val _ = backgroundScope.launchStartedMolecule { viewModel.viewState() }
+      viewModel.onCurrentChapterClick()
+      runCurrent()
 
-    assertIs<BookPlayDialogViewState.SelectChapterDialog>(viewModel.dialogState.value)
+      fun secondRow() =
+        assertIs<BookPlayDialogViewState.SelectChapterDialog>(viewModel.dialogState.value).items[1]
 
-    viewModel.onChapterClick(number = 2)
-    runCurrent()
+      val old = secondRow()
+      assertEquals("Middle Section", old.name)
+      val first =
+        book.chapters
+          .first()
+          .copy(markData = listOf(MarkData(0L, "Opening"), MarkData(90_000L, "Arrival")))
+      books.value = book.copy(chapters = listOf(first, book.chapters.last()))
+      runCurrent()
 
-    verify(exactly = 1) {
-      player.setPosition(
-        bookId = book.id,
-        time = 2.minutes.inWholeMilliseconds,
-        id = book.chapters.first().id,
-        type = ListeningEvent.Type.ChapterChange,
-      )
+      val updated = secondRow()
+      assertEquals("Arrival", updated.name)
+      assertEquals("1:30", updated.time)
+      viewModel.onChapterClick(old.start)
+      verify(exactly = 0) { player.setPosition(any(), any(), any(), any()) }
+      viewModel.onChapterClick(updated.start)
+      verify(exactly = 1) {
+        player.setPosition(book.id, 90_000L, first.id, ListeningEvent.Type.ChapterChange)
+      }
+      assertNull(viewModel.dialogState.value)
     }
-
-    assertEquals(expected = null, actual = viewModel.dialogState.value)
-  }
 
   @Test
   fun `overlay prefers live controller position`() {
@@ -820,16 +854,6 @@ class BookPlayViewModelTest {
   }
 
   @Test
-  fun `a chapter that no longer exists sends no seek`() = scope.runTest {
-    viewModel.onCurrentChapterClick()
-    runCurrent()
-    viewModel.onChapterClick(number = 99)
-    runCurrent()
-
-    verify(exactly = 0) { player.setPosition(any(), any(), any(), any()) }
-  }
-
-  @Test
   fun `the speed sheet changes the open book only when the speed changes`() = scope.runTest {
     viewModel.onPlaybackSpeedIconClick()
     runCurrent()
@@ -1084,8 +1108,8 @@ class BookPlayViewModelTest {
       historyRecorder = historyRecorder,
       clock = clock,
       serverLibrary =
-        mockk {
-          every { this@mockk.unavailableBooks } returns flowOf(unavailableBooks)
+        serverLibrary.apply {
+          every { this@apply.unavailableBooks } returns flowOf(unavailableBooks)
         },
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(lastPlaybackSpeed)),
       playerTimesStore = PlayerTimesStore(playerTimes),
@@ -1106,6 +1130,7 @@ private class TestClock : Clock {
 }
 
 private fun book(
+  id: BookId = BookId(Uuid.random().toString()),
   name: String = "TestBook",
   lastPlayedAtMillis: Long = 0L,
   addedAtMillis: Long = 0L,
@@ -1117,7 +1142,6 @@ private fun book(
       chapter(),
       chapter(),
     )
-  val id = BookId(Uuid.random().toString())
   return Book(
     content =
       BookContent(

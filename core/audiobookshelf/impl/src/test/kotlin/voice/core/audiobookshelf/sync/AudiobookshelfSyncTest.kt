@@ -11,9 +11,11 @@ import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -66,6 +68,7 @@ import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
+import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 
 @RunWith(AndroidJUnit4::class)
@@ -119,6 +122,8 @@ class AudiobookshelfSyncTest {
     }
   private val current = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
   private val contents = mockk<BookContentRepo> { coEvery { all() } returns emptyList() }
+  private val player = mockk<PlayerController>(relaxUnitFun = true)
+  private val downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true)
   private val sync = createSync(bookmarkSync)
 
   private fun createSync(bookmarkSync: BookmarkSync, librarySync: LibrarySync = this.librarySync) =
@@ -128,7 +133,8 @@ class AudiobookshelfSyncTest {
       librarySync = librarySync,
       progressSync = progressSync,
       bookmarkSync = bookmarkSync,
-      downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true),
+      downloads = downloads,
+      playerController = player,
       listeningSessionReporter = mockk(relaxUnitFun = true),
       listeningSessionSync = ListeningSessionSync(preferences, stats),
       bookRepository = books,
@@ -137,6 +143,89 @@ class AudiobookshelfSyncTest {
       playStateManager = PlayStateManager(state),
       context = context,
     )
+
+  @Test
+  fun `opening a book updates marks in place and only replaces changed downloads`() = runBlocking {
+    val book = serverBook("item", account)
+    coEvery { librarySync.refreshBook(account, book.id, any()) } returnsMany
+      listOf(BookChange.Marks, BookChange.Files, null)
+    repeat(3) { sync.refreshBook(book.id).join() }
+    verify(exactly = 1) { player.refreshSeries(book.id) }
+    coVerify(exactly = 1) { downloads.reconcile(book.id) }
+    coVerify(exactly = 0) { downloads.reconcile() }
+  }
+
+  @Test
+  fun `a deferred refresh retries the open book after pause`() = runBlocking {
+    val id = serverBook("item", account).id
+    val retried = CompletableDeferred<Set<BookId>>()
+    state.value = PlayStateManager.PlayState.Playing(id)
+    coEvery { librarySync.refreshBook(account, id, any()) } answers
+      {
+        thirdArg<MutableMap<BookId, FileChangeResult>>()[id] = FileChangeResult.Deferred
+        null
+      }
+    coEvery { librarySync.sync(account, any(), any()) } answers
+      {
+        val _ = retried.complete(thirdArg())
+      }
+    try {
+      sync.refreshBook(id).join()
+      assertFalse(retried.isCompleted)
+      state.value = PlayStateManager.PlayState.Paused
+      assertEquals(setOf(id), withTimeout(5_000) { retried.await() })
+    } finally {
+      sync.cancel()
+    }
+  }
+
+  @Test
+  fun `opening a book retries a failed replacement before allowing progress sync`() = runBlocking {
+    val id = serverBook("item", account).id
+    val retried = CompletableDeferred<Set<BookId>>()
+    coEvery { librarySync.refreshBook(account, id, any()) } answers
+      {
+        thirdArg<MutableMap<BookId, FileChangeResult>>()[id] = FileChangeResult.Rejected
+        null
+      }
+    coEvery { librarySync.sync(account, any(), any()) } answers
+      {
+        val _ = retried.complete(thirdArg())
+      }
+    try {
+      sync.refreshBook(id).join()
+      sync.refreshProgress(id)
+      coVerify(exactly = 0) { progressSync.pull(account, id) }
+      sync.refreshBook(id).join()
+      assertEquals(setOf(id), withTimeout(5_000) { retried.await() })
+    } finally {
+      sync.cancel()
+    }
+  }
+
+  @Test
+  fun `opening a server book without a login skips the request`() = runTest {
+    val _ = accountStore.updateData { account.copy(needsLogin = true) }
+    sync.refreshBook(serverBook("item", account).id).join()
+    coVerify(exactly = 0) {
+      val _ = librarySync.refreshBook(any(), any(), any())
+    }
+  }
+
+  @Test
+  fun `signing out cancels the open book request`() = runBlocking {
+    val started = CompletableDeferred<Unit>()
+    coEvery { librarySync.refreshBook(any(), any(), any()) } coAnswers
+      {
+        started.complete(Unit)
+        awaitCancellation()
+      }
+    val request = sync.refreshBook(serverBook("item", account).id)
+    withTimeout(5_000) { started.await() }
+    sync.cancel()
+    assertTrue(request.isCancelled)
+    verify(exactly = 0) { player.refreshSeries(any()) }
+  }
 
   @Test
   fun `logout clears a selection missing from the catalog`() = runTest {
@@ -327,7 +416,7 @@ class AudiobookshelfSyncTest {
     val playing = serverBook("playing", account)
     val waiting = serverBook("waiting", account)
     val other = serverBook("other", account)
-    coEvery { librarySync.sync(account, any()) } answers
+    coEvery { librarySync.sync(account, any(), any()) } answers
       {
         secondArg<MutableMap<BookId, FileChangeResult>>()[waiting.id] = FileChangeResult.Rejected
       }
@@ -398,7 +487,7 @@ class AudiobookshelfSyncTest {
     sync.syncNow(account)
     coVerify(exactly = 0) { progressSync.syncAll(any(), any(), any(), any(), any()) }
     coVerify(exactly = 0) {
-      librarySync.sync(any(), any())
+      librarySync.sync(any(), any(), any())
     }
   }
 
@@ -432,7 +521,7 @@ class AudiobookshelfSyncTest {
           mediaProgress = secondProgress,
           bookmarks = listOf(AbsBookmark("item", "Here", 90.0)),
         )
-      coEvery { librarySync.sync(account, any()) } answers
+      coEvery { librarySync.sync(account, any(), any()) } answers
         {
           secondArg<MutableMap<BookId, FileChangeResult>>()[old.id] = FileChangeResult.Deferred
         } andThen
@@ -516,7 +605,7 @@ class AudiobookshelfSyncTest {
     val waiting = serverBook("item", account)
     val other = serverBook("other", account)
     coEvery { books.all() } returns listOf(waiting, other)
-    coEvery { librarySync.sync(account, any()) } answers
+    coEvery { librarySync.sync(account, any(), any()) } answers
       {
         secondArg<MutableMap<BookId, FileChangeResult>>()[waiting.id] = FileChangeResult.Rejected
       }
@@ -528,7 +617,7 @@ class AudiobookshelfSyncTest {
     coVerify { progressSync.syncAll(account, secondProgress, 0L, pendingFiles = setOf(waiting.id)) }
     coVerify(exactly = 0) { progressSync.pull(account, waiting.id) }
     coVerify(exactly = 1) {
-      librarySync.sync(account, any())
+      librarySync.sync(account, any(), any())
     }
   }
 
@@ -543,7 +632,7 @@ class AudiobookshelfSyncTest {
     try {
       sync.start()
       coVerify(exactly = 1, timeout = 5_000) {
-        librarySync.sync(account, any())
+        librarySync.sync(account, any(), any())
       }
     } finally {
       sync.cancel()
@@ -566,13 +655,13 @@ class AudiobookshelfSyncTest {
     try {
       sync.start()
       coVerify(exactly = 1, timeout = 5_000) {
-        librarySync.sync(account, any())
+        librarySync.sync(account, any(), any())
       }
       withTimeout(5_000) { sync.syncing.first { !it } }
 
       callback.captured.onCapabilitiesChanged(mockk<Network>(), capabilities)
       coVerify(exactly = 2, timeout = 5_000) {
-        librarySync.sync(account, any())
+        librarySync.sync(account, any(), any())
       }
     } finally {
       sync.cancel()
@@ -591,7 +680,7 @@ class AudiobookshelfSyncTest {
         beforeLibrary = true,
         pendingFiles = emptySet(),
       )
-      librarySync.sync(account, any())
+      librarySync.sync(account, any(), any())
     }
   }
 
@@ -600,7 +689,7 @@ class AudiobookshelfSyncTest {
     sync.syncNow(account)
 
     coVerifyOrder {
-      librarySync.sync(account, any())
+      librarySync.sync(account, any(), any())
       progressSync.syncAll(
         account,
         secondProgress,
@@ -636,7 +725,7 @@ class AudiobookshelfSyncTest {
 
   @Test
   fun `a failed library refresh keeps the length check for both reads`() = runTest {
-    coEvery { librarySync.sync(account, any()) } throws
+    coEvery { librarySync.sync(account, any(), any()) } throws
       HttpException(Response.error<Unit>(500, "".toResponseBody()))
 
     sync.syncNow(account)
@@ -670,7 +759,7 @@ class AudiobookshelfSyncTest {
     assertEquals(ServerReachability.Unreachable, sync.reachability.value)
     coVerify(exactly = 0) { progressSync.syncAll(any(), any(), any(), any(), any()) }
     coVerify(exactly = 0) {
-      librarySync.sync(any(), any())
+      librarySync.sync(any(), any(), any())
     }
   }
 

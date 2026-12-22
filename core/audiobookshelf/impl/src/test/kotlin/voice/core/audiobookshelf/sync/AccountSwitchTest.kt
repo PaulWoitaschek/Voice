@@ -153,6 +153,7 @@ class AccountSwitchTest {
       ),
       BookmarkSync(http, books, bookmarks, titles, accounts),
       downloads,
+      player,
       mockk(),
       mockk(relaxUnitFun = true),
       books,

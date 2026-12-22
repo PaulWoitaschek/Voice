@@ -1,6 +1,7 @@
 package voice.features.playbackScreen
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,6 +38,7 @@ import voice.core.data.ListeningEvent
 import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.data.durationMs
+import voice.core.data.isRemote
 import voice.core.data.markForPosition
 import voice.core.data.nextInSeries
 import voice.core.data.repo.BookRepository
@@ -101,6 +103,7 @@ class BookPlayViewModel(
 
   init {
     player.openBook(bookId)
+    if (bookId.isRemote) serverLibrary.refreshBook(bookId)
     scope.launch { audioSeriesRefresh.refresh(bookId) }
   }
 
@@ -147,6 +150,14 @@ class BookPlayViewModel(
     val skipAmount =
       remember { seekTimeStore.data }.collectAsState(initial = null).value ?: DEFAULT_SKIP_AMOUNT
     val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
+    LaunchedEffect(
+      book.chapters,
+      dialogState.value is BookPlayDialogViewState.SelectChapterDialog,
+    ) {
+      if (dialogState.value is BookPlayDialogViewState.SelectChapterDialog) {
+        dialogState.value = book.chapterDialog(chapterCount)
+      }
+    }
     val hasMoreThanOneChapter = chapterCount > 1
     val chapterNumber =
       book.chapters.take(book.currentChapterIndex).sumOf { it.chapterMarks.count() } +
@@ -374,31 +385,13 @@ class BookPlayViewModel(
   }
 
   fun onCurrentChapterClick() {
-    scope.launch {
-      val book = currentBook() ?: return@launch
-      val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
-      dialogState.value =
-        BookPlayDialogViewState.SelectChapterDialog(
-          items =
-            book.chapters.flatMapIndexed { chapterIndex, chapter ->
-              chapter.chapterMarks.mapIndexed { markIndex, chapterMark ->
-                val previousChapters = book.chapters.take(chapterIndex)
-                val number = previousChapters.sumOf { it.chapterMarks.count() } + markIndex + 1
-                BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
-                  start = PlaybackPosition(bookId, chapter.id, chapterMark.startMs),
-                  number = number,
-                  name = chapterMark.displayName(number, chapterCount),
-                  time = formatTime(previousChapters.sumOf { it.duration } + chapterMark.startMs),
-                )
-              }
-            },
-        )
-    }
+    if (kioskModeFeatureFlag.get()) return
+    dialogState.value = BookPlayDialogViewState.SelectChapterDialog(emptyList())
   }
 
-  fun onChapterClick(number: Int) {
+  fun onChapterClick(target: PlaybackPosition) {
     val dialog = dialogState.value as? BookPlayDialogViewState.SelectChapterDialog ?: return
-    val target = dialog.items.getOrNull(number - 1)?.start ?: return
+    if (dialog.items.none { it.start == target }) return
     player.setPosition(bookId, target.time, target.chapterId, ListeningEvent.Type.ChapterChange)
     dialogState.value = null
   }
@@ -505,6 +498,27 @@ class BookPlayViewModel(
 private val DEFAULT_SKIP_AMOUNT = 20.seconds
 
 private val MAX_VOLUME_GAIN = Decibel(9F)
+
+private fun Book.chapterDialog(chapterCount: Int): BookPlayDialogViewState.SelectChapterDialog {
+  val items = buildList {
+    var offset = 0L
+    chapters.forEach { chapter ->
+      chapter.chapterMarks.forEach { mark ->
+        val number = size + 1
+        add(
+          BookPlayDialogViewState.SelectChapterDialog.ItemViewState(
+            start = PlaybackPosition(id, chapter.id, mark.startMs),
+            number = number,
+            name = mark.displayName(number, chapterCount),
+            time = formatTime(offset + mark.startMs),
+          ),
+        )
+      }
+      offset += chapter.duration
+    }
+  }
+  return BookPlayDialogViewState.SelectChapterDialog(items)
+}
 
 private fun Book.chapterSegments(): List<Float> {
   if (duration <= 0L) return emptyList()

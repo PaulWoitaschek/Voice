@@ -29,8 +29,8 @@ import voice.core.data.BookId
 import voice.core.data.BookPosition
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
-import voice.core.data.isAudioSeries
 import voice.core.data.isBigJump
+import voice.core.data.isStreamed
 import voice.core.data.markForPosition
 import voice.core.data.progressAt
 import voice.core.data.repo.BookRepository
@@ -186,7 +186,7 @@ class PlayerControllerImpl(
 
   override fun refreshSeries(id: BookId) =
     withLoadedBook(id) { player ->
-      if (!id.isAudioSeries) return@withLoadedBook
+      if (!id.isStreamed) return@withLoadedBook
       val book = bookRepository.get(id)?.takeIf { it.content.isActive } ?: return@withLoadedBook
       if (coordinator.session?.player !== player) return@withLoadedBook
       val live = player.livePlaybackStateSnapshot(id) ?: return@withLoadedBook
