@@ -373,9 +373,7 @@ class VoicePlayerTest {
       currentBook = book(oneChapter(), bookId).update { it.copy(positionInChapter = 0) }
       withAppController { app ->
         app.fastForward(bookId)
-        awaitSkip()
-        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
-        runControllerCommands()
+        awaitPreparedSkip()
         assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
         player.shouldHavePosition(0, 2_000)
         assertFalse(player.playWhenReady)
@@ -490,11 +488,11 @@ class VoicePlayerTest {
         every { commandSourceResolver.current() } returns CommandSource(source)
         sessionController.seekToNext()
       }
-      awaitSkip()
-      player.shouldHavePosition(0, 40_000)
-      assertFalse(player.playWhenReady)
+      awaitPreparedSkip()
       assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
       assertEquals(source, historyEvents.single().source)
+      player.shouldHavePosition(0, 40_000)
+      assertFalse(player.playWhenReady)
     }
   }
 
@@ -2081,7 +2079,7 @@ class VoicePlayerTest {
       app.markBook(book.id, BookCategory.FINISHED)
       seekTimeStore.updateData { 20.seconds }
       app.rewind(bookId)
-      awaitSkip()
+      awaitPreparedSkip()
       player.shouldHavePosition(1, player.duration - 20_000)
       assertEquals(BookCategory.CURRENT, currentBook.content.status)
     }
@@ -2733,11 +2731,11 @@ class VoicePlayerTest {
         every { commandSourceResolver.current() } returns CommandSource(source)
         sessionController.seekToPrevious()
       }
-      awaitSkip()
-      player.shouldHavePosition(1, player.duration - 20_000)
-      assertFalse(player.playWhenReady)
+      awaitPreparedSkip()
       assertEquals(ListeningEvent.Type.SkipBack, historyEvents.single().type)
       assertEquals(source, historyEvents.single().source)
+      player.shouldHavePosition(1, player.duration - 20_000)
+      assertFalse(player.playWhenReady)
     }
   }
 
@@ -4869,6 +4867,12 @@ class VoicePlayerTest {
         },
       fileSize = 0,
     )
+  }
+
+  private fun TestScope.awaitPreparedSkip() {
+    awaitSkip()
+    TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+    runControllerCommands()
   }
 
   private fun TestScope.awaitSkip() {
