@@ -22,6 +22,16 @@ class MemoryBookmarkRepo(vararg bookmarks: Bookmark) : BookmarkRepo {
     bookmarks.update { bookmarks -> bookmarks.filterNot { it.id == bookmark.id } + bookmark }
   }
 
+  override suspend fun replaceBookmark(
+    expected: Bookmark?,
+    replacement: Bookmark?,
+  ): Boolean {
+    val id = expected?.id ?: requireNotNull(replacement).id
+    if (bookmarks.value.find { it.id == id } != expected) return false
+    if (replacement == null) deleteBookmark(id) else addBookmark(replacement)
+    return true
+  }
+
   override suspend fun addBookmarkAtBookPosition(
     book: Book,
     title: String?,

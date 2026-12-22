@@ -21,6 +21,11 @@ internal class FakeBookmarkRepo(private val clock: Clock) : BookmarkRepo {
     bookmarks.update { bookmarks -> bookmarks.filterNot { it.id == bookmark.id } + bookmark }
   }
 
+  override suspend fun replaceBookmark(
+    expected: Bookmark?,
+    replacement: Bookmark?,
+  ): Boolean = error("Not used")
+
   override suspend fun addBookmarkAtBookPosition(
     book: Book,
     title: String?,

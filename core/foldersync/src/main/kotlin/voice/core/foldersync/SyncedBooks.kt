@@ -6,6 +6,7 @@ import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.Bookmark
 import voice.core.data.ChapterId
+import voice.core.data.CustomMetadata
 
 internal fun List<Book>.toSyncedBook(
   bookmarks: Map<ChapterId, List<Bookmark>>,
@@ -49,7 +50,16 @@ internal fun SyncedBook.withoutFilesNames(copies: List<Book>): SyncedBook {
 // guard: a null value goes back to the files, which still has to reach the other devices
 private fun SyncedText.isFrom(files: String?): Boolean = value != null && value == files
 
-private fun List<Book>.played(): Book = maxBy { it.content.lastPlayedAt }
+// guard: An imported position can tie the copies. An unedited copy must not clear a custom title.
+private fun List<Book>.played(): Book =
+  maxWith(
+    compareBy<Book> { it.content.lastPlayedAt }
+      .thenBy {
+        with(it.custom) {
+          name != null || author != null || series != null || part != null || hidden
+        }
+      },
+  )
 
 internal fun BookContent.place(): SyncedPlace? {
   if (lastPlayedAt == Instant.fromEpochMilliseconds(0)) return null
@@ -111,6 +121,22 @@ private fun Bookmark.synced(
   return if (changed) synced.copy(changedAt = now) else synced
 }
 
+internal fun SyncedBook.forBook(
+  book: Book,
+  mine: SyncedBook,
+  byId: Map<Uuid, Bookmark>,
+): SyncedBook {
+  // guard: A bookmark we cannot import would look deleted when we read back the book.
+  val valid = buildMap {
+    for ((id, note) in bookmarks) {
+      if (id !in mine.bookmarks && id in byId) continue
+      val chapter = book.chapters.getOrNull(note.file) ?: continue
+      put(id, note.copy(time = note.time.coerceIn(0, chapter.duration)))
+    }
+  }
+  return copy(bookmarks = valid)
+}
+
 internal fun SyncedBook.with(other: SyncedBook): SyncedBook {
   val newerBookmarks =
     (other.bookmarks.keys + other.deletedBookmarks.keys)
@@ -132,6 +158,37 @@ internal fun SyncedBook.with(other: SyncedBook): SyncedBook {
 
 private fun SyncedBook.bookmarkChangedAt(id: Uuid): Long {
   return bookmarks[id]?.changedAt ?: deletedBookmarks[id] ?: Long.MIN_VALUE
+}
+
+internal fun SyncedBook.metadataChanged(mine: SyncedBook): Boolean =
+  name != mine.name ||
+    author != mine.author ||
+    series != mine.series ||
+    part != mine.part ||
+    hidden != mine.hidden
+
+internal fun CustomMetadata.merge(
+  original: CustomMetadata,
+  mine: SyncedBook,
+  newest: SyncedBook,
+): CustomMetadata {
+  fun String?.merge(before: String?, local: SyncedText?, incoming: SyncedText?): String? =
+    if (this == before && (before == null || before == local?.value) && incoming != local) {
+      incoming?.value
+    } else this
+
+  return copy(
+    name = name.merge(original.name, mine.name, newest.name),
+    author = author.merge(original.author, mine.author, newest.author),
+    series = series.merge(original.series, mine.series, newest.series),
+    part = part.merge(original.part, mine.part, newest.part),
+    hidden =
+      if (hidden == original.hidden && newest.hidden != mine.hidden && newest.hidden != null) {
+        newest.hidden.value
+      } else {
+        hidden
+      },
+  )
 }
 
 private inline fun <T : Any> newer(
