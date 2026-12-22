@@ -9,7 +9,7 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@ffmpeg/core": "0.12.10",
+    "@ffmpeg/core": "0.13.0",
     "@ffmpeg/ffmpeg": "0.13.0",
     "@fontsource-variable/literata": "^5.3.0",
     "@fontsource-variable/roboto": "^5.3.0",
