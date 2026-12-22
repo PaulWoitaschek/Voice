@@ -10,8 +10,10 @@ dependencies {
   implementation(projects.core.analytics.api)
   implementation(projects.core.featureflag)
   implementation(projects.core.initializer)
+  implementation(projects.core.strings)
 
   implementation(libs.coil.core)
+  implementation(libs.coil.network)
   implementation(libs.okhttp)
 
   testImplementation(libs.okhttp.mockwebserver)

@@ -7,6 +7,7 @@ import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerAccount
@@ -32,6 +33,7 @@ class AddContentViewModel(
   private val analytics: Analytics,
   private val findBooksExperiment: FindBooksExperiment,
   private val freeBooksExperiment: FreeBooksExperiment,
+  rssFeeds: RssFeedsFeatureFlag,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val origin: Origin,
 ) {
@@ -44,6 +46,12 @@ class AddContentViewModel(
 
   internal fun findFreeBooks() {
     navigator.goTo(Destination.FreeBooks(origin))
+  }
+
+  internal val showRssFeeds = rssFeeds.flow.map { it.value }
+
+  internal fun addRssFeed() {
+    navigator.goTo(Destination.AddRssFeed(origin))
   }
 
   internal fun add(

@@ -934,6 +934,40 @@
     <string name="review.prompt.thanks.message" tools:ignore="UnusedResources">Taking you to Google Play…</string>
     <!-- Title after choosing to rate Voice. -->
     <string name="review.prompt.thanks.title" tools:ignore="UnusedResources">Thank you!</string>
+    <!-- Button in setup and on the screen for adding books. Also the title of the screen it opens. -->
+    <string name="rss.add">Add RSS feed</string>
+    <!-- The listener entered a feed link that belongs to a book in the library. -->
+    <string name="rss.existing">Already in your library</string>
+    <!-- Tip while correcting the books found in an RSS feed with several seasons. -->
+    <string name="rss.hint">Tap a book to split it, or a season to join its books.</string>
+    <!-- Error under the link field when the link opens a web page instead of an RSS feed. -->
+    <string name="rss.invalid">Paste the RSS feed link, not the show page.</string>
+    <!-- Label for the link field. An RSS feed can be a private subscription. -->
+    <string name="rss.link">RSS feed URL</string>
+    <!-- Error under the link field when no episode has audio Voice can play. -->
+    <string name="rss.no_episodes">No playable episodes found.</string>
+    <!-- Name for episodes with no season number in a series with several seasons. -->
+    <string name="rss.no_season">No season</string>
+    <!-- Button when a book from the feed is already in the library. -->
+    <string name="rss.open">Open book</string>
+    <!-- Instructions above the feed link field. -->
+    <string name="rss.paste">Paste the RSS link for an audiobook or audio series.</string>
+    <!-- Button that loads the feed to show the books in it before adding them. -->
+    <string name="rss.preview">Preview</string>
+    <!-- Name of a season of an audio series, followed by its number. -->
+    <string name="rss.season">Season %d</string>
+    <!-- Error under the link field when the provider did not respond. -->
+    <string name="rss.unavailable">Couldn\'t load the feed.</string>
+    <!-- Book menu action. Check for new episodes in all books from this RSS feed. -->
+    <string name="rss.refresh">Refresh feed</string>
+    <!-- Shown below Refresh feed after Voice checks for episodes, even if none are new. -->
+    <string name="rss.refresh.success">Feed refreshed</string>
+    <!-- Shown below Refresh feed if the provider is unavailable or the link has expired. -->
+    <string name="rss.refresh.failed">Couldn\'t refresh the feed.</string>
+    <!-- Action after a failed refresh. Enter a new link for the same feed. -->
+    <string name="rss.replace.link">Replace feed link</string>
+    <!-- Source in the book menu and the spoken label after the feed name in the library filter. -->
+    <string name="rss.source">RSS feed</string>
     <!-- Button on the screen of a series, for a book in progress that has no number in the series. Continues listening to it. -->
     <string name="series.continue">Continue</string>
     <!-- Button on the screen of a series, for a book in progress. %s is its number in the series, e.g. "Continue book 2". It may also be a number like 2.5 or a word. -->

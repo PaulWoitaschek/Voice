@@ -59,6 +59,7 @@ import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.CustomMetadata
+import voice.core.data.audioSeriesId
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookRepository
@@ -69,6 +70,7 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.freebooks.FreeBookLibrary
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LivePlaybackState
@@ -197,7 +199,7 @@ class BookOverviewViewModelTest {
         weekListening = weekListening(),
         supportCard = supportCard(eligible = false),
         freeBooks = freeBooks(),
-        freeBookLibrary = mockk { every { hasBooks } returns flowOf(false) },
+        freeBookLibrary = freeBookLibrary(),
         freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(false) },
       )
 
@@ -317,7 +319,7 @@ class BookOverviewViewModelTest {
         weekListening = weekListening(),
         supportCard = supportCard(eligible = false),
         freeBooks = freeBooks(),
-        freeBookLibrary = mockk { every { hasBooks } returns flowOf(false) },
+        freeBookLibrary = freeBookLibrary(),
         freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(false) },
       )
 
@@ -1036,6 +1038,78 @@ class BookOverviewViewModelTest {
           actual = state.sources,
         )
       }
+  }
+
+  @Test
+  fun `with three Babylon Berlin books and an Audiobookshelf library the feed chip hides all three`() =
+    runTest {
+      every { serverLibrary.libraries } returns flowOf(listOf(PickedLibrary("mine", "Mine")))
+      val mine = serverBook(libraryId = "mine")
+      val seasons = (1..3).map { book(id = audioSeriesId("rss/berlin/$it")) }
+      val model = viewModel(books = seasons + mine, feeds = mapOf("berlin" to "Babylon Berlin"))
+      val state = model.stateIn(backgroundScope)
+      val feed = LibrarySource.RssFeed("berlin")
+      val loaded = state.first { it.sections.isNotEmpty() }
+      assertEquals(
+        listOf(
+          LibrarySourceViewState(LibrarySource.ServerLibrary("mine"), "Mine", shown = true),
+          LibrarySourceViewState(feed, "Babylon Berlin", shown = true),
+        ),
+        loaded.sources,
+      )
+      assertEquals(4, loaded.keys(BookCategory.CURRENT).size)
+
+      model.onSourceChange(feed, show = false)
+
+      val filtered = state.first { it.sources.any { source -> !source.shown } }
+      assertEquals(listOf(mine.id.value), filtered.keys(BookCategory.CURRENT))
+    }
+
+  @Test
+  fun `hide and show season 2 without changing its place or hiding the other seasons`() = runTest {
+    val seasons = (1..3).map { book(id = audioSeriesId("rss/berlin/$it"), time = 1_000) }
+    val second = seasons[1]
+    val repo = libraryRepo(*seasons.toTypedArray())
+    val model =
+      viewModel(
+        repo = repo,
+        feeds = mapOf("berlin" to "Babylon Berlin"),
+        downloadStates = flowOf(mapOf(second.id to BookDownloadState.Downloaded(bytes = 10))),
+      )
+    val state = model.stateIn(backgroundScope)
+    val loaded = state.first { it.sections.isNotEmpty() }
+    assertEquals(emptyList(), loaded.sources)
+    assertEquals(false, loaded.showFindMoreFreeBooks)
+
+    model.onSelectionStart(listOf(second.id))
+    model.onSelectionHide()
+
+    val hidden = state.first { it.hiddenBookCount == 1 }
+    assertEquals(
+      listOf(seasons[0].id.value, seasons[2].id.value),
+      hidden.keys(BookCategory.CURRENT),
+    )
+    model.onUndoHide(listOf(second.id))
+    val restored = state.first { it.hiddenBookCount == 0 }
+    assertEquals(second.toItemViewState(), restored.book(second.id))
+    assertEquals(2, restored.notDownloadedBookCount)
+    assertEquals(second, repo.get(second.id))
+  }
+
+  @Test
+  fun `two feeds with the same title can be filtered separately`() = runTest {
+    val first = book(id = audioSeriesId("rss/first/all"))
+    val second = book(id = audioSeriesId("rss/second/all"))
+    val model =
+      viewModel(
+        books = listOf(first, second),
+        feeds = mapOf("first" to "Stories", "second" to "Stories"),
+        hiddenSourcesStore = MemoryDataStore(setOf(LibrarySource.RssFeed("first"))),
+      )
+
+    val shown = loaded(model)
+    assertEquals(2, shown.sources.size)
+    assertEquals(listOf(second.id.value), shown.keys(BookCategory.CURRENT))
   }
 
   @Test
@@ -1978,6 +2052,7 @@ class BookOverviewViewModelTest {
     supportCard: SupportCard = supportCard(eligible = false),
     freeBooks: LibraryFreeBooks = freeBooks(),
     hasFreeBooks: Boolean = false,
+    feeds: Map<String, String> = emptyMap(),
     inFreeBooksTest: Boolean = false,
   ): BookOverviewViewModel {
     return BookOverviewViewModel(
@@ -2021,10 +2096,19 @@ class BookOverviewViewModelTest {
       weekListening = weekListening(listenedThisWeek),
       supportCard = supportCard,
       freeBooks = freeBooks,
-      freeBookLibrary = mockk { every { hasBooks } returns flowOf(hasFreeBooks) },
+      freeBookLibrary = freeBookLibrary(hasFreeBooks, feeds),
       freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(inFreeBooksTest) },
     )
   }
+
+  private fun freeBookLibrary(
+    hasFreeBooks: Boolean = false,
+    feeds: Map<String, String> = emptyMap(),
+  ) =
+    mockk<FreeBookLibrary> {
+      every { hasBooks } returns flowOf(hasFreeBooks)
+      every { rssSources } returns flowOf(feeds)
+    }
 
   private fun freeBooks() =
     mockk<LibraryFreeBooks>(relaxUnitFun = true) { every { removed } returns emptyFlow() }

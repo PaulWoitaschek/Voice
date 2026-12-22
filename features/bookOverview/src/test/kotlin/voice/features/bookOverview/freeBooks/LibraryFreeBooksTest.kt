@@ -11,6 +11,7 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.data.BookId
+import voice.core.data.audioSeriesId
 import voice.core.data.repo.BookRepository
 import voice.core.freebooks.FreeBookLibrary
 import voice.features.bookOverview.book
@@ -92,6 +93,18 @@ class LibraryFreeBooksTest {
     )
     assertEquals(expected = emptyList(), actual = viewModel.items(BookId("abs://item/1")))
     assertEquals(expected = emptyList(), actual = viewModel.items(BookId("content://book")))
+  }
+
+  @Test
+  fun `books from a personal feed have no remove from library action`() = runTest {
+    val viewModel = RemoveFreeBookViewModel(freeBooks)
+    val season = audioSeriesId("rss/berlin/2")
+
+    assertEquals(emptyList(), viewModel.items(season))
+    viewModel.onItemClick(season, BottomSheetItem.RemoveFromLibrary)
+
+    coVerify(exactly = 0) { library.remove(any()) }
+    verify(exactly = 0) { analytics.event(any(), any()) }
   }
 
   @Test

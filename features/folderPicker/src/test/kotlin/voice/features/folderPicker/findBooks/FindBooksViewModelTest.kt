@@ -369,7 +369,7 @@ class FindBooksViewModelTest {
         val viewState = awaitLoaded()
         viewModel.onRowClick(viewState.rows.single() as FindBooksViewState.Entry)
 
-        val sheet = awaitSheet() as FindBooksViewState.Sheet.Split
+        val sheet = awaitSheet() as BookChange.Split
         assertEquals(expected = "Die drei", actual = sheet.name)
         assertEquals(expected = 160, actual = sheet.books.size)
         assertEquals(
@@ -377,7 +377,7 @@ class FindBooksViewModelTest {
           actual = sheet.books.take(3),
         )
 
-        viewModel.split(sheet.uri)
+        viewModel.split(sheet.target)
         assertEquals(expected = null, actual = awaitBooks(160).sheet)
       }
     }
@@ -398,8 +398,8 @@ class FindBooksViewModelTest {
 
         assertEquals(
           expected =
-            FindBooksViewState.Sheet.Join(
-              uri = File(library, "Fantasy/Sanderson").toUri(),
+            BookChange.Join(
+              target = File(library, "Fantasy/Sanderson").toUri(),
               name = "Sanderson",
               books = 3,
               chapters = 5,
@@ -428,8 +428,8 @@ class FindBooksViewModelTest {
 
         assertEquals(
           expected =
-            FindBooksViewState.Sheet.Split(
-              uri = sanderson,
+            BookChange.Split(
+              target = sanderson,
               name = "Sanderson",
               books = listOf("1", "2", "Elantris"),
             ),
@@ -1248,6 +1248,6 @@ class FindBooksViewModelTest {
     uri: Uri,
   ): FindBooksViewState.Entry = awaitUntil { it.entry(uri)?.preview != null }.entry(uri)!!
 
-  private suspend fun ReceiveTurbine<FindBooksViewState>.awaitSheet(): FindBooksViewState.Sheet =
+  private suspend fun ReceiveTurbine<FindBooksViewState>.awaitSheet(): BookChange<Uri> =
     awaitUntil { it.sheet != null }.sheet!!
 }

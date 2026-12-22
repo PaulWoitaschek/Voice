@@ -22,6 +22,7 @@ import voice.core.data.fitIntoOneBook
 import voice.core.data.progress
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.FileChangeRepo
+import voice.core.data.rssFeedId
 import voice.core.data.withProgress
 import voice.core.logging.api.Logger
 import voice.core.playback.FileChangePlayback
@@ -46,6 +47,7 @@ class AudioSeriesRefresh(
   private val readLock = Mutex()
 
   suspend fun refresh(bookId: BookId) {
+    if (bookId.rssFeedId != null) return
     val identifier = bookId.audioSeriesIdentifier ?: return
     val series = readLock.withLock {
       val stored = store.data.first()[identifier]
@@ -61,28 +63,38 @@ class AudioSeriesRefresh(
       series
     }
     val feed = catalog.feed(series.feedUrl) ?: return
-    val _ = playerController.changeEpisodes(bookId) { applyFeed(bookId, identifier, series, feed) }
+    val _ = update(bookId, feed.episodes, series)
   }
+
+  internal suspend fun update(
+    bookId: BookId,
+    episodes: List<FreeBookChapter>,
+    catalogSeries: StoredAudioSeries?,
+  ): Boolean =
+    playerController.changeEpisodes(bookId) {
+      applyFeed(bookId, catalogSeries, episodes)
+    }
 
   private suspend fun applyFeed(
     bookId: BookId,
-    identifier: String,
-    series: StoredAudioSeries,
-    feed: AudioSeriesFeed,
+    series: StoredAudioSeries?,
+    incoming: List<FreeBookChapter>,
   ): FileChangeResult {
-    if (store.data.first()[identifier] != series) return FileChangeResult.Rejected
+    val identifier = bookId.audioSeriesIdentifier ?: return FileChangeResult.Rejected
+    if (series != null && store.data.first()[identifier] != series) return FileChangeResult.Rejected
     val book =
       bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return FileChangeResult.Rejected
     val before = book.content.chapters
-    val episodes = feed.episodes.map { it.toChapter() }
+    val episodes = incoming.map { it.toChapter() }
     val inFeed = episodes.mapTo(mutableSetOf()) { it.id }
     val existing = before.toSet()
     val added = episodes.filter { it.id !in existing }.associateByTo(linkedMapOf()) { it.id }
-    val guids = feed.episodes.guidByUrl()
-    val movedByGuid = series.movedEpisodes(guids)
+    val guids = incoming.guidByUrl()
+    val movedByGuid = series?.movedEpisodes(guids).orEmpty()
     val retained =
       book.chapters.map { chapter ->
-        if (chapter.id in inFeed) return@map chapter
+        // product: a manual refresh only adds episodes, even if a feed lists just the latest ones
+        if (series == null || chapter.id in inFeed) return@map chapter
         val moved = movedByGuid[chapter.id]?.let { added.remove(it) }
         when {
           downloads.isDownloaded(chapter.id) -> chapter
@@ -94,7 +106,7 @@ class AudioSeriesRefresh(
     val chapters = updated.map { it.id }
     if (!chapters.fitIntoOneBook()) return FileChangeResult.Rejected
     if (chapters == before) {
-      rememberGuids(identifier, series, chapters, guids)
+      if (series != null) rememberGuids(identifier, series, chapters, guids)
       return FileChangeResult.Saved
     }
 
@@ -126,7 +138,7 @@ class AudioSeriesRefresh(
       if (result != FileChangeResult.Saved) return result
     }
     Logger.d("A series has ${chapters.size} episodes, before it had ${before.size}")
-    rememberGuids(identifier, series, chapters, guids)
+    if (series != null) rememberGuids(identifier, series, chapters, guids)
     if (continueDownload) downloads.download(bookId)
     return FileChangeResult.Saved
   }

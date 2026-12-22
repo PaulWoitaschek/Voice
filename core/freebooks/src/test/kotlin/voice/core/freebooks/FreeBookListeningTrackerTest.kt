@@ -37,6 +37,15 @@ class FreeBookListeningTrackerTest {
   }
 
   @Test
+  fun `listening to a personal feed does not count towards the catalog experiment`() = runTest {
+    val book = BookId("podcast://series/rss/one/1")
+    currentBookStore.selectPlaying(book)
+    start()
+    listened(session(book, 31.minutes))
+    verify(exactly = 0) { analytics.event(any(), any()) }
+  }
+
+  @Test
   fun `an audio series under 30 minutes doesn't count`() = runTest {
     start()
 

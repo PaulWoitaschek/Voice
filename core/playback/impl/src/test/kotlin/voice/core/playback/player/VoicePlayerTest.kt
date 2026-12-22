@@ -4652,6 +4652,15 @@ class VoicePlayerTest {
   }
 
   @Test
+  fun `a private feed reports only its source kind when playback starts`() = scope.runTest {
+    setMediaItems(oneChapter(), bookId = BookId("podcast://series/rss/private/one"))
+    playFromTheApp(ListeningEvent.Source.App)
+    val values = plays.single()
+    assertEquals("rss", values["book_from"])
+    assertFalse(values.values.any { it.contains("private") })
+  }
+
+  @Test
   fun `an audio series, press play, play from a series`() = scope.runTest {
     setMediaItems(oneChapter(), bookId = BookId("podcast://series/wolf-359"))
 

@@ -6,6 +6,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -18,12 +19,13 @@ import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.ReadingProgress
-import voice.core.data.isAudioSeries
+import voice.core.data.isCatalogSeries
 import voice.core.data.progress
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.FileChangeRepo
+import voice.core.data.rssFeedId
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.withProgress
 import voice.core.playback.FileChangePlayback
@@ -48,19 +50,67 @@ class FreeBookLibrary(
     contentRepo
       .flow()
       .map { contents ->
-        contents.filter { it.isActive && it.id.isAudioSeries }.map { it.id }.toSet()
+        contents.filter { it.isActive && it.id.isCatalogSeries }.map { it.id }.toSet()
       }
       .distinctUntilChanged()
 
   val hasBooks: Flow<Boolean> = ids.map { it.isNotEmpty() }.distinctUntilChanged()
 
+  val rssSources: Flow<Map<String, String>> =
+    combine(contentRepo.flow(), seriesStore.data) { contents, stored ->
+        buildMap {
+          for (book in contents) {
+            val feed = book.id.rssFeedId ?: continue
+            if (book.isActive) stored["rss/$feed"]?.rss?.let { put(feed, it.title) }
+          }
+        }
+      }
+      .distinctUntilChanged()
+
+  internal suspend fun addBooks(books: List<FreeBookDetail>) {
+    if (books.isEmpty()) return
+    // order: a book whose chapters are missing doesn't show
+    chapterRepo.put(books.flatMap { it.chapters }.map { it.toChapter() })
+    contentRepo.put(
+      books.map { detail ->
+        val chapters = detail.chapters.map { ChapterId(it.url) }
+        BookContent(
+          id = detail.book.id,
+          playbackSpeed = 1F,
+          skipSilence = false,
+          isActive = true,
+          lastPlayedAt = Instant.fromEpochMilliseconds(0),
+          addedAt = clock.now(),
+          chapters = chapters,
+          currentChapter = chapters.first(),
+          positionInChapter = 0L,
+          status = BookCategory.NOT_STARTED,
+          gain = 0F,
+          metadata = detail.book.metadata(),
+        )
+      },
+    )
+  }
+
+  private fun FreeBook.metadata() =
+    BookMetadata(
+      name = title,
+      author = author,
+      album = null,
+      title = null,
+      genre = null,
+      narrator = null,
+      series = null,
+      part = null,
+      cover = null,
+      fileLastModified = null,
+    )
+
   suspend fun add(detail: FreeBookDetail): BookId {
     val id = detail.book.id
     val series = detail.book
     val removed = contentRepo.get(id)
-    val previous = if (removed != null) seriesStore.data.first()[series.identifier] else null
     val guids = detail.chapters.guidByUrl()
-    val moved = previous?.movedEpisodes(guids).orEmpty()
     val stored =
       StoredAudioSeries(
         feedUrl = series.feedUrl,
@@ -68,7 +118,14 @@ class FreeBookLibrary(
         feedReadAt = clock.now().toEpochMilliseconds(),
         guidByUrl = guids,
       )
-    val oldIds = removed?.chapters?.associateBy { moved[it] ?: it }.orEmpty()
+    if (removed == null) {
+      seriesStore.updateData { it + (series.identifier to stored) }
+      addBooks(listOf(detail))
+      return id
+    }
+    val previous = seriesStore.data.first()[series.identifier]
+    val moved = previous?.movedEpisodes(guids).orEmpty()
+    val oldIds = removed.chapters.associateBy { moved[it] ?: it }
     val chapters =
       detail.chapters.map { episode ->
         val chapter = episode.toChapter()
@@ -78,68 +135,33 @@ class FreeBookLibrary(
         } else chapter
       }
     val chapterIds = chapters.map { it.id }
-    val metadata =
-      BookMetadata(
-        name = series.title,
-        author = series.author,
-        album = null,
-        title = null,
-        genre = null,
-        narrator = null,
-        series = null,
-        part = null,
-        cover = null,
-        fileLastModified = null,
-      )
-    if (removed == null) {
-      seriesStore.updateData { it + (series.identifier to stored) }
-      // order: the chapters first, a book whose chapters are missing doesn't show
-      chapterRepo.put(chapters)
-      contentRepo.put(
-        BookContent(
-          id = id,
-          playbackSpeed = 1F,
-          skipSilence = false,
-          isActive = true,
-          lastPlayedAt = Instant.fromEpochMilliseconds(0),
-          addedAt = clock.now(),
-          chapters = chapterIds,
-          currentChapter = chapterIds.first(),
-          positionInChapter = 0L,
-          status = BookCategory.NOT_STARTED,
-          gain = 0F,
-          metadata = metadata,
-        ),
-      )
-    } else {
-      suspend fun save() =
-        fileChanges.replace(removed, chapters, moved::episodePosition) { current ->
-          val next =
-            when (val saved = current.progress) {
-              ReadingProgress.NotStarted -> saved
-              ReadingProgress.Finished ->
-                ReadingProgress.Finished.afterAppend(chapterIds.firstOrNull { it !in oldIds })
-              is ReadingProgress.InProgress -> {
-                val place =
-                  (moved[current.currentChapter] ?: current.currentChapter).takeIf {
-                    it in chapterIds
-                  }
-                ReadingProgress.InProgress(
-                  if (place != null) saved.position.copy(chapterId = place)
-                  else BookPosition(chapterIds.first(), 0),
-                )
-              }
+    suspend fun save() =
+      fileChanges.replace(removed, chapters, moved::episodePosition) { current ->
+        val next =
+          when (val saved = current.progress) {
+            ReadingProgress.NotStarted -> saved
+            ReadingProgress.Finished ->
+              ReadingProgress.Finished.afterAppend(chapterIds.firstOrNull { it !in oldIds })
+            is ReadingProgress.InProgress -> {
+              val place =
+                (moved[current.currentChapter] ?: current.currentChapter).takeIf {
+                  it in chapterIds
+                }
+              ReadingProgress.InProgress(
+                if (place != null) saved.position.copy(chapterId = place)
+                else BookPosition(chapterIds.first(), 0),
+              )
             }
-          current.withProgress(next, chapterIds).copy(isActive = true, metadata = metadata)
-        }
-      val saved = playerController.changeEpisodes(id) { playback.changeFiles(setOf(id), ::save) }
-      if (saved) seriesStore.updateData { it + (series.identifier to stored) }
-    }
+          }
+        current.withProgress(next, chapterIds).copy(isActive = true, metadata = series.metadata())
+      }
+    val saved = playerController.changeEpisodes(id) { playback.changeFiles(setOf(id), ::save) }
+    if (saved) seriesStore.updateData { it + (series.identifier to stored) }
     return id
   }
 
   suspend fun isFirstFreeBook(id: BookId): Boolean =
-    contentRepo.all().filter { it.id.isAudioSeries }.minByOrNull { it.addedAt }?.id == id
+    contentRepo.all().filter { it.id.isCatalogSeries }.minByOrNull { it.addedAt }?.id == id
 
   suspend fun remove(bookId: BookId) {
     // order: first, so that the player cannot load the book again before it unloads it

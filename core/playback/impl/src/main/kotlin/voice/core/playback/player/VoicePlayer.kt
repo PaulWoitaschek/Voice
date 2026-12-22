@@ -24,6 +24,7 @@ import voice.core.data.ListeningEvent
 import voice.core.data.isAudioSeries
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
+import voice.core.data.rssFeedId
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
@@ -489,6 +490,7 @@ class VoicePlayer(
         "book_from" to
           when {
             bookId.isRemote -> "audiobookshelf"
+            bookId.rssFeedId != null -> "rss"
             bookId.isAudioSeries -> "series"
             else -> "folder"
           },

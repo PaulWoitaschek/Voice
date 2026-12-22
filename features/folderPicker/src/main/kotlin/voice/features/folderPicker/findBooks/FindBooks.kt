@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -160,9 +162,8 @@ private fun FindBooks(
     SplitOrJoinSheet(
       sheet = sheet,
       onConfirm = {
-        val folder = sheet.folder
-        if (sheet is FindBooksViewState.Sheet.Split) viewModel.split(folder)
-        else viewModel.join(folder)
+        if (sheet is BookChange.Split) viewModel.split(sheet.target)
+        else viewModel.join(sheet.target)
       },
       onDismiss = viewModel::onSheetDismiss,
     )
@@ -608,16 +609,9 @@ private fun FindBooksViewState.Content.label(): String =
     }
   }
 
-private val FindBooksViewState.Sheet.folder: Uri
-  get() =
-    when (this) {
-      is FindBooksViewState.Sheet.Split -> uri
-      is FindBooksViewState.Sheet.Join -> uri
-    }
-
 @Composable
-private fun SplitOrJoinSheet(
-  sheet: FindBooksViewState.Sheet,
+internal fun SplitOrJoinSheet(
+  sheet: BookChange<*>,
   onConfirm: () -> Unit,
   onDismiss: () -> Unit,
 ) {
@@ -626,20 +620,25 @@ private fun SplitOrJoinSheet(
     sheetState =
       rememberBottomSheetState(initialValue = Hidden, enabledValues = setOf(Hidden, Expanded)),
   ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+    Column(
+      Modifier.fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 24.dp)
+        .padding(bottom = 32.dp),
+    ) {
       Text(text = sheet.name, style = MaterialTheme.typography.headlineSmallEmphasized)
       Spacer(Modifier.height(8.dp))
       Text(
         text =
           when (sheet) {
-            is FindBooksViewState.Sheet.Split -> {
+            is BookChange.Split -> {
               val names = sheet.books.take(3).joinToString(separator = ", ")
               stringResource(
                 StringsR.string.folder_review_split_result,
                 if (sheet.books.size > 3) "$names, …" else names,
               )
             }
-            is FindBooksViewState.Sheet.Join ->
+            is BookChange.Join ->
               pluralStringResource(
                 StringsR.plurals.folder_review_join_result,
                 sheet.books,
@@ -658,7 +657,7 @@ private fun SplitOrJoinSheet(
       ) {
         Text(
           when (sheet) {
-            is FindBooksViewState.Sheet.Split ->
+            is BookChange.Split ->
               if (sheet.books.size == 1) {
                 stringResource(StringsR.string.book_split_confirm_action)
               } else {
@@ -668,7 +667,7 @@ private fun SplitOrJoinSheet(
                   sheet.books.size,
                 )
               }
-            is FindBooksViewState.Sheet.Join -> stringResource(StringsR.string.series_join_action)
+            is BookChange.Join -> stringResource(StringsR.string.series_join_action)
           },
         )
       }

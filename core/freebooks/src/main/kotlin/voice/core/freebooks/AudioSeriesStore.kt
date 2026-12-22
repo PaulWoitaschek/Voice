@@ -2,13 +2,17 @@ package voice.core.freebooks
 
 import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import voice.core.data.ChapterId
 import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.playback.RssEpisodeUrls
 
 // product: a series the list drops keeps its cover and its new episodes
 @Serializable
@@ -17,11 +21,25 @@ data class StoredAudioSeries(
   val coverUrl: String,
   val feedReadAt: Long,
   val guidByUrl: Map<String, String> = emptyMap(),
+  val rss: StoredRss? = null,
+)
+
+@Serializable
+data class StoredRss(
+  val title: String,
+  val layout: RssLayout,
+  val urls: Map<String, String>,
 )
 
 @SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class, binding = binding<RssEpisodeUrls>())
 class AudioSeriesStore(store: DataStore<Map<String, StoredAudioSeries>>) :
-  DataStore<Map<String, StoredAudioSeries>> by store {
+  DataStore<Map<String, StoredAudioSeries>> by store, RssEpisodeUrls {
+
+  override suspend fun episodeUrl(id: String): String? {
+    val feed = id.removePrefix("rss://").substringBefore('/')
+    return data.first()["rss/$feed"]?.rss?.urls?.get(id)
+  }
 
   @Inject
   constructor(

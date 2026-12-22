@@ -31,4 +31,5 @@ data class FreeBookChapter(
   val duration: Duration,
   val size: Long,
   val guid: String? = null,
+  val season: Int? = null,
 )

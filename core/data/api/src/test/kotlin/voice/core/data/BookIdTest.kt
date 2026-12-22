@@ -50,6 +50,16 @@ class BookIdTest {
   }
 
   @Test
+  fun `all books from one personal feed share a source separate from the catalog`() {
+    val book = audioSeriesId("rss/one/1")
+    assertTrue(book.isStreamed)
+    assertEquals("one", book.rssFeedId)
+    assertEquals(book.rssFeedId, audioSeriesId("rss/one/2").rssFeedId)
+    assertNull(audioSeriesId("wolf-359").rssFeedId)
+    assertNull(BookId("abs://item/one").rssFeedId)
+  }
+
+  @Test
   fun `an audio series is streamed and doesn't belong to a server`() {
     val series = audioSeriesId("wolf-359")
 
