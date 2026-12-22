@@ -2261,6 +2261,17 @@ class VoicePlayerTest {
     }
 
   @Test
+  fun `marking a paused book finished keeps a timer with a duration`() = scope.runTest {
+    withPausedBook { app, book ->
+      sleepTimer.enable(SleepTimerMode.TimedWithDuration(30.seconds))
+
+      app.markBook(book.id, BookCategory.FINISHED)
+
+      assertEquals(SleepTimerState.Enabled.WithDuration(30.seconds), sleepTimer.state.value)
+    }
+  }
+
+  @Test
   fun `headset play after a manual finish starts at the beginning`() = scope.runTest {
     withPausedBook { app, book ->
       seekToChapterTwo()

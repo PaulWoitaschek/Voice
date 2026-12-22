@@ -173,8 +173,8 @@ class PlayerControllerImpl(
     if (
       applied &&
         category == BookCategory.FINISHED &&
-        sleepTimer.value.state.value is SleepTimerState.Enabled.WithEndOfChapter &&
-        currentBookStoreId.data.first() == bookId
+        currentBookStoreId.data.first() == bookId &&
+        sleepTimer.value.state.value is SleepTimerState.Enabled.WithEndOfChapter
     ) {
       sleepTimer.value.disable()
     }
