@@ -44,27 +44,17 @@ public fun ReadingProgress.positionIn(chapters: List<Chapter>): BookPosition =
 public fun BookContent.withProgress(
   progress: ReadingProgress,
   chapters: List<ChapterId> = this.chapters,
-): BookContent =
-  when (progress) {
-    ReadingProgress.NotStarted ->
-      copy(
-        status = BookCategory.NOT_STARTED,
-        chapters = chapters,
-        currentChapter = chapters.first(),
-        positionInChapter = 0,
-      )
-    is ReadingProgress.InProgress ->
-      copy(
-        status = BookCategory.CURRENT,
-        chapters = chapters,
-        currentChapter = progress.position.chapterId,
-        positionInChapter = progress.position.positionInChapter,
-      )
-    ReadingProgress.Finished ->
-      copy(
-        status = BookCategory.FINISHED,
-        chapters = chapters,
-        currentChapter = chapters.last(),
-        positionInChapter = 0,
-      )
-  }
+): BookContent {
+  val stored =
+    when (progress) {
+      ReadingProgress.NotStarted -> BookPosition(chapters.first(), 0)
+      is ReadingProgress.InProgress -> progress.position
+      ReadingProgress.Finished -> BookPosition(chapters.last(), 0)
+    }
+  return copy(
+    status = progress.status,
+    chapters = chapters,
+    currentChapter = stored.chapterId,
+    positionInChapter = stored.positionInChapter,
+  )
+}

@@ -374,9 +374,11 @@ class VoicePlayerTest {
       withAppController { app ->
         app.fastForward(bookId)
         awaitSkip()
+        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+        runControllerCommands()
+        assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
         player.shouldHavePosition(0, 2_000)
         assertFalse(player.playWhenReady)
-        assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
         verify(exactly = 1) {
           val _ = mediaItemProvider.mediaItemsWithStartPosition(any())
         }
