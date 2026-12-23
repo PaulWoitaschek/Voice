@@ -41,20 +41,22 @@ These are test accounts of this local server only.
 
 ## Connect Voice
 
-Lease an emulator with the emulator skill first. Server support is behind the `audiobookshelf` feature flag, which is
-off by default. Turn it on in Developer settings, then open the sign-in:
+Lease an emulator with the [emulator skill](../emulator/SKILL.md). In Voice, open **Settings** and tap
+**Audiobookshelf** under **Library**. You can also open the sign-in screen directly from the repository root.
 
 ```sh
-emulator.ts open BookOverview DeveloperSettings
-emulator.ts open BookOverview '{"type":"AudiobookshelfLogin","origin":"Default"}'
+.agents/skills/emulator/scripts/emulator.ts open BookOverview '{"type":"AudiobookshelfLogin","origin":"Default"}'
 ```
 
 Type `10.0.2.2:<port>` as the address. Voice tries `http` first for it, like for a server in the home network.
 
 ## Change the server
 
-`api` calls the [server API](https://api.audiobookshelf.org) as the admin and prints the JSON. Use it to set up the
-server side of a case, like playing on another device:
+`api` calls the [server API](https://api.audiobookshelf.org) as the admin and prints the JSON.
+It reuses the saved admin token. If the server rejects that token with HTTP 401, the script signs in and retries once.
+`stop` removes the token with the server data.
+
+Use `api` to set up a test, such as playback on another device.
 
 ```sh
 audiobookshelf.ts api GET /api/libraries
