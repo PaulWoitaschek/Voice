@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fail, main, repoRoot, run, type RunOptions, which } from "../../../../scripts/lib/cli.ts";
 
@@ -15,6 +15,7 @@ const LISTENER = { username: "listener", password: "voice" };
 const ROOT = repoRoot();
 const NAME = "voice-abs-" + createHash("sha1").update(ROOT).digest("hex").slice(0, 8);
 const DATA = join(ROOT, "build", "audiobookshelf");
+const ADMIN_TOKEN_FILE = join(DATA, "admin-token");
 
 class HttpError extends Error {
   readonly status: number;
@@ -94,9 +95,25 @@ async function waitUntilUp(): Promise<Json> {
   fail(`The server didn't come up. \`docker logs ${NAME}\` shows why.`);
 }
 
-async function login(account: { username: string; password: string }): Promise<string> {
-  const user = (await request("POST", "/login", account)).user;
-  return user.accessToken || user.token;
+async function loginAdmin(): Promise<string> {
+  const user = (await request("POST", "/login", ADMIN)).user;
+  const token = user.accessToken || user.token;
+  writeFileSync(ADMIN_TOKEN_FILE, token, { mode: 0o600 });
+  return token;
+}
+
+async function adminRequest(method: string, path: string, body: unknown): Promise<Json> {
+  if (existsSync(ADMIN_TOKEN_FILE)) {
+    const token = readFileSync(ADMIN_TOKEN_FILE, "utf8");
+    try {
+      return await request(method, path, body, token);
+    } catch (error) {
+      if (!(error instanceof HttpError) || error.status !== 401) {
+        throw error;
+      }
+    }
+  }
+  return request(method, path, body, await loginAdmin());
 }
 
 function testBooks(): string {
@@ -166,7 +183,7 @@ async function start(version?: string) {
   if (!status.isInit) {
     try {
       await request("POST", "/init", { newRoot: ADMIN });
-      console.log(`Set up with ${await setUp(await login(ADMIN))} books`);
+      console.log(`Set up with ${await setUp(await loginAdmin())} books`);
     } catch (error) {
       // guard: A half set-up server would skip the setup on the next start, so the next start begins again.
       remove();
@@ -212,7 +229,7 @@ async function api(method: string, path: string, body?: string) {
   const json = body ? JSON.parse(body) : undefined;
   let result: Json;
   try {
-    result = await request(method.toUpperCase(), path, json, await login(ADMIN));
+    result = await adminRequest(method.toUpperCase(), path, json);
   } catch (error) {
     if (error instanceof HttpError) {
       fail(`${error.message}: ${error.body}`);

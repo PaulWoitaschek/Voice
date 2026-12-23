@@ -52,8 +52,11 @@ Type `10.0.2.2:<port>` as the address. Voice tries `http` first for it, like for
 
 ## Change the server
 
-`api` calls the [server API](https://api.audiobookshelf.org) as the admin and prints the JSON. Use it to set up the
-server side of a case, like playing on another device:
+`api` calls the [server API](https://api.audiobookshelf.org) as the admin and prints the JSON.
+It reuses the saved admin token. If the server rejects that token with HTTP 401, the script signs in and retries once.
+`stop` removes the token with the server data.
+
+Use `api` to set up a test, such as playback on another device.
 
 ```sh
 audiobookshelf.ts api GET /api/libraries
