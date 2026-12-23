@@ -9,11 +9,23 @@ These are deliberate trade-offs. Use the [playback rules](playback.md) for all o
 3. If only the allowed effect occurs, record the case ID, revision and evidence. Skip the fix.
 4. Investigate any extra effect, regression or uncertain match. Keep the original report.
 
-No entry excuses a crash, an ANR, access across accounts, a command on the wrong book or unintended deletion.
+Always investigate crashes, ANRs, data loss, access across accounts and commands on the wrong book.
+Data loss includes unintended deletion and the loss of a saved position.
 A lost pending write never explains a change to a position that Voice already saved.
 
 Keep the IDs stable. Add or widen a limit only after the maintainer accepts the trade-off.
 When a rule changes, update its entry and the corresponding test together.
+
+### Conditions that a test creates
+
+For these two cases, check how the trigger could occur in normal use.
+Skip the fix only if you find no plausible way. Record what the test forced and why normal use differs.
+A test can force a real race to happen every time. Rarity alone does not justify skipping a fix.
+
+| ID | Trigger | Example effect | Investigate if … |
+| --- | --- | --- | --- |
+| `forced-timing` | A test forces two commands to overlap. | An earlier skip moves playback past a bookmark after a jump. | A listener could jump to the bookmark while Voice reads how far to skip. |
+| `invalid-test-data` | A test supplies invalid data. | A newer sync entry with an invalid file number blocks a valid position. | A device or service could produce the same data in normal use. |
 
 ## Playback
 
