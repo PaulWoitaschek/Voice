@@ -41,12 +41,11 @@ These are test accounts of this local server only.
 
 ## Connect Voice
 
-Lease an emulator with the emulator skill first. Server support is behind the `audiobookshelf` feature flag, which is
-off by default. Turn it on in Developer settings, then open the sign-in:
+Lease an emulator with the [emulator skill](../emulator/SKILL.md). In Voice, open **Settings** and tap
+**Audiobookshelf** under **Library**. You can also open the sign-in screen directly from the repository root.
 
 ```sh
-emulator.ts open BookOverview DeveloperSettings
-emulator.ts open BookOverview '{"type":"AudiobookshelfLogin","origin":"Default"}'
+.agents/skills/emulator/scripts/emulator.ts open BookOverview '{"type":"AudiobookshelfLogin","origin":"Default"}'
 ```
 
 Type `10.0.2.2:<port>` as the address. Voice tries `http` first for it, like for a server in the home network.
