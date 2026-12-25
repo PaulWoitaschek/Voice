@@ -14,6 +14,7 @@ import voice.core.playback.RemotePosition
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
+import voice.core.playback.historyJumpType
 import voice.core.playback.playbackFacts
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PositionUpdater
@@ -105,7 +106,12 @@ class ActivePlayback(
     if (
       actual.bookId == to.bookId && actual.chapterId == to.chapterId && abs(actual.time - time) <= 1
     ) {
-      historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.OtherDevice, from, to)
+      historyRecorder.record(
+        target.historyJumpType(from, time),
+        ListeningEvent.Source.OtherDevice,
+        from,
+        to,
+      )
     } else {
       positionUpdater.saveCurrentPosition()
     }
