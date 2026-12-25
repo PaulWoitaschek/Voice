@@ -634,6 +634,35 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `a bookmark jump overrides a pending headset skip`() = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    val interval = CompletableDeferred<Duration>()
+    every { seekTimeStore.data } returns flow { emit(interval.await()) }
+    withAppController { app ->
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      sessionController.seekToNext()
+      runControllerCommands()
+      assertEquals(1, player.pendingSeeks)
+
+      every { commandSourceResolver.current() } returns null
+      app.jumpToBookmark(bookId, 15_000, chapters.last().id)
+      awaitSkip()
+      player.shouldHavePosition(1, 15_000)
+      interval.complete(20.seconds)
+      awaitSkip()
+
+      player.shouldHavePosition(1, 15_000)
+      assertEquals(75_000L, currentBook.position)
+      assertFalse(player.playWhenReady)
+      assertEquals(0, player.pendingSeeks)
+      assertEquals(ListeningEvent.Type.BookmarkJump, historyEvents.single().type)
+    }
+  }
+
+  @Test
   fun `a bookmark jump after pause cancels a delayed auto rewind`() = scope.runTest {
     withPausedBook { app, book ->
       player.seekTo(0, 15_000)

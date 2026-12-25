@@ -441,6 +441,7 @@ class PlayerControllerImpl(
           to = PlaybackPosition(bookId, id, destination),
         )
       }
+      if (type == ListeningEvent.Type.BookmarkJump) player.cancelPendingSeeks()
       player.seekTo(target.index, offset)
     }
 

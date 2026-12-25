@@ -46,7 +46,8 @@ Each player owns its pending seeks. Replacing the playlist invalidates them even
 
 | When this happens | What happens to earlier work |
 | --- | --- |
-| Jump to a bookmark or skip | Cancel a pending automatic rewind. Count each skip. |
+| Jump to a bookmark | Discard pending skips from the media session and cancel automatic rewind. |
+| Skip | Cancel a pending automatic rewind. Count each skip. |
 | Mark a book | Cancel pending position commands from the app and widget for that book. Discard old readings only after a successful save. |
 | Change speed or gain | Keep a pending position import. |
 | Switch books | Cancel pending commands for other books that need a connection. A command for the selection cannot switch back. |
