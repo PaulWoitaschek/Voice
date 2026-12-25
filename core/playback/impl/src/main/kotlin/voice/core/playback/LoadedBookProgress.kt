@@ -12,16 +12,22 @@ import voice.core.data.repo.BookRepository
 import voice.core.playback.playstate.PositionUpdater
 import voice.core.playback.session.ActivePlayback
 
+enum class LoadedProgressResult {
+  NotLoaded,
+  Rejected,
+  Saved,
+}
+
 @SingleIn(AppScope::class)
 @Inject
 class LoadedBookProgress(
   private val bookRepository: BookRepository,
   private val coordinator: PlaybackCoordinator,
 ) {
-  suspend fun applyIfLoaded(position: RemotePosition): RemotePositionResult? {
-    if (!coordinator.loadedOrBusy(position.book.content)) return null
+  suspend fun applyIfLoaded(position: RemotePosition): LoadedProgressResult {
+    if (!coordinator.loadedOrBusy(position.book.content)) return LoadedProgressResult.NotLoaded
     return withContext(Dispatchers.Main.immediate) {
-      val session = coordinator.session ?: return@withContext null
+      val session = coordinator.session ?: return@withContext LoadedProgressResult.NotLoaded
       applyLoaded(session, position)
     }
   }
@@ -29,46 +35,47 @@ class LoadedBookProgress(
   private suspend fun applyLoaded(
     session: ActivePlayback,
     position: RemotePosition,
-  ): RemotePositionResult? {
+  ): LoadedProgressResult {
     val book = position.book
-    val from = session.position() ?: return null
-    if (from.bookId != book.id || from.chapterId !in book.content.chapters) return null
-    val target = session.target(position) ?: return RemotePositionResult.LocalChange
+    val from = session.position() ?: return LoadedProgressResult.NotLoaded
+    if (from.bookId != book.id || from.chapterId !in book.content.chapters)
+      return LoadedProgressResult.NotLoaded
+    val target = session.target(position) ?: return LoadedProgressResult.Rejected
     if (
       coordinator.busy(book.id) ||
         !position.startsAt(from, session.player.playbackFacts().ended) ||
         !session.readyAt(from, target)
     )
-      return RemotePositionResult.LocalChange
+      return LoadedProgressResult.Rejected
 
     val updater = session.positionUpdater
     updater.trackPositionChanges()
-    val result = saveProgress { saveLoaded(position, updater) } ?: return RemotePositionResult.Retry
-    if (result != RemotePositionResult.Applied) return result
+    if (saveProgress { saveLoaded(position, updater) } != true) return LoadedProgressResult.Rejected
 
-    if (coordinator.session !== session || session.position()?.bookId != book.id) return result
+    if (coordinator.session !== session || session.position()?.bookId != book.id)
+      return LoadedProgressResult.Saved
     if (!updater.blocksImport(book.id) && session.readyAt(from, target)) {
       session.seek(position, from, target)
     } else if (session.position() == from) {
       updater.saveCurrentPosition()
     }
-    return result
+    return LoadedProgressResult.Saved
   }
 
   private suspend fun saveLoaded(
     position: RemotePosition,
     updater: PositionUpdater,
-  ): RemotePositionResult {
+  ): Boolean {
     val request = currentCoroutineContext()
-    var result = RemotePositionResult.Retry
+    var saved = false
     // order: Cancellation after a commit must not leave the player at the previous position.
     withContext(NonCancellable) {
       bookRepository.updateBook(position.book.id) { current ->
         request.ensureActive()
-        result = position.check(current, blocked = updater.blocksImport(current.id))
-        if (result == RemotePositionResult.Applied) position.applyTo(current) else current
+        saved = position.canApplyTo(current, blocked = updater.blocksImport(current.id))
+        if (saved) position.applyTo(current) else current
       }
     }
-    return result
+    return saved
   }
 }

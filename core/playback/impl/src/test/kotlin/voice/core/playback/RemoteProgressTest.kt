@@ -21,27 +21,21 @@ import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
+import voice.core.data.withProgress
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.session.search.book
 
 class RemoteProgressTest {
-  private val chapter =
+  private val first =
     Chapter(
       id = ChapterId("chapter"),
       name = "Chapter",
-      duration = 100_000,
+      duration = 60_000,
       fileLastModified = Instant.fromEpochMilliseconds(0),
       markData = emptyList(),
       fileSize = 0,
     )
-  private val original = book(listOf(chapter))
-  private val proposal =
-    RemotePosition(
-      original,
-      ReadingProgress.InProgress(BookPosition(chapter.id, 30_000)),
-      Instant.fromEpochSeconds(42),
-    )
-  private val first = chapter.copy(duration = 60_000)
+  private val playedAt = Instant.fromEpochSeconds(42)
   private val second = first.copy(id = ChapterId("second"))
   private var current = book(listOf(first, second))
   private val repo =
@@ -65,38 +59,57 @@ class RemoteProgressTest {
     RemotePosition(
       current,
       ReadingProgress.InProgress(BookPosition(second.id, positionMs)),
-      proposal.playedAt,
+      playedAt,
     )
 
   @Test
   fun `a book first played on another device starts at the local default speed`() = runTest {
     val jump = jumpToSecondChapter(20_000)
-    assertEquals(RemotePositionResult.Applied, progress.apply(listOf(jump))[current.id])
+    assertEquals(setOf(current.id), progress.apply(listOf(jump)))
     assertEquals(80_000L, current.position)
     assertEquals(1.75F, current.content.playbackSpeed)
   }
 
   @Test
-  fun `a failed write for an unloaded book returns Retry`() = runTest {
+  fun `a failed write for an unloaded book leaves it unconfirmed`() = runTest {
     coEvery { repo.updateBooks(setOf(current.id), any()) } throws SQLiteFullException()
     val jump = jumpToSecondChapter(20_000)
-    assertEquals(RemotePositionResult.Retry, progress.apply(listOf(jump))[current.id])
+    assertEquals(emptySet(), progress.apply(listOf(jump)))
     coVerify(exactly = 1) { repo.updateBooks(setOf(current.id), any()) }
   }
 
   @Test
-  fun `a status change can arrive at the same position but cannot replace a newer status`() {
-    val atStart = proposal.copy(progress = ReadingProgress.InProgress(BookPosition(chapter.id, 0)))
-    val content = original.content
-    assertEquals(RemotePositionResult.Applied, atStart.check(content, blocked = false))
-    val updated = atStart.applyTo(content)
-    assertEquals(0L, updated.positionInChapter)
-    assertEquals(BookCategory.CURRENT, updated.status)
-    assertEquals(
-      RemotePositionResult.LocalChange,
-      atStart.check(content.copy(status = BookCategory.FINISHED), blocked = false),
-    )
+  fun `a missing book cannot confirm even an unchanged position`() = runTest {
+    val unchanged = RemotePosition(current, ReadingProgress.NotStarted, playedAt)
+    coEvery { repo.get(current.id) } returns null
+
+    assertEquals(emptySet(), progress.apply(listOf(unchanged)))
   }
+
+  @Test
+  fun `a local seek to the proposed position takes priority over confirmation`() = runTest {
+    val jump = jumpToSecondChapter(20_000)
+    current = current.update {
+      it.withProgress(jump.progress).copy(lastPlayedAt = playedAt + 1.seconds)
+    }
+
+    assertEquals(emptySet(), progress.apply(listOf(jump)))
+  }
+
+  @Test
+  fun `a status change can arrive at the same position but cannot replace a newer status`() =
+    runTest {
+      val atStart =
+        RemotePosition(current, ReadingProgress.InProgress(BookPosition(first.id, 0)), playedAt)
+      assertEquals(setOf(current.id), progress.apply(listOf(atStart)))
+      assertEquals(0L, current.position)
+      assertEquals(BookCategory.CURRENT, current.content.status)
+
+      val repeat = atStart.copy(book = current)
+      current = current.update { it.withProgress(ReadingProgress.Finished) }
+      assertEquals(emptySet(), progress.apply(listOf(repeat)))
+      assertEquals(BookCategory.FINISHED, current.content.status)
+    }
 
   @Test
   fun `a queued import retries when the same files change length`() = runTest {
@@ -113,7 +126,7 @@ class RemoteProgressTest {
       result
     }
 
-    assertEquals(RemotePositionResult.Retry, queued.await()[current.id])
+    assertEquals(emptySet(), queued.await())
     assertEquals(5_000L, current.position)
     val retry =
       RemotePosition(
@@ -121,38 +134,41 @@ class RemoteProgressTest {
         ReadingProgress.InProgress(BookPosition(first.id, 70_000)),
         jump.playedAt,
       )
-    assertEquals(RemotePositionResult.Applied, progress.apply(listOf(retry))[current.id])
+    assertEquals(setOf(current.id), progress.apply(listOf(retry)))
     assertEquals(70_000L, current.position)
   }
 
   @Test
   fun `only a position change for the same book blocks an import`() = runTest {
-    coordinator.order.loadedCommand(original.id, CommandEffect.Settings) {
-      assertFalse(coordinator.busy(original.id))
+    coordinator.order.loadedCommand(current.id, CommandEffect.Settings) {
+      assertFalse(coordinator.busy(current.id))
     }
-    coordinator.order.loadedCommand(original.id, CommandEffect.Position) {
-      assertTrue(coordinator.busy(original.id))
+    coordinator.order.loadedCommand(current.id, CommandEffect.Position) {
+      assertTrue(coordinator.busy(current.id))
       assertFalse(coordinator.busy(BookId("other")))
     }
   }
 
   @Test
-  fun `a local speed change leaves the position import independent of speed`() {
-    val local = original.content.copy(playbackSpeed = 1.25F)
-    assertEquals(RemotePositionResult.Applied, proposal.check(local, blocked = false))
-    val saved = proposal.applyTo(local)
-    assertEquals(1.25F, saved.playbackSpeed)
-    assertEquals(30_000L, saved.positionInChapter)
-    val samePlace = proposal.copy(book = original.update { saved })
-    assertEquals(
-      RemotePositionResult.AlreadyCurrent,
-      samePlace.check(saved.copy(playbackSpeed = 2F), blocked = false),
-    )
+  fun `a local speed change leaves the position import independent of speed`() = runTest {
+    val jump = jumpToSecondChapter(30_000)
+    current = current.update { it.copy(playbackSpeed = 1.25F) }
+    assertEquals(setOf(current.id), progress.apply(listOf(jump)))
+    assertEquals(1.25F, current.content.playbackSpeed)
+    assertEquals(30_000L, current.content.positionInChapter)
+
+    val samePlace = jump.copy(book = current, playedAt = playedAt + 1.seconds)
+    current = current.update { it.copy(playbackSpeed = 2F) }
+    assertEquals(setOf(current.id), progress.apply(listOf(samePlace)))
+    assertEquals(2F, current.content.playbackSpeed)
+    assertEquals(playedAt, current.content.lastPlayedAt)
+    coVerify(exactly = 1) { repo.updateBooks(any(), any()) }
   }
 
   @Test
-  fun `a local seek wins even if it went back to the same time`() {
-    val local = original.content.copy(lastPlayedAt = proposal.playedAt + 1.seconds)
-    assertEquals(RemotePositionResult.LocalChange, proposal.check(local, blocked = false))
+  fun `a local seek wins even if it went back to the same time`() = runTest {
+    val jump = jumpToSecondChapter(30_000)
+    current = current.update { it.copy(lastPlayedAt = playedAt + 1.seconds) }
+    assertEquals(emptySet(), progress.apply(listOf(jump)))
   }
 }

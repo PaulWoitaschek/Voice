@@ -163,12 +163,12 @@ For example, A pauses at 0:00. A tablet proposes 1:20. The listener skips forwar
 The skip starts at the visible 0:00. Voice saves 0:20 and adds no jump to 1:20.
 If the listener starts B instead, A can keep the import without moving B.
 
-| Result | Meaning |
-| --- | --- |
-| `Applied` | Voice saved the proposal. A later local command can still change the position. |
-| `AlreadyCurrent` | The saved position and status already match. |
-| `LocalChange` | Local playback or a data change blocked the import. |
-| `Retry` | Read fresh data on the next sync. The files changed or the save failed. |
+`RemoteProgress.apply` returns the set of book IDs that sync can confirm.
+Voice includes a book if it saved the proposal or the position and status already matched.
+A matching proposal causes no write, seek or history entry.
+Voice excludes missing books, proposals that fail a check and writes that fail.
+A failed batch does not affect a separate save for the loaded book.
+A later local command can still change a saved position.
 
 ## Folder sync
 
@@ -236,7 +236,7 @@ Wait for local writes and save active playback before sending the stored positio
 If a paused seek fails to save, the loaded player keeps the latest write with its original time.
 Retry it before comparing progress, even when storage still matches the last confirmation.
 If the retry fails, skip the report and confirmation for this book. A later sync can try again.
-A reply confirms only the position sent. Confirm imports only for `Applied` or `AlreadyCurrent`.
+A reply confirms only the position sent. Confirm imports only for the IDs that `RemoteProgress.apply` returns.
 If a confirmation arrived during a server read, read that book again.
 For example, an old reply with 10:00 cannot undo a confirmed rewind to 8:00.
 

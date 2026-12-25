@@ -37,9 +37,9 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.data.syncKey
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
+import voice.core.playback.LoadedProgressResult
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.RemotePosition
-import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
@@ -54,7 +54,7 @@ class FolderSyncTest {
   private val coordinator = PlaybackCoordinator(playStateManager, mockk(relaxUnitFun = true))
   private val loadedProgress =
     mockk<LoadedBookProgress> {
-      coEvery { applyIfLoaded(any()) } returns null
+      coEvery { applyIfLoaded(any()) } returns LoadedProgressResult.NotLoaded
     }
   private val currentBookStore = MemoryDataStore<BookId?>(null)
   private val scannerActive = MutableStateFlow(false)
@@ -200,7 +200,7 @@ class FolderSyncTest {
               status = BookCategory.CURRENT,
             )
           }
-          null
+          LoadedProgressResult.NotLoaded
         }
 
       folderSync(repo).sync()
@@ -254,7 +254,7 @@ class FolderSyncTest {
   fun `a rejected jump keeps the local place and speed`() = scope.runTest {
     val book = book(lastPlayedAt = 1000)
     val repo = MemoryBookRepository(book)
-    coEvery { loadedProgress.applyIfLoaded(any()) } returns RemotePositionResult.LocalChange
+    coEvery { loadedProgress.applyIfLoaded(any()) } returns LoadedProgressResult.Rejected
     otherDevice(book, SyncedBook(place = place()))
 
     folderSync(repo).sync()
@@ -434,7 +434,7 @@ class FolderSyncTest {
               lastPlayedAt = playedAt,
             )
           }
-          RemotePositionResult.Applied
+          LoadedProgressResult.Saved
         }
 
       val sync = folderSync(repo)
@@ -469,7 +469,7 @@ class FolderSyncTest {
     } coAnswers
       {
         duringSync(book, repo)
-        null
+        LoadedProgressResult.NotLoaded
       }
     otherDevice(book, SyncedBook(place = place()))
     folderSync(repo).sync()
