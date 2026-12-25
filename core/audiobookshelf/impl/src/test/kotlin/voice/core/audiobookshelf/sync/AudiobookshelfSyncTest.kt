@@ -509,7 +509,6 @@ class AudiobookshelfSyncTest {
         createSync(
           BookmarkSync(
             mockk { every { authenticatedApi(account) } returns api },
-            books,
             notes,
             SyncedBookmarksStore(MemoryDataStore(emptyMap())),
             accountStore,
@@ -532,6 +531,7 @@ class AudiobookshelfSyncTest {
       try {
         sync.syncNow(account)
         coVerify(exactly = 0) {
+          val _ = notes.bookmarks(any())
           val _ = notes.replaceBookmark(any(), any())
         }
         coVerify { progressSync.syncAll(account, secondProgress, 0L, pendingFiles = setOf(old.id)) }
@@ -634,6 +634,29 @@ class AudiobookshelfSyncTest {
     trigger()
     withTimeout(5_000) { syncJob.await().join() }
     coVerify(exactly = expected) { librarySync.sync(account, any(), any()) }
+  }
+
+  @Test
+  fun `a forced sync waits for the running bookmark sync`() = runBlocking {
+    val started = CompletableDeferred<Job>()
+    val resume = CompletableDeferred<Unit>()
+    coEvery { bookmarkSync.sync(account, bookmarks, emptyList()) } coAnswers
+      {
+        started.complete(currentCoroutineContext().job)
+        resume.await()
+      }
+
+    try {
+      sync.sync(force = true)
+      val running = withTimeout(5_000) { started.await() }
+      sync.sync(force = true)
+      coVerify(exactly = 1) { librarySync.sync(account, any(), any()) }
+      resume.complete(Unit)
+      withTimeout(5_000) { running.join() }
+      coVerify(exactly = 2) { bookmarkSync.sync(account, bookmarks, emptyList()) }
+    } finally {
+      sync.cancel()
+    }
   }
 
   @Test

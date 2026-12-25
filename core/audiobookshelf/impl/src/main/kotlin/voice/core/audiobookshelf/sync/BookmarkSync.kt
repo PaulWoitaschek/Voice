@@ -1,14 +1,10 @@
 package voice.core.audiobookshelf.sync
 
-import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
 import java.io.IOException
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import retrofit2.Response
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
@@ -21,38 +17,32 @@ import voice.core.audiobookshelf.itemId
 import voice.core.data.Book
 import voice.core.data.Bookmark
 import voice.core.data.markForPosition
-import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 
 /**
  * format: Brings bookmarks over in both directions. The server only knows a time and a title, so a
  * bookmark is identified by its book and the second it points to.
  */
-@SingleIn(AppScope::class)
 @Inject
 internal class BookmarkSync(
   private val http: AudiobookshelfHttp,
-  private val bookRepository: BookRepository,
   private val bookmarkRepo: BookmarkRepo,
   private val syncedBookmarksStore: SyncedBookmarksStore,
   private val accountStore: AccountStore,
 ) {
 
-  private val mutex = Mutex()
-
   suspend fun sync(
     account: Account,
     serverBookmarks: List<AbsBookmark>,
-    books: List<Book>? = null,
-  ) = mutex.withLock {
-    if (!accountStore.isCurrent(account)) return@withLock
+    books: List<Book>,
+  ) {
+    if (!accountStore.isCurrent(account)) return
     val api = http.authenticatedApi(account)
-    val remoteBooks = books ?: bookRepository.all()
     val serverByItem = serverBookmarks.groupBy { it.libraryItemId }
     val synced = syncedBookmarksStore.data.first().toMutableMap()
     val syncedByBook = synced.keys.groupBy { it.substringBeforeLast('@') }
     try {
-      remoteBooks.forEach { book ->
+      books.forEach { book ->
         val itemId = account.itemId(book.id) ?: return@forEach
         val server = serverByItem[itemId].orEmpty()
         val previousKeys = syncedByBook[book.id.value].orEmpty()
