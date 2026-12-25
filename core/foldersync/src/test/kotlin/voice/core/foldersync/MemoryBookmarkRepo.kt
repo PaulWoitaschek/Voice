@@ -22,6 +22,11 @@ class MemoryBookmarkRepo(vararg bookmarks: Bookmark) : BookmarkRepo {
     bookmarks.update { bookmarks -> bookmarks.filterNot { it.id == bookmark.id } + bookmark }
   }
 
+  override suspend fun updateBookmark(
+    id: Bookmark.Id,
+    update: (Bookmark) -> Bookmark,
+  ): Unit = error("Sync must check the expected bookmark")
+
   override suspend fun replaceBookmark(
     expected: Bookmark?,
     replacement: Bookmark?,
