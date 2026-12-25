@@ -274,7 +274,7 @@ internal abstract class VoicePlayerFixture(
   }
 
   protected suspend fun RemoteProgress.apply(position: RemotePosition) =
-    apply(listOf(position)).getValue(position.book.id)
+    position.book.id in apply(listOf(position))
 
   protected fun Book.remoteJump(time: Long = 20_000) =
     RemotePosition(
