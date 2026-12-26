@@ -27,6 +27,8 @@ import voice.core.logging.api.Logger
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
+import voice.core.settings.AudioSeriesStore
+import voice.core.settings.StoredAudioSeries
 
 private val READ_EVERY = 1.days
 
@@ -57,7 +59,7 @@ class AudioSeriesRefresh(
       val cover = source?.coverUrl ?: stored?.coverUrl ?: return
       // order: count the attempt before the request, even if another player screen opens
       val series = StoredAudioSeries(url, cover, now, stored?.guidByUrl.orEmpty())
-      store.updateData { it + (identifier to series) }
+      store.put(identifier, series)
       series
     }
     val feed = catalog.feed(series.feedUrl) ?: return
@@ -144,10 +146,7 @@ class AudioSeriesRefresh(
         }
         .toMap()
     if (updatedGuids != series.guidByUrl) {
-      store.updateData { all ->
-        if (all[identifier] == series) all + (identifier to series.copy(guidByUrl = updatedGuids))
-        else all
-      }
+      store.updateGuidsIfUnchanged(identifier, series, updatedGuids)
     }
   }
 }

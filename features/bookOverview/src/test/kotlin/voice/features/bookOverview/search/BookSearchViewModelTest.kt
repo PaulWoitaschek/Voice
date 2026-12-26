@@ -624,7 +624,8 @@ class BookSearchViewModelTest {
       navigator = navigator,
       playerController = playerController,
       playStateManager = PlayStateManager(),
-      currentBookStore = CurrentBookStore(currentBookStore) { true },
+      currentBookStore =
+        CurrentBookStore(currentBookStore.data, currentBookStore::updateData) { true },
       lastResults = lastResults,
       serverLibrary =
         mockk {

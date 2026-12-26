@@ -19,6 +19,7 @@ import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.repo.ListeningSummary
 import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
+import voice.core.settings.SupportCardAnsweredStore
 import voice.features.bookOverview.MemoryStore
 
 class SupportCardTest {
@@ -108,8 +109,9 @@ class SupportCardTest {
     supporter: SupporterStatus = SupporterStatus(),
   ): SupportCard {
     return SupportCard(
-      answeredStore = SupportCardAnsweredStore(answered),
-      supporterStatusStore = SupporterStatusStore(MemoryStore(supporter)),
+      answeredStore = SupportCardAnsweredStore(answered.data, answered::updateData),
+      supporterStatusStore =
+        MemoryStore(supporter).let { SupporterStatusStore(it.data, it::updateData) },
       statsRepo =
         mockk<ListeningStatsRepo> {
           coEvery { summary(any(), any()) } returns

@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import voice.core.logging.api.Logger
+import voice.core.settings.CoverSeedColorsStore
 
 val LocalCoverSeedColors = staticCompositionLocalOf<CoverSeedColors?> { null }
 
@@ -66,7 +67,7 @@ class CoverSeedColors(
         memory.putIfAbsent(cover, if (argb == NO_COLOR) Color.Unspecified else Color(argb))
       }
       scope.launch(Dispatchers.IO) {
-        persist { stored -> stored.filterKeys(::coverExists) }
+        persist { store.retain(::coverExists) }
       }
     }
 
@@ -101,16 +102,14 @@ class CoverSeedColors(
       } ?: Color.Unspecified
     memory[cover] = color
     scope.launch {
-      persist { stored ->
-        stored + (cover to if (color.isSpecified) color.toArgb() else NO_COLOR)
-      }
+      persist { store.put(cover, if (color.isSpecified) color.toArgb() else NO_COLOR) }
     }
     return color
   }
 
-  private suspend fun persist(transform: (Map<String, Int>) -> Map<String, Int>) {
+  private suspend fun persist(write: suspend () -> Unit) {
     try {
-      store.updateData(transform)
+      write()
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {

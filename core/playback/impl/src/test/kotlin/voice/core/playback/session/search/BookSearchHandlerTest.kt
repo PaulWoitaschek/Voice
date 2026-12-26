@@ -34,7 +34,11 @@ class BookSearchHandlerTest {
   init {
     coEvery { repo.all() } coAnswers { listOf(anotherBook, bookToFind) }
 
-    searchHandler = BookSearchHandler(repo, CurrentBookStore(currentBookId) { true })
+    searchHandler =
+      BookSearchHandler(
+        repo,
+        CurrentBookStore(currentBookId.data, currentBookId::updateData) { true },
+      )
   }
 
   @Test

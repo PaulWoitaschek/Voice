@@ -47,9 +47,7 @@ import voice.core.freebooks.AudioSeriesRefresh
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
-import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlayerController
-import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.Jump
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
@@ -57,10 +55,14 @@ import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.withDefaultSpeed
+import voice.core.settings.LastPlaybackSpeedSetting
+import voice.core.settings.PlayerTimes
+import voice.core.settings.PlayerTimesSetting
+import voice.core.settings.SeekTimeSetting
+import voice.core.settings.SleepTimerPreferenceSetting
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerMode.TimedWithDuration
-import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.sleeptimer.SleepTimerState
 import voice.core.ui.formatTime
 import voice.features.playbackScreen.batteryOptimization.BatteryOptimization
@@ -79,14 +81,14 @@ class BookPlayViewModel(
   private val volumeGainFormatter: VolumeGainFormatter,
   private val batteryOptimization: BatteryOptimization,
   private val dispatcherProvider: DispatcherProvider,
-  private val sleepTimerPreferenceStore: SleepTimerPreferenceStore,
-  private val seekTimeStore: SeekTimeStore,
+  private val sleepTimerPreferenceSetting: SleepTimerPreferenceSetting,
+  private val seekTimeSetting: SeekTimeSetting,
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
   private val historyRecorder: ListeningHistoryRecorder,
   private val clock: Clock,
   private val serverLibrary: ServerLibrary,
-  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
-  private val playerTimesStore: PlayerTimesStore,
+  private val lastPlaybackSpeedSetting: LastPlaybackSpeedSetting,
+  private val playerTimesSetting: PlayerTimesSetting,
   private val analytics: Analytics,
   private val audioSeriesRefresh: AudioSeriesRefresh,
   @Assisted private val bookId: BookId,
@@ -111,8 +113,8 @@ class BookPlayViewModel(
     val kioskMode = remember { kioskModeFeatureFlag.get() }
     if (kioskMode) return kioskModeViewState()
 
-    val defaultSpeed = lastPlaybackSpeedStore.flow.collectAsState().value
-    val times = playerTimesStore.flow.collectAsState().value ?: return null
+    val defaultSpeed = lastPlaybackSpeedSetting.flow.collectAsState().value
+    val times = playerTimesSetting.flow.collectAsState().value ?: return null
     val persistedBook =
       remember(bookId) {
           bookRepository.flow(bookId).filterNotNull()
@@ -145,7 +147,7 @@ class BookPlayViewModel(
       }
 
     val sleepTime = remember { sleepTimer.state }.collectAsState().value
-    val skipAmount = seekTimeStore.flow.collectAsState().value ?: return null
+    val skipAmount = seekTimeSetting.flow.collectAsState().value ?: return null
     val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
     LaunchedEffect(
       book.chapters,
@@ -267,8 +269,8 @@ class BookPlayViewModel(
   }
 
   fun onTimesChange(change: (PlayerTimes) -> PlayerTimes) {
-    val times = playerTimesStore.flow.value ?: return
-    playerTimesStore.value = change(times)
+    val times = playerTimesSetting.flow.value ?: return
+    playerTimesSetting.value = change(times)
   }
 
   fun dismissDialog() {
@@ -284,15 +286,16 @@ class BookPlayViewModel(
   }
 
   private fun adjustSleepTime(change: Duration) {
-    val preference = sleepTimerPreferenceStore.value
+    val preference = sleepTimerPreferenceSetting.value
     val time = (preference.duration + change).coerceAtLeast(1.minutes)
-    sleepTimerPreferenceStore.value = preference.copy(duration = time, autoSleepDuration = time)
+    sleepTimerPreferenceSetting.value = preference.copy(duration = time, autoSleepDuration = time)
     dialogState.value = BookPlayDialogViewState.SleepTimer(SleepTimerViewState(time))
   }
 
   fun onAcceptSleepTime(time: Duration) {
     sleepTimer.enable(TimedWithDuration(time))
-    sleepTimerPreferenceStore.value = sleepTimerPreferenceStore.value.copy(autoSleepDuration = time)
+    sleepTimerPreferenceSetting.value =
+      sleepTimerPreferenceSetting.value.copy(autoSleepDuration = time)
     dismissDialog()
   }
 
@@ -373,7 +376,7 @@ class BookPlayViewModel(
   fun onPlaybackSpeedIconClick() {
     scope.launch {
       val playbackSpeed =
-        currentBook()?.withDefaultSpeed { lastPlaybackSpeedStore.await() }?.content?.playbackSpeed
+        currentBook()?.withDefaultSpeed { lastPlaybackSpeedSetting.await() }?.content?.playbackSpeed
           ?: return@launch
       dialogState.value = BookPlayDialogViewState.SpeedDialog(playbackSpeed)
     }
@@ -442,7 +445,7 @@ class BookPlayViewModel(
           BookPlayDialogViewState.SleepTimer(
             viewState =
               SleepTimerViewState(
-                customSleepTime = sleepTimerPreferenceStore.await().duration,
+                customSleepTime = sleepTimerPreferenceSetting.await().duration,
               ),
           )
       }

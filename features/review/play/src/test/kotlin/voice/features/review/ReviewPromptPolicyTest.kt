@@ -9,6 +9,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import voice.core.data.BookId
 import voice.core.data.repo.FinishedBook
+import voice.core.settings.ReviewPromptState
 
 class ReviewPromptPolicyTest {
 

@@ -30,6 +30,8 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
+import voice.core.settings.AudioSeriesStore
+import voice.core.settings.StoredAudioSeries
 
 class FreeBookLibraryTest {
 
@@ -37,7 +39,8 @@ class FreeBookLibraryTest {
   private val chapterRepo = mockk<ChapterRepo>(relaxUnitFun = true)
   private val downloads = mockk<ServerDownloads>(relaxUnitFun = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = CurrentBookStore(MemoryStore<BookId?>(null)) { true }
+  private val currentBookStore =
+    MemoryStore<BookId?>(null).let { CurrentBookStore(it.data, it::updateData) { true } }
 
   // mirror: writes like [BookRepositoryImpl.updateBooks]
   private val bookRepository =
@@ -48,7 +51,8 @@ class FreeBookLibraryTest {
           contentRepo.get(firstArg())?.let { contentRepo.put(update(it)) }
         }
     }
-  private val seriesStore = AudioSeriesStore(MemoryStore(emptyMap<String, StoredAudioSeries>()))
+  private val series = MemoryStore(emptyMap<String, StoredAudioSeries>())
+  private val seriesStore = AudioSeriesStore(series.data, series::updateData)
   private val clock =
     object : Clock {
       override fun now() = Instant.fromEpochMilliseconds(1_000_000)

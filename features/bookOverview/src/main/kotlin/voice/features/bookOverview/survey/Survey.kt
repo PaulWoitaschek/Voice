@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import voice.core.analytics.api.Analytics
 import voice.core.common.AppInfoProvider
+import voice.core.settings.HandledSurveysStore
 
 @Inject
 class Survey(
@@ -58,8 +59,7 @@ class Survey(
     url: String,
     action: String,
   ) {
-    val today = today()
-    handledSurveysStore.updateData { it + (url to today) }
+    handledSurveysStore.markHandled(url, today())
     analytics.event(name = "survey_card", params = mapOf("action" to action))
   }
 

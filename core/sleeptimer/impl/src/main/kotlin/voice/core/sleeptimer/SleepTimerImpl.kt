@@ -31,6 +31,8 @@ import voice.core.playback.ListeningTime
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PlayStateManager.PlayState.Playing
+import voice.core.settings.FadeOutSetting
+import voice.core.settings.SleepTimerPreferenceSetting
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -39,9 +41,9 @@ internal constructor(
   private val playStateManager: PlayStateManager,
   private val listeningTime: ListeningTime,
   private val shakeDetector: ShakeDetector,
-  private val sleepTimerPreferenceStore: SleepTimerPreferenceStore,
+  private val sleepTimerPreferenceSetting: SleepTimerPreferenceSetting,
   private val playerController: PlayerController,
-  private val fadeOutStore: FadeOutStore,
+  private val fadeOutSetting: FadeOutSetting,
   dispatcherProvider: DispatcherProvider,
   private val tracker: SleepTimerTracker,
 ) : SleepTimer {
@@ -66,7 +68,7 @@ internal constructor(
         is SleepTimerMode.TimedWithDuration -> startCountdown(mode.duration)
         SleepTimerMode.TimedWithDefault -> {
           // product: the default duration is only used when the sleep timer turns on by itself
-          val preference = sleepTimerPreferenceStore.await()
+          val preference = sleepTimerPreferenceSetting.await()
           startCountdown(preference.autoSleepDuration ?: preference.duration)
         }
         SleepTimerMode.EndOfChapter -> state.value = SleepTimerState.Enabled.WithEndOfChapter
@@ -88,7 +90,7 @@ internal constructor(
     state.value = SleepTimerState.Enabled.WithDuration(duration)
     playerController.setVolume(1F)
 
-    val fadeOutDuration = fadeOutStore.await()
+    val fadeOutDuration = fadeOutSetting.await()
     val trigger = coroutineScope {
       // product: Only listen from the fade-out on, so turning over in bed while falling asleep
       // doesn't restart the timer

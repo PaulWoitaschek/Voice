@@ -60,7 +60,8 @@ class FindBooksViewModelTest {
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val findBooksExperiment = mockk<FindBooksExperiment>(relaxUnitFun = true)
-  private val folderContents = FolderContentStore(MemoryStore(emptyMap<Uri, FolderContent>()))
+  private val folderContents =
+    MemoryStore(emptyMap<Uri, FolderContent>()).let { FolderContentStore(it.data, it::updateData) }
   private val tags = mutableMapOf<Uri, BookPreview>()
   private val bookPreviewer =
     mockk<BookPreviewer>().also { previewer ->

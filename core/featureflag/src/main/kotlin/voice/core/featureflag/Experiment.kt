@@ -4,43 +4,15 @@ import android.app.Application
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
 import voice.core.analytics.api.Analytics
-import voice.core.datastore.Store
-import voice.core.datastore.StoreFactory
 import voice.core.initializer.AppInitializer
-
-@Serializable
-enum class Assignment {
-  NotAssigned,
-  Excluded,
-  Control,
-  Test,
-}
-
-@SingleIn(AppScope::class)
-class ExperimentStore(store: Store<Map<String, Assignment>>) :
-  Store<Map<String, Assignment>> by store {
-
-  @Inject
-  constructor(
-    factory: StoreFactory,
-  ) : this(
-    factory.create(
-      serializer = MapSerializer(String.serializer(), Assignment.serializer()),
-      defaultValue = emptyMap(),
-      fileName = "experiments",
-    ),
-  )
-}
+import voice.core.settings.Assignment
+import voice.core.settings.ExperimentStore
 
 class Experiment(
   private val flag: FeatureFlag<Boolean>,
@@ -73,14 +45,14 @@ class Experiment(
           else -> null
         }
       if (settled != null) {
-        val _ = store.updateData { if (key in it) it else it + (key to settled) }
+        store.assignIfUnset(key, settled)
       }
     }
     return assignment.first()
   }
 
   suspend fun excludeIfNotAssigned(): Assignment {
-    val _ = store.updateData { if (key in it) it else it + (key to Assignment.Excluded) }
+    store.assignIfUnset(key, Assignment.Excluded)
     return assignment.first()
   }
 }

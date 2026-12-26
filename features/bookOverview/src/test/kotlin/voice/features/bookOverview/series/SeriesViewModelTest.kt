@@ -323,7 +323,8 @@ class SeriesViewModelTest {
         },
       navigator = navigator,
       playerController = playerController,
-      currentBookStore = CurrentBookStore(currentBookStore) { true },
+      currentBookStore =
+        CurrentBookStore(currentBookStore.data, currentBookStore::updateData) { true },
       playStateManager = PlayStateManager(playState),
       serverLibrary =
         mockk {

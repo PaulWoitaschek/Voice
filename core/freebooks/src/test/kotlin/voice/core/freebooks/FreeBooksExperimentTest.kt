@@ -16,15 +16,16 @@ import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.folders.AudiobookFolders
-import voice.core.featureflag.Assignment
-import voice.core.featureflag.ExperimentStore
 import voice.core.featureflag.FeatureFlagFactory
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.settings.Assignment
+import voice.core.settings.ExperimentStore
 
 class FreeBooksExperimentTest {
 
   private val flag = MemoryFeatureFlag(false, key = "free_audiobooks")
-  private val store = ExperimentStore(MemoryStore<Map<String, Assignment>>(emptyMap()))
+  private val memory = MemoryStore(emptyMap<String, Assignment>())
+  private val store = ExperimentStore(memory.data, memory::updateData)
   private var hasFolders = false
   private var hasServer = false
   private val audiobookFolders =

@@ -2,24 +2,15 @@ package voice.core.featureflag
 
 import io.mockk.every
 import io.mockk.mockk
-import java.util.concurrent.Executors
-import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.serializer
-import voice.core.datastore.jsonFileStore
 import voice.core.remoteconfig.api.RemoteConfig
+import voice.core.settings.FeatureFlagOverride
+import voice.core.settings.FeatureFlagOverridesStore
 
 class FeatureFlagFactoryTest {
 
@@ -29,25 +20,18 @@ class FeatureFlagFactoryTest {
   }
 
   private val remoteConfig = mockk<RemoteConfig>()
-  private val overridesStore = MemoryStore<Map<String, FeatureFlagOverride>>(emptyMap())
+  private val memory = MemoryStore(emptyMap<String, FeatureFlagOverride>())
+  private val overridesStore = FeatureFlagOverridesStore(memory.data, memory::updateData)
 
   private fun TestScope.styleFlag(remoteValue: String): FeatureFlag<Style> {
     every { remoteConfig.string("style", "") } returns remoteValue
-    return FeatureFlagFactory(
-        remoteConfig,
-        FeatureFlagOverridesStore(overridesStore),
-        backgroundScope,
-      )
+    return FeatureFlagFactory(remoteConfig, overridesStore, backgroundScope)
       .enum(key = "style", description = "", defaultValue = Style.Classic, entries = Style.entries)
   }
 
   private fun TestScope.booleanFlag(remoteValue: String): FeatureFlag<Boolean> {
     every { remoteConfig.string("flag", "") } returns remoteValue
-    return FeatureFlagFactory(
-        remoteConfig,
-        FeatureFlagOverridesStore(overridesStore),
-        backgroundScope,
-      )
+    return FeatureFlagFactory(remoteConfig, overridesStore, backgroundScope)
       .boolean(key = "flag", description = "")
   }
 
@@ -105,7 +89,7 @@ class FeatureFlagFactoryTest {
 
   @Test
   fun `enum flag ignores an override of an entry that no longer exists`() = runTest {
-    overridesStore.updateData { mapOf("style" to FeatureFlagOverride.StringValue("Removed")) }
+    val _ = overridesStore.put("style", FeatureFlagOverride.StringValue("Removed"))
 
     val flag = styleFlag(remoteValue = "Calm")
 
@@ -116,7 +100,7 @@ class FeatureFlagFactoryTest {
   fun `long flag reads the remote config and an override wins`() = runTest {
     every { remoteConfig.string("seconds", "") } returns "60"
     val flag =
-      FeatureFlagFactory(remoteConfig, FeatureFlagOverridesStore(overridesStore), backgroundScope)
+      FeatureFlagFactory(remoteConfig, overridesStore, backgroundScope)
         .long(key = "seconds", description = "", defaultValue = 30)
     assertEquals(60, flag.get())
 
@@ -126,44 +110,19 @@ class FeatureFlagFactoryTest {
     assertEquals(FeatureFlagValue(90L, FlagSource.Override), flag.flow.first())
   }
 
-  @Test(timeout = 10_000)
-  fun `get does not wait for a read that resumes on the calling thread`() {
-    every { remoteConfig.string("flag", "") } returns "true"
-    val readStarted = CompletableDeferred<Unit>()
-    val file = createTempDirectory().resolve("overrides.json").toFile().apply { writeText("{}") }
-    val overrides = serializer<Map<String, FeatureFlagOverride>>()
-    val store =
-      jsonFileStore(
-        serializer = ReadSignallingSerializer(overrides, readStarted),
-        defaultValue = emptyMap(),
-        json = Json.Default,
-      ) {
-        file
-      }
+  @Test
+  fun `clearing an override restores the remote value and keeps the other overrides`() = runTest {
+    val _ = overridesStore.put("other", FeatureFlagOverride.LongValue(30))
+    val flag = booleanFlag(remoteValue = "true")
+    flag.overwrite(false)
+    runCurrent()
+    assertEquals(false, flag.get())
 
-    Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { mainThread ->
-      runBlocking(mainThread) {
-        val flag =
-          FeatureFlagFactory(
-              remoteConfig,
-              FeatureFlagOverridesStore(store),
-              CoroutineScope(mainThread),
-            )
-            .boolean(key = "flag", description = "")
-        readStarted.await()
+    flag.clearOverwrite()
+    runCurrent()
 
-        assertEquals(true, flag.get())
-      }
-    }
-  }
-
-  private class ReadSignallingSerializer<T>(
-    private val delegate: KSerializer<T>,
-    private val readStarted: CompletableDeferred<Unit>,
-  ) : KSerializer<T> by delegate {
-    override fun deserialize(decoder: Decoder): T {
-      val _ = readStarted.complete(Unit)
-      return delegate.deserialize(decoder)
-    }
+    assertEquals(true, flag.get())
+    assertEquals(FeatureFlagValue(true, FlagSource.Remote), flag.flow.first())
+    assertEquals(mapOf("other" to FeatureFlagOverride.LongValue(30)), overridesStore.data.first())
   }
 }

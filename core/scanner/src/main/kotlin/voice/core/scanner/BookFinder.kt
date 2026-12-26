@@ -44,9 +44,7 @@ public class BookFinder(private val contents: FolderContentStore) {
     val books = folder.findBooks {
       stored[it.uri] ?: guessed.getOrPut(it.uri) { it.guessContent() }
     }
-    if (guessed.isNotEmpty()) {
-      val _ = contents.updateData { guessed + it }
-    }
+    contents.saveGuesses(guessed)
     return books
   }
 }

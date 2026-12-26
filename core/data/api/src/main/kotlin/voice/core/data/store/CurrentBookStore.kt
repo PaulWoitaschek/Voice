@@ -1,35 +1,13 @@
 package voice.core.data.store
 
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.serialization.builtins.nullable
 import voice.core.data.BookId
-import voice.core.data.repo.BookContentRepo
-import voice.core.datastore.Store
-import voice.core.datastore.StoreFactory
 
-@SingleIn(AppScope::class)
 public class CurrentBookStore(
-  private val store: Store<BookId?>,
+  public val data: Flow<BookId?>,
+  private val update: Update<BookId?>,
   private val isActive: suspend (BookId) -> Boolean,
 ) {
-
-  @Inject
-  public constructor(
-    factory: StoreFactory,
-    books: BookContentRepo,
-  ) : this(
-    factory.create(
-      serializer = BookId.serializer().nullable,
-      fileName = "currentBook",
-      defaultValue = null,
-    ),
-    isActive = { books.get(it)?.isActive == true },
-  )
-
-  public val data: Flow<BookId?> = store.data
 
   public suspend fun selectPlaying(bookId: BookId) {
     select(bookId) { true }
@@ -53,7 +31,7 @@ public class CurrentBookStore(
 
   @IgnorableReturnValue
   private suspend fun select(next: BookId?, allowed: suspend (BookId?) -> Boolean): BookId? =
-    store.updateData { current ->
+    update { current ->
       if (current != next && (next == null || isActive(next)) && allowed(current)) next else current
     }
 }

@@ -50,11 +50,11 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.store.CurrentBookStore
-import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.LastPlaybackSpeedSetting
 import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
@@ -66,7 +66,8 @@ class AccountSwitchTest {
   private val elsewhere = first.copy(serverUrl = otherServer.url("/").toString())
   private val item = item(listOf(track(1, 0.0, 600.0, "book.mp3")))
   private val accounts = AccountStore(MemoryStore<Account?>(null))
-  private val current = CurrentBookStore(MemoryStore<BookId?>(null)) { true }
+  private val current =
+    MemoryStore<BookId?>(null).let { CurrentBookStore(it.data, it::updateData) { true } }
   private val http = AudiobookshelfHttp(accounts, OkHttpClient())
   private val legacy =
     streamedBook("abs://item/item", "abs://item/item/track/1/ino1").update {
@@ -148,7 +149,7 @@ class AccountSwitchTest {
           books,
           PlaybackCoordinator(state, mockk(relaxUnitFun = true)),
           mockk { coEvery { applyIfLoaded(any()) } returns null },
-          LastPlaybackSpeedStore(Setting(1F)),
+          LastPlaybackSpeedSetting(Setting(1F)),
         ),
         accounts,
       ),
@@ -205,8 +206,8 @@ class AccountSwitchTest {
         )
       notes[local.id] = local
       val previous = SyncedProgress(10_000, false, 1)
-      progress.updateData { mapOf(legacy.id.value to previous) }
-      titles.updateData { mapOf("item@40" to "Old") }
+      progress.save(mapOf(legacy.id.value to previous))
+      titles.replace(mapOf("item@40" to "Old"))
 
       assertTrue(syncAs(first, original).isEmpty())
       sync.hideOtherAccounts(first)

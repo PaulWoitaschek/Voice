@@ -4,17 +4,20 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import voice.core.settings.AmountOfBatteryOptimizationRequestedStore
 import voice.features.playbackScreen.MemoryStore
 
 class BatteryOptimizationTest {
+
+  private val count = MemoryStore(0)
+  private val requests = AmountOfBatteryOptimizationRequestedStore(count.data, count::updateData)
 
   @Test
   fun `requests at most three times`() = runTest {
     val batteryOptimization =
       BatteryOptimization(
         isIgnoringBatteryOptimizations = { false },
-        amountOfBatteryOptimizationsRequested =
-          AmountOfBatteryOptimizationRequestedStore(MemoryStore(0)),
+        amountOfBatteryOptimizationsRequested = requests,
       )
 
     assertTrue(batteryOptimization.shouldRequest())
@@ -37,8 +40,7 @@ class BatteryOptimizationTest {
     val batteryOptimization =
       BatteryOptimization(
         isIgnoringBatteryOptimizations = { true },
-        amountOfBatteryOptimizationsRequested =
-          AmountOfBatteryOptimizationRequestedStore(MemoryStore(0)),
+        amountOfBatteryOptimizationsRequested = requests,
       )
 
     assertFalse(batteryOptimization.shouldRequest())

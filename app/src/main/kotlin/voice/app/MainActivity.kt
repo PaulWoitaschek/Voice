@@ -39,7 +39,10 @@ import voice.app.navigation.StartDestinationProvider
 import voice.core.analytics.api.Analytics
 import voice.core.common.rootGraphAs
 import voice.core.logging.api.Logger
-import voice.core.ui.CoverColorsStore
+import voice.core.settings.CoverColorsSetting
+import voice.core.settings.PureBlackSetting
+import voice.core.settings.ThemeColorSchemeSetting
+import voice.core.settings.ThemeModeSetting
 import voice.core.ui.CoverSeedColors
 import voice.core.ui.LocalCoverSeedColors
 import voice.core.ui.LocalPlayerDrag
@@ -48,10 +51,7 @@ import voice.core.ui.LocalSharesCovers
 import voice.core.ui.LocalSharesSeriesCovers
 import voice.core.ui.LocalSplashScreenHolds
 import voice.core.ui.PlayerDrag
-import voice.core.ui.PureBlackStore
 import voice.core.ui.SplashScreenHolds
-import voice.core.ui.ThemeColorSchemeStore
-import voice.core.ui.ThemeModeStore
 import voice.core.ui.VoiceTheme
 import voice.features.review.ReviewFeature
 import voice.navigation.Destination
@@ -73,13 +73,13 @@ class MainActivity : AppCompatActivity() {
 
   @Inject private lateinit var analytics: Analytics
 
-  @Inject private lateinit var themeModeStore: ThemeModeStore
+  @Inject private lateinit var themeModeSetting: ThemeModeSetting
 
-  @Inject private lateinit var themeColorSchemeStore: ThemeColorSchemeStore
+  @Inject private lateinit var themeColorSchemeSetting: ThemeColorSchemeSetting
 
-  @Inject private lateinit var pureBlackStore: PureBlackStore
+  @Inject private lateinit var pureBlackSetting: PureBlackSetting
 
-  @Inject private lateinit var coverColorsStore: CoverColorsStore
+  @Inject private lateinit var coverColorsSetting: CoverColorsSetting
 
   @Inject private lateinit var coverSeedColors: CoverSeedColors
 
@@ -103,10 +103,10 @@ class MainActivity : AppCompatActivity() {
         analytics.screenView(backStack.last().trackingName)
       }
       // perf: all read at once, as every frame waited for here keeps the splash screen up
-      val themeMode = themeModeStore.flow.collectAsState().value
-      val themeColorScheme = themeColorSchemeStore.flow.collectAsState().value
-      val pureBlack = pureBlackStore.flow.collectAsState().value
-      val coverColors = coverColorsStore.flow.collectAsState().value
+      val themeMode = themeModeSetting.flow.collectAsState().value
+      val themeColorScheme = themeColorSchemeSetting.flow.collectAsState().value
+      val pureBlack = pureBlackSetting.flow.collectAsState().value
+      val coverColors = coverColorsSetting.flow.collectAsState().value
       val coverSeedColorsRestored =
         produceState(initialValue = false) {
             coverSeedColors.restore()

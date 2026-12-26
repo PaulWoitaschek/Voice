@@ -7,11 +7,14 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
+import voice.core.settings.Assignment
+import voice.core.settings.ExperimentStore
 
 class ExperimentTest {
 
   private val flag = MemoryFeatureFlag(false, key = "new_thing")
-  private val store = ExperimentStore(MemoryStore<Map<String, Assignment>>(emptyMap()))
+  private val memory = MemoryStore(emptyMap<String, Assignment>())
+  private val store = ExperimentStore(memory.data, memory::updateData)
   private val experiment = Experiment(flag, store)
 
   @Test
@@ -75,6 +78,18 @@ class ExperimentTest {
   }
 
   @Test
+  fun `an exclusion while eligibility is checked keeps the listener out`() = runTest {
+    flag.value = true
+
+    val assignment = experiment.settle {
+      val _ = experiment.excludeIfNotAssigned()
+      true
+    }
+
+    assertEquals(Assignment.Excluded, assignment)
+  }
+
+  @Test
   fun `the developer settings win over the stored group`() = runTest {
     val _ = experiment.settle { false }
 
@@ -87,9 +102,9 @@ class ExperimentTest {
   @Test
   fun `the group of each experiment is a user property at the start`() = runTest {
     val analytics = mockk<Analytics>(relaxUnitFun = true)
-    val _ = store.updateData {
-      mapOf("a" to Assignment.Test, "b" to Assignment.Control, "c" to Assignment.Excluded)
-    }
+    store.assignIfUnset("a", Assignment.Test)
+    store.assignIfUnset("b", Assignment.Control)
+    store.assignIfUnset("c", Assignment.Excluded)
 
     ExperimentUserProperties(analytics, backgroundScope, store).onAppStart(mockk())
     testScheduler.runCurrent()

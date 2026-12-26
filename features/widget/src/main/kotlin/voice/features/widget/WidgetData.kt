@@ -30,13 +30,13 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.CustomMetadataRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.CurrentBookResolver
-import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.withDefaultSpeed
+import voice.core.settings.CoverColorsSetting
+import voice.core.settings.LastPlaybackSpeedSetting
+import voice.core.settings.ThemeColorSchemeSetting
 import voice.core.sleeptimer.SleepTimer
-import voice.core.ui.CoverColorsStore
 import voice.core.ui.CoverSeedColors
-import voice.core.ui.ThemeColorSchemeStore
 
 /**
  * perf: What the widgets show. The models are cheap and only change when what the widgets show
@@ -51,11 +51,11 @@ class WidgetData(
   private val customMetadataRepo: CustomMetadataRepo,
   private val currentBookResolver: Lazy<CurrentBookResolver>,
   private val currentBookStore: CurrentBookStore,
-  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
+  private val lastPlaybackSpeedSetting: LastPlaybackSpeedSetting,
   private val playStateManager: PlayStateManager,
   private val sleepTimer: SleepTimer,
-  private val themeColorSchemeStore: ThemeColorSchemeStore,
-  private val coverColorsStore: CoverColorsStore,
+  private val themeColorSchemeSetting: ThemeColorSchemeSetting,
+  private val coverColorsSetting: CoverColorsSetting,
   private val coverSeedColors: CoverSeedColors,
   private val images: WidgetImages,
   scope: CoroutineScope,
@@ -72,8 +72,8 @@ class WidgetData(
 
   private val colorSettings: Flow<WidgetColorSettings> =
     combine(
-      themeColorSchemeStore.flow.filterNotNull(),
-      coverColorsStore.flow.filterNotNull(),
+      themeColorSchemeSetting.flow.filterNotNull(),
+      coverColorsSetting.flow.filterNotNull(),
       ::WidgetColorSettings,
     )
 
@@ -89,7 +89,7 @@ class WidgetData(
             },
             playing,
             refreshWhilePlaying(),
-            lastPlaybackSpeedStore.flow.filterNotNull(),
+            lastPlaybackSpeedSetting.flow.filterNotNull(),
           ) { book, playing, _, defaultSpeed ->
             if (book != null && playing) {
                 // product: the stored position lags behind while playing

@@ -29,7 +29,6 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
-import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.player.VoicePlayer
@@ -38,6 +37,7 @@ import voice.core.playback.saveProgress
 import voice.core.playback.session.search.BookSearchHandler
 import voice.core.playback.session.search.BookSearchParser
 import voice.core.search.BookSearch
+import voice.core.settings.LockScreenSliderSetting
 
 @Inject
 class LibrarySessionCallback(
@@ -50,7 +50,7 @@ class LibrarySessionCallback(
   private val bookRepository: BookRepository,
   private val commandSourceResolver: CommandSourceResolver,
   private val context: Context,
-  private val lockScreenSliderStore: LockScreenSliderStore,
+  private val lockScreenSliderSetting: LockScreenSliderSetting,
   private val bookSearch: BookSearch,
   private val positionUpdater: PositionUpdater,
   private val coordinator: PlaybackCoordinator,
@@ -254,7 +254,7 @@ class LibrarySessionCallback(
     return ConnectionResult.accept(
       ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
       if (session.isMediaNotificationController(controller)) {
-        notificationCommands(lockScreenSliderStore.flow.value == true)
+        notificationCommands(lockScreenSliderSetting.flow.value == true)
       } else {
         ConnectionResult.DEFAULT_PLAYER_COMMANDS
       },
@@ -279,7 +279,7 @@ class LibrarySessionCallback(
     // the lock screen reads.
     notificationCommandsJob?.cancel()
     notificationCommandsJob = scope.launch {
-      lockScreenSliderStore.flow.filterNotNull().collect { lockScreenSlider ->
+      lockScreenSliderSetting.flow.filterNotNull().collect { lockScreenSlider ->
         session.setAvailableCommands(
           controller,
           ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,

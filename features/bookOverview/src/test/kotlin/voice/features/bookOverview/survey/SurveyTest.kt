@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.common.AppInfoProvider
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.settings.HandledSurveysStore
 import voice.features.bookOverview.MemoryStore
 
 class SurveyTest {
@@ -116,7 +117,7 @@ class SurveyTest {
   ): Survey {
     return Survey(
       surveyUrlFeatureFlag = SurveyUrlFeatureFlag(MemoryFeatureFlag(remoteUrl)),
-      handledSurveysStore = HandledSurveysStore(store),
+      handledSurveysStore = HandledSurveysStore(store.data, store::updateData),
       localSurvey =
         mockk {
           coEvery { url() } returns localUrl

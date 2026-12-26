@@ -7,12 +7,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.initializer.AppInitializer
+import voice.core.settings.AnalyticsConsentSetting
 
 @ContributesIntoSet(AppScope::class)
 class EnableAnalyticsOnConsent(
-  private val analyticsConsentStore: AnalyticsConsentStore,
+  private val analyticsConsentSetting: AnalyticsConsentSetting,
   internal val analytics: FirebaseAnalytics,
 ) : AppInitializer {
 
@@ -20,7 +20,7 @@ class EnableAnalyticsOnConsent(
 
   override fun onAppStart(application: Application) {
     scope.launch(Dispatchers.Main.immediate) {
-      analyticsConsentStore.flow.filterNotNull().collect {
+      analyticsConsentSetting.flow.filterNotNull().collect {
         analytics.setCollectionEnabled(it)
       }
     }

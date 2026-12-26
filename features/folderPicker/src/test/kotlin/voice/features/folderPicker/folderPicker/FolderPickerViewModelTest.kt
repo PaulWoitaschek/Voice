@@ -48,7 +48,8 @@ class FolderPickerViewModelTest {
       every { withoutAccess() } returns foldersWithoutAccess
     }
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
-  private val folderContents = FolderContentStore(MemoryStore(emptyMap<Uri, FolderContent>()))
+  private val folderContents =
+    MemoryStore(emptyMap<Uri, FolderContent>()).let { FolderContentStore(it.data, it::updateData) }
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val viewModel =
     FolderPickerViewModel(

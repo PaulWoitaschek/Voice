@@ -19,10 +19,12 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import voice.core.initializer.AppInitializer
+import voice.core.settings.ThemeMode
+import voice.core.settings.ThemeModeSetting
 
 @ContributesIntoSet(AppScope::class)
 class UIAppStartInitializer(
-  private val themeModeStore: ThemeModeStore,
+  private val themeModeSetting: ThemeModeSetting,
   private val scope: CoroutineScope,
   private val okHttpClient: Lazy<OkHttpClient>,
   private val fetchers: Set<Fetcher.Factory<Uri>>,
@@ -37,7 +39,7 @@ class UIAppStartInitializer(
         }
         .build()
     }
-    themeModeStore.flow
+    themeModeSetting.flow
       .filterNotNull()
       .onEach { themeMode ->
         val nightMode =

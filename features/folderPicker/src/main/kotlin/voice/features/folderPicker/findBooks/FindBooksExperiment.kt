@@ -11,25 +11,24 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.nullable
 import voice.core.analytics.api.Analytics
 import voice.core.data.folders.AudiobookFolders
-import voice.core.datastore.Store
-import voice.core.datastore.StoreFactory
 import voice.core.featureflag.EnumFeatureFlag
 import voice.core.featureflag.FeatureFlag
 import voice.core.featureflag.FeatureFlagFactory
 import voice.core.initializer.AppInitializer
+import voice.core.settings.FindBooksGroup
+import voice.core.settings.FindBooksGroupStore
 import voice.navigation.Destination
 import voice.navigation.Origin
 
-@Serializable
-enum class FindBooksGroup(val analyticsName: String) {
-  None("none"),
-  Layouts("layouts"),
-  FindBooks("find_books"),
-}
+private val FindBooksGroup.analyticsName: String
+  get() =
+    when (this) {
+      FindBooksGroup.None -> "none"
+      FindBooksGroup.Layouts -> "layouts"
+      FindBooksGroup.FindBooks -> "find_books"
+    }
 
 @SingleIn(AppScope::class)
 @ContributesIntoSet(AppScope::class, binding = binding<FeatureFlag<*>>())
@@ -48,21 +47,6 @@ class FindBooksFeatureFlag(flag: FeatureFlag<FindBooksGroup>) :
         "The group of a new listener: FindBooks adds folders without layouts, Voice finds the books.",
       defaultValue = FindBooksGroup.None,
       entries = FindBooksGroup.entries,
-    ),
-  )
-}
-
-@SingleIn(AppScope::class)
-class FindBooksGroupStore(store: Store<FindBooksGroup?>) : Store<FindBooksGroup?> by store {
-
-  @Inject
-  constructor(
-    factory: StoreFactory,
-  ) : this(
-    factory.create(
-      serializer = FindBooksGroup.serializer().nullable,
-      fileName = "findBooksGroup",
-      defaultValue = null,
     ),
   )
 }
@@ -102,7 +86,7 @@ class FindBooksExperiment(
     val group =
       group().takeIf { preview == null || preview == (it == FindBooksGroup.FindBooks) }
         ?: FindBooksGroup.None
-    val _ = store.updateData { it ?: group }
+    store.assignIfUnset(group)
     if (group != FindBooksGroup.None && findsOtherBooks != null) {
       analytics.event(
         "find_books_first_folder",

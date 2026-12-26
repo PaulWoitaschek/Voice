@@ -45,12 +45,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.RoundedPolygon
 import java.time.LocalTime
+import voice.core.settings.ThemeColorScheme
 import voice.core.strings.R as StringsR
 import voice.core.ui.AuroraBackground
 import voice.core.ui.NightTheme
 import voice.core.ui.R as UiR
 import voice.core.ui.ShapedIcon
-import voice.core.ui.ThemeColorScheme
 import voice.core.ui.VoiceTheme
 import voice.core.ui.rememberAnimationClock
 import voice.features.settings.SettingsViewState

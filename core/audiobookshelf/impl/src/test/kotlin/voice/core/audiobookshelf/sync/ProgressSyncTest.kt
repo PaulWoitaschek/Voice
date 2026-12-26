@@ -43,7 +43,6 @@ import voice.core.data.BookPosition
 import voice.core.data.CustomMetadata
 import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
-import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.PlaybackCoordinator
@@ -52,6 +51,7 @@ import voice.core.playback.RemotePosition
 import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.LastPlaybackSpeedSetting
 import voice.core.settings.Setting
 
 class ProgressSyncTest {
@@ -975,7 +975,7 @@ class ProgressSyncTest {
           repo,
           coordinator,
           loadedProgress,
-          LastPlaybackSpeedStore(Setting(1.75F)),
+          LastPlaybackSpeedSetting(Setting(1.75F)),
         ),
     )
   }

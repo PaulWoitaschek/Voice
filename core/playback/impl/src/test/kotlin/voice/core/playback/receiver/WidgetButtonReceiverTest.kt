@@ -69,7 +69,8 @@ class WidgetButtonReceiverTest {
           ),
         ),
     )
-  private val selection = CurrentBookStore(MemoryStore(book.id)) { true }
+  private val selection =
+    MemoryStore<BookId?>(book.id).let { CurrentBookStore(it.data, it::updateData) { true } }
   private val history = mockk<ListeningHistoryRecorder>(relaxUnitFun = true)
   private val coordinator = PlaybackCoordinator(PlayStateManager(), history)
   private val controller = mockk<MediaController> { every { isConnected } returns true }

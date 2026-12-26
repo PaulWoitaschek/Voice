@@ -1,22 +1,14 @@
 package voice.core.data.supporter
 
-import dev.zacsweers.metro.AppScope
-import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
-import voice.core.datastore.Store
-import voice.core.datastore.StoreFactory
+import kotlinx.coroutines.flow.Flow
+import voice.core.data.store.Update
 
-@SingleIn(AppScope::class)
-public class SupporterStatusStore(store: Store<SupporterStatus>) : Store<SupporterStatus> by store {
+public class SupporterStatusStore(
+  public val data: Flow<SupporterStatus>,
+  private val update: Update<SupporterStatus>,
+) {
 
-  @Inject
-  public constructor(
-    factory: StoreFactory,
-  ) : this(
-    factory.create(
-      serializer = SupporterStatus.serializer(),
-      defaultValue = SupporterStatus(),
-      fileName = "supporterStatus",
-    ),
-  )
+  public suspend fun updateStatus(transform: (SupporterStatus) -> SupporterStatus) {
+    val _ = update { transform(it) }
+  }
 }

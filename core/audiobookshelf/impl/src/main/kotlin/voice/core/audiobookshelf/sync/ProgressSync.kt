@@ -175,7 +175,7 @@ internal class ProgressSync(
 
   private suspend fun confirm(changes: Map<String, SyncedProgress>) {
     if (changes.isEmpty()) return
-    val _ = syncedProgressStore.updateData { it + changes }
+    syncedProgressStore.save(changes)
     revision++
     for (id in changes.keys) queue(id).confirmedAt = revision
   }

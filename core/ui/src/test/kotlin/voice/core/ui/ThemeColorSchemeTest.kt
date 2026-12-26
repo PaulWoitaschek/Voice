@@ -10,6 +10,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import org.junit.runner.RunWith
+import voice.core.settings.ThemeColorScheme
 
 @RunWith(AndroidJUnit4::class)
 class ThemeColorSchemeTest {

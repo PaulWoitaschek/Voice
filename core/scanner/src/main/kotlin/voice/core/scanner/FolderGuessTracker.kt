@@ -1,27 +1,21 @@
 package voice.core.scanner
 
 import android.net.Uri
-import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
-import kotlinx.serialization.builtins.SetSerializer
 import voice.core.analytics.api.Analytics
-import voice.core.analytics.api.AnalyticsConsentStore
-import voice.core.common.serialization.UriSerializer
 import voice.core.data.folders.FolderType
+import voice.core.data.folders.ReportedFoldersStore
 import voice.core.data.isAudioFile
-import voice.core.datastore.Store
-import voice.core.datastore.StoreFactory
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.walk
 import voice.core.logging.api.Logger
+import voice.core.settings.AnalyticsConsentSetting
 
 @Inject
 internal class FolderGuessTracker(
   private val analytics: Analytics,
-  private val analyticsConsent: AnalyticsConsentStore,
+  private val analyticsConsent: AnalyticsConsentSetting,
   private val reportedFolders: ReportedFoldersStore,
   private val bookFinder: BookFinder,
 ) {
@@ -44,7 +38,7 @@ internal class FolderGuessTracker(
     type: FolderType,
     folder: CachedDocumentFile,
   ) {
-    if (folder.uri in reportedFolders.data.first()) return
+    if (reportedFolders.wasReported(folder.uri)) return
     val books =
       bookFinder.books(type, folder).map { it.file.audioFiles() }.filter { it.isNotEmpty() }
     // guard: a folder that's empty for now, like on a card that's not in the phone, counts when its
@@ -52,7 +46,7 @@ internal class FolderGuessTracker(
     if (books.isEmpty()) return
     val guessed = folder.findBooks { it.guessContent() }.map { it.file.audioFiles() }
     // order: before the event, so that a scan that stops here can't send it a second time
-    reportedFolders.updateData { it + folder.uri }
+    reportedFolders.markReported(folder.uri)
     analytics.event(
       "folder_guess",
       mapOf(
@@ -64,21 +58,6 @@ internal class FolderGuessTracker(
       ),
     )
   }
-}
-
-@SingleIn(AppScope::class)
-internal class ReportedFoldersStore(store: Store<Set<Uri>>) : Store<Set<Uri>> by store {
-
-  @Inject
-  constructor(
-    factory: StoreFactory,
-  ) : this(
-    factory.create(
-      serializer = SetSerializer(UriSerializer),
-      defaultValue = emptySet(),
-      fileName = "guessReportedFolders",
-    ),
-  )
 }
 
 private fun CachedDocumentFile.audioFiles(): List<Uri> {

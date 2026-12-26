@@ -18,6 +18,8 @@ import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.ktx.animateColorScheme
 import java.util.concurrent.ConcurrentHashMap
+import voice.core.settings.ThemeColorScheme
+import voice.core.settings.ThemeMode
 
 val VoiceBlue = Color(0xFF003b7f)
 

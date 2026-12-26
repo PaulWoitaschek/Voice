@@ -26,11 +26,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.text.DecimalFormat
 import java.text.NumberFormat
+import voice.core.settings.PlayerTimes
 import voice.core.strings.R
 import voice.core.ui.BookBar
 import voice.core.ui.formatTime
 import voice.features.playbackScreen.BookPlayViewState
-import voice.features.playbackScreen.PlayerTimes
 
 @Composable
 internal fun BookProgress(

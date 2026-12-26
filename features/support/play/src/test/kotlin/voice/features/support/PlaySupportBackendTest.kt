@@ -282,7 +282,8 @@ class PlaySupportBackendTest {
   private fun TestScope.backend(): PlaySupportBackend {
     return PlaySupportBackend(
       billing = billing,
-      supporterStatusStore = SupporterStatusStore(supporterStatusStore),
+      supporterStatusStore =
+        SupporterStatusStore(supporterStatusStore.data, supporterStatusStore::updateData),
       navigator = navigator,
       analytics = mockk<Analytics>(relaxUnitFun = true),
       clock =

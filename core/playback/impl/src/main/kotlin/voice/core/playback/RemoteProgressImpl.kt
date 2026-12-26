@@ -11,6 +11,7 @@ import voice.core.data.BookId
 import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
+import voice.core.settings.LastPlaybackSpeedSetting
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -19,7 +20,7 @@ class RemoteProgressImpl(
   private val bookRepository: BookRepository,
   private val coordinator: PlaybackCoordinator,
   private val loadedProgress: LoadedBookProgress,
-  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
+  private val lastPlaybackSpeedSetting: LastPlaybackSpeedSetting,
 ) : RemoteProgress {
 
   override suspend fun apply(positions: List<RemotePosition>): Map<BookId, RemotePositionResult> =
@@ -51,7 +52,7 @@ class RemoteProgressImpl(
       val _ = saveProgress {
         val defaultSpeed =
           if (unloaded.values.any { it.book.content.needsFolderSpeed })
-            lastPlaybackSpeedStore.await()
+            lastPlaybackSpeedSetting.await()
           else null
         bookRepository.updateBooks(unloaded.keys) { current ->
           val position = unloaded.getValue(current.id)

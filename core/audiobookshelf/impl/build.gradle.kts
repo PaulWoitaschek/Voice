@@ -9,7 +9,7 @@ dependencies {
   implementation(projects.core.data.api)
   implementation(projects.core.initializer)
   implementation(projects.core.playback.api)
-  implementation(projects.core.settings)
+  implementation(projects.core.settings.api)
   implementation(projects.core.strings)
 
   implementation(libs.bundles.retrofit)
@@ -22,4 +22,5 @@ dependencies {
   testImplementation(libs.okhttp.mockwebserver)
 
   testImplementation(projects.core.playback.impl)
+  testImplementation(projects.core.settings.impl)
 }

@@ -51,7 +51,6 @@ import voice.core.data.MarkData
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
-import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.MemoryStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.player.VoicePlayer
@@ -62,6 +61,7 @@ import voice.core.playback.session.search.BookSearchParser
 import voice.core.playback.session.search.book
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchResult
+import voice.core.settings.LockScreenSliderSetting
 import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
@@ -71,11 +71,16 @@ class LibrarySessionCallbackTest {
   private val player = TestExoPlayerBuilder(context).build()
   private val session = MediaSession.Builder(context, player).build()
   private val scope = TestScope()
-  private val savedSlider = CompletableDeferred<Boolean>()
-  private val lockScreenSliderStore =
-    Setting(scope.backgroundScope, true, read = { savedSlider.await() }, write = {})
+  private val savedSlider = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+  private val lockScreenSliderSetting =
+    mockk<Setting<Boolean>> {
+      every { flow } returns savedSlider
+      every { value = any() } answers { savedSlider.value = firstArg() }
+    }
   private val currentBookStore =
-    CurrentBookStore(MemoryStore<BookId?>(null)) { books[it]?.content?.isActive == true }
+    MemoryStore<BookId?>(null).let {
+      CurrentBookStore(it.data, it::updateData) { books[it]?.content?.isActive == true }
+    }
   private val books = mutableMapOf<BookId, Book>()
   private val bookRepository =
     mockk<BookRepository> {
@@ -127,14 +132,14 @@ class LibrarySessionCallbackTest {
     assertFalse(result.availablePlayerCommands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
     callback.onPostConnect(notificationSession, notification)
     runCurrent()
-    savedSlider.complete(true)
+    savedSlider.value = true
     runCurrent()
     assertTrue(notificationCommands().last().contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
   }
 
   @Test
   fun `turning the lock screen slider off stops seeking from the notification`() = scope.runTest {
-    lockScreenSliderStore.value = false
+    lockScreenSliderSetting.value = false
 
     callback.onPostConnect(notificationSession, notification)
     runCurrent()
@@ -147,11 +152,11 @@ class LibrarySessionCallbackTest {
 
   @Test
   fun `turning the lock screen slider back on lets the notification seek again`() = scope.runTest {
-    lockScreenSliderStore.value = false
+    lockScreenSliderSetting.value = false
     callback.onPostConnect(notificationSession, notification)
     runCurrent()
 
-    lockScreenSliderStore.value = true
+    lockScreenSliderSetting.value = true
     runCurrent()
 
     assertTrue(notificationCommands().last().contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
@@ -159,7 +164,7 @@ class LibrarySessionCallbackTest {
 
   @Test
   fun `the app's own player can still seek with the lock screen slider off`() = scope.runTest {
-    lockScreenSliderStore.value = false
+    lockScreenSliderSetting.value = false
 
     val result =
       callback.onConnect(session, controller(context.packageName, context.applicationInfo.uid))
@@ -605,7 +610,7 @@ class LibrarySessionCallbackTest {
       bookRepository = bookRepository,
       commandSourceResolver = mockk(relaxed = true),
       context = context,
-      lockScreenSliderStore = LockScreenSliderStore(lockScreenSliderStore),
+      lockScreenSliderSetting = LockScreenSliderSetting(lockScreenSliderSetting),
       bookSearch = bookSearch,
       positionUpdater = positionUpdater,
       coordinator = coordinator,

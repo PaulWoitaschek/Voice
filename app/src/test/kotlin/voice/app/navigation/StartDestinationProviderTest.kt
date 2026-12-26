@@ -23,7 +23,7 @@ import voice.core.audiobookshelf.ServerLibrary
 import voice.core.data.BookId
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.PlayerController
-import voice.features.onboarding.OnboardingCompletedStore
+import voice.core.settings.OnboardingCompletedStore
 import voice.navigation.Destination
 
 @RunWith(AndroidJUnit4::class)

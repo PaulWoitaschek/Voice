@@ -34,7 +34,11 @@ class PlayStateDelegatingListenerTest {
   private val hidden = mutableSetOf<BookId>()
 
   init {
-    PlayStateDelegatingListener(source, CurrentBookStore(currentBookStore) { it !in hidden }, scope)
+    PlayStateDelegatingListener(
+        source,
+        CurrentBookStore(currentBookStore.data, currentBookStore::updateData) { it !in hidden },
+        scope,
+      )
       .attachTo(player)
   }
 

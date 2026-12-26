@@ -52,7 +52,8 @@ class SupportViewModelTest {
     SupportViewModel(
       backend = backend,
       navigator = navigator,
-      supporterStatusStore = SupporterStatusStore(supporterStatusStore),
+      supporterStatusStore =
+        SupporterStatusStore(supporterStatusStore.data, supporterStatusStore::updateData),
       yearlySupportPickFeatureFlag = YearlySupportPickFeatureFlag(yearlySupportPickFeatureFlag),
       supporterCountFeatureFlag = SupporterCountFeatureFlag(supporterCountFeatureFlag),
       zone = { ZoneOffset.UTC },

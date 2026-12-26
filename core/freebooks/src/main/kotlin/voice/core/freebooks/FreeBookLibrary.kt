@@ -29,6 +29,8 @@ import voice.core.data.withProgress
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
+import voice.core.settings.AudioSeriesStore
+import voice.core.settings.StoredAudioSeries
 
 @Inject
 class FreeBookLibrary(
@@ -92,7 +94,7 @@ class FreeBookLibrary(
         fileLastModified = null,
       )
     if (removed == null) {
-      seriesStore.updateData { it + (series.identifier to stored) }
+      seriesStore.put(series.identifier, stored)
       // order: the chapters first, a book whose chapters are missing doesn't show
       chapterRepo.put(chapters)
       contentRepo.put(
@@ -133,7 +135,7 @@ class FreeBookLibrary(
           current.withProgress(next, chapterIds).copy(isActive = true, metadata = metadata)
         }
       val saved = playerController.changeEpisodes(id) { playback.changeFiles(setOf(id), ::save) }
-      if (saved) seriesStore.updateData { it + (series.identifier to stored) }
+      if (saved) seriesStore.put(series.identifier, stored)
     }
     return id
   }

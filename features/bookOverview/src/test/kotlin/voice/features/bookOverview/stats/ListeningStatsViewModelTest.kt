@@ -82,7 +82,8 @@ class ListeningStatsViewModelTest {
         mockk<BookContentRepo> {
           every { flow() } returns contents
         },
-      supporterStatusStore = SupporterStatusStore(supporterStatus),
+      supporterStatusStore =
+        SupporterStatusStore(supporterStatus.data, supporterStatus::updateData),
       weekListening =
         WeekListening(
           repo = statsRepo,

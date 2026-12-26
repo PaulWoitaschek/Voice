@@ -29,9 +29,9 @@ import voice.core.data.BookId
 import voice.core.freebooks.AudioSeriesCatalog
 import voice.core.freebooks.FreeBook
 import voice.core.freebooks.FreeBookDetail
-import voice.core.freebooks.FreeBookLanguage
-import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.settings.FreeBookLanguage
+import voice.core.settings.FreeBookLanguageSetting
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -40,7 +40,7 @@ import voice.navigation.Origin
 class FreeBooksViewModel(
   private val seriesCatalog: AudioSeriesCatalog,
   private val library: FreeBookLibrary,
-  private val languageStore: FreeBookLanguageStore,
+  private val languageStore: FreeBookLanguageSetting,
   private val navigator: Navigator,
   private val analytics: Analytics,
   private val samplePlayer: SamplePlayer,

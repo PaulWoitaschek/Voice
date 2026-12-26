@@ -2,7 +2,7 @@ package voice.features.freeBooks
 
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
-import voice.core.freebooks.FreeBookLanguage
+import voice.core.settings.FreeBookLanguage
 
 @Immutable
 internal data class FreeBooksViewState(

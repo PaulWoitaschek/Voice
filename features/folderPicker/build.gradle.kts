@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+  implementation(projects.core.settings.api)
   implementation(projects.core.data.api)
   implementation(projects.core.documentfile)
   implementation(projects.core.scanner)

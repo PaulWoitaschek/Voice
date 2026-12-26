@@ -26,23 +26,15 @@ feature flags, localized strings, and shared Compose UI and theming.
 
 See [Playback and sync](playback.md) for command rules, live state and progress from other devices.
 
-### File storage
-
-Only [`:core:datastore`](../core/datastore/src/main/kotlin/voice/core/datastore) depends directly on AndroidX DataStore.
-Use [`Store<T>`](../core/datastore/src/main/kotlin/voice/core/datastore/Store.kt) for data that needs atomic updates.
-For example, the current book can change while a folder scan runs.
-Read `data` to observe values. Use `updateData` to check and change the latest value in one transaction.
-The call returns after the write succeeds and propagates failures to the caller.
-
-Use `StoreFactory` for standard files. Use `jsonFileStore` for existing files with a custom path and JSON format.
-Keep the same paths and formats on upgrades. Only delete legacy data after a successful migration.
-
 ### User settings
 
-[`:core:settings`](../core/settings/src/main/kotlin/voice/core/settings) exposes user preferences through `Setting<T>`.
-Define each preference in the module that owns it. Keep its file name, serializer and default.
-Use [SeekTimeStore](../core/playback/api/src/main/kotlin/voice/core/playback/SeekTimeStore.kt) as an example.
-Contribute the singleton to `Set<Setting<*>>` so Voice starts all reads in parallel at startup.
+[`:core:settings:api`](../core/settings/api/src/main/kotlin/voice/core/settings) exposes preferences through `Setting<T>`.
+Inject the type for the preference, such as [SeekTimeSetting](../core/settings/api/src/main/kotlin/voice/core/settings/Settings.kt).
+Only [`:core:settings:impl`](../core/settings/impl/src/main/kotlin/voice/core/settings) depends directly on AndroidX DataStore.
+It owns the files, defaults and migrations.
+
+Each [file setting](../core/settings/impl/src/main/kotlin/voice/core/settings/FileSettings.kt) contributes its singleton to `Set<Setting<*>>`.
+[SettingsInitializer](../core/settings/impl/src/main/kotlin/voice/core/settings/SettingsInitializer.kt) starts the reads in parallel when the app starts.
 
 - Observe `flow` on screen. Its value is null until the first read or edit.
 - Use `await()` when a command needs a value before the first read completes.
@@ -50,11 +42,18 @@ Contribute the singleton to `Set<Setting<*>>` so Voice starts all reads in paral
   Voice saves each setting in the background. Rapid changes can share a single write.
 - In tests, use `Setting(initialValue)` for a setting that already has a value.
 
-Keep data with its own write rules, such as the current book or a server account, in its existing store.
-Audiobookshelf stores its download settings with the device ID. Its initializer starts both reads.
-[PreferencesStore](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/account/AccountStore.kt)
-uses a `Setting` for each choice. Voice only switches folders after the save succeeds.
-Each write preserves the other fields.
+### Atomic updates
+
+Use a dedicated store for data with its own write rules.
+For example, [CurrentBookStore](../core/data/api/src/main/kotlin/voice/core/data/store/CurrentBookStore.kt) checks the selected book before it clears a selection.
+Its methods can check and change the latest value in one transaction.
+They wait for the write and pass failures to the caller.
+Keep the generic store and its factory inside `:core:settings:impl`.
+Preserve file paths and formats on upgrades. Only delete legacy data after a successful migration.
+
+[Audiobookshelf](../core/settings/impl/src/main/kotlin/voice/core/settings/impl/FilePreferencesStore.kt) stores both download choices with the device ID.
+Its contribution starts both reads. Each write preserves the other fields.
+Voice only switches folders after the save succeeds.
 
 ### Features
 

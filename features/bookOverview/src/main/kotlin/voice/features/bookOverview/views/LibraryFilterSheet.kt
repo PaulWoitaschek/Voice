@@ -40,12 +40,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import voice.core.settings.LibraryGrouping
+import voice.core.settings.LibrarySource
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
 import voice.features.bookOverview.overview.BookOverviewViewState
-import voice.features.bookOverview.overview.LibraryGrouping
-import voice.features.bookOverview.overview.LibrarySource
 import voice.features.bookOverview.overview.LibrarySourceViewState
 
 @Composable

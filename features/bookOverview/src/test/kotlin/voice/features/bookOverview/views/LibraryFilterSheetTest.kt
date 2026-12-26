@@ -15,9 +15,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import org.junit.Rule
 import org.junit.runner.RunWith
+import voice.core.settings.LibrarySource
 import voice.core.ui.VoiceTheme
 import voice.features.bookOverview.overview.BookOverviewViewState
-import voice.features.bookOverview.overview.LibrarySource
 import voice.features.bookOverview.overview.LibrarySourceViewState
 
 @RunWith(AndroidJUnit4::class)

@@ -19,7 +19,7 @@ import voice.core.data.isRemote
 import voice.core.data.store.CurrentBookStore
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.playback.PlayerController
-import voice.features.onboarding.OnboardingCompletedStore
+import voice.core.settings.OnboardingCompletedStore
 import voice.navigation.Destination
 
 @Inject

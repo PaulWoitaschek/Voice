@@ -13,7 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
-import voice.core.analytics.api.AnalyticsConsentStore
+import voice.core.settings.AnalyticsConsentSetting
 import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
@@ -25,7 +25,7 @@ class EnableAnalyticsOnConsentTest {
   private val consent = Setting(false)
 
   init {
-    EnableAnalyticsOnConsent(AnalyticsConsentStore(consent), analytics)
+    EnableAnalyticsOnConsent(AnalyticsConsentSetting(consent), analytics)
       .onAppStart(ApplicationProvider.getApplicationContext<Application>())
     shadowOf(Looper.getMainLooper()).idle()
   }

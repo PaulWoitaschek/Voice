@@ -5,7 +5,7 @@ import io.mockk.verify
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import voice.core.analytics.api.Analytics
-import voice.core.analytics.api.AnalyticsConsentStore
+import voice.core.settings.AnalyticsConsentSetting
 import voice.core.settings.Setting
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -18,7 +18,7 @@ class OnboardingWelcomeViewModelTest {
   private val viewModel =
     OnboardingWelcomeViewModel(
       navigator = navigator,
-      analyticsConsentStore = AnalyticsConsentStore(analyticsConsent),
+      analyticsConsentSetting = AnalyticsConsentSetting(analyticsConsent),
       appInfoProvider = mockk(),
       analytics = analytics,
     )

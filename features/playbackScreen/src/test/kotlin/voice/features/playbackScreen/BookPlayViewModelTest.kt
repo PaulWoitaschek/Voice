@@ -48,23 +48,25 @@ import voice.core.data.repo.BookmarkRepo
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
-import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlaybackError
 import voice.core.playback.PlaybackFailure
 import voice.core.playback.PlayerController
-import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.LastPlaybackSpeedSetting
+import voice.core.settings.PlayerTimes
+import voice.core.settings.PlayerTimesSetting
+import voice.core.settings.SeekTimeSetting
 import voice.core.settings.Setting
+import voice.core.settings.SleepTimerPreference
+import voice.core.settings.SleepTimerPreferenceSetting
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerMode.TimedWithDuration
-import voice.core.sleeptimer.SleepTimerPreference
-import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.sleeptimer.SleepTimerState
 import voice.features.playbackScreen.batteryOptimization.BatteryOptimization
 import voice.navigation.Destination
@@ -484,7 +486,7 @@ class BookPlayViewModelTest {
       mockk<Setting<Duration>> {
         every { flow } returns interval
       }
-    val viewModel = viewModel(seekTimeStore = skip)
+    val viewModel = viewModel(seekTimeSetting = skip)
     backgroundScope
       .launchStartedMolecule { viewModel.viewState() }
       .test {
@@ -1074,7 +1076,7 @@ class BookPlayViewModelTest {
     navigator: Navigator = mockk(),
     unavailableBooks: Set<BookId> = emptySet(),
     playerTimes: Setting<PlayerTimes> = Setting(PlayerTimes()),
-    seekTimeStore: Setting<Duration> = Setting(20.seconds),
+    seekTimeSetting: Setting<Duration> = Setting(20.seconds),
   ): BookPlayViewModel {
     return BookPlayViewModel(
       bookRepository =
@@ -1100,8 +1102,8 @@ class BookPlayViewModelTest {
       bookmarkRepository = bookmarkRepository,
       volumeGainFormatter = VolumeGainFormatter(),
       batteryOptimization = batteryOptimization,
-      sleepTimerPreferenceStore = SleepTimerPreferenceStore(timer),
-      seekTimeStore = SeekTimeStore(seekTimeStore),
+      sleepTimerPreferenceSetting = SleepTimerPreferenceSetting(timer),
+      seekTimeSetting = SeekTimeSetting(seekTimeSetting),
       bookId = book.id,
       audioSeriesRefresh = mockk(relaxUnitFun = true),
       dispatcherProvider =
@@ -1117,8 +1119,8 @@ class BookPlayViewModelTest {
         serverLibrary.apply {
           every { this@apply.unavailableBooks } returns flowOf(unavailableBooks)
         },
-      lastPlaybackSpeedStore = LastPlaybackSpeedStore(Setting(lastPlaybackSpeed)),
-      playerTimesStore = PlayerTimesStore(playerTimes),
+      lastPlaybackSpeedSetting = LastPlaybackSpeedSetting(Setting(lastPlaybackSpeed)),
+      playerTimesSetting = PlayerTimesSetting(playerTimes),
       analytics = analytics,
     )
   }

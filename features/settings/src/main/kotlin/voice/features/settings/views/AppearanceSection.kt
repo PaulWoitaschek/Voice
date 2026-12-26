@@ -67,13 +67,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath as toAndroidPath
+import voice.core.settings.ThemeColorScheme
+import voice.core.settings.ThemeMode
 import voice.core.strings.R as StringsR
 import voice.core.ui.CheckBadge
 import voice.core.ui.MorphShape
 import voice.core.ui.R as UiR
 import voice.core.ui.ShapedIcon
-import voice.core.ui.ThemeColorScheme
-import voice.core.ui.ThemeMode
 import voice.core.ui.rememberThemeColorScheme
 
 @Composable

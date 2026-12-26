@@ -17,6 +17,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.repo.ListeningSummary
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.ReviewPromptStateStore
 
 @SingleIn(AppScope::class)
 @Inject
@@ -67,7 +68,7 @@ class ReviewPromptController(
     val summary = listeningStatsRepo.summary()
     val signals = signals(books, summary)
     val trigger = ReviewPromptPolicy.trigger(state, signals) ?: return null
-    store.updateData { ReviewPromptPolicy.asked(it, signals) }
+    store.updatePrompt { ReviewPromptPolicy.asked(it, signals) }
     analytics.event(
       name = "review_prompt_shown",
       params =
@@ -87,7 +88,7 @@ class ReviewPromptController(
     if (prompt.forced) return
     val now = clock.now()
     scope.launch {
-      store.updateData { ReviewPromptPolicy.answered(it, answer, now) }
+      store.updatePrompt { ReviewPromptPolicy.answered(it, answer, now) }
     }
     analytics.event(name = "review_prompt_answer", params = mapOf("answer" to answer.analyticsName))
   }

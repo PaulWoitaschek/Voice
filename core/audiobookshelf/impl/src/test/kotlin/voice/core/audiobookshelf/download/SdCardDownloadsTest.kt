@@ -44,14 +44,13 @@ import voice.core.audiobookshelf.MemoryBookRepository
 import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
-import voice.core.audiobookshelf.account.Preferences
-import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.audiobookshelf.chapterId
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.serverBook
 import voice.core.audiobookshelf.streamedBook
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
+import voice.core.settings.impl.FilePreferencesStore
 
 @RunWith(AndroidJUnit4::class)
 class SdCardDownloadsTest {
@@ -67,7 +66,7 @@ class SdCardDownloadsTest {
       every { present } returns cardPresent
     }
   private val scope = CoroutineScope(Dispatchers.IO)
-  private val preferencesStore = PreferencesStore(MemoryStore(Preferences()), scope)
+  private val preferencesStore = FilePreferencesStore(context, scope)
   private lateinit var account: Account
   private lateinit var books: List<Book>
   private lateinit var accountStore: AccountStore

@@ -199,7 +199,7 @@ Audiobookshelf leaves the speed alone.
 
 ### Accounts and upgrades
 
-[`AccountStore`](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/account/AccountStore.kt)
+[`AccountStore`](../core/audiobookshelf/api/src/main/kotlin/voice/core/audiobookshelf/account/AccountStore.kt)
 identifies an owner by server URL and user ID.
 [Book and track IDs](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/AudiobookshelfIds.kt)
 include that owner. A download keeps the same owner.

@@ -175,7 +175,7 @@ class PlaySupportBackend(
   private suspend fun updateSubscription(subscriptions: List<BillingPurchase>) {
     // platform: after switching tiers, the newest one is the one running
     activePurchase = subscriptions.maxByOrNull { it.purchaseTime }
-    supporterStatusStore.updateData { status ->
+    supporterStatusStore.updateStatus { status ->
       status.withSubscription(
         activeSince =
           subscriptions.minOfOrNull { it.purchaseTime }?.let(Instant::fromEpochMilliseconds),
@@ -201,7 +201,7 @@ class PlaySupportBackend(
         in SupportProducts.tips -> {
           // order: credited first, as a consumed tip is gone even when the result doesn't make it
           // back
-          supporterStatusStore.updateData {
+          supporterStatusStore.updateStatus {
             it.withTip(Instant.fromEpochMilliseconds(purchase.purchaseTime))
           }
           if (!billing.consume(purchase.purchaseToken)) {

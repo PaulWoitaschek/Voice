@@ -13,6 +13,7 @@ import okhttp3.OkHttpClient
 import org.junit.runner.RunWith
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.testAccount
+import voice.core.settings.impl.AudiobookshelfStoresModule
 
 @RunWith(AndroidJUnit4::class)
 class AccountStoreTest {
@@ -37,7 +38,7 @@ class AccountStoreTest {
         .trimIndent(),
     )
 
-    val store = AccountStore(context)
+    val store = AudiobookshelfStoresModule.account(context)
     assertEquals(testAccount, store.activeLogin.first())
     val _ = store.updateData { null }
     assertEquals("null", file.readText())
@@ -47,7 +48,7 @@ class AccountStoreTest {
   fun `a token refresh keeps the login when the store reads the account from disk`() = runTest {
     MockWebServer().use { server ->
       server.start()
-      val store = AccountStore(ApplicationProvider.getApplicationContext<Context>())
+      val store = AudiobookshelfStoresModule.account(ApplicationProvider.getApplicationContext())
       val account = testAccount.copy(serverUrl = server.url("/").toString())
       store.updateData { account }
       val api = AudiobookshelfHttp(store, OkHttpClient()).authenticatedApi(account)

@@ -29,7 +29,6 @@ import retrofit2.Response
 import voice.core.audiobookshelf.MemoryBookRepository
 import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.account.AccountStore
-import voice.core.audiobookshelf.account.Preferences
 import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.audiobookshelf.account.SyncedProgressStore
 import voice.core.audiobookshelf.api.AbsMediaProgress
@@ -40,13 +39,14 @@ import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.serverBook
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.BookCategory
+import voice.core.data.BookId
 import voice.core.data.store.CurrentBookStore
-import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.ListeningTime
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.LastPlaybackSpeedSetting
 import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
@@ -62,7 +62,8 @@ class AccountSwitchDuringPlaybackTest {
   private val http = mockk<AudiobookshelfHttp> { every { authenticatedApi(any()) } returns api }
   private val book = serverBook("item")
   private val second = serverBook("second")
-  private val selection = CurrentBookStore(MemoryStore(book.id)) { true }
+  private val selection =
+    MemoryStore<BookId?>(book.id).let { CurrentBookStore(it.data, it::updateData) { true } }
   private val repo = MemoryBookRepository(book, second)
   private val synced = spyk(SyncedProgressStore(MemoryStore(emptyMap())))
   private val playState =
@@ -86,7 +87,7 @@ class AccountSwitchDuringPlaybackTest {
         mockk {
           coEvery { applyIfLoaded(any()) } returns null
         },
-        LastPlaybackSpeedStore(Setting(1F)),
+        LastPlaybackSpeedSetting(Setting(1F)),
       ),
       accounts,
     )
@@ -286,7 +287,7 @@ class AccountSwitchDuringPlaybackTest {
   fun `a failed local confirmation keeps reporting without repeating listening time`() = runTest {
     val reports = mutableListOf<SessionSyncRequest>()
     coEvery { api.syncSession("session", capture(reports)) } returns Response.success(Unit)
-    coEvery { synced.updateData(any()) } throws IOException() andThenAnswer { callOriginal() }
+    coEvery { synced.save(any()) } throws IOException() andThenAnswer { callOriginal() }
     val listening = startReporting()
     listening.start(book.id)
     advanceTimeBy(30_000)
@@ -618,7 +619,7 @@ class AccountSwitchDuringPlaybackTest {
     ListeningSessionReporter(
         http,
         accounts,
-        PreferencesStore(MemoryStore(Preferences(deviceId = "local")), backgroundScope),
+        mockk<PreferencesStore> { coEvery { getOrCreateDeviceId() } returns "local" },
         selection,
         states,
         listening,

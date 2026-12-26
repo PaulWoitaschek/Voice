@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import voice.core.remoteconfig.api.RemoteConfig
+import voice.core.settings.FeatureFlagOverride
+import voice.core.settings.FeatureFlagOverridesStore
 
 @Inject
 @SingleIn(AppScope::class)
@@ -140,19 +142,13 @@ class FeatureFlagFactory(
 
       override fun overwrite(value: T) {
         scope.launch {
-          overrides = overridesStore.updateData {
-            it + (key to createOverride(value))
-          }
+          overrides = overridesStore.put(key, createOverride(value))
         }
       }
 
       override fun clearOverwrite() {
         scope.launch {
-          overrides = overridesStore.updateData { overrides ->
-            overrides.toMutableMap().also {
-              it.remove(key)
-            }
-          }
+          overrides = overridesStore.remove(key)
         }
       }
 

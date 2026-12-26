@@ -56,9 +56,15 @@ import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.DeviceHasStoragePermissionBug
 import voice.core.scanner.MediaScanTrigger
+import voice.core.settings.GridMode
+import voice.core.settings.GridModeSetting
+import voice.core.settings.HiddenSourcesSetting
+import voice.core.settings.LibraryGrouping
+import voice.core.settings.LibraryGroupingSetting
+import voice.core.settings.LibrarySource
+import voice.core.settings.ShowHiddenBooksSetting
+import voice.core.settings.ShowNotDownloadedBooksSetting
 import voice.core.ui.GridCount
-import voice.core.ui.GridMode
-import voice.core.ui.GridModeStore
 import voice.features.bookOverview.di.BookOverviewScope
 import voice.features.bookOverview.editBook.nameSuggestions
 import voice.features.bookOverview.freeBooks.LibraryFreeBooks
@@ -88,7 +94,7 @@ class BookOverviewViewModel(
   private val playStateManager: PlayStateManager,
   private val playerController: PlayerController,
   private val currentBookStore: CurrentBookStore,
-  private val gridModeStore: GridModeStore,
+  private val gridModeSetting: GridModeSetting,
   private val gridCount: GridCount,
   private val navigator: Navigator,
   private val deviceHasStoragePermissionBug: DeviceHasStoragePermissionBug,
@@ -100,10 +106,10 @@ class BookOverviewViewModel(
   private val audiobookFolders: AudiobookFolders,
   private val emptyLibraryTracker: EmptyLibraryTracker,
   private val survey: Survey,
-  private val showHiddenBooksStore: ShowHiddenBooksStore,
-  private val libraryGroupingStore: LibraryGroupingStore,
-  private val showNotDownloadedBooksStore: ShowNotDownloadedBooksStore,
-  private val hiddenSourcesStore: HiddenSourcesStore,
+  private val showHiddenBooksSetting: ShowHiddenBooksSetting,
+  private val libraryGroupingSetting: LibraryGroupingSetting,
+  private val showNotDownloadedBooksSetting: ShowNotDownloadedBooksSetting,
+  private val hiddenSourcesSetting: HiddenSourcesSetting,
   private val bookHider: BookHider,
   private val bookSelectionRequests: BookSelectionRequests,
   private val selectedBooksEditor: SelectedBooksEditor,
@@ -166,7 +172,7 @@ class BookOverviewViewModel(
     val scannerActive = scanning || syncing
     val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
     val downloadStates = serverStates.downloads
-    val gridMode = gridModeStore.flow.collectAsState().value
+    val gridMode = gridModeSetting.flow.collectAsState().value
     val hasFoldersWithoutAccess = remember {
       audiobookFolders.withoutAccess().map { folders -> folders.values.any { it.isNotEmpty() } }
     }
@@ -193,9 +199,9 @@ class BookOverviewViewModel(
     }
       .collectAsState(initial = null)
       .value
-    val showHiddenBooks = showHiddenBooksStore.flow.collectAsState().value
-    val showNotDownloadedBooks = showNotDownloadedBooksStore.flow.collectAsState().value
-    val grouping = libraryGroupingStore.flow.collectAsState().value
+    val showHiddenBooks = showHiddenBooksSetting.flow.collectAsState().value
+    val showNotDownloadedBooks = showNotDownloadedBooksSetting.flow.collectAsState().value
+    val grouping = libraryGroupingSetting.flow.collectAsState().value
     // ux: not loaded yet shows like no time, so the library doesn't wait for it
     val listenedThisWeek = remember {
       weekListening.listened()
@@ -386,7 +392,7 @@ class BookOverviewViewModel(
   }
 
   private fun library(): Flow<SourcedLibrary> {
-    return combine(repo.flow(), sources(), hiddenSourcesStore.flow.filterNotNull()) {
+    return combine(repo.flow(), sources(), hiddenSourcesSetting.flow.filterNotNull()) {
         books,
         sources,
         storedHidden ->
@@ -492,23 +498,23 @@ class BookOverviewViewModel(
   }
 
   fun onGroupingChange(grouping: LibraryGrouping) {
-    libraryGroupingStore.value = grouping
+    libraryGroupingSetting.value = grouping
   }
 
   fun onShowHiddenBooksChange(show: Boolean) {
-    showHiddenBooksStore.value = show
+    showHiddenBooksSetting.value = show
   }
 
   fun onShowNotDownloadedBooksChange(show: Boolean) {
-    showNotDownloadedBooksStore.value = show
+    showNotDownloadedBooksSetting.value = show
   }
 
   fun onSourceChange(
     source: LibrarySource,
     show: Boolean,
   ) {
-    val hidden = hiddenSourcesStore.value
-    hiddenSourcesStore.value = if (show) hidden - source else hidden + source
+    val hidden = hiddenSourcesSetting.value
+    hiddenSourcesSetting.value = if (show) hidden - source else hidden + source
   }
 
   internal fun onUndoHide(ids: List<BookId>) {

@@ -16,6 +16,8 @@ import voice.core.analytics.api.Analytics
 import voice.core.data.folders.AudiobookFolders
 import voice.core.featureflag.FeatureFlagFactory
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.settings.FindBooksGroup
+import voice.core.settings.FindBooksGroupStore
 import voice.features.folderPicker.MemoryStore
 import voice.navigation.Destination
 import voice.navigation.Origin
@@ -24,7 +26,8 @@ import voice.navigation.Origin
 class FindBooksExperimentTest {
 
   private val flag = MemoryFeatureFlag(FindBooksGroup.None)
-  private val store = FindBooksGroupStore(MemoryStore<FindBooksGroup?>(null))
+  private val savedGroup = MemoryStore<FindBooksGroup?>(null)
+  private val store = FindBooksGroupStore(savedGroup.data, savedGroup::updateData)
   private var hasFolders = false
   private val audiobookFolders =
     mockk<AudiobookFolders> {
@@ -44,7 +47,7 @@ class FindBooksExperimentTest {
   fun `the saved FindBooks group keeps the preview after an update`() = runTest {
     hasFolders = true
     flag.value = FindBooksGroup.Layouts
-    val _ = store.updateData { Json.decodeFromString<FindBooksGroup>("\"FindBooks\"") }
+    store.assignIfUnset(Json.decodeFromString("\"FindBooks\""))
 
     assertEquals(
       Destination.FindBooks(uri, Origin.Default),
@@ -59,7 +62,7 @@ class FindBooksExperimentTest {
   fun `the saved Layouts group keeps the layout sheet after an update`() = runTest {
     hasFolders = true
     flag.value = FindBooksGroup.FindBooks
-    val _ = store.updateData { Json.decodeFromString<FindBooksGroup>("\"Layouts\"") }
+    store.assignIfUnset(Json.decodeFromString("\"Layouts\""))
 
     assertEquals(
       Destination.SelectFolderType(uri, Origin.Default),

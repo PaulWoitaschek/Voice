@@ -4,5 +4,4 @@ plugins {
 
 dependencies {
   implementation(projects.core.data.api)
-  api(projects.core.settings)
 }

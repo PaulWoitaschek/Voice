@@ -20,7 +20,8 @@ class BookFinderTest {
 
   @get:Rule val temporaryFolder = TemporaryFolder()
 
-  private val contents = FolderContentStore(MemoryStore(emptyMap<Uri, FolderContent>()))
+  private val contents =
+    MemoryStore(emptyMap<Uri, FolderContent>()).let { FolderContentStore(it.data, it::updateData) }
   private val finder = BookFinder(contents)
 
   @Test
@@ -171,9 +172,19 @@ class BookFinderTest {
   }
 
   @Test
+  fun `a late guess keeps the choice from the preview`() = runTest {
+    val uri = folder("01.mp3", "02.mp3").toUri()
+    contents.saveChoices(mapOf(uri to FolderContent.Books))
+
+    contents.saveGuesses(mapOf(uri to FolderContent.Book))
+
+    assertEquals(FolderContent.Books, contents.data.first()[uri])
+  }
+
+  @Test
   fun `a folder joined in the preview stays one book when files come in`() = runTest {
     val library = folder("Swarm/Part 1 - The Beginning/01.mp3", "Swarm/Part 2 - The Escape/01.mp3")
-    contents.updateData { mapOf(File(library, "Swarm").toUri() to FolderContent.Book) }
+    contents.saveChoices(mapOf(File(library, "Swarm").toUri() to FolderContent.Book))
     assertBooks(library, Found("Swarm"))
 
     File(library, "Swarm/Bonus.m4b").createNewFile()
@@ -239,10 +250,10 @@ class BookFinderTest {
   fun `Woolf as one book with Mrs Dalloway and To the Lighthouse splits into two books by Woolf`() =
     runTest {
       val library = folder("Woolf/Mrs Dalloway/01.mp3", "Woolf/To the Lighthouse/01.mp3")
-      contents.updateData { mapOf(File(library, "Woolf").toUri() to FolderContent.Book) }
+      contents.saveChoices(mapOf(File(library, "Woolf").toUri() to FolderContent.Book))
       assertBooks(library, Found("Woolf"))
 
-      contents.updateData { it + (File(library, "Woolf").toUri() to FolderContent.Books) }
+      contents.saveChoices(mapOf(File(library, "Woolf").toUri() to FolderContent.Books))
 
       assertBooks(
         library,

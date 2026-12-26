@@ -15,10 +15,12 @@ import kotlinx.coroutines.flow.onEach
 import voice.core.initializer.AppInitializer
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.playstate.PlayStateManager.PlayState.Playing
+import voice.core.settings.SleepTimerPreference
+import voice.core.settings.SleepTimerPreferenceSetting
 
 @ContributesIntoSet(AppScope::class)
 class AutoEnableSleepTimer(
-  private val sleepTimerPreferenceStore: SleepTimerPreferenceStore,
+  private val sleepTimerPreferenceSetting: SleepTimerPreferenceSetting,
   private val playStateManager: PlayStateManager,
   private val sleepTimer: SleepTimer,
   private val clock: Clock,
@@ -33,7 +35,7 @@ class AutoEnableSleepTimer(
       .distinctUntilChanged()
       .filter { it }
       .onEach {
-        val autoSleepTimerPreference = sleepTimerPreferenceStore.await()
+        val autoSleepTimerPreference = sleepTimerPreferenceSetting.await()
         if (
           shouldEnableSleepTimer(
             autoSleepTimer = autoSleepTimerPreference,

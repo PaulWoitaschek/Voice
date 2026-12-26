@@ -5,7 +5,7 @@ plugins {
 dependencies {
   implementation(projects.core.sleeptimer.api)
   implementation(projects.core.data.api)
-  implementation(projects.core.settings)
+  implementation(projects.core.settings.api)
   implementation(projects.core.common)
   implementation(projects.core.playback.api)
   implementation(projects.core.initializer)

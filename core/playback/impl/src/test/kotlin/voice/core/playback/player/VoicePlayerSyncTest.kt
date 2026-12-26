@@ -232,7 +232,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
-    seekTimeStore.value = 20.seconds
+    seekTimeSetting.value = 20.seconds
     val ready = delaySeekSettings()
     every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
     player.seekToNext()
@@ -539,7 +539,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
       assertFalse(player.playWhenReady)
       assertEquals(1.5F, player.playbackParameters.speed)
       assertEquals(1.5F, currentBook.content.playbackSpeed)
-      assertEquals(1F, lastPlaybackSpeedStore.value)
+      assertEquals(1F, lastPlaybackSpeedSetting.value)
       assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
     }
   }
@@ -637,7 +637,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   @Test
   fun `a pending headset skip protects a paused book after the app disconnects`() = scope.runTest {
     withPausedBook { _, book ->
-      seekTimeStore.value = 20.seconds
+      seekTimeSetting.value = 20.seconds
       val ready = delaySeekSettings()
       every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       player.seekToNext()
@@ -660,7 +660,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
     player.prepare()
     awaitReady()
     withAppController { _ ->
-      autoRewindAmountStore.value = 5.seconds
+      autoRewindSetting.value = 5.seconds
       val ready = delaySeekSettings()
       player.play()
       player.pause()
@@ -846,7 +846,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   @Test
   fun `a local skip starts at the original position while the write waits`() = scope.runTest {
     withPausedBook { _, book ->
-      seekTimeStore.value = 20.seconds
+      seekTimeSetting.value = 20.seconds
       beforePositionWrite(book) { player.seekForward() }
       val result = remoteProgress.apply(book.remoteJump())
       assertEquals(RemotePositionResult.LocalChange, result)
@@ -883,7 +883,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
       assertEquals(1.25F, currentBook.content.playbackSpeed)
       player.shouldHavePosition(1, 20_000)
       assertEquals(1.25F, player.playbackParameters.speed)
-      assertEquals(1.25F, lastPlaybackSpeedStore.value)
+      assertEquals(1.25F, lastPlaybackSpeedSetting.value)
     }
   }
 

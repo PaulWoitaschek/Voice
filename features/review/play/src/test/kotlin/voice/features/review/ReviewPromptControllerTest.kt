@@ -34,6 +34,8 @@ import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.repo.ListeningSummary
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.ReviewPromptState
+import voice.core.settings.ReviewPromptStateStore
 
 class ReviewPromptControllerTest {
 
@@ -83,7 +85,7 @@ class ReviewPromptControllerTest {
 
   private fun TestScope.controller() =
     ReviewPromptController(
-      store = ReviewPromptStateStore(store),
+      store = ReviewPromptStateStore(store.data, store::updateData),
       listeningStatsRepo = statsRepo,
       bookRepository = bookRepository,
       playStateManager = PlayStateManager(playState),

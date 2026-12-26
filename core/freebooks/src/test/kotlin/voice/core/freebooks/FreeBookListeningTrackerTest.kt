@@ -21,7 +21,8 @@ class FreeBookListeningTrackerTest {
   private val sessions = MutableStateFlow(emptyList<ListeningSession>())
   private val repo = mockk<ListeningStatsRepo> { every { sessions() } returns sessions }
   private val emma = BookId("podcast://series/emma")
-  private val currentBookStore = CurrentBookStore(MemoryStore<BookId?>(emma)) { true }
+  private val currentBookStore =
+    MemoryStore<BookId?>(emma).let { CurrentBookStore(it.data, it::updateData) { true } }
 
   @Test
   fun `an audio series, listened to for more than 30 minutes, counts one time`() = runTest {

@@ -26,9 +26,9 @@ import voice.core.freebooks.AudioSeriesCatalog
 import voice.core.freebooks.FreeBook
 import voice.core.freebooks.FreeBookChapter
 import voice.core.freebooks.FreeBookDetail
-import voice.core.freebooks.FreeBookLanguage
-import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.settings.FreeBookLanguage
+import voice.core.settings.FreeBookLanguageSetting
 import voice.core.settings.Setting
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -91,7 +91,7 @@ class FreeBooksViewModelTest {
           id
         }
     }
-  private val languageStore = FreeBookLanguageStore(Setting(FreeBookLanguage.English))
+  private val languageStore = FreeBookLanguageSetting(Setting(FreeBookLanguage.English))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val samplePlayer = FakeSamplePlayer()

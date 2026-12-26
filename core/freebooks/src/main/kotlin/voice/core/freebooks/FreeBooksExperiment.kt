@@ -11,11 +11,11 @@ import kotlinx.coroutines.flow.map
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.repo.BookContentRepo
-import voice.core.featureflag.Assignment
 import voice.core.featureflag.Experiment
-import voice.core.featureflag.ExperimentStore
 import voice.core.featureflag.FeatureFlag
 import voice.core.featureflag.FeatureFlagFactory
+import voice.core.settings.Assignment
+import voice.core.settings.ExperimentStore
 
 @SingleIn(AppScope::class)
 @ContributesIntoSet(AppScope::class, binding = binding<FeatureFlag<*>>())
