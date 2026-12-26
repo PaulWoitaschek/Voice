@@ -15,9 +15,13 @@ import java.security.MessageDigest
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
@@ -128,12 +132,15 @@ internal class PreferencesStore(private val store: DataStore<Preferences>, scope
       },
     )
 
-  // order: New downloads must use the same folder after a restart, even if a write fails.
-  val downloadStorage: Flow<DownloadStorage> =
-    store.data.map { it.downloadStorage }.distinctUntilChanged()
+  // order: DataStore can emit a folder change before the final file rename fails.
+  private val savedStorage = scope.async { Setting(store.data.first().downloadStorage) }
+  val downloadStorage: Flow<DownloadStorage> = flow {
+    emitAll(savedStorage.await().flow.filterNotNull())
+  }
 
   suspend fun setDownloadStorage(storage: DownloadStorage) {
-    val _ = store.updateData { it.copy(downloadStorage = storage) }
+    val setting = savedStorage.await()
+    setting.value = store.updateData { it.copy(downloadStorage = storage) }.downloadStorage
   }
 
   suspend fun shouldAskForNotifications() = !store.data.first().askedForNotifications

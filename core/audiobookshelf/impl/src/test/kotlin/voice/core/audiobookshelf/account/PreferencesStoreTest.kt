@@ -10,8 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.audiobookshelf.MemoryDataStore
@@ -20,12 +20,18 @@ import voice.core.audiobookshelf.download.DownloadStorage
 class PreferencesStoreTest {
   @Test
   fun `a failed storage switch leaves the cache on the selected card`() = runTest {
+    val cached = MutableStateFlow(Preferences(downloadStorage = DownloadStorage.SdCard))
     val file =
       mockk<DataStore<Preferences>> {
-        every { data } returns flowOf(Preferences(downloadStorage = DownloadStorage.SdCard))
-        coEvery { updateData(any()) } throws IOException()
+        every { data } returns cached
+        coEvery { updateData(any()) } coAnswers
+          {
+            cached.value = firstArg<suspend (Preferences) -> Preferences>()(cached.value)
+            throw IOException()
+          }
       }
     val settings = PreferencesStore(file, backgroundScope)
+    assertEquals(DownloadStorage.SdCard, settings.downloadStorage.first())
     assertFailsWith<IOException> { settings.setDownloadStorage(DownloadStorage.Phone) }
     assertEquals(DownloadStorage.SdCard, settings.downloadStorage.first())
   }
@@ -42,6 +48,7 @@ class PreferencesStoreTest {
       assertTrue(settings.downloadOverMobileData.await())
 
       settings.setDownloadStorage(DownloadStorage.Phone)
+      assertEquals(DownloadStorage.Phone, settings.downloadStorage.first())
       val id = settings.getOrCreateDeviceId()
       settings.downloadOverMobileData.value = false
       settings.onAskedForNotifications()
