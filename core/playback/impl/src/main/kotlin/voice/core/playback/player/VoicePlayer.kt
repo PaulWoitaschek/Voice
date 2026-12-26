@@ -280,7 +280,7 @@ class VoicePlayer(
       val duration =
         player.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: return@launchSkip
 
-      if (newPosition > duration) {
+      if (newPosition >= duration) {
         val (index, time) = player.nextChapterTarget() ?: return@launchSkip
         player.seekTo(index, time)
       } else {

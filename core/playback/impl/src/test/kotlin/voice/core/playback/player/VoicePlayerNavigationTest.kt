@@ -51,6 +51,37 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `skipping forward exactly to a chapter end keeps the sleep timer on for the next chapter`() =
+    checkChapterTimerAfterSkippingBackAndForward(offsetMs = 0)
+
+  @Test
+  fun `skipping forward 1 ms past a chapter end keeps the sleep timer on for the next chapter`() =
+    checkChapterTimerAfterSkippingBackAndForward(offsetMs = 1)
+
+  private fun checkChapterTimerAfterSkippingBackAndForward(offsetMs: Long) = scope.runTest {
+    val chapters = twoChaptersOfAMinute()
+    setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = offsetMs)
+    seekTimeStore.updateData { 20.seconds }
+    player.prepare()
+    awaitReady()
+    player.seekBack()
+    awaitSkip()
+    assertEquals(20_000L - offsetMs, player.duration - player.currentPosition)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+
+    player.seekForward()
+    awaitSkip()
+    player.shouldHavePosition(1, 0)
+    assertFalse(player.playWhenReady)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+
+    player.play()
+    TestPlayerRunHelper.advance(internalPlayer).untilPosition(1, 3_000)
+    assertTrue(player.isPlaying)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+  }
+
+  @Test
   fun `10 seconds before the end of a chapter, skip forward goes to the start of the next chapter`() =
     scope.runTest {
       val chapters = twoChaptersOfAMinute()
@@ -356,23 +387,29 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
 
   @Test
   fun `last chapter, 10 seconds before the end, paused, skip forward goes to the end, completed, stays paused`() =
-    scope.runTest {
-      setMediaItems(twoChaptersOfAMinute())
-      seekTimeStore.updateData { 20.seconds }
-      player.seekTo(1, 49_999)
-      player.prepare()
-      awaitReady()
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    checkPausedSkipToBookEnd(remainingMs = 10_000)
 
-      player.seekForward()
-      player.shouldHavePosition(1, 59_999)
+  @Test
+  fun `skipping forward exactly to the book end stays paused and turns off the sleep timer`() =
+    checkPausedSkipToBookEnd(remainingMs = 20_000)
 
-      TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
-      shadowOf(Looper.getMainLooper()).idle()
-      player.shouldHavePosition(1, 59_999)
-      assertFalse(player.playWhenReady)
-      assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
-    }
+  private fun checkPausedSkipToBookEnd(remainingMs: Long) = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    seekTimeStore.updateData { 20.seconds }
+    player.seekTo(1, 59_999 - remainingMs)
+    player.prepare()
+    awaitReady()
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+
+    player.seekForward()
+    player.shouldHavePosition(1, 59_999)
+
+    TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+    shadowOf(Looper.getMainLooper()).idle()
+    player.shouldHavePosition(1, 59_999)
+    assertFalse(player.playWhenReady)
+    assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
+  }
 
   @Test
   fun `last chapter, 10 seconds before the end, end of chapter sleep timer on, skip forward goes to the end, completed, playback stops, the timer turns off`() =
