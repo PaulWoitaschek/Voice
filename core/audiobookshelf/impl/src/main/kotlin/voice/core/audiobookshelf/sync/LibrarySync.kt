@@ -149,17 +149,10 @@ internal class LibrarySync(
     val onServer = items.map { account.bookId(it.id) }.toSet()
     val libraryOf = books.associate { account.bookId(it.id) to it.libraryId }
     val remote = contentRepo.all().filter { account.itemId(it.id) != null }
-    // compat: a backup leaves out the cover files of older versions, the cover then loads from the
-    // server
-    val missingCovers = remote.filter { it.metadata.cover?.exists() == false }.map { it.id }.toSet()
     fun BookContent.synced(): BookContent {
       val active = if (id in flagged) isActive else id in onServer
       // compat: unchanged books aren't stored again, so they get their library here
-      return copy(
-        isActive = active,
-        serverLibraryId = libraryOf[id] ?: serverLibraryId,
-        metadata = if (id in missingCovers) metadata.copy(cover = null) else metadata,
-      )
+      return copy(isActive = active, serverLibraryId = libraryOf[id] ?: serverLibraryId)
     }
     val outdated = remote.filter { it.synced() != it }.map { it.id }
     bookRepository.updateBooks(outdated.toSet()) { it.synced() }
@@ -214,7 +207,6 @@ internal class LibrarySync(
       bookRepository.updateBooks(knownById.keys) { current ->
         knownById.getValue(current.id).content(current) ?: current
       }
-      known.forEach { it.existing!!.metadata.cover?.delete() }
     }
     for (book in replaced) replace(book, pending)
   }
@@ -231,8 +223,7 @@ internal class LibrarySync(
           update = book::content,
         )
       }
-    if (result == FileChangeResult.Saved) book.existing!!.metadata.cover?.delete()
-    else pending[book.id] = result
+    if (result != FileChangeResult.Saved) pending[book.id] = result
   }
 
   private suspend fun fetch(
@@ -286,12 +277,7 @@ private class FetchedBook(
 
   fun content(current: BookContent?): BookContent? {
     return skipBroken {
-      val content =
-        item.toBookContent(account, chapters, current, previousChapters).let {
-          // compat: a change on the server can bring a new cover, older versions kept the old one
-          // in a file
-          it.copy(metadata = it.metadata.copy(cover = null))
-        }
+      val content = item.toBookContent(account, chapters, current, previousChapters)
       // guard: the init block checks that the chapters and the position fit together
       @Suppress("RETURN_VALUE_NOT_USED") Book(content, chapters, CustomMetadata(content.id))
       content
