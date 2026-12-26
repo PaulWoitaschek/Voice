@@ -3,11 +3,11 @@ package voice.core.audiobookshelf.sync
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.slot
 import java.io.File
 import kotlin.io.path.createTempFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
@@ -37,12 +37,15 @@ import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.bookId
 import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
+import voice.core.audiobookshelf.streamedBook
+import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.BookPosition
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
@@ -165,12 +168,11 @@ class LibrarySyncTest {
   }
 
   @Test
-  fun `offline, unchanged or invalid details leave the cached book and cover alone`() = runTest {
+  fun `offline, unchanged or invalid details leave the cached book alone`() = runTest {
     val item = item(listOf(track(1, 0.0, 60.0, "book.m4b")))
     val old = item.chapters(account)!!
     val book = item.toBookContent(account, old, null)
-    val cover = createTempFile().toFile()
-    val content = contentRepo(book.copy(metadata = book.metadata.copy(cover = cover)))
+    val content = contentRepo(book)
     val chapters = chapterRepo(old)
     val changes = mockk<FileChangeRepo>()
     val sync = librarySync(content, chapters, changes)
@@ -195,7 +197,6 @@ class LibrarySyncTest {
       server.enqueue(it)
       assertNull(sync.refreshBook(account, book.id, mutableMapOf()))
     }
-    assertTrue(cover.exists())
     coVerify(exactly = 0) {
       val _ = changes.replace(any(), any(), any(), any())
       chapters.put(any<List<Chapter>>())
@@ -340,54 +341,60 @@ class LibrarySyncTest {
   }
 
   @Test
-  fun `a cover file a backup left out goes, so the book loads its cover from the server`() =
-    runTest {
-      val item = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
-      val content = item.toBookContent(account, item.chapters(account)!!, existing = null)
-      val stored = content.copy(metadata = content.metadata.copy(cover = File("missing.jpg")))
-      val contentRepo = contentRepo(stored)
+  fun `a restored book with or without its old cover stays separate from the account`() = runTest {
+    val item = item(listOf(track(1, 0.0, 60.0, "a.mp3")))
+    val legacy = streamedBook("abs://item/item", "abs://item/item/track/1/ino1").content
+    val transferred = createTempFile().toFile()
+    for (cover in listOf(transferred, File("missing.jpg"))) {
+      val stored = legacy.copy(metadata = legacy.metadata.copy(cover = cover))
+      val contents = contentRepo(stored)
+      coEvery { contents.get(account.bookId(item.id)) } returns null
+      val written = mutableListOf<List<BookContent>>()
+      coEvery { contents.put(capture(written)) } returns Unit
 
-      sync(item, contentRepo, chapterRepo(item.chapters(account)!!))
+      syncLargeLibrary(contents, listOf(item))
 
-      coVerify { contentRepo.put(listOf(content)) }
+      val added = written.flatten().single()
+      assertEquals(account.bookId(item.id), added.id)
+      assertNull(added.metadata.cover)
     }
-
-  @Test
-  fun `a cover file of an older version stays, so a downloaded book keeps it offline`() = runTest {
-    val item = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")))
-    val content = item.toBookContent(account, item.chapters(account)!!, existing = null)
-    val cover = createTempFile().toFile()
-    val contentRepo = contentRepo(content.copy(metadata = content.metadata.copy(cover = cover)))
-
-    sync(item, contentRepo, chapterRepo(item.chapters(account)!!))
-
-    assertTrue(cover.exists())
-    coVerify(exactly = 0) { contentRepo.put(match<List<BookContent>> { it.isNotEmpty() }) }
+    assertTrue(transferred.exists())
   }
 
   @Test
-  fun `a book that changed on the server drops its old cover file`() = runTest {
+  fun `an unchanged book returns with the same cover when its library is selected again`() =
+    runTest {
+      val item = item(listOf(track(1, 0.0, 60.0, "a.mp3")))
+      val chapters = item.chapters(account)!!
+      val content = item.toBookContent(account, chapters, existing = null)
+      val contents = contentRepo(content.copy(isActive = false))
+      val files = chapterRepo(chapters)
+
+      sync(item, contents, files)
+
+      coVerify { contents.put(listOf(content)) }
+      coVerify(exactly = 0) { files.put(any<List<Chapter>>()) }
+    }
+
+  @Test
+  fun `a change on the server gives the book a new cover URL for the same account`() = runTest {
     val before = item(tracks = listOf(track(1, 0.0, 60.0, "a.mp3")), updatedAt = 1_000)
-    val content = before.toBookContent(account, before.chapters(account)!!, existing = null)
-    val cover = createTempFile().toFile()
-    val stored = content.copy(metadata = content.metadata.copy(cover = cover))
+    val old = before.chapters(account)!!
+    val stored = before.toBookContent(account, old, existing = null)
+    val chapters = chapterRepo(old)
     val written = mutableListOf<List<BookContent>>()
     val contentRepo = contentRepo(stored)
     coEvery { contentRepo.put(capture(written)) } returns Unit
-    val changed = before.copy(updatedAt = 2_000)
+    val changed = before.copy(updatedAt = 2_000, media = before.media.copy(coverPath = "new.jpg"))
     server.enqueue(json(LibraryItemsResponse(results = listOf(changed), total = 1)))
     server.enqueue(json(BatchGetResponse(listOf(changed))))
 
-    sync(
-      changed,
-      contentRepo,
-      chapterRepo(before.chapters(account)!!),
-      listed = true,
-    )
+    sync(changed, contentRepo, chapters, listed = true)
 
-    assertFalse(cover.exists())
-    val stores = written.flatten().filter { it.id == stored.id }
-    assertTrue(stores.isNotEmpty() && stores.all { it.metadata.cover == null })
+    val files = slot<List<Chapter>>()
+    coVerify { chapters.put(capture(files)) }
+    val updated = Book(written.flatten().single(), files.captured, CustomMetadata(stored.id))
+    assertEquals("${stored.id.value}/cover?ts=2000", updated.coverUrl)
   }
 
   @Test

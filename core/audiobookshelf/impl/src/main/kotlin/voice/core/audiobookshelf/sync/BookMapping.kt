@@ -134,7 +134,7 @@ internal fun AbsLibraryItem.toBookContent(
           series?.name?.takeIf { it.isNotBlank() }
             ?: metadata.seriesName?.takeIf { it.isNotBlank() },
         part = series?.sequence?.takeIf { it.isNotBlank() },
-        cover = existing?.metadata?.cover,
+        cover = null,
         fileLastModified = null,
       ),
     serverLibraryId = libraryId,
