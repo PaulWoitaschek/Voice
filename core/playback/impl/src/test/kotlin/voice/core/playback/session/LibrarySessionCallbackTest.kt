@@ -217,7 +217,7 @@ class LibrarySessionCallbackTest {
     val book = book(selected.chapters, BookId("abs://item/example"))
     books[book.id] = book
     currentBookStore.selectPlaying(selected.id)
-    coEvery { voicePlayer.saveDefaultSpeed(book) } answers { books.remove(book.id) }
+    coEvery { voicePlayer.prepareSettings(book) } answers { books.remove(book.id) }
 
     val result =
       callback(serviceLikeScope())
@@ -239,7 +239,7 @@ class LibrarySessionCallbackTest {
   fun `a reset during resumption starts the book at its new position`() = scope.runTest {
     val book = addBook { it.copy(status = BookCategory.CURRENT, positionInChapter = 12_000) }
     currentBookStore.selectPlaying(book.id)
-    coEvery { voicePlayer.saveDefaultSpeed(book) } answers
+    coEvery { voicePlayer.prepareSettings(book) } answers
       {
         books[book.id] = book.update { it.copy(positionInChapter = 0) }
       }
@@ -295,7 +295,7 @@ class LibrarySessionCallbackTest {
     val book = addBook { it.copy(status = BookCategory.FINISHED) }
     val marks = mediaItemProvider.playbackItems(book)
     val settings = book.content.copy(playbackSpeed = 1.5F)
-    coEvery { voicePlayer.saveDefaultSpeed(book) } answers
+    coEvery { voicePlayer.prepareSettings(book) } answers
       {
         books[book.id] = book.copy(content = settings)
       }
@@ -315,7 +315,7 @@ class LibrarySessionCallbackTest {
     assertEquals(1, items.startIndex)
     assertEquals(0, items.startPositionMs)
     assertEquals(book.id, currentBookStore.data.first())
-    coVerify(exactly = 1) { voicePlayer.saveDefaultSpeed(book) }
+    coVerify(exactly = 1) { voicePlayer.prepareSettings(book) }
     verify { voicePlayer.applySettings(settings.copy(status = BookCategory.CURRENT)) }
   }
 
@@ -353,7 +353,7 @@ class LibrarySessionCallbackTest {
     val book = addBook()
     val other = addBook()
     currentBookStore.selectPlaying(book.id)
-    coEvery { voicePlayer.saveDefaultSpeed(book) } coAnswers
+    coEvery { voicePlayer.prepareSettings(book) } coAnswers
       {
         currentBookStore.selectPlaying(other.id)
       }
@@ -373,7 +373,7 @@ class LibrarySessionCallbackTest {
     val book = addBook()
     currentBookStore.selectPlaying(book.id)
     every { voicePlayer.playbackState } returns Player.STATE_IDLE
-    coEvery { voicePlayer.saveDefaultSpeed(book) } coAnswers
+    coEvery { voicePlayer.prepareSettings(book) } coAnswers
       {
         coordinator.session = null
       }
@@ -512,7 +512,7 @@ class LibrarySessionCallbackTest {
 
     assertEquals(MediaId.Book(book.id), result.get().mediaItems.single().mediaId.toMediaIdOrNull())
     coVerify(exactly = 0) {
-      voicePlayer.saveDefaultSpeed(any())
+      voicePlayer.prepareSettings(any())
     }
     assertFalse(coordinator.loadedOrBusy(book.content))
   }

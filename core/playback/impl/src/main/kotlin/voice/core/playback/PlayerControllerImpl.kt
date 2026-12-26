@@ -309,7 +309,7 @@ class PlayerControllerImpl(
       val initial = bookRepository.get(bookId) ?: return@loadBook false
       if (!initial.content.isActive || currentBookStoreId.data.first() != bookId)
         return@loadBook false
-      if (saveProgress { player.saveDefaultSpeed(initial) } == null) return@loadBook false
+      if (saveProgress { player.prepareSettings(initial) } == null) return@loadBook false
       val book = bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return@loadBook false
       if (currentBookStoreId.data.first() != bookId || coordinator.session?.player !== player)
         return@loadBook false

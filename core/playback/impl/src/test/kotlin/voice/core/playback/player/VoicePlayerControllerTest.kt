@@ -80,15 +80,44 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `the first skip waits for both settings and uses the saved interval`() {
+    val skip = CompletableDeferred<Duration>()
+    val rewind = CompletableDeferred<Duration>()
+    every { seekTimeStore.data } returns flow { emit(skip.await()) }
+    every { autoRewindAmountStore.data } returns flow { emit(rewind.await()) }
+
+    scope.runTest {
+      currentBook = book(twoChaptersOfAMinute(), bookId)
+      withAppController { app ->
+        app.fastForward(bookId)
+        runControllerCommands()
+        assertEquals(0, player.mediaItemCount)
+        verify {
+          val _ = seekTimeStore.data
+          val _ = autoRewindAmountStore.data
+        }
+        skip.complete(17.seconds)
+        runControllerCommands()
+        assertEquals(0, player.mediaItemCount)
+        rewind.complete(4.seconds)
+        awaitPreparedSkip()
+        player.shouldHavePosition(0, 17_000)
+        player.play()
+        player.pause()
+        assertEquals(13_000L, player.currentPosition)
+      }
+    }
+  }
+
+  @Test
   fun `a widget can retry a skip that lost the service`() = scope.runTest {
     withPausedBook { app, book ->
-      val wait = CompletableDeferred<Duration>()
-      every { seekTimeStore.data } returns flow { emit(wait.await()) }
+      val pending = delayConnection(app)
       val command = async { app.withBook(book.id) { fastForward(ListeningEvent.Source.Widget) } }
       runCurrent()
       assertFalse(command.isCompleted)
       activePlayback.detach()
-      wait.complete(2.seconds)
+      pending.complete(sessionController)
       command.await()
       activePlayback.attach()
       app.withBook(book.id) { fastForward(ListeningEvent.Source.Widget) }
@@ -126,14 +155,12 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a server chapter edit keeps a headset skip waiting for its interval`() = scope.runTest {
+  fun `a server chapter edit keeps the position after a headset skip`() = scope.runTest {
     val id = BookId("abs://item/account/story")
     setMediaItems(oneChapter(), bookId = id, positionInChapter = 5_000)
     player.prepare()
     awaitReady()
     withAppController { app ->
-      val delay = CompletableDeferred<Duration>()
-      every { seekTimeStore.data } returns flow { emit(delay.await()) }
       every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       player.seekToNext()
       runCurrent()
@@ -142,7 +169,6 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       coEvery { repository.get(id) } answers { currentBook }
       app.refreshSeries(id)
       runCurrent()
-      delay.complete(2.seconds)
       awaitSkip()
       player.shouldHavePosition(0, 7_000)
     }
@@ -309,7 +335,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
 
   private suspend fun TestScope.failAtTwentySeconds() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 12_000)
-    seekTimeStore.updateData { 20.seconds }
+    seekSettings.seekTime.value = 20.seconds
     player.prepare()
     TestPlayerRunHelper.play(internalPlayer).untilPosition(0, 20_000)
     val _ =
@@ -354,8 +380,9 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
     player.play()
     runCurrent()
-    assertEquals(1, player.pendingSeeks)
+    assertTrue(player.restarting)
     player.pause()
+    assertFalse(player.restarting)
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000)
     player.prepare()
     awaitReady()

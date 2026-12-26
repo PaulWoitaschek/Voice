@@ -54,7 +54,7 @@ import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlaybackError
 import voice.core.playback.PlaybackFailure
 import voice.core.playback.PlayerController
-import voice.core.playback.SeekTimeStore
+import voice.core.playback.SeekSettingsLoader
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
@@ -1095,7 +1095,12 @@ class BookPlayViewModelTest {
       volumeGainFormatter = VolumeGainFormatter(),
       batteryOptimization = batteryOptimization,
       sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerDataStore),
-      seekTimeStore = SeekTimeStore(MemoryDataStore(20.seconds)),
+      seekSettingsLoader =
+        SeekSettingsLoader(
+          scope.backgroundScope,
+          MemoryDataStore(20.seconds),
+          MemoryDataStore(2.seconds),
+        ),
       bookId = book.id,
       audioSeriesRefresh = mockk(relaxUnitFun = true),
       dispatcherProvider =

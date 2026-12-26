@@ -34,16 +34,15 @@ class ActivePlayback(
   }
 
   fun detach() {
-    player.cancelPendingSeeks()
+    player.cancelRestart()
     if (coordinator.session === this) coordinator.session = null
     app.livePlayback.detach(player)
   }
 
   internal fun position(): PlaybackPosition? = player.playbackPosition()
 
-  internal fun playingOrSeeking(ids: Set<BookId>): Boolean =
-    player.currentBookId() in ids &&
-      (player.playbackFacts().wantsPlayback || player.pendingSeeks > 0)
+  internal fun playingOrRestarting(ids: Set<BookId>): Boolean =
+    player.currentBookId() in ids && (player.playbackFacts().wantsPlayback || player.restarting)
 
   internal fun applyMarkIfLoaded(book: Book) {
     if (player.currentBookId() != book.id) return
@@ -73,7 +72,7 @@ class ActivePlayback(
 
   internal fun readyAt(from: PlaybackPosition, target: PlaybackItem): Boolean {
     val facts = player.playbackFacts()
-    if (player.pendingSeeks > 0 || facts.wantsPlayback || position() != from) return false
+    if (player.restarting || facts.wantsPlayback || position() != from) return false
     if (
       !facts.needsPreparation &&
         (target.index >= player.mediaItemCount ||

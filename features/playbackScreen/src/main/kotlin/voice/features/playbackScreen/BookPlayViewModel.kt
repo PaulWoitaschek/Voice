@@ -50,7 +50,7 @@ import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlayerController
-import voice.core.playback.SeekTimeStore
+import voice.core.playback.SeekSettingsLoader
 import voice.core.playback.history.Jump
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
@@ -81,7 +81,7 @@ class BookPlayViewModel(
   private val batteryOptimization: BatteryOptimization,
   private val dispatcherProvider: DispatcherProvider,
   private val sleepTimerPreferenceStore: SleepTimerPreferenceStore,
-  private val seekTimeStore: SeekTimeStore,
+  private val seekSettingsLoader: SeekSettingsLoader,
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
   private val historyRecorder: ListeningHistoryRecorder,
   private val clock: Clock,
@@ -147,8 +147,8 @@ class BookPlayViewModel(
       }
 
     val sleepTime = remember { sleepTimer.state }.collectAsState().value
-    val skipAmount =
-      remember { seekTimeStore.data }.collectAsState(initial = null).value ?: DEFAULT_SKIP_AMOUNT
+    val settings = seekSettingsLoader.state.collectAsState().value ?: return null
+    val skipAmount = settings.seekTime.flow.collectAsState().value
     val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
     LaunchedEffect(
       book.chapters,

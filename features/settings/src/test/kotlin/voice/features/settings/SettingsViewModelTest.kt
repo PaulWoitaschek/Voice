@@ -45,9 +45,8 @@ import voice.core.documentfile.CachedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
-import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
-import voice.core.playback.SeekTimeStore
+import voice.core.playback.SeekSettingsLoader
 import voice.core.sleeptimer.SleepTimerPreference
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.ui.CoverColorsStore
@@ -72,6 +71,8 @@ class SettingsViewModelTest {
   private val coverColorsStore = MemoryDataStore(true)
   private val autoRewindAmountStore = MemoryDataStore(10.seconds)
   private val seekTimeStore = MemoryDataStore(30.seconds)
+  private val seekSettingsLoader =
+    SeekSettingsLoader(scope.backgroundScope, seekTimeStore, autoRewindAmountStore)
   private val lockScreenSliderStore = MemoryDataStore(true)
   private val gridModeStore = MemoryDataStore(GridMode.GRID)
   private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
@@ -115,8 +116,7 @@ class SettingsViewModelTest {
       themeColorSchemeStore = ThemeColorSchemeStore(themeColorSchemeStore),
       pureBlackStore = PureBlackStore(pureBlackStore),
       coverColorsStore = CoverColorsStore(coverColorsStore),
-      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
-      seekTimeStore = SeekTimeStore(seekTimeStore),
+      seekSettingsLoader = seekSettingsLoader,
       lockScreenSliderStore = LockScreenSliderStore(lockScreenSliderStore),
       navigator = navigator,
       appInfoProvider = appInfoProvider,
@@ -394,6 +394,7 @@ class SettingsViewModelTest {
 
   @Test
   fun `skip amount stays within its range`() = scope.runTest {
+    runCurrent()
     viewModel.seekAmountChanged(15.seconds)
     runCurrent()
     assertEquals(expected = 15.seconds, actual = seekTimeStore.data.first())
@@ -431,12 +432,14 @@ class SettingsViewModelTest {
 
   @Test
   fun `quick steps of the skip amount add up and stay within its range`() = scope.runTest {
+    val settings = seekSettingsLoader.await()
     viewModel.seekAmountStepped(1.seconds)
     viewModel.seekAmountStepped(1.seconds)
+    assertEquals(32.seconds, settings.seekTime.value)
     runCurrent()
     assertEquals(expected = 32.seconds, actual = seekTimeStore.data.first())
 
-    seekTimeStore.updateData { 59.seconds }
+    settings.seekTime.value = 59.seconds
     viewModel.seekAmountStepped(1.seconds)
     viewModel.seekAmountStepped(1.seconds)
     runCurrent()
@@ -445,12 +448,14 @@ class SettingsViewModelTest {
 
   @Test
   fun `quick steps of auto rewind add up and stay within its range`() = scope.runTest {
+    val settings = seekSettingsLoader.await()
     viewModel.autoRewindAmountStepped(-1.seconds)
     viewModel.autoRewindAmountStepped(-1.seconds)
+    assertEquals(8.seconds, settings.autoRewind.value)
     runCurrent()
     assertEquals(expected = 8.seconds, actual = autoRewindAmountStore.data.first())
 
-    autoRewindAmountStore.updateData { 1.seconds }
+    settings.autoRewind.value = 1.seconds
     viewModel.autoRewindAmountStepped(-1.seconds)
     viewModel.autoRewindAmountStepped(-1.seconds)
     runCurrent()
@@ -459,6 +464,7 @@ class SettingsViewModelTest {
 
   @Test
   fun `auto rewind stays within its range`() = scope.runTest {
+    runCurrent()
     viewModel.autoRewindAmountChanged(0.seconds)
     runCurrent()
     assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.data.first())

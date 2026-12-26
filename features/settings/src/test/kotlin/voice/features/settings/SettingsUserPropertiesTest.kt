@@ -9,7 +9,6 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
@@ -20,9 +19,9 @@ import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import voice.core.analytics.api.Analytics
 import voice.core.datastore.VoiceDataStoreFactory
-import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
-import voice.core.playback.SeekTimeStore
+import voice.core.playback.SeekSettings
+import voice.core.playback.SeekSettingsLoader
 import voice.core.sleeptimer.SleepTimerPreference
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.ui.CoverColorsStore
@@ -40,20 +39,20 @@ class SettingsUserPropertiesTest {
   private val scope = TestScope()
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val pureBlackStore = MemoryDataStore(false)
-  private val autoRewindAmountStore = MemoryDataStore(2.seconds)
   private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
 
-  private fun TestScope.startTheApp(
+  @IgnorableReturnValue
+  private suspend fun TestScope.startTheApp(
     themeMode: DataStore<ThemeMode> = MemoryDataStore(ThemeMode.FollowSystem),
     pureBlack: DataStore<Boolean> = pureBlackStore,
     themeColorScheme: DataStore<ThemeColorScheme> = MemoryDataStore(ThemeColorScheme.VoiceBlue),
     coverColors: DataStore<Boolean> = MemoryDataStore(true),
-    seekTime: DataStore<Duration> = MemoryDataStore(20.seconds),
-    autoRewindAmount: DataStore<Duration> = autoRewindAmountStore,
+    seekSettingsLoader: SeekSettingsLoader =
+      SeekSettingsLoader(backgroundScope, MemoryDataStore(20.seconds), MemoryDataStore(2.seconds)),
     lockScreenSlider: DataStore<Boolean> = MemoryDataStore(true),
     sleepTimerPreference: DataStore<SleepTimerPreference> = sleepTimerPreferenceStore,
     gridMode: DataStore<GridMode> = MemoryDataStore(GridMode.FOLLOW_DEVICE),
-  ) {
+  ): SeekSettings {
     SettingsUserProperties(
         analytics = analytics,
         scope = backgroundScope,
@@ -61,14 +60,15 @@ class SettingsUserPropertiesTest {
         pureBlackStore = PureBlackStore(pureBlack),
         themeColorSchemeStore = ThemeColorSchemeStore(themeColorScheme),
         coverColorsStore = CoverColorsStore(coverColors),
-        seekTimeStore = SeekTimeStore(seekTime),
-        autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmount),
+        seekSettingsLoader = seekSettingsLoader,
         lockScreenSliderStore = LockScreenSliderStore(lockScreenSlider),
         sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerPreference),
         gridModeStore = GridModeStore(gridMode),
       )
       .onAppStart(ApplicationProvider.getApplicationContext())
+    val settings = seekSettingsLoader.await()
     runCurrent()
+    return settings
   }
 
   private suspend fun <T> defaultOf(store: DataStore<T>): DataStore<T> =
@@ -86,8 +86,7 @@ class SettingsUserPropertiesTest {
         pureBlack = defaultOf(PureBlackStore(factory)),
         themeColorScheme = defaultOf(ThemeColorSchemeStore(factory)),
         coverColors = defaultOf(CoverColorsStore(factory)),
-        seekTime = defaultOf(SeekTimeStore(factory, sharedPreferences)),
-        autoRewindAmount = defaultOf(AutoRewindAmountStore(factory, sharedPreferences)),
+        seekSettingsLoader = SeekSettingsLoader(backgroundScope, factory, sharedPreferences),
         lockScreenSlider = defaultOf(LockScreenSliderStore(factory)),
         sleepTimerPreference = defaultOf(SleepTimerPreferenceStore(factory)),
         gridMode = defaultOf(GridModeStore(factory, sharedPreferences)),
@@ -119,9 +118,9 @@ class SettingsUserPropertiesTest {
 
   @Test
   fun `settings, change auto rewind to off, auto rewind reported as off`() = scope.runTest {
-    startTheApp()
+    val settings = startTheApp()
 
-    autoRewindAmountStore.updateData { 0.seconds }
+    settings.autoRewind.value = 0.seconds
     runCurrent()
 
     verify(exactly = 1) { analytics.setUserProperty("auto_rewind", "0") }

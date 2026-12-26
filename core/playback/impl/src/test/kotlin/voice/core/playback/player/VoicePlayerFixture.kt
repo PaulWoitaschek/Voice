@@ -53,7 +53,6 @@ import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
-import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
@@ -63,7 +62,7 @@ import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
 import voice.core.playback.RemoteProgress
 import voice.core.playback.RemoteProgressImpl
-import voice.core.playback.SeekTimeStore
+import voice.core.playback.SeekSettingsLoader
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.history.ListeningHistoryRecorder
@@ -118,6 +117,11 @@ internal abstract class VoicePlayerFixture {
       .build()
 
   protected val scope = TestScope()
+  private val seekSettingsLoader =
+    SeekSettingsLoader(scope.backgroundScope, seekTimeStore, autoRewindAmountStore)
+  protected val seekSettings
+    get() = checkNotNull(seekSettingsLoader.state.value)
+
   protected val mediaItemProvider =
     spyk(
       MediaItemProvider(
@@ -196,8 +200,7 @@ internal abstract class VoicePlayerFixture {
       mediaItemProvider = mediaItemProvider,
       repo = repository,
       positionUpdater = updater,
-      seekTimeStore = SeekTimeStore(seekTimeStore),
-      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
+      seekSettingsLoader = seekSettingsLoader,
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
       scope = scope,
       volumeGain = VolumeGain(VolumeGainSetter()),

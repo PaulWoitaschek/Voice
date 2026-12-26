@@ -17,12 +17,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -223,7 +221,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   fun `a rewind after marking finished moves from the end and reopens the book`() = scope.runTest {
     withPausedBook { app, book ->
       app.markBook(book.id, BookCategory.FINISHED)
-      seekTimeStore.updateData { 20.seconds }
+      seekSettings.seekTime.value = 20.seconds
       app.rewind(bookId)
       awaitPreparedSkip()
       player.shouldHavePosition(1, player.duration - 20_000)
@@ -286,7 +284,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   @Test
   fun `a manual finish while playing pauses at the end`() = scope.runTest {
     withPausedBook { app, book ->
-      autoRewindAmountStore.updateData { 2.seconds }
+      seekSettings.autoRewind.value = 2.seconds
       seekToChapterTwo()
       player.play()
       runCurrent()
@@ -693,16 +691,13 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a reset cancels a headset skip that still waits for the skip interval`() = scope.runTest {
+  fun `a reset after a headset skip keeps the book at the start`() = scope.runTest {
     withPausedBook { app, book ->
-      val interval = CompletableDeferred<Duration>()
-      every { seekTimeStore.data } returns flow { emit(interval.await()) }
       player.seekToNext()
       runCurrent()
-      assertEquals(1, player.pendingSeeks)
+      player.shouldHavePosition(0, 2_000)
 
       app.markBook(book.id, BookCategory.NOT_STARTED)
-      interval.complete(20.seconds)
       runCurrent()
       awaitReady()
       player.shouldHavePosition(0, 0)
@@ -888,7 +883,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   private fun rewindFinishedBook(source: ListeningEvent.Source) = scope.runTest {
     finishBook()
     withAppController { app ->
-      seekTimeStore.updateData { 20.seconds }
+      seekSettings.seekTime.value = 20.seconds
       if (source == ListeningEvent.Source.App) {
         app.rewind(bookId)
       } else {
@@ -1072,7 +1067,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   @Test
   fun `pausing a finished book keeps it at its end`() = scope.runTest {
     setMediaItems(listOf(chapter(ChapterMark(startMs = 0, endMs = 10_000, name = null))))
-    autoRewindAmountStore.updateData { 5.seconds }
+    seekSettings.autoRewind.value = 5.seconds
 
     player.seekTo(0, 9_000)
     player.prepare()

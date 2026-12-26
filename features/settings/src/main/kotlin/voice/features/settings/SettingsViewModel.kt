@@ -29,9 +29,8 @@ import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
-import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
-import voice.core.playback.SeekTimeStore
+import voice.core.playback.SeekSettingsLoader
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.DynamicColorAvailability
@@ -53,8 +52,7 @@ class SettingsViewModel(
   private val themeColorSchemeStore: ThemeColorSchemeStore,
   private val pureBlackStore: PureBlackStore,
   private val coverColorsStore: CoverColorsStore,
-  private val autoRewindAmountStore: AutoRewindAmountStore,
-  private val seekTimeStore: SeekTimeStore,
+  private val seekSettingsLoader: SeekSettingsLoader,
   private val lockScreenSliderStore: LockScreenSliderStore,
   private val navigator: Navigator,
   private val appInfoProvider: AppInfoProvider,
@@ -92,12 +90,7 @@ class SettingsViewModel(
       .value
     val pureBlack = remember { pureBlackStore.data }.collectAsState(initial = null).value
     val coverColors = remember { coverColorsStore.data }.collectAsState(initial = null).value
-    val autoRewindAmount = remember {
-      autoRewindAmountStore.data
-    }
-      .collectAsState(initial = null)
-      .value
-    val seekTime = remember { seekTimeStore.data }.collectAsState(initial = null).value
+    val seekSettings = seekSettingsLoader.state.collectAsState().value
     val lockScreenSlider = remember {
       lockScreenSliderStore.data
     }
@@ -149,8 +142,7 @@ class SettingsViewModel(
         themeColorScheme == null ||
         pureBlack == null ||
         coverColors == null ||
-        autoRewindAmount == null ||
-        seekTime == null ||
+        seekSettings == null ||
         lockScreenSlider == null ||
         gridMode == null ||
         autoSleepTimer == null ||
@@ -169,8 +161,8 @@ class SettingsViewModel(
       pureBlack = pureBlack,
       coverColors = coverColors,
       dynamicColorAvailable = dynamicColorAvailable,
-      seekTime = seekTime,
-      autoRewind = autoRewindAmount,
+      seekTime = seekSettings.seekTime.flow.collectAsState().value,
+      autoRewind = seekSettings.autoRewind.flow.collectAsState().value,
       lockScreenSlider = lockScreenSlider,
       appVersion = appInfoProvider.versionName,
       useGrid =
@@ -259,29 +251,23 @@ class SettingsViewModel(
     }
   }
 
+  private val seekSettings
+    get() = checkNotNull(seekSettingsLoader.state.value)
+
   override fun seekAmountChanged(amount: Duration) {
-    mainScope.launch {
-      seekTimeStore.updateData { amount.coerceIn(SEEK_TIME_RANGE) }
-    }
+    seekSettings.seekTime.value = amount.coerceIn(SEEK_TIME_RANGE)
   }
 
   override fun seekAmountStepped(step: Duration) {
-    mainScope.launch {
-      // guard: relative to the stored amount, so quick taps add up before the screen catches up
-      seekTimeStore.updateData { (it + step).coerceIn(SEEK_TIME_RANGE) }
-    }
+    seekAmountChanged(seekSettings.seekTime.value + step)
   }
 
   override fun autoRewindAmountChanged(amount: Duration) {
-    mainScope.launch {
-      autoRewindAmountStore.updateData { amount.coerceIn(AUTO_REWIND_RANGE) }
-    }
+    seekSettings.autoRewind.value = amount.coerceIn(AUTO_REWIND_RANGE)
   }
 
   override fun autoRewindAmountStepped(step: Duration) {
-    mainScope.launch {
-      autoRewindAmountStore.updateData { (it + step).coerceIn(AUTO_REWIND_RANGE) }
-    }
+    autoRewindAmountChanged(seekSettings.autoRewind.value + step)
   }
 
   override fun toggleLockScreenSlider() {

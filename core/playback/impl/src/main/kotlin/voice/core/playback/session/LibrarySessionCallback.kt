@@ -109,7 +109,7 @@ class LibrarySessionCallback(
     coordinator.loadBook(bookId) {
       val initial = bookRepository.get(bookId) ?: return@loadBook null
       if (!initial.content.isActive || !isCurrent(expectedSelection)) return@loadBook null
-      if (saveProgress { player.saveDefaultSpeed(initial) } == null) return@loadBook null
+      if (saveProgress { player.prepareSettings(initial) } == null) return@loadBook null
       if (expectedSelection != bookId) {
         currentBookStoreId.replaceIfCurrent(expectedSelection, bookId) {
           coordinator.session?.player === player
