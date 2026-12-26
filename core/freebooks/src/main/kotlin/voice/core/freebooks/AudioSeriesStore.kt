@@ -7,9 +7,11 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import voice.core.data.ChapterId
 import voice.core.playback.RssEpisodeUrls
 import voice.core.store.Store
@@ -25,11 +27,17 @@ data class StoredAudioSeries(
   val rss: StoredRss? = null,
 )
 
+// compat: early test builds stored a feed-wide layout instead of a list of episodes
+@OptIn(ExperimentalSerializationApi::class)
+@JsonIgnoreUnknownKeys
 @Serializable
 data class StoredRss(
   val title: String,
-  val layout: RssLayout,
   val urls: Map<String, String>,
+  val author: String? = null,
+  val serial: Boolean = false,
+  val episodes: List<FreeBookChapter> = emptyList(),
+  val follows: Set<RssFollow> = emptySet(),
 )
 
 @SingleIn(AppScope::class)

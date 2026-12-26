@@ -11,6 +11,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -25,8 +26,11 @@ import voice.core.audiobookshelf.download.BookDownloadState
 import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookId
+import voice.core.data.audioSeriesId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
+import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
@@ -38,6 +42,7 @@ import voice.features.bookOverview.overview.DownloadBadge
 import voice.features.bookOverview.overview.toItemViewState
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class SeriesViewModelTest {
 
@@ -307,6 +312,29 @@ class SeriesViewModelTest {
   }
 
   @Test
+  fun `a series links to the feed only when all books come from it`() = runTest {
+    val first = book(series = "Saga", id = audioSeriesId("rss/one/1"))
+    val second = book(series = "Saga", id = audioSeriesId("rss/one/2"))
+    books.value = listOf(first, second)
+    val model = viewModel()
+
+    backgroundScope
+      .launchStartedMolecule { model.viewState() }
+      .test {
+        assertNull(awaitItem())
+        val feed = assertNotNull(awaitItem()!!.feed)
+        assertEquals("Stories", feed.name)
+        model.onFeedClick(feed.id)
+        verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "one")) }
+
+        books.value += book(series = "Saga", id = audioSeriesId("rss/two/1"))
+        assertNull(awaitItem()!!.feed)
+        books.value = listOf(first, second, book(series = "Saga"))
+        assertNull(awaitItem()!!.feed)
+      }
+  }
+
+  @Test
   fun `more options open the actions of the series`() = runTest {
     viewModel().onMoreClick()
 
@@ -333,6 +361,8 @@ class SeriesViewModelTest {
         mockk {
           every { states } returns downloads
         },
+      rssFeeds = RssFeedsFeatureFlag(MemoryFeatureFlag(true)),
+      freeBookLibrary = mockk { every { rssSources } returns flowOf(mapOf("one" to "Stories")) },
       name = "Saga",
     )
   }

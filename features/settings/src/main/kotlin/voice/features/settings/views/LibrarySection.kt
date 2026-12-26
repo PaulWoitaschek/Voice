@@ -72,9 +72,11 @@ internal fun LibrarySection(
   folderNames: List<String>,
   foldersWithoutAccess: Boolean,
   audiobookshelfServer: String?,
+  showRssFeeds: Boolean,
   useGrid: Boolean,
   onFoldersClick: () -> Unit,
   onAudiobookshelfClick: () -> Unit,
+  onRssFeedsClick: () -> Unit,
   onUseGridChange: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -111,6 +113,20 @@ internal fun LibrarySection(
       summary = { FolderNames(folderNames) },
     )
     AudiobookshelfRow(audiobookshelfServer, onAudiobookshelfClick)
+    if (showRssFeeds) {
+      IslandRow(
+        title = stringResource(StringsR.string.rss_feeds),
+        onClick = onRssFeedsClick,
+        leading = {
+          ShapedIcon(
+            icon = UiR.drawable.ic_rss_feed,
+            shape = MaterialShapes.Flower,
+            containerColor = MaterialTheme.colorScheme.tertiary,
+            contentColor = MaterialTheme.colorScheme.onTertiary,
+          )
+        },
+      )
+    }
     Spacer(Modifier.height(12.dp))
     Row(
       modifier = Modifier.selectableGroup().padding(horizontal = 16.dp),
@@ -394,9 +410,11 @@ private fun LibrarySectionFoldersWithoutAccessPreview() {
       folderNames = listOf("Audiobooks"),
       foldersWithoutAccess = true,
       audiobookshelfServer = null,
+      showRssFeeds = true,
       useGrid = false,
       onFoldersClick = {},
       onAudiobookshelfClick = {},
+      onRssFeedsClick = {},
       onUseGridChange = {},
     )
   }

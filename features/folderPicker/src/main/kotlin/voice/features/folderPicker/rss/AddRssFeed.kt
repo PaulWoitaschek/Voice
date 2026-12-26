@@ -2,12 +2,18 @@
 
 package voice.features.folderPicker.rss
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +25,9 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -45,11 +54,13 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.freebooks.RssPreview
+import voice.core.freebooks.RssSource
 import voice.core.strings.R as StringsR
 import voice.core.ui.CenteredContent
 import voice.core.ui.OnboardingButton
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
+import voice.core.ui.segmentedShape
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 
@@ -72,38 +83,106 @@ object AddRssFeedProvider {
 
 @Composable
 internal fun AddRssFeed(model: AddRssFeedViewModel) {
-  val result = model.result
-  if (result is RssPreview.Ready) {
-    RssReview(
-      feed = result.feed,
-      replacing = model.replacing,
-      busy = model.busy,
-      onSave = model::save,
-      onBack = model::back,
-    )
-  } else {
-    LinkInput(
-      link = model.link,
-      result = result,
-      replacing = model.replacing,
-      busy = model.busy,
-      onLinkChange = model::edit,
-      onSubmit = model::submit,
-      onBack = model::back,
-    )
+  BackHandler(onBack = model::back)
+  val catalog = model.catalog
+  when {
+    catalog != null && !model.replacing ->
+      Box(Modifier.fillMaxSize()) {
+        RssReview(
+          catalog = catalog,
+          busy = model.busy,
+          onBack = model::back,
+          onRefresh = model::refresh,
+          onOpenBook = model::openBook,
+          onSave = model::save,
+          appendTo = model.appendTo,
+          onReplace = model::replaceLink.takeIf { catalog.sourceId != null },
+        )
+        val snackbars = remember { SnackbarHostState() }
+        SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        val changes = model.changes
+        val message =
+          when {
+            model.failed ->
+              stringResource(
+                if (model.saveFailed) StringsR.string.rss_save_failed
+                else StringsR.string.rss_refresh_failed,
+              )
+            changes != null ->
+              stringResource(
+                StringsR.string.rss_changes,
+                changes.chapters,
+                changes.seasons,
+                changes.stories,
+              )
+            else -> null
+          }
+        LaunchedEffect(message) {
+          if (message != null) {
+            val _ = snackbars.showSnackbar(message)
+            model.clearMessage()
+          }
+        }
+      }
+    model.enteringLink || model.replacing ->
+      LinkInput(
+        link = model.link,
+        result = model.result,
+        replacing = model.replacing,
+        busy = model.busy,
+        onLinkChange = model::edit,
+        onSubmit =
+          if (model.result is RssPreview.Ready) model::confirmReplacement else model::submit,
+        onBack = model::back,
+      )
+    model.sources.isNotEmpty() ->
+      SourceList(model.sources, model::openSource, model::addSource, model::back)
+    else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
   }
 }
 
 @Composable
-internal fun RssTopBar(replacing: Boolean, onBack: () -> Unit) {
+private fun SourceList(
+  sources: List<RssSource>,
+  onOpen: (String) -> Unit,
+  onAdd: () -> Unit,
+  onBack: () -> Unit,
+) {
+  Scaffold(topBar = { RssTopBar(stringResource(StringsR.string.rss_feeds), onBack) }) { padding ->
+    CenteredContent(Modifier.fillMaxSize().padding(padding)) { horizontal ->
+      LazyColumn(
+        contentPadding = PaddingValues(horizontal = horizontal, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+      ) {
+        itemsIndexed(sources, key = { _, source -> source.id }) { index, source ->
+          Surface(
+            onClick = { onOpen(source.id) },
+            shape = segmentedShape(index, sources.size),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+          ) {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+              Text(source.title, style = MaterialTheme.typography.titleMedium)
+              source.author?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+          }
+        }
+        item {
+          OnboardingButton(
+            text = stringResource(StringsR.string.rss_add),
+            leadingIcon = UiR.drawable.ic_rss_feed,
+            onClick = onAdd,
+            modifier = Modifier.padding(top = 20.dp),
+          )
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun RssTopBar(title: String, onBack: () -> Unit) {
   TopAppBar(
-    title = {
-      Text(
-        stringResource(
-          if (replacing) StringsR.string.rss_replace_link else StringsR.string.rss_add,
-        ),
-      )
-    },
+    title = { Text(title) },
     navigationIcon = {
       IconButton(onClick = onBack) {
         Icon(
@@ -135,7 +214,9 @@ private fun LinkInput(
     }
   val focus = remember { FocusRequester() }
   LaunchedEffect(focus) { focus.requestFocus() }
-  Scaffold(topBar = { RssTopBar(replacing, onBack) }) { padding ->
+  val title =
+    stringResource(if (replacing) StringsR.string.rss_replace_link else StringsR.string.rss_add)
+  Scaffold(topBar = { RssTopBar(title, onBack) }) { padding ->
     CenteredContent(Modifier.fillMaxSize().padding(padding).imePadding()) { horizontal ->
       Column(
         modifier =
@@ -170,6 +251,10 @@ private fun LinkInput(
           shape = MaterialTheme.shapes.large,
           modifier = Modifier.fillMaxWidth().focusRequester(focus),
         )
+        if (result is RssPreview.Ready) {
+          Text(result.feed.title, style = MaterialTheme.typography.titleLarge)
+          result.feed.author?.let { Text(it) }
+        }
         if (busy) {
           LoadingIndicator()
         } else {
@@ -179,6 +264,7 @@ private fun LinkInput(
                 when (result) {
                   RssPreview.Unavailable -> StringsR.string.free_books_error_retry
                   is RssPreview.Existing -> StringsR.string.rss_open
+                  is RssPreview.Ready -> StringsR.string.rss_replace_link
                   else -> StringsR.string.rss_preview
                 },
               ),
@@ -196,5 +282,21 @@ private fun LinkInput(
 private fun LinkInputPreview() {
   VoiceTheme {
     LinkInput("https://example.org/story.xml", null, replacing = false, busy = false, {}, {}, {})
+  }
+}
+
+@PreviewLightDark
+@Composable
+private fun SourceListPreview() {
+  VoiceTheme {
+    SourceList(
+      listOf(
+        RssSource("1", "MausHörspiel lang", "WDR"),
+        RssSource("2", "Jane Eyre", "Charlotte Brontë"),
+      ),
+      {},
+      {},
+      {},
+    )
   }
 }

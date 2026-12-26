@@ -45,6 +45,8 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.FreeBooksExperiment
+import voice.core.freebooks.RssAddition
+import voice.core.freebooks.RssAdditions
 import voice.core.kioskmode.DemoAudiobook
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
@@ -110,6 +112,7 @@ class BookOverviewViewModel(
   private val supportCard: SupportCard,
   private val freeBooks: LibraryFreeBooks,
   private val freeBookLibrary: FreeBookLibrary,
+  rssAdditions: RssAdditions,
   private val freeBooksExperiment: FreeBooksExperiment,
 ) {
 
@@ -124,6 +127,8 @@ class BookOverviewViewModel(
 
   internal val removedFreeBooks: Flow<RemovedFreeBook>
     get() = freeBooks.removed
+
+  internal val addedBooks = rssAdditions.additions
 
   internal val selectionRequests: Flow<List<BookId>>
     get() = bookSelectionRequests.requests
@@ -478,6 +483,11 @@ class BookOverviewViewModel(
 
   fun onBookClick(id: BookId) {
     navigator.goTo(Destination.Playback(id))
+  }
+
+  internal fun onOpenAddition(added: RssAddition) {
+    val series = added.series
+    if (series != null) onSeriesClick(series) else onBookClick(added.bookId)
   }
 
   fun onBookLongClick(id: BookId) {

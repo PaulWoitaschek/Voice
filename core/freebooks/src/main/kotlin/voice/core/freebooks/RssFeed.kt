@@ -1,6 +1,5 @@
 package voice.core.freebooks
 
-import kotlinx.serialization.Serializable
 import voice.core.data.BookId
 
 sealed interface RssPreview {
@@ -21,53 +20,79 @@ class RssFeed(
   val author: String?,
   val coverUrl: String?,
   val episodes: List<FreeBookChapter>,
-) {
+  val serial: Boolean = false,
+)
 
-  fun initialLayout(): RssLayout {
-    val seasons = episodes.map { it.season }.toSet()
-    return RssLayout(bySeason = null !in seasons && seasons.size > 1)
-  }
-
-  fun groups(layout: RssLayout): List<RssGroup> {
-    if (!layout.bySeason) {
-      return listOf(RssGroup(title, null, episodes, null in layout.split))
-    }
-    val seasons = episodes.groupBy { it.season }.toSortedMap(nullsLast())
-    if (layout.joined) {
-      return listOf(RssGroup(title, null, seasons.values.flatten(), false))
-    }
-    return seasons.map { (season, parts) ->
-      val name = parts.map { it.name.replace(partNumber, "").trim() }.distinct().singleOrNull()
-      RssGroup(name?.ifBlank { title } ?: title, season, parts, season in layout.split)
-    }
-  }
-}
-
-private val partNumber = Regex("""\s*\(\d+\s*/\s*\d+\).*""")
-
-class RssGroup(
+data class RssStory(
   val title: String,
-  val season: Int?,
   val episodes: List<FreeBookChapter>,
-  val split: Boolean,
-) {
-  fun episodeName(index: Int): String =
-    episodes[index].name.ifBlank {
-      val number = if (season == null) "${index + 1}" else "$season.${index + 1}"
-      "$title · $number"
+  val series: String? = null,
+  val season: Int? = null,
+)
+
+fun RssFeed.stories(): List<RssStory> {
+  val novel = serial && episodes.none { it.season != null || seasonNumber.containsMatchIn(it.name) }
+  return episodes
+    .map { part(it, novel) }
+    .groupBy { it.group }
+    .flatMap { (group, parts) ->
+      val story = group?.story(parts)
+      if (story != null) listOf(story)
+      else parts.map { RssStory(it.episode.name.ifBlank { title }, listOf(it.episode)) }
     }
+    .sortedWith(
+      compareBy<RssStory> { it.season ?: Int.MAX_VALUE }
+        .thenByDescending { it.episodes.last().published },
+    )
 }
 
-@Serializable
-data class RssLayout(
-  val bySeason: Boolean,
-  val split: Set<Int?> = emptySet(),
-  val joined: Boolean = false,
-) {
-  fun toggle(season: Int?): RssLayout =
-    copy(split = if (season in split) split - season else split + season)
+private data class Group(val title: String, val season: Int? = null, val total: Int? = null)
 
-  fun joinAll(): RssLayout = copy(joined = true)
+private class Part(
+  val episode: FreeBookChapter,
+  val group: Group? = null,
+  val number: Int? = episode.number,
+  val title: String? = null,
+)
 
-  fun restore(): RssLayout = copy(joined = false)
+private val seasonNumber = Regex("""\(S(\d{1,5})/?[FE](\d{1,5})\)""", RegexOption.IGNORE_CASE)
+private val partNumber = Regex("""\((\d{1,5})\s*/\s*(\d{1,5})\)""")
+
+private fun RssFeed.part(episode: FreeBookChapter, novel: Boolean): Part {
+  if (episode.bonus) return Part(episode)
+  val name = episode.name
+  val part = partNumber.find(name)
+  val prefix = part?.let { name.substringBefore(it.value).trim().ifBlank { null } }
+  val number = part?.groupValues?.get(1)?.toInt()
+  if (episode.season != null) {
+    return Part(episode, Group(title, episode.season), episode.number ?: number, prefix)
+  }
+  val season = seasonNumber.find(name)
+  if (season != null) {
+    val series = name.substringBefore(season.value).trim()
+    val (index, position) = season.destructured
+    if (series.isNotEmpty() && index.toInt() > 0 && position.toInt() > 0) {
+      return Part(episode, Group(series, index.toInt()), position.toInt())
+    }
+  }
+  if (part != null && prefix != null) {
+    // format: a chapter subtitle can appear before the part number, after a period
+    val group = Group(prefix.substringBefore(". "), total = part.groupValues[2].toInt())
+    return Part(episode, group, number, prefix)
+  }
+  return Part(episode, if (novel) Group(title) else null)
+}
+
+private fun Group.story(parts: List<Part>): RssStory? {
+  val numbers = parts.mapNotNull { it.number }
+  if (numbers.distinct().size != numbers.size) return null
+  if (total != null && (parts.size != total || numbers.any { it !in 1..total })) return null
+  val ordered = if (numbers.size == parts.size) parts.sortedBy { it.number } else parts
+  val name = parts.map { it.title }.distinct().singleOrNull() ?: title
+  return RssStory(
+    title = name,
+    episodes = ordered.map { it.episode },
+    series = title.takeIf { season != null },
+    season = season,
+  )
 }

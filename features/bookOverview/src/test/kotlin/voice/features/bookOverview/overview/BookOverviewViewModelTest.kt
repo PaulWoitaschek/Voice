@@ -70,6 +70,7 @@ import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.RssAdditions
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LivePlaybackState
@@ -147,6 +148,7 @@ class BookOverviewViewModelTest {
       every { withoutAccess() } returns flowOf(emptyMap())
     }
   private val emptyLibraryTracker = mockk<EmptyLibraryTracker>(relaxUnitFun = true)
+  private val rssAdditions = RssAdditions()
 
   @Test
   fun `state updates the current book item from live playback`() = runTest {
@@ -199,6 +201,7 @@ class BookOverviewViewModelTest {
         supportCard = supportCard(eligible = false),
         freeBooks = freeBooks(),
         freeBookLibrary = freeBookLibrary(),
+        rssAdditions = rssAdditions,
         freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(false) },
       )
 
@@ -319,6 +322,7 @@ class BookOverviewViewModelTest {
         supportCard = supportCard(eligible = false),
         freeBooks = freeBooks(),
         freeBookLibrary = freeBookLibrary(),
+        rssAdditions = rssAdditions,
         freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(false) },
       )
 
@@ -1037,6 +1041,27 @@ class BookOverviewViewModelTest {
           actual = state.sources,
         )
       }
+  }
+
+  @Test
+  fun `open an added book or series once even when its feed is hidden`() = runTest {
+    val navigator = mockk<Navigator>(relaxUnitFun = true)
+    val hidden = setOf<LibrarySource>(LibrarySource.RssFeed("berlin"))
+    val filters = Store(hidden)
+    val id = audioSeriesId("rss/berlin/2")
+    rssAdditions.added(id, series = null)
+    val model = viewModel(navigator = navigator, hiddenSourcesStore = filters)
+    model.addedBooks.test {
+      model.onOpenAddition(awaitItem())
+      verify { navigator.goTo(Destination.Playback(id)) }
+    }
+
+    rssAdditions.added(id, series = "Berlin")
+    model.addedBooks.test {
+      model.onOpenAddition(awaitItem())
+      verify { navigator.goTo(Destination.Series("Berlin")) }
+    }
+    assertEquals(hidden, filters.data.first())
   }
 
   @Test
@@ -2096,6 +2121,7 @@ class BookOverviewViewModelTest {
       supportCard = supportCard,
       freeBooks = freeBooks,
       freeBookLibrary = freeBookLibrary(hasFreeBooks, feeds),
+      rssAdditions = rssAdditions,
       freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(inFreeBooksTest) },
     )
   }

@@ -52,21 +52,20 @@ class BookActionsContentTest {
   }
 
   @Test
-  fun `a failed refresh offers to replace the feed link in the book menu`() {
+  fun `the book menu names the feed and offers to add chapters`() {
     val clicked = mutableListOf<BottomSheetItem>()
     setContent(
       source = BookSource.RssFeed(BookSource.Download.None),
       download = BookDownloadState.NotDownloaded,
-      items = listOf(BottomSheetItem.RefreshFeed, BottomSheetItem.ReplaceFeedLink),
-      feedRefresh = FeedRefresh.Failed,
+      items = listOf(BottomSheetItem.MoreFromFeed, BottomSheetItem.AddChapters),
+      feedName = "MausHörspiel lang",
       onItemClick = clicked::add,
     )
 
     compose.onNodeWithText("RSS feed").assertExists()
-    compose.onNodeWithText("Refresh feed").performScrollTo().performClick()
-    compose.onNodeWithText("Couldn't refresh the feed.").assertExists()
-    compose.onNodeWithText("Replace feed link").performScrollTo().performClick()
-    assertEquals(listOf(BottomSheetItem.RefreshFeed, BottomSheetItem.ReplaceFeedLink), clicked)
+    compose.onNodeWithText("More from MausHörspiel lang").performScrollTo().performClick()
+    compose.onNodeWithText("Add chapters").performScrollTo().performClick()
+    assertEquals(listOf(BottomSheetItem.MoreFromFeed, BottomSheetItem.AddChapters), clicked)
   }
 
   @Test
@@ -109,7 +108,7 @@ class BookActionsContentTest {
     download: BookDownloadState,
     items: List<BottomSheetItem>,
     needsSdCard: Boolean = false,
-    feedRefresh: FeedRefresh = FeedRefresh.Idle,
+    feedName: String? = null,
     onItemClick: (BottomSheetItem) -> Unit = {},
   ) {
     compose.setContent {
@@ -128,7 +127,7 @@ class BookActionsContentTest {
           download = download,
           bookSize = 0,
           needsSdCard = needsSdCard,
-          feedRefresh = feedRefresh,
+          feedName = feedName,
           category = BookCategory.NOT_STARTED,
           items = items,
           onItemClick = onItemClick,

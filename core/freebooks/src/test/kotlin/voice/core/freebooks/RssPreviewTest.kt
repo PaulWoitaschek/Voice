@@ -53,6 +53,33 @@ class RssPreviewTest {
   }
 
   @Test
+  fun `a serial feed keeps bonus episodes available outside the numbered season`() = runTest {
+    val xml =
+      feed(
+        FeedEpisode("Second", season = 1, number = 2),
+        FeedEpisode("Interview", season = 1, number = 3, type = "bonus"),
+        FeedEpisode("First", season = 1, number = 1),
+        FeedEpisode("Extra (Bonus-Folge)", season = 1, number = 4, type = "full"),
+      )
+    val feed = assertIs<RssPreview.Ready>(catalog(xml).preview(url)).feed
+    val stories = feed.stories()
+    assertEquals(3, stories.size)
+    assertEquals(listOf(1, 2), stories.single { it.season == 1 }.episodes.map { it.number })
+    assertEquals("2026-12-01", feed.episodes.first().published)
+  }
+
+  @Test
+  fun `a serial feed without season tags is one book and an episodic feed lists each story`() =
+    runTest {
+      val xml = feed(*fullEpisodes(3))
+      val serial = assertIs<RssPreview.Ready>(catalog(xml).preview(url)).feed
+      val episodic =
+        assertIs<RssPreview.Ready>(catalog(xml.replace("serial", "episodic")).preview(url)).feed
+      assertEquals(RssStory("Wolf 359", serial.episodes), serial.stories().single())
+      assertEquals(3, episodic.stories().size)
+    }
+
+  @Test
   fun `the link opens a web page`() = runTest {
     val page = "<html><body><title>Show</title></body></html>"
     assertEquals(RssPreview.InvalidLink, catalog(page).preview(url))

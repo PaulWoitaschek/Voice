@@ -38,7 +38,8 @@ import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.audioSeriesId
 import voice.core.data.repo.BookRepository
-import voice.core.freebooks.RssLibrary
+import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.scanner.FoundBookLocation
@@ -62,7 +63,7 @@ class BottomSheetViewModelTest {
   private val serverBook = book(time = 0, id = BookId("abs://item/1"))
   private val freeBook = book(time = 0, id = BookId("podcast://series/emma"))
   private val season = book(time = 1_000, id = audioSeriesId("rss/berlin/2"))
-  private val rssLibrary = mockk<RssLibrary>()
+  private val rssFeeds = MemoryFeatureFlag(true)
   private val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
   private val storage =
     MutableStateFlow(DownloadStorageState(DownloadStorage.Phone, sdCardPresent = false))
@@ -253,8 +254,6 @@ class BottomSheetViewModelTest {
           val downloaded = awaitLoaded()
           assertEquals(BookSource.RssFeed(BookSource.Download.Done), downloaded.source)
           assertTrue(BottomSheetItem.RemoveDownload in downloaded.items)
-          assertTrue(BottomSheetItem.RefreshFeed in downloaded.items)
-          assertFalse(BottomSheetItem.ReplaceFeedLink in downloaded.items)
 
           model.onItemClick(BottomSheetItem.RemoveDownload)
           coVerify { serverDownloads.remove(season.id) }
@@ -263,53 +262,39 @@ class BottomSheetViewModelTest {
           assertEquals(BookSource.RssFeed(BookSource.Download.None), streaming.source)
           assertEquals(downloaded.book, streaming.book)
           assertTrue(BottomSheetItem.Download in streaming.items)
-          coVerify(exactly = 0) {
-            val _ = rssLibrary.refresh(any())
+        }
+    }
+
+  @Test
+  fun `more from the book opens its feed and add chapters selects the book`() =
+    runTest(dispatcher) {
+      val model = bottomSheetViewModel(bookId = season.id)
+      backgroundScope
+        .launchStartedMolecule { model.state() }
+        .test {
+          val state = awaitLoaded()
+          assertEquals("Berlin", state.feedName)
+          assertTrue(BottomSheetItem.MoreFromFeed in state.items)
+          assertTrue(BottomSheetItem.AddChapters in state.items)
+
+          model.onItemClick(BottomSheetItem.MoreFromFeed)
+          verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "berlin")) }
+          model.onItemClick(BottomSheetItem.AddChapters)
+          verify {
+            navigator.goTo(
+              Destination.AddRssFeed(Origin.Default, sourceId = "berlin", appendTo = season.id),
+            )
           }
         }
     }
 
   @Test
-  fun `when the feed is unreachable the menu offers to replace its link`() =
+  fun `disabling feeds hides feed actions and keeps the download`() =
     runTest(dispatcher) {
-      val model = bottomSheetViewModel(bookId = season.id)
-      coEvery { rssLibrary.refresh(season.id) } returns false
-      backgroundScope
-        .launchStartedMolecule { model.state() }
-        .test {
-          val before = awaitLoaded()
-          model.onItemClick(BottomSheetItem.RefreshFeed)
-          val after = awaitItem()!!
-          assertEquals(FeedRefresh.Failed, after.feedRefresh)
-          assertEquals(before.book, after.book)
-          assertTrue(BottomSheetItem.ReplaceFeedLink in after.items)
-
-          model.onItemClick(BottomSheetItem.ReplaceFeedLink)
-          verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, replace = season.id)) }
-        }
-    }
-
-  @Test
-  fun `refresh feed runs once for a second tap and shows success`() =
-    runTest(dispatcher) {
-      val model = bottomSheetViewModel(bookId = season.id)
-      coEvery { rssLibrary.refresh(season.id) } coAnswers
-        {
-          delay(1_000)
-          true
-        }
-      backgroundScope
-        .launchStartedMolecule { model.state() }
-        .test {
-          assertEquals(FeedRefresh.Idle, awaitLoaded().feedRefresh)
-          launch { model.onItemClick(BottomSheetItem.RefreshFeed) }
-          assertEquals(FeedRefresh.Loading, awaitItem()!!.feedRefresh)
-          model.onItemClick(BottomSheetItem.RefreshFeed)
-          assertEquals(FeedRefresh.Success, awaitItem()!!.feedRefresh)
-          coVerify(exactly = 1) {
-            val _ = rssLibrary.refresh(season.id)
-          }
-        }
+      rssFeeds.value = false
+      viewModel(bookId = season.id).test {
+        assertEquals(listOf(BottomSheetItem.Edit, BottomSheetItem.Download), awaitLoaded().items)
+      }
     }
 
   @Test
@@ -487,7 +472,8 @@ class BottomSheetViewModelTest {
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,
       foundBookLocator = foundBookLocator,
-      rssLibrary = rssLibrary,
+      rssFeeds = RssFeedsFeatureFlag(rssFeeds),
+      freeBookLibrary = mockk { every { rssSources } returns flowOf(mapOf("berlin" to "Berlin")) },
     )
 
   private fun TestScope.viewModel(

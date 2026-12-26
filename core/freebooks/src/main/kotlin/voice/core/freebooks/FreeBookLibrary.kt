@@ -67,7 +67,16 @@ class FreeBookLibrary(
       }
       .distinctUntilChanged()
 
-  internal suspend fun addBooks(books: List<FreeBookDetail>) {
+  internal suspend fun rssBook(id: BookId) = bookRepository.get(id)
+
+  internal suspend fun show(id: BookId) {
+    bookRepository.updateCustomMetadata(id) { it.copy(hidden = false) }
+  }
+
+  internal suspend fun addBooks(
+    books: List<FreeBookDetail>,
+    seasons: Map<BookId, RssFollow> = emptyMap(),
+  ) {
     if (books.isEmpty()) return
     // order: a book whose chapters are missing doesn't show
     chapterRepo.put(books.flatMap { it.chapters }.map { it.toChapter() })
@@ -86,13 +95,13 @@ class FreeBookLibrary(
           positionInChapter = 0L,
           status = BookCategory.NOT_STARTED,
           gain = 0F,
-          metadata = detail.book.metadata(),
+          metadata = detail.book.metadata(seasons[detail.book.id]),
         )
       },
     )
   }
 
-  private fun FreeBook.metadata() =
+  private fun FreeBook.metadata(season: RssFollow? = null) =
     BookMetadata(
       name = title,
       author = author,
@@ -100,8 +109,8 @@ class FreeBookLibrary(
       title = null,
       genre = null,
       narrator = null,
-      series = null,
-      part = null,
+      series = season?.series,
+      part = season?.season?.toString(),
       cover = null,
       fileLastModified = null,
     )

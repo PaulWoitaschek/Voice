@@ -12,20 +12,13 @@ internal data class EditBookBottomSheetState(
   val book: BookOverviewItemViewState,
   val category: BookCategory,
   val items: List<BottomSheetItem>,
-  val feedRefresh: FeedRefresh,
+  val feedName: String?,
   val source: BookSource? = null,
   val download: BookDownloadState? = null,
   val bookSize: Long = 0,
   val needsSdCard: Boolean = false,
   val askForNotifications: Boolean = false,
 )
-
-internal enum class FeedRefresh {
-  Idle,
-  Loading,
-  Success,
-  Failed,
-}
 
 internal sealed interface BookSource {
   data object Device : BookSource
@@ -60,8 +53,8 @@ enum class BottomSheetItem(
   StopDownload(StringsR.string.book_download_stop, UiR.drawable.ic_close),
   RetryDownload(StringsR.string.book_download_retry, UiR.drawable.ic_replay),
   RemoveDownload(StringsR.string.book_download_remove, UiR.drawable.ic_delete),
-  RefreshFeed(StringsR.string.rss_refresh, UiR.drawable.ic_sync),
-  ReplaceFeedLink(StringsR.string.rss_replace_link, UiR.drawable.ic_rss_feed),
+  MoreFromFeed(StringsR.string.rss_more_from, UiR.drawable.ic_rss_feed),
+  AddChapters(StringsR.string.rss_add_chapters, UiR.drawable.ic_add),
   RemoveFromLibrary(StringsR.string.book_remove_from_library, UiR.drawable.ic_remove),
   DeleteBook(StringsR.string.book_delete_bottom_sheet_title, UiR.drawable.ic_delete),
   BookCategoryMarkAsNotStarted(

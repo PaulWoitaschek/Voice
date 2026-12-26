@@ -47,6 +47,7 @@ import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.AutoRewindAmountStore
@@ -67,6 +68,7 @@ import voice.core.ui.ThemeMode
 import voice.core.ui.ThemeModeStore
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class SettingsViewModelTest {
 
@@ -99,6 +101,7 @@ class SettingsViewModelTest {
       every { useGridAsDefault() } returns true
     }
   private val kioskModeFeatureFlag = MemoryFeatureFlag(false)
+  private val rssFeeds = MemoryFeatureFlag(false)
   private val serverName = MutableStateFlow<String?>(null)
   private val serverAccount =
     mockk<ServerAccount>(relaxUnitFun = true) {
@@ -132,6 +135,7 @@ class SettingsViewModelTest {
       analyticsConsentStore = AnalyticsConsentStore(analyticsConsentStore),
       gridCount = gridCount,
       kioskModeFeatureFlag = KioskModeFeatureFlag(kioskModeFeatureFlag),
+      rssFeeds = RssFeedsFeatureFlag(rssFeeds),
       developerMenuUnlockedStore = DeveloperMenuUnlockedStore(developerMenuUnlockedStore),
       dynamicColorAvailability = dynamicColorAvailability,
       audiobookFolders = audiobookFolders,
@@ -269,6 +273,20 @@ class SettingsViewModelTest {
       navigator.goTo(Destination.SupportVoice)
       analytics.event("support_open", mapOf("from" to "settings"))
     }
+  }
+
+  @Test
+  fun `settings opens RSS feeds from the library section when enabled`() = scope.runTest {
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
+      .filterNotNull()
+      .test {
+        assertFalse(awaitItem().showRssFeeds)
+        rssFeeds.value = true
+        assertTrue(awaitItem().showRssFeeds)
+        viewModel.openRssFeeds()
+        verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sources = true)) }
+      }
   }
 
   @Test

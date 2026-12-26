@@ -7,6 +7,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.xmlpull.v1.XmlPullParser
@@ -21,6 +22,7 @@ internal class AudioSeriesFeed(
   val episodes: List<FreeBookChapter>,
   val description: String?,
   val explicit: Boolean,
+  val serial: Boolean,
 )
 
 private class Episode {
@@ -33,6 +35,9 @@ private class Episode {
   var season: Int? = null
   var number: Int? = null
   var type: String? = null
+
+  val isBonus: Boolean
+    get() = type == "bonus" || bonus.containsMatchIn(title.orEmpty())
 }
 
 private const val ITUNES = "http://www.itunes.com/dtds/podcast-1.0.dtd"
@@ -77,6 +82,7 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
   var image = false
   var description: String? = null
   var explicit = false
+  var serial = false
   while (parser.next() != XmlPullParser.END_DOCUMENT) {
     val current = episode
     when (parser.eventType) {
@@ -88,6 +94,8 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
             when (parser.tag()) {
               "title" -> if (custom) title = parser.label()
               "itunes:author" -> if (custom) author = parser.label()
+              "itunes:type" ->
+                if (custom) serial = parser.nextText().trim().equals("serial", ignoreCase = true)
               "itunes:image" ->
                 if (custom) artwork = parser.getAttributeValue(null, "href")?.rssFeedUrl()
               "image" -> image = custom
@@ -127,7 +135,7 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
         it.url != null &&
           it.type != "trailer" &&
           !trailer.containsMatchIn(name) &&
-          (custom || (it.type != "bonus" && !bonus.containsMatchIn(name)))
+          (custom || !it.isBonus)
       }
       .distinctBy { it.url }
       .inOrder()
@@ -139,6 +147,14 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
           duration = episode.duration ?: Duration.ZERO,
           size = episode.size ?: 0L,
           season = episode.season?.takeIf { it > 0 },
+          number = episode.number?.takeIf { custom && it > 0 },
+          published =
+            episode.published
+              ?.takeIf { custom }
+              ?.let {
+                Instant.fromEpochMilliseconds(it).toString().substringBefore('T')
+              },
+          bonus = custom && episode.isBonus,
         )
       }
   if (!custom && !episodes.map { ChapterId(it.url) }.fitIntoOneBook()) return null
@@ -149,6 +165,7 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
     episodes = episodes,
     description = description?.toDescription(),
     explicit = explicit,
+    serial = serial,
   )
 }
 

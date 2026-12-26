@@ -1,0 +1,204 @@
+package voice.features.folderPicker.rss
+
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.mockk
+import io.mockk.verify
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import voice.core.data.BookId
+import voice.core.freebooks.FreeBookChapter
+import voice.core.freebooks.RssCatalog
+import voice.core.freebooks.RssChoice
+import voice.core.freebooks.RssFeed
+import voice.core.freebooks.RssFollow
+import voice.core.ui.VoiceTheme
+
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w412dp-h915dp")
+class RssReviewTest {
+
+  @get:Rule val compose = createComposeRule()
+
+  private val save = mockk<(RssChoice) -> Unit>(relaxed = true)
+  private val open = mockk<(BookId) -> Unit>(relaxed = true)
+  private val series = "Mia Meilenstein"
+  private val season = RssFollow(series, 2)
+  private val first = episode(1, "$series (S01F01): Mias Geburtstag")
+  private val second =
+    listOf(
+      episode(2, "$series (S02F01): Wo ist Mias Mutter?"),
+      episode(3, "$series (S02F02): Die Suche"),
+    )
+  private val trolle =
+    listOf(
+      episode(4, "Trolle nach Island (1/2): Reise"),
+      episode(5, "Trolle nach Island (2/2): Der Drache erwacht"),
+    )
+  private val catalog =
+    RssCatalog(RssFeed("https://example.org", "Maus", "WDR", null, listOf(first) + second + trolle))
+  private val book = BookId("book")
+  private val saved =
+    catalog.copy(
+      sourceId = "source",
+      books = mapOf(book to "My book"),
+      owners = second.associate { it.url to book },
+      follows = setOf(season),
+    )
+
+  @Test
+  fun `search finds the story by a chapter name and adds only that story`() {
+    show()
+    type("drache")
+    compose.onNodeWithText(series).assertDoesNotExist()
+    tap("Trolle nach Island")
+    compose.onNodeWithText("2 chapters · 40 min").assertExists()
+    trolle.forEach { compose.onNodeWithText(it.name).assertExists() }
+    tap("Add 1 book")
+    verify { save(RssChoice(trolle)) }
+  }
+
+  @Test
+  fun `entire series creates two books and includes future seasons`() {
+    show()
+    tap(series)
+    tap("Entire series")
+    compose.onNodeWithText("Include new episodes and seasons").assertIsOn()
+    compose.onNodeWithText("Only when you refresh the feed.").assertExists()
+    tap("Add 2 books")
+    verify { save(RssChoice(listOf(first) + second, scope = RssFollow(series), follow = true)) }
+  }
+
+  @Test
+  fun `season two adds one book and follows only that season`() {
+    show()
+    tap(series)
+    tap("Season 2")
+    compose.onNodeWithText("Include new episodes in this season").assertIsOn()
+    tap("Add 1 book")
+    verify { save(RssChoice(second, scope = season, follow = true)) }
+  }
+
+  @Test
+  fun `all episodes of one season lead to the same preview after deselecting and selecting again`() {
+    show()
+    tap("Choose episodes")
+    second.forEach { tap(it.name) }
+    tap(second.first().name)
+    tap(second.first().name)
+    tap("Create book")
+    compose.onNodeWithText("Include new episodes in this season").assertIsOn()
+    tap("Add 1 book")
+    verify { save(RssChoice(second, scope = season, follow = true)) }
+  }
+
+  @Test
+  fun `selecting across searches keeps the chosen order and allows a custom title`() {
+    show()
+    tap("Choose episodes")
+    type("Drache")
+    tap(trolle.last().name)
+    type("Geburtstag")
+    tap(first.name)
+    compose.onNodeWithText("Entire series").assertDoesNotExist()
+    tap("Create book")
+    type("Two stories")
+    tap("Add 1 book")
+    verify { save(RssChoice(listOf(trolle.last(), first), title = "Two stories")) }
+  }
+
+  @Test
+  fun `two versions show publication date and duration down to the second`() {
+    val first =
+      episode(4, "Reise").copy(duration = 20.minutes + 4.seconds, published = "2026-11-29")
+    val other = first.copy(url = "https://example.org/5", duration = 20.minutes + 8.seconds)
+    show(RssCatalog(RssFeed("https://example.org", "Radio", null, null, listOf(first, other))))
+    compose.onNodeWithText("2026-11-29 · 20:04").assertExists()
+    compose.onNodeWithText("2026-11-29 · 20:08").assertExists()
+  }
+
+  @Test
+  fun `a season covered by the entire series keeps its inherited setting`() {
+    show(saved.copy(follows = setOf(RssFollow(series))))
+    tap(series)
+    tap("Season 2")
+    compose.onNodeWithText("Include new episodes in this season").assertIsOn().assertIsNotEnabled()
+    tap("Open book")
+    verify { open(book) }
+  }
+
+  @Test
+  fun `an existing season can stop following without adding chapters`() {
+    show(saved)
+    tap(series)
+    tap("Season 2")
+    tap("Include new episodes in this season")
+    tap("Save")
+    verify { save(RssChoice(second, scope = season, follow = false)) }
+  }
+
+  @Test
+  fun `show and open restores an existing hidden book without adding it again`() {
+    show(saved.copy(hidden = setOf(book)))
+    tap(series)
+    tap("Season 2")
+    tap("Show and open")
+    verify { open(book) }
+    verify(exactly = 0) { save(any()) }
+  }
+
+  @Test
+  fun `only unassigned episodes can be appended and the preview shows the chosen book`() {
+    show(saved)
+    tap("Choose episodes")
+    compose.onNodeWithText(second.first().name).assertIsNotEnabled()
+    tap(first.name)
+    tap("Add to existing book")
+    tap("My book")
+    compose.onNodeWithText("My book").assertExists()
+    verify(exactly = 0) { save(any()) }
+    tap("Add 1 chapter")
+    verify { save(RssChoice(listOf(first), appendTo = book)) }
+  }
+
+  @Test
+  fun `add chapters starts with its book selected and confirms the order`() {
+    show(saved, appendTo = book)
+    tap(first.name)
+    tap(trolle.first().name)
+    tap("Preview")
+    compose.onNodeWithContentDescription("Move up").performClick()
+    tap("Add 2 chapters")
+    verify { save(RssChoice(listOf(trolle.first(), first), appendTo = book)) }
+  }
+
+  private fun show(source: RssCatalog = catalog, appendTo: BookId? = null) {
+    compose.setContent {
+      VoiceTheme {
+        RssReview(source, false, {}, {}, open, save, appendTo)
+      }
+    }
+  }
+
+  private fun episode(index: Int, name: String) =
+    FreeBookChapter("https://example.org/$index", name, 20.minutes, 0)
+
+  private fun type(query: String) {
+    compose.onNode(hasSetTextAction()).performTextReplacement(query)
+  }
+
+  private fun tap(text: String) {
+    compose.onNodeWithText(text).performClick()
+  }
+}

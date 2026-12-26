@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
   implementation(projects.core.featureflag)
+  implementation(projects.core.freebooks)
   implementation(projects.core.kioskmode)
   implementation(projects.core.remoteconfig.api)
   implementation(projects.core.data.api)

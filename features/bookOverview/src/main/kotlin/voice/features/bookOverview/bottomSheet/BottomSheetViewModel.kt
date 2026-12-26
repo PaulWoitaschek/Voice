@@ -2,11 +2,8 @@ package voice.features.bookOverview.bottomSheet
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -29,7 +26,8 @@ import voice.core.data.isRemote
 import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.data.rssFeedId
-import voice.core.freebooks.RssLibrary
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
 import voice.core.scanner.FoundBookLocation
@@ -53,11 +51,11 @@ class BottomSheetViewModel(
   private val playerController: PlayerController,
   private val bookSelectionRequests: BookSelectionRequests,
   private val foundBookLocator: FoundBookLocator,
-  private val rssLibrary: RssLibrary,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val rssFeeds: RssFeedsFeatureFlag,
 ) {
 
   private val scope = MainScope()
-  private var feedRefresh by mutableStateOf(FeedRefresh.Idle)
 
   @Composable
   internal fun state(): EditBookBottomSheetState? {
@@ -95,6 +93,12 @@ class BottomSheetViewModel(
         }
         .value
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
+    val feedId = bookId.rssFeedId
+    val feedName =
+      if (feedId != null && remember { rssFeeds.get() }) {
+        val sources = freeBookLibrary.rssSources.collectAsState(initial = null).value ?: return null
+        sources[feedId]
+      } else null
     val location =
       produceState<Located?>(initialValue = null) {
           value = Located(foundBookLocator.locate(bookId))
@@ -114,14 +118,14 @@ class BottomSheetViewModel(
       listOfNotNull(
         BottomSheetItem.Select.takeIf { canSelect },
         BottomSheetItem.SplitOrJoin.takeIf { location.location != null },
-        BottomSheetItem.RefreshFeed.takeIf { bookId.rssFeedId != null },
-        BottomSheetItem.ReplaceFeedLink.takeIf { feedRefresh == FeedRefresh.Failed },
+        BottomSheetItem.MoreFromFeed.takeIf { feedName != null },
+        BottomSheetItem.AddChapters.takeIf { feedName != null },
       )
     return EditBookBottomSheetState(
       book = book.toItemViewState(),
       category = book.category,
       items = (items + download?.items().orEmpty() + actions).toSet().sorted(),
-      feedRefresh = feedRefresh,
+      feedName = feedName,
       source = source(server.name, download),
       download = download,
       bookSize =
@@ -176,14 +180,15 @@ class BottomSheetViewModel(
           BottomSheetItem.RetryDownload -> serverDownloads.download(bookId)
           BottomSheetItem.StopDownload,
           BottomSheetItem.RemoveDownload -> serverDownloads.remove(bookId)
-          BottomSheetItem.RefreshFeed -> {
-            if (feedRefresh == FeedRefresh.Loading || bookId.rssFeedId == null) return@launch
-            feedRefresh = FeedRefresh.Loading
-            feedRefresh =
-              if (rssLibrary.refresh(bookId)) FeedRefresh.Success else FeedRefresh.Failed
-          }
-          BottomSheetItem.ReplaceFeedLink ->
-            navigator.goTo(Destination.AddRssFeed(Origin.Default, replace = bookId))
+          BottomSheetItem.MoreFromFeed,
+          BottomSheetItem.AddChapters ->
+            navigator.goTo(
+              Destination.AddRssFeed(
+                origin = Origin.Default,
+                sourceId = bookId.rssFeedId,
+                appendTo = bookId.takeIf { item == BottomSheetItem.AddChapters },
+              ),
+            )
           BottomSheetItem.Select -> bookSelectionRequests.select(listOf(bookId))
           BottomSheetItem.SplitOrJoin ->
             foundBookLocator.locate(bookId)?.let { navigator.goTo(it.toDestination()) }

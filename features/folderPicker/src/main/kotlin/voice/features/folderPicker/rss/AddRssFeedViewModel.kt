@@ -11,9 +11,15 @@ import dev.zacsweers.metro.ContributesTo
 import kotlinx.coroutines.launch
 import voice.core.common.DispatcherProvider
 import voice.core.common.MainScope
-import voice.core.freebooks.RssLayout
+import voice.core.data.BookId
+import voice.core.data.rssFeedId
+import voice.core.freebooks.RssAdditions
+import voice.core.freebooks.RssCatalog
+import voice.core.freebooks.RssChanges
+import voice.core.freebooks.RssChoice
 import voice.core.freebooks.RssLibrary
 import voice.core.freebooks.RssPreview
+import voice.core.freebooks.RssSource
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -24,10 +30,12 @@ class AddRssFeedViewModel(
   private val navigator: Navigator,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val destination: Destination.AddRssFeed,
+  private val additions: RssAdditions,
 ) {
-
   private val scope = MainScope(dispatcherProvider)
-  internal val replacing = destination.replace != null
+  internal val appendTo: BookId?
+    get() = destination.appendTo?.takeIf { catalog?.books?.containsKey(it) == true }
+
   internal var link by mutableStateOf("")
     private set
 
@@ -36,6 +44,70 @@ class AddRssFeedViewModel(
 
   internal var busy by mutableStateOf(false)
     private set
+
+  internal var catalog by mutableStateOf<RssCatalog?>(null)
+    private set
+
+  internal var sources by mutableStateOf(emptyList<RssSource>())
+    private set
+
+  internal var enteringLink by mutableStateOf(!destination.sources && destination.sourceId == null)
+    private set
+
+  internal var replacing by mutableStateOf(false)
+    private set
+
+  internal var saveFailed by mutableStateOf(false)
+    private set
+
+  internal var failed by mutableStateOf(false)
+    private set
+
+  internal var changes by mutableStateOf<RssChanges?>(null)
+    private set
+
+  init {
+    when {
+      destination.sourceId != null -> openSource(requireNotNull(destination.sourceId))
+      destination.sources ->
+        run {
+          sources = library.sources()
+          enteringLink = sources.isEmpty()
+        }
+    }
+  }
+
+  private fun run(action: suspend () -> Unit) {
+    if (busy) return
+    clearMessage()
+    busy = true
+    scope.launch {
+      try {
+        action()
+      } finally {
+        busy = false
+      }
+    }
+  }
+
+  internal fun clearMessage() {
+    failed = false
+    saveFailed = false
+    changes = null
+  }
+
+  internal fun addSource() {
+    edit("")
+    enteringLink = true
+  }
+
+  internal fun openSource(id: String) = run {
+    catalog = library.catalog(id)
+    if (catalog == null) {
+      enteringLink = true
+      result = RssPreview.Unavailable
+    }
+  }
 
   internal fun edit(value: String) {
     link = value
@@ -46,38 +118,86 @@ class AddRssFeedViewModel(
     if (busy || link.isBlank()) return
     val existing = result as? RssPreview.Existing
     if (existing != null) {
-      navigator.goTo(Destination.Playback(existing.id))
+      openBook(existing.id)
       return
     }
-    busy = true
-    scope.launch {
-      result = library.preview(link.trim())
-      busy = false
+    run {
+      val preview = library.preview(link.trim())
+      val id = (preview as? RssPreview.Existing)?.id?.rssFeedId
+      when {
+        replacing ->
+          result = if (preview is RssPreview.Existing) RssPreview.InvalidLink else preview
+        id != null -> {
+          catalog = library.catalog(id)
+          if (catalog == null) result = RssPreview.Unavailable
+        }
+        preview is RssPreview.Ready -> catalog = RssCatalog(preview.feed)
+        else -> result = preview
+      }
     }
   }
 
-  internal fun save(layout: RssLayout) {
+  internal fun openBook(id: BookId) = run {
+    if (catalog?.hidden?.contains(id) == true) library.show(id)
+    navigator.goTo(Destination.Playback(id))
+  }
+
+  internal fun refresh() {
+    val id = catalog?.sourceId ?: return
+    run {
+      changes = library.refresh(id)
+      failed = changes == null
+      if (!failed) catalog = library.catalog(id) ?: catalog
+    }
+  }
+
+  internal fun replaceLink() {
+    edit("")
+    replacing = true
+  }
+
+  internal fun confirmReplacement() {
     val feed = (result as? RssPreview.Ready)?.feed ?: return
-    if (busy) return
-    busy = true
-    scope.launch {
-      val replace = destination.replace
-      if (replace != null) {
-        if (library.replace(replace, feed)) navigator.goBack() else result = RssPreview.Unavailable
-      } else if (library.add(feed, layout) != null) {
+    val id = catalog?.sourceId ?: return
+    run {
+      if (library.replace(id, feed)) {
+        catalog = library.catalog(id)
+        edit("")
+        replacing = false
+      } else result = RssPreview.Unavailable
+    }
+  }
+
+  internal fun save(choice: RssChoice) {
+    val preview = catalog ?: return
+    run {
+      val ids = library.save(preview, choice)
+      if (ids.isEmpty()) {
+        saveFailed = true
+        failed = true
+      } else {
+        additions.added(ids.first(), choice.scope?.series?.takeIf { ids.size > 1 })
         when (destination.origin) {
           Origin.Default -> navigator.setRoot(Destination.BookOverview)
           Origin.Onboarding -> navigator.goTo(Destination.OnboardingCompletion)
         }
-      } else result = RssPreview.Unavailable
-      busy = false
+      }
     }
   }
 
   internal fun back() {
-    if (result is RssPreview.Ready) {
-      if (!busy) result = null
-    } else navigator.goBack()
+    if (busy) return
+    clearMessage()
+    when {
+      replacing && result is RssPreview.Ready -> result = null
+      replacing && catalog != null -> {
+        replacing = false
+        edit("")
+      }
+      catalog != null && destination.sourceId == null -> catalog = null
+      enteringLink && sources.isNotEmpty() -> enteringLink = false
+      else -> navigator.goBack()
+    }
   }
 
   @AssistedFactory

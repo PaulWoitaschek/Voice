@@ -57,10 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,8 +91,8 @@ private val EditItems =
     BottomSheetItem.StopDownload,
     BottomSheetItem.RetryDownload,
     BottomSheetItem.RemoveDownload,
-    BottomSheetItem.RefreshFeed,
-    BottomSheetItem.ReplaceFeedLink,
+    BottomSheetItem.MoreFromFeed,
+    BottomSheetItem.AddChapters,
     BottomSheetItem.Select,
     BottomSheetItem.Edit,
     BottomSheetItem.InternetCover,
@@ -122,7 +119,7 @@ internal fun BookActionsContent(
   needsSdCard: Boolean,
   category: BookCategory,
   items: List<BottomSheetItem>,
-  feedRefresh: FeedRefresh,
+  feedName: String?,
   onItemClick: (BottomSheetItem) -> Unit,
   onStatusChange: (BookCategory) -> Unit,
   modifier: Modifier = Modifier,
@@ -158,8 +155,11 @@ internal fun BookActionsContent(
             shape = segmentedShape(index, edits.size),
             onClick = { onItemClick(item) },
             modifier = Modifier.entrance(entrance, 2 + index),
-            supportingText = item.supportingText(download, bookSize, needsSdCard, feedRefresh),
-            loading = item == BottomSheetItem.RefreshFeed && feedRefresh == FeedRefresh.Loading,
+            title =
+              if (item == BottomSheetItem.MoreFromFeed)
+                stringResource(item.titleRes, requireNotNull(feedName))
+              else stringResource(item.titleRes),
+            supportingText = item.supportingText(download, bookSize, needsSdCard),
             progress =
               (download as? BookDownloadState.Downloading)?.progress?.takeIf {
                 item == BottomSheetItem.StopDownload
@@ -506,8 +506,8 @@ internal fun BottomSheetItem.style(): ActionStyle {
       ActionStyle(MaterialShapes.Ghostish, colors.secondaryContainer, colors.onSecondaryContainer)
     BottomSheetItem.Select ->
       ActionStyle(MaterialShapes.Clover8Leaf, colors.primaryContainer, colors.onPrimaryContainer)
-    BottomSheetItem.RefreshFeed,
-    BottomSheetItem.ReplaceFeedLink,
+    BottomSheetItem.MoreFromFeed,
+    BottomSheetItem.AddChapters,
     BottomSheetItem.SplitOrJoin ->
       ActionStyle(MaterialShapes.Flower, colors.tertiaryContainer, colors.onTertiaryContainer)
     BottomSheetItem.DeleteBook ->
@@ -547,7 +547,6 @@ internal fun ActionRow(
   title: String = stringResource(item.titleRes),
   titleColor: Color = MaterialTheme.colorScheme.onSurface,
   supportingText: String? = null,
-  loading: Boolean = false,
   progress: Float? = null,
 ) {
   val interactionSource = remember { MutableInteractionSource() }
@@ -560,7 +559,6 @@ internal fun ActionRow(
     )
   Surface(
     onClick = onClick,
-    enabled = !loading,
     modifier = modifier.fillMaxWidth(),
     shape = shape,
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -598,25 +596,17 @@ internal fun ActionRow(
         if (supportingText != null) {
           Text(
             text = supportingText,
-            modifier =
-              if (item == BottomSheetItem.RefreshFeed)
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-              else Modifier,
             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       }
       Spacer(Modifier.width(8.dp))
-      if (loading) {
-        CircularProgressIndicator(modifier = Modifier.size(24.dp))
-      } else {
-        Icon(
-          painter = painterResource(UiR.drawable.ic_chevron_right),
-          contentDescription = null,
-          tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
+      Icon(
+        painter = painterResource(UiR.drawable.ic_chevron_right),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
   }
 }
@@ -626,17 +616,9 @@ private fun BottomSheetItem.supportingText(
   download: BookDownloadState?,
   bookSize: Long,
   needsSdCard: Boolean,
-  feedRefresh: FeedRefresh,
 ): String? {
   val context = LocalContext.current
   return when (this) {
-    BottomSheetItem.RefreshFeed ->
-      when (feedRefresh) {
-        FeedRefresh.Idle,
-        FeedRefresh.Loading -> null
-        FeedRefresh.Success -> stringResource(StringsR.string.rss_refresh_success)
-        FeedRefresh.Failed -> stringResource(StringsR.string.rss_refresh_failed)
-      }
     BottomSheetItem.Download ->
       bookSize.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) }
     BottomSheetItem.StopDownload -> {

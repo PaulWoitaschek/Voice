@@ -29,6 +29,7 @@ import voice.core.common.MainScope
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.nameWithoutExtension
+import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.logging.api.Logger
@@ -67,6 +68,7 @@ class SettingsViewModel(
   private val analyticsConsentStore: AnalyticsConsentStore,
   private val gridCount: GridCount,
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
+  private val rssFeeds: RssFeedsFeatureFlag,
   private val developerMenuUnlockedStore: DeveloperMenuUnlockedStore,
   private val dynamicColorAvailability: DynamicColorAvailability,
   private val audiobookFolders: AudiobookFolders,
@@ -148,6 +150,7 @@ class SettingsViewModel(
     val dynamicColorAvailable = remember {
       dynamicColorAvailability.isSupported()
     }
+    val showRssFeeds = remember { rssFeeds.flow }.collectAsState(initial = null).value
     if (
       themeMode == null ||
         themeColorScheme == null ||
@@ -163,7 +166,8 @@ class SettingsViewModel(
         foldersWithoutAccess == null ||
         showDeveloperMenu == null ||
         supporterStatus == null ||
-        audiobookshelfServer == null
+        audiobookshelfServer == null ||
+        showRssFeeds == null
     ) {
       return null
     }
@@ -200,6 +204,7 @@ class SettingsViewModel(
       folderNames = folderNames,
       foldersWithoutAccess = foldersWithoutAccess,
       audiobookshelfServer = audiobookshelfServer.name,
+      showRssFeeds = showRssFeeds.value,
     )
   }
 
@@ -321,6 +326,10 @@ class SettingsViewModel(
 
   override fun openFolderPicker() {
     navigator.goTo(Destination.FolderPicker)
+  }
+
+  override fun openRssFeeds() {
+    navigator.goTo(Destination.AddRssFeed(Origin.Default, sources = true))
   }
 
   override fun openAudiobookshelf() {

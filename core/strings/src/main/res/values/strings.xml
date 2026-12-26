@@ -940,16 +940,12 @@
     <string name="rss.add">Add RSS feed</string>
     <!-- The listener entered a feed link that belongs to a book in the library. -->
     <string name="rss.existing">Already in your library</string>
-    <!-- Tip while correcting the books found in an RSS feed with several seasons. -->
-    <string name="rss.hint">Tap a book to split it, or a season to join its books.</string>
     <!-- Error under the link field when the link opens a web page instead of an RSS feed. -->
     <string name="rss.invalid">Paste the RSS feed link, not the show page.</string>
     <!-- Label for the link field. An RSS feed can be a private subscription. -->
     <string name="rss.link">RSS feed URL</string>
     <!-- Error under the link field when no episode has audio Voice can play. -->
     <string name="rss.no_episodes">No playable episodes found.</string>
-    <!-- Name for episodes with no season number in a series with several seasons. -->
-    <string name="rss.no_season">No season</string>
     <!-- Button when a book from the feed is already in the library. -->
     <string name="rss.open">Open book</string>
     <!-- Instructions above the feed link field. -->
@@ -960,16 +956,66 @@
     <string name="rss.season">Season %d</string>
     <!-- Error under the link field when the provider did not respond. -->
     <string name="rss.unavailable">Couldn\'t load the feed.</string>
-    <!-- Book menu action. Check for new episodes in all books from this RSS feed. -->
+    <!-- Check the feed for new episodes and stories. -->
     <string name="rss.refresh">Refresh feed</string>
-    <!-- Shown below Refresh feed after Voice checks for episodes, even if none are new. -->
-    <string name="rss.refresh.success">Feed refreshed</string>
+    <!-- After refresh. Chapters added to existing books, new season books and new stories still in the feed. -->
+    <string name="rss.changes">New chapters: %1$d · New seasons: %2$d · Other stories: %3$d</string>
+    <!-- Failure to save a book or the choice of future episodes. -->
+    <string name="rss.save_failed">Couldn\'t save your selection.</string>
     <!-- Shown below Refresh feed if the provider is unavailable or the link has expired. -->
     <string name="rss.refresh.failed">Couldn\'t refresh the feed.</string>
     <!-- Action after a failed refresh. Enter a new link for the same feed. -->
     <string name="rss.replace.link">Replace feed link</string>
     <!-- Source in the book menu and the spoken label after the feed name in the library filter. -->
     <string name="rss.source">RSS feed</string>
+    <!-- Search field for all stories in one RSS feed. -->
+    <string name="rss.search">Search this feed</string>
+    <!-- Empty result when searching the stories or episodes of a feed. -->
+    <string name="rss.no_results">No matches in this feed</string>
+    <!-- How many seasons of one series the feed contains. -->
+    <plurals name="rss.seasons">
+        <item quantity="one">%d season</item>
+        <item quantity="other">%d seasons</item>
+    </plurals>
+    <!-- In a feed, choose individual episodes to make one book. -->
+    <string name="rss.choose">Choose episodes</string>
+    <!-- Preview a new book made from the chosen episodes. -->
+    <string name="rss.create">Create book</string>
+    <!-- Pick a book for the chosen episodes. -->
+    <string name="rss.add_existing">Add to existing book</string>
+    <!-- Confirmation on the preview of chapters to append to a book. -->
+    <plurals name="rss.append">
+        <item quantity="one">Add %d chapter</item>
+        <item quantity="other">Add %d chapters</item>
+    </plurals>
+    <!-- Read out for a button that moves a chapter one position earlier. -->
+    <string name="rss.move_up">Move up</string>
+    <!-- Below an episode that is already a chapter in the book named %s. -->
+    <string name="rss.in_book">In %s</string>
+    <!-- Restore a hidden book in the library and open it. -->
+    <string name="rss.show_open">Show and open</string>
+    <!-- Above the choice between one season and the entire series. -->
+    <string name="rss.each_season">Each season becomes a separate book.</string>
+    <!-- Radio button next to individual seasons. -->
+    <string name="rss.entire">Entire series</string>
+    <!-- Checkbox when adding an entire series. -->
+    <string name="rss.follow_series">Include new episodes and seasons</string>
+    <!-- Checkbox when adding one season. -->
+    <string name="rss.follow_season">Include new episodes in this season</string>
+    <!-- Explains why the checkbox for one season is locked. -->
+    <string name="rss.inherited">To change this, select “Entire series”.</string>
+    <!-- Below the checkbox that adds future episodes. -->
+    <string name="rss.manual">Only when you refresh the feed.</string>
+    <!-- Library settings and the title of the list of saved feeds. -->
+    <string name="rss.feeds">RSS feeds</string>
+    <!-- Link from a book or series to its source. %s is the feed name. -->
+    <string name="rss.more_from">More from %s</string>
+    <!-- In a book menu, choose episodes to append to this book. -->
+    <string name="rss.add_chapters">Add chapters</string>
+    <!-- Confirmation after adding a book or a series from a feed. -->
+    <string name="rss.added">Added to your library</string>
+    <!-- Open the series just added to the library. -->
+    <string name="rss.open_series">Open series</string>
     <!-- Button on the screen of a series, for a book in progress that has no number in the series. Continues listening to it. -->
     <string name="series.continue">Continue</string>
     <!-- Button on the screen of a series, for a book in progress. %s is its number in the series, e.g. "Continue book 2". It may also be a number like 2.5 or a word. -->

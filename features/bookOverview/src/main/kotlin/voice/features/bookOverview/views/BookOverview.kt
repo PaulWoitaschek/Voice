@@ -137,6 +137,21 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     }
   }
   LaunchedEffect(bookOverviewViewModel) {
+    bookOverviewViewModel.addedBooks.collect { added ->
+      val action =
+        if (added.series == null) StringsR.string.rss_open else StringsR.string.rss_open_series
+      val result =
+        snackbarHostState.showSnackbar(
+          message = resources.getString(StringsR.string.rss_added),
+          actionLabel = resources.getString(action),
+          duration = SnackbarDuration.Long,
+        )
+      if (result == SnackbarResult.ActionPerformed) {
+        bookOverviewViewModel.onOpenAddition(added)
+      }
+    }
+  }
+  LaunchedEffect(bookOverviewViewModel) {
     bookOverviewViewModel.removedFreeBooks.collect { removed ->
       val result =
         snackbarHostState.showSnackbar(

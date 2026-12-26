@@ -1,4 +1,4 @@
-package voice.features.folderPicker.addcontent
+package voice.core.freebooks
 
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet

@@ -2,9 +2,8 @@ package voice.core.freebooks
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.serialization.json.Json
 
 class RssFeedTest {
 
@@ -28,71 +27,111 @@ class RssFeedTest {
         }
       },
     )
-  private val initial = babylon.initialLayout()
 
   @Test
   fun `Babylon Berlin gives three books of eight, six and four chapters`() {
-    val books = babylon.groups(initial)
+    val books = babylon.stories()
     assertEquals(listOf(8, 6, 4), books.map { it.episodes.size })
     assertEquals(listOf("Der nasse Fisch", "Der stumme Tod", "Goldstein"), books.map { it.title })
-    assertEquals(3, count(initial))
+    assertEquals(listOf(1, 2, 3), books.map { it.season })
+    assertEquals(setOf("Babylon Berlin"), books.map { it.series }.toSet())
   }
 
   @Test
-  fun `split Goldstein for six books and join it again for three`() {
-    val layout = initial.toggle(3)
-    assertEquals(6, count(layout))
-    assertEquals(listOf(false, false, true), babylon.groups(layout).map { it.split })
-    assertEquals(initial, layout.toggle(3))
-    assertEquals(18, count(layout.toggle(1).toggle(2)))
-  }
-
-  @Test
-  fun `join all and then restore the six books even after saving the layout`() {
-    val six = initial.toggle(3)
-    val joined = six.joinAll()
-    assertEquals(1, count(joined))
-    assertEquals(18, babylon.groups(joined).single().episodes.size)
-    assertEquals(six, Json.decodeFromString<RssLayout>(Json.encodeToString(joined)).restore())
-  }
-
-  @Test
-  fun `joining seasons preserves the order shown in the preview`() {
-    val mixed =
-      RssFeed(
-        babylon.url,
-        babylon.title,
-        null,
-        null,
-        babylon.episodes.sortedByDescending { it.season },
+  fun `the four parts of Trolle nach Island stay in listening order and keep their subtitles`() {
+    val episodes =
+      chapters(
+        "Trolle nach Island (4/4): Das Gericht der Vier",
+        "Trolle nach Island (2/4): Der Drache erwacht",
+        "Trolle nach Island (3/4): Die Bibliothek in den Felsen",
+        "Trolle nach Island (1/4): Reise in die Mitternachtssonne",
+        "Trolle nach Irland (2/2): Elfenball",
+        "Trolle nach Irland (1/2): Per Anhalter",
+        "Hörtipp: Ein anderes Hörspiel",
       )
-    val all = mixed.groups(mixed.initialLayout().joinAll()).single()
-    assertEquals(babylon.episodes, all.episodes)
+    val stories = collection(episodes).stories()
+    assertEquals(3, stories.size)
+    val island = stories.single { it.title == "Trolle nach Island" }
+    assertEquals(listOf(3, 1, 2, 0).map { episodes[it] }, island.episodes)
+    assertNull(island.series)
+    assertNull(island.season)
   }
 
   @Test
-  fun `without complete season numbers one book splits into individual episodes`() {
-    val mixed = babylon.episodes.toMutableList()
-    mixed[0] = mixed[0].copy(season = null)
-    val feed = RssFeed(babylon.url, babylon.title, null, null, mixed)
-    val layout = feed.initialLayout()
-    assertFalse(layout.bySeason)
-    assertEquals(1, count(layout))
-    assertEquals(18, count(layout.toggle(null)))
+  fun `a part number can follow the chapter title or the story title`() {
+    val episodes =
+      chapters(
+        "Schwarze Häuser. Albtraum auf der Insel (1/2) | Krimi",
+        "Schwarze Häuser. Mutige Mädchen (2/2) | Krimi",
+        "Florentine Blix. Geheimakte Flaschenpost (1/2) | Krimi",
+        "Florentine Blix. Geheimakte Flaschenpost (2/2) | Krimi",
+      )
     assertEquals(
-      listOf(8, 6, 4, 1),
-      RssFeed(
-          babylon.url,
-          babylon.title,
-          null,
-          null,
-          babylon.episodes + mixed.first(),
-        )
-        .groups(initial)
-        .map { it.episodes.size },
+      setOf("Schwarze Häuser", "Florentine Blix. Geheimakte Flaschenpost"),
+      collection(episodes).stories().map { it.title }.toSet(),
     )
   }
 
-  private fun count(layout: RssLayout) =
-    babylon.groups(layout).sumOf { if (it.split) it.episodes.size else 1 }
+  @Test
+  fun `Mia Meilenstein has two seasons even though the numbers only appear in the titles`() {
+    val mia =
+      ((1..6).map { "Mia Meilenstein (S01F0$it): Chapter $it" } +
+          (1..3).map { "Mia Meilenstein (S02F0$it): Chapter $it" })
+        .toTypedArray()
+    val episodes = chapters(*mia)
+    val stories =
+      collection(episodes.reversed() + chapters("Other series (S01E01): Chapter 1", "Other story"))
+        .stories()
+    assertEquals(4, stories.size)
+    assertEquals(
+      listOf(
+        RssStory("Mia Meilenstein", episodes.take(6), "Mia Meilenstein", 1),
+        RssStory("Mia Meilenstein", episodes.takeLast(3), "Mia Meilenstein", 2),
+      ),
+      stories.filter { it.series == "Mia Meilenstein" },
+    )
+  }
+
+  @Test
+  fun `two recordings of part one stay available for the listener to choose`() {
+    val episodes = chapters("Dracula (1/2)", "Dracula (1/2)", "Dracula (2/2)")
+    val stories = collection(episodes).stories()
+    assertEquals(episodes.toSet(), stories.map { it.episodes.single() }.toSet())
+  }
+
+  @Test
+  fun `Erdsee follows episode numbers and keeps the introduction separate`() {
+    val episodes = chapters("Second", "First", "Introduction")
+    val first = episodes[1].copy(season = 1, number = 1)
+    val second = episodes[0].copy(season = 1, number = 2)
+    val stories =
+      RssFeed(
+          babylon.url,
+          "Erdsee",
+          null,
+          null,
+          listOf(second, first, episodes[2]),
+          serial = true,
+        )
+        .stories()
+    assertEquals(RssStory("Erdsee", listOf(first, second), "Erdsee", 1), stories.first())
+    assertEquals(RssStory("Introduction", episodes.takeLast(1)), stories.last())
+  }
+
+  @Test
+  fun `a serial novel plays its numbered chapters in order without dates`() {
+    val chapters =
+      (1..44).map {
+        FreeBookChapter(url("$it"), "Jane Eyre, Folge $it", 20.minutes, 0, number = it)
+      }
+    val feed = RssFeed(babylon.url, "Jane Eyre", null, null, chapters.reversed(), serial = true)
+    assertEquals(RssStory("Jane Eyre", chapters), feed.stories().single())
+  }
+
+  private fun collection(episodes: List<FreeBookChapter>) =
+    RssFeed(babylon.url, "Collection", null, null, episodes)
+
+  private fun chapters(vararg names: String) = names.mapIndexed { index, name ->
+    FreeBookChapter(url("$index"), name, 20.minutes, 0)
+  }
 }

@@ -35,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,6 +107,7 @@ fun SeriesScreen(name: String) {
       onBookLongClick = viewModel::onBookLongClick,
       onMoreClick = viewModel::onMoreClick,
       onAuthorClick = viewModel::onAuthorClick,
+      onFeedClick = viewModel::onFeedClick,
     )
   }
 }
@@ -119,6 +121,7 @@ private fun SeriesScreen(
   onBookLongClick: (BookId) -> Unit,
   onMoreClick: () -> Unit,
   onAuthorClick: (String) -> Unit,
+  onFeedClick: (String) -> Unit,
 ) {
   Scaffold(
     topBar = {
@@ -173,6 +176,22 @@ private fun SeriesScreen(
               onClick = { onActionClick(action.bookId) },
               modifier = Modifier.padding(top = 24.dp),
             )
+          }
+        }
+        viewState.feed?.let { feed ->
+          item(key = "feed") {
+            TextButton(
+              onClick = { onFeedClick(feed.id) },
+              modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) {
+              Icon(
+                painterResource(UiR.drawable.ic_rss_feed),
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+              )
+              Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+              Text(stringResource(StringsR.string.rss_more_from, feed.name))
+            }
           }
         }
         item(key = "booksSpacer") {
@@ -305,6 +324,7 @@ private fun SeriesScreenPreview() {
           key = "thesignalsaga",
           name = "The Signal Saga",
           author = "Daniel Hartwell",
+          feed = SeriesViewState.Feed("signal", "Signal Stories"),
           covers = listOf(null, null, null),
           bookCount = 4,
           finishedCount = 1,
@@ -358,6 +378,7 @@ private fun SeriesScreenPreview() {
       onBookLongClick = {},
       onMoreClick = {},
       onAuthorClick = {},
+      onFeedClick = {},
     )
   }
 }

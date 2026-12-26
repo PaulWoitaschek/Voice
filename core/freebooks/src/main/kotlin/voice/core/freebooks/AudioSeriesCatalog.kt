@@ -81,7 +81,7 @@ internal constructor(
         feed.title == null -> RssPreview.InvalidLink
         else ->
           RssPreview.Ready(
-            RssFeed(address, feed.title, feed.author, feed.coverUrl, feed.episodes),
+            RssFeed(address, feed.title, feed.author, feed.coverUrl, feed.episodes, feed.serial),
           )
       }
     } ?: RssPreview.Unavailable
