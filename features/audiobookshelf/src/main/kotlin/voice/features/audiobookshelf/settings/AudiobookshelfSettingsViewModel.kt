@@ -54,12 +54,14 @@ class AudiobookshelfSettingsViewModel(
     val downloadOverMobileData by remember {
       downloads.downloadOverMobileData
     }
-      .collectAsState(initial = false)
+      .collectAsState(initial = null)
     val storage by remember { downloads.storage }.collectAsState(initial = null)
     LaunchedEffect(reachability) {
       if (libraries == null) loadLibraries()
     }
     val current = connection ?: return null
+    val mobileData = downloadOverMobileData ?: return null
+    val currentStorage = storage ?: return null
     return AudiobookshelfSettingsViewState(
       serverName = current.serverName,
       username = current.username,
@@ -82,8 +84,8 @@ class AudiobookshelfSettingsViewModel(
             state = download.state,
           )
         },
-      downloadOverMobileData = downloadOverMobileData,
-      storage = storage?.takeIf { it.sdCardPresent || it.chosen == DownloadStorage.SdCard },
+      downloadOverMobileData = mobileData,
+      storage = currentStorage.takeIf { it.sdCardPresent || it.chosen == DownloadStorage.SdCard },
       confirmStorage = confirmStorage,
       confirmSignOut = confirmSignOut,
     )

@@ -23,7 +23,7 @@ class PlaybackStoreMigrationTest {
   private val sharedPreferences: SharedPreferences =
     application.getSharedPreferences("prefs", Context.MODE_PRIVATE)
   private val TestScope.factory
-    get() = SettingFactory(backgroundScope, application, sharedPreferences, Json.Default)
+    get() = SettingFactory(backgroundScope, application, lazyOf(sharedPreferences), Json.Default)
 
   @Test
   fun `existing files keep their names and values in seconds`() = runTest {

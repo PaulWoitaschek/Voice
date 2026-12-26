@@ -8,8 +8,10 @@ import io.mockk.mockk
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runCurrent
@@ -17,6 +19,14 @@ import kotlinx.coroutines.test.runTest
 
 class SettingTest {
   private val store = mockk<DataStore<Int>> { every { data } returns flowOf(20) }
+
+  @Test
+  fun `only the value property can change a setting`() {
+    val setting = Setting(20)
+    assertFalse(setting.flow is MutableStateFlow<*>)
+    setting.value = 25
+    assertEquals(25, setting.flow.value)
+  }
 
   @Test
   fun `a pending read exposes no default and cannot overwrite an early edit`() = runTest {
@@ -87,6 +97,39 @@ class SettingTest {
     coVerify(exactly = 2) {
       val _ = store.updateData(any())
     }
+  }
+
+  @Test
+  fun `choosing the fallback before a failed read finishes saves the choice`() = runTest {
+    val gate = CompletableDeferred<Unit>()
+    var saved = true
+    val setting =
+      Setting(
+        backgroundScope,
+        false,
+        read = {
+          gate.await()
+          throw IOException()
+        },
+        write = { saved = it },
+      )
+    runCurrent()
+    setting.value = false
+    gate.complete(Unit)
+    runCurrent()
+    assertFalse(saved)
+  }
+
+  @Test
+  fun `choosing the fallback after a failed read saves the choice`() = runTest {
+    var saved = true
+    val setting =
+      Setting(backgroundScope, false, read = { throw IOException() }, write = { saved = it })
+    assertFalse(setting.await())
+    assertEquals(true, saved)
+    setting.value = false
+    runCurrent()
+    assertFalse(saved)
   }
 
   @Test

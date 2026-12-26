@@ -246,7 +246,7 @@ class SdCardDownloadsTest {
     await { downloads.setStorage(DownloadStorage.SdCard) }
 
     assertEquals(emptyMap(), await { downloads.states.first() })
-    assertEquals(DownloadStorage.SdCard, preferencesStore.downloadStorage.value)
+    assertEquals(DownloadStorage.SdCard, await { preferencesStore.downloadStorage.first() })
     assertTrue(media.cache()!!.keys.isEmpty())
     assertFalse(phoneFolder.walk().any { it.name.endsWith(".exo") })
   }
@@ -368,7 +368,7 @@ class SdCardDownloadsTest {
   }
 
   private fun chooseSdCard() {
-    preferencesStore.downloadStorage.value = DownloadStorage.SdCard
+    await { preferencesStore.setDownloadStorage(DownloadStorage.SdCard) }
   }
 
   private fun downloaded(book: Book) {

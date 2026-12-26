@@ -23,7 +23,7 @@ import voice.core.datastore.secondsPrefsDataMigration
 class SettingFactory(
   private val scope: CoroutineScope,
   private val application: Application,
-  private val sharedPreferences: SharedPreferences,
+  private val sharedPreferences: Lazy<SharedPreferences>,
   json: Json,
 ) {
   private val stores = VoiceDataStoreFactory(json, application)
@@ -56,7 +56,7 @@ class SettingFactory(
   ): Setting<T> {
     val migration =
       PrefsDataMigration(sharedPreferences, legacyKey) {
-        convert(sharedPreferences.getString(legacyKey, null))
+        convert(sharedPreferences.value.getString(legacyKey, null))
       }
     return stores
       .create(serializer, defaultValue, fileName, listOf(migration))
@@ -70,18 +70,18 @@ class SettingFactory(
     legacyKey: String,
     convert: (Boolean) -> T,
   ): Setting<T> {
-    val file = File(application.filesDir, "datastore/$legacyKey")
+    val file by lazy { File(application.filesDir, "datastore/$legacyKey") }
     val migration =
       object : DataMigration<T> {
         override suspend fun shouldMigrate(currentData: T) =
-          file.exists() || sharedPreferences.contains(legacyKey)
+          file.exists() || sharedPreferences.value.contains(legacyKey)
 
         override suspend fun migrate(currentData: T): T {
           val old =
             when {
               file.exists() -> file.readText().trim().toBooleanStrictOrNull()
-              sharedPreferences.contains(legacyKey) ->
-                sharedPreferences.getBoolean(legacyKey, false)
+              sharedPreferences.value.contains(legacyKey) ->
+                sharedPreferences.value.getBoolean(legacyKey, false)
               else -> null
             }
           return old?.let(convert) ?: currentData
@@ -89,7 +89,7 @@ class SettingFactory(
 
         override suspend fun cleanUp() {
           val _ = file.delete()
-          sharedPreferences.edit { remove(legacyKey) }
+          sharedPreferences.value.edit { remove(legacyKey) }
         }
       }
     return stores

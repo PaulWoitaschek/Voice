@@ -253,9 +253,22 @@ class LibrarySessionCallback(
 
     return ConnectionResult.accept(
       ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
-      ConnectionResult.DEFAULT_PLAYER_COMMANDS,
+      if (session.isMediaNotificationController(controller)) {
+        notificationCommands(lockScreenSliderStore.flow.value == true)
+      } else {
+        ConnectionResult.DEFAULT_PLAYER_COMMANDS
+      },
     )
   }
+
+  private fun notificationCommands(sliderEnabled: Boolean): Player.Commands =
+    if (sliderEnabled) {
+      ConnectionResult.DEFAULT_PLAYER_COMMANDS
+    } else {
+      ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+        .remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+        .build()
+    }
 
   override fun onPostConnect(
     session: MediaSession,
@@ -267,18 +280,10 @@ class LibrarySessionCallback(
     notificationCommandsJob?.cancel()
     notificationCommandsJob = scope.launch {
       lockScreenSliderStore.flow.filterNotNull().collect { lockScreenSlider ->
-        val playerCommands =
-          if (lockScreenSlider) {
-            ConnectionResult.DEFAULT_PLAYER_COMMANDS
-          } else {
-            ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
-              .remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
-              .build()
-          }
         session.setAvailableCommands(
           controller,
           ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
-          playerCommands,
+          notificationCommands(lockScreenSlider),
         )
       }
     }

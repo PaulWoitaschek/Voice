@@ -42,7 +42,8 @@ Contribute the singleton to `Set<Setting<*>>` so Voice starts all reads in paral
 Keep data with its own write rules, such as the current book or a server account, in its existing store.
 Audiobookshelf stores its download settings with the device ID. Its initializer starts both reads.
 [PreferencesStore](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/account/AccountStore.kt)
-uses a separate `Setting` for each field. Each write preserves the other fields.
+uses a `Setting` for mobile downloads. Voice must save the download folder before it stores files there.
+Each write preserves the other fields.
 
 ### Features
 

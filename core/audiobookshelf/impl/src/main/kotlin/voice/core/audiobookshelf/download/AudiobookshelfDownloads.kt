@@ -14,6 +14,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import java.io.IOException
 import java.util.concurrent.Executors
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -65,9 +66,7 @@ internal constructor(
   private var appVisible = false
 
   override val storage: SharedFlow<DownloadStorageState> =
-    combine(preferencesStore.downloadStorage.flow.filterNotNull(), sdCard.present) {
-        storage,
-        present ->
+    combine(preferencesStore.downloadStorage, sdCard.present) { storage, present ->
         DownloadStorageState(storage, present)
       }
       .distinctUntilChanged()
@@ -224,7 +223,12 @@ internal constructor(
     removeAll()
     initialized.first { it }
     files.first { it.isEmpty() }
-    preferencesStore.downloadStorage.value = storage
+    try {
+      preferencesStore.setDownloadStorage(storage)
+    } catch (e: IOException) {
+      Logger.w(e, "Could not switch download storage")
+      return
+    }
     withContext(Dispatchers.IO) { media.clearCache() }
   }
 

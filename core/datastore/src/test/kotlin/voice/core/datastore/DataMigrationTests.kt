@@ -41,7 +41,7 @@ class DataMigrationTests {
         serializer = DurationInSecondsSerializer,
         fileName = "testSeconds",
         defaultValue = Duration.ZERO,
-        migrations = listOf(secondsPrefsDataMigration(sharedPreferences, "TEST_INT_KEY")),
+        migrations = listOf(secondsPrefsDataMigration(lazyOf(sharedPreferences), "TEST_INT_KEY")),
       )
     assertEquals(expected = 123.seconds, actual = dataStore.data.first())
     assertEquals(expected = false, actual = sharedPreferences.contains("TEST_INT_KEY"))

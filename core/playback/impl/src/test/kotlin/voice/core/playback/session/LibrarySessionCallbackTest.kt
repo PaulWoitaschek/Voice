@@ -71,7 +71,9 @@ class LibrarySessionCallbackTest {
   private val player = TestExoPlayerBuilder(context).build()
   private val session = MediaSession.Builder(context, player).build()
   private val scope = TestScope()
-  private val lockScreenSliderStore = Setting(true)
+  private val savedSlider = CompletableDeferred<Boolean>()
+  private val lockScreenSliderStore =
+    Setting(scope.backgroundScope, true, read = { savedSlider.await() }, write = {})
   private val currentBookStore =
     CurrentBookStore(MemoryDataStore<BookId?>(null)) { books[it]?.content?.isActive == true }
   private val books = mutableMapOf<BookId, Book>()
@@ -117,6 +119,17 @@ class LibrarySessionCallbackTest {
       ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
       result.availableSessionCommands,
     )
+  }
+
+  @Test
+  fun `the notification cannot seek until the slider setting loads`() = scope.runTest {
+    val result = callback.onConnect(notificationSession, notification)
+    assertFalse(result.availablePlayerCommands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
+    callback.onPostConnect(notificationSession, notification)
+    runCurrent()
+    savedSlider.complete(true)
+    runCurrent()
+    assertTrue(notificationCommands().last().contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
   }
 
   @Test

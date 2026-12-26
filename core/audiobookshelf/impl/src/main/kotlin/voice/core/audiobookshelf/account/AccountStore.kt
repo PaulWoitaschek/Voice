@@ -128,15 +128,13 @@ internal class PreferencesStore(private val store: DataStore<Preferences>, scope
       },
     )
 
-  val downloadStorage =
-    Setting(
-      scope = scope,
-      defaultValue = DownloadStorage.Phone,
-      read = { store.data.first().downloadStorage },
-      write = { storage ->
-        val _ = store.updateData { it.copy(downloadStorage = storage) }
-      },
-    )
+  // order: New downloads must use the same folder after a restart, even if a write fails.
+  val downloadStorage: Flow<DownloadStorage> =
+    store.data.map { it.downloadStorage }.distinctUntilChanged()
+
+  suspend fun setDownloadStorage(storage: DownloadStorage) {
+    val _ = store.updateData { it.copy(downloadStorage = storage) }
+  }
 
   suspend fun shouldAskForNotifications() = !store.data.first().askedForNotifications
 

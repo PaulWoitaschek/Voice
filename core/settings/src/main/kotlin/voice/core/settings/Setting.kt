@@ -2,14 +2,15 @@ package voice.core.settings
 
 import androidx.datastore.core.DataStore
 import java.io.IOException
+import java.time.format.DateTimeParseException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.serialization.SerializationException
 import voice.core.logging.api.Logger
 
 interface Setting<T : Any> {
@@ -19,14 +20,16 @@ interface Setting<T : Any> {
   suspend fun await(): T = flow.value ?: flow.filterNotNull().first()
 }
 
-fun <T : Any> Setting(initial: T): Setting<T> = MutableSetting(initial)
+fun <T : Any> Setting(initial: T): Setting<T> = MutableSetting(initial) {}
 
-private class MutableSetting<T : Any>(initial: T?) : Setting<T> {
-  override val flow = MutableStateFlow(initial)
+private class MutableSetting<T : Any>(initial: T?, private val onEdit: () -> Unit) : Setting<T> {
+  val state = MutableStateFlow(initial)
+  override val flow = state.asStateFlow()
   override var value: T
     get() = checkNotNull(flow.value)
     set(value) {
-      flow.value = value
+      state.value = value
+      onEdit()
     }
 }
 
@@ -46,17 +49,19 @@ fun <T : Any> Setting(
   read: suspend () -> T,
   write: suspend (T) -> Unit,
 ): Setting<T> {
-  val setting = MutableSetting<T>(null)
+  // order: An explicit edit can equal the fallback after a failed read.
+  val edits = Channel<Unit>(Channel.CONFLATED)
+  val setting =
+    MutableSetting<T>(null) {
+      val _ = edits.trySend(Unit)
+    }
   scope.launch {
     val stored = trySettingIO { read() } ?: defaultValue
     // order: A listener can change a setting before the first read finishes.
-    setting.flow.compareAndSet(null, stored)
-    setting.flow
-      .filterNotNull()
-      .dropWhile { it == stored }
-      .collect { next ->
-        val _ = trySettingIO { write(next) }
-      }
+    setting.state.compareAndSet(null, stored)
+    for (edit in edits) {
+      val _ = trySettingIO { write(setting.value) }
+    }
   }
   return setting
 }
@@ -67,7 +72,10 @@ private inline fun <T> trySettingIO(action: () -> T): T? =
   } catch (e: IOException) {
     Logger.w(e, "Could not access a setting")
     null
-  } catch (e: SerializationException) {
-    Logger.w(e, "Could not decode a setting")
+  } catch (_: IllegalArgumentException) {
+    Logger.w("Could not decode a setting")
+    null
+  } catch (_: DateTimeParseException) {
+    Logger.w("Could not decode a time setting")
     null
   }

@@ -81,7 +81,8 @@ class SettingsUserPropertiesTest {
     scope.runTest {
       val application: Application = ApplicationProvider.getApplicationContext()
       val sharedPreferences = application.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-      val factory = SettingFactory(backgroundScope, application, sharedPreferences, Json.Default)
+      val factory =
+        SettingFactory(backgroundScope, application, lazyOf(sharedPreferences), Json.Default)
 
       startTheApp(
         themeMode = defaultOf(ThemeModeStore(factory)),

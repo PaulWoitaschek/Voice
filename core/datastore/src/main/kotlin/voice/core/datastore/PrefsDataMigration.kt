@@ -7,12 +7,12 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class PrefsDataMigration<T>(
-  private val sharedPreferences: SharedPreferences,
+  private val sharedPreferences: Lazy<SharedPreferences>,
   private val key: String,
   private val getFromSharedPreferences: () -> T,
 ) : DataMigration<T> {
   override suspend fun cleanUp() {
-    sharedPreferences.edit {
+    sharedPreferences.value.edit {
       remove(key)
     }
   }
@@ -22,19 +22,19 @@ class PrefsDataMigration<T>(
   }
 
   override suspend fun shouldMigrate(currentData: T): Boolean {
-    return sharedPreferences.contains(key)
+    return sharedPreferences.value.contains(key)
   }
 }
 
 fun secondsPrefsDataMigration(
-  sharedPreferences: SharedPreferences,
+  sharedPreferences: Lazy<SharedPreferences>,
   key: String,
 ): DataMigration<Duration> {
   return PrefsDataMigration(
     sharedPreferences = sharedPreferences,
     key = key,
     getFromSharedPreferences = {
-      sharedPreferences.getInt(key, 0).seconds
+      sharedPreferences.value.getInt(key, 0).seconds
     },
   )
 }

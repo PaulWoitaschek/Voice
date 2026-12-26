@@ -22,7 +22,20 @@ class UiStoreMigrationTest {
   private val sharedPreferences: SharedPreferences =
     application.getSharedPreferences("prefs", Context.MODE_PRIVATE)
   private val TestScope.factory
-    get() = SettingFactory(backgroundScope, application, sharedPreferences, Json.Default)
+    get() = SettingFactory(backgroundScope, application, lazyOf(sharedPreferences), Json.Default)
+
+  @Test
+  fun `creating theme and grid settings leaves legacy preferences unopened`() = runTest {
+    val preferences = lazy { sharedPreferences }
+    val factory = SettingFactory(backgroundScope, application, preferences, Json.Default)
+    val theme = ThemeModeStore(factory)
+    val grid = GridModeStore(factory)
+    assertEquals(false, preferences.isInitialized())
+
+    assertEquals(ThemeMode.FollowSystem, theme.await())
+    assertEquals(GridMode.FOLLOW_DEVICE, grid.await())
+    assertEquals(true, preferences.isInitialized())
+  }
 
   @Test
   fun `legacy darkTheme true migrates to dark and cleans up`() = runTest {

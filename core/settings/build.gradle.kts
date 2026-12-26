@@ -4,4 +4,6 @@ plugins {
 
 dependencies {
   implementation(projects.core.datastore)
+
+  testImplementation(projects.core.common)
 }
