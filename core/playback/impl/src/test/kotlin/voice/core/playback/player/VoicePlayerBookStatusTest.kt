@@ -36,7 +36,6 @@ import voice.core.data.ReadingProgress
 import voice.core.data.repo.withFiles
 import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerControllerImpl
-import voice.core.playback.RemotePositionResult
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
@@ -405,7 +404,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
       sleepTimer.enable(SleepTimerMode.EndOfChapter)
       val remote = currentBook.remoteJump().copy(progress = ReadingProgress.Finished)
 
-      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(remote))
+      assertTrue(remoteProgress.apply(remote))
       awaitReady()
 
       player.shouldHavePosition(1, 59_999)
@@ -418,7 +417,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
     withPausedBook { _, _ ->
       seekToChapterTwo()
       val remote = currentBook.remoteJump().copy(progress = ReadingProgress.Finished)
-      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(remote))
+      assertTrue(remoteProgress.apply(remote))
       assertEquals(BookCategory.FINISHED, currentBook.content.status)
       assertEquals(currentBook.duration, currentBook.position)
       awaitReady()
@@ -517,7 +516,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
     withPausedBook { app, book ->
       afterPositionWrite(book) { app.markBook(book.id, BookCategory.NOT_STARTED) }
 
-      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(book.remoteJump()))
+      assertTrue(remoteProgress.apply(book.remoteJump()))
       runCurrent()
 
       player.shouldHavePosition(0, 0)
@@ -819,7 +818,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
       currentBook =
         currentBook.copy(chapters = listOf(old.first(), old.last().copy(duration = 60_008)))
 
-      assertEquals(RemotePositionResult.Applied, remoteProgress.apply(currentBook.remoteJump()))
+      assertTrue(remoteProgress.apply(currentBook.remoteJump()))
       awaitReady()
       player.shouldHavePosition(1, 20_000)
       assertEquals(BookCategory.CURRENT, currentBook.content.status)

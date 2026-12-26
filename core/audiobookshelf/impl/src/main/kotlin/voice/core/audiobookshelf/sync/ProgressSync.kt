@@ -29,7 +29,6 @@ import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
 import voice.core.playback.PlayerController
 import voice.core.playback.RemotePosition
-import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgress
 import voice.core.playback.playstate.PlayStateManager
 
@@ -160,15 +159,10 @@ internal class ProgressSync(
   }
 
   private suspend fun write(changes: Changes) {
-    val results = remoteProgress.apply(changes.imports.map { it.first })
+    val confirmable = remoteProgress.apply(changes.imports.map { it.first })
     for ((position, progress) in changes.imports) {
       val id = position.book.id
-      when (results.getValue(id)) {
-        RemotePositionResult.Applied,
-        RemotePositionResult.AlreadyCurrent -> changes.synced[id.value] = progress
-        RemotePositionResult.LocalChange,
-        RemotePositionResult.Retry -> Unit
-      }
+      if (id in confirmable) changes.synced[id.value] = progress
     }
     confirm(changes.synced)
   }
