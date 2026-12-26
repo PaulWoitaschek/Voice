@@ -11,8 +11,11 @@ import voice.core.store.Store
 import voice.core.store.StoreFactory
 import voice.core.store.secondsPrefsDataMigration
 
+private val defaultInterval = 2.seconds
+
 @SingleIn(AppScope::class)
-class AutoRewindAmountStore(store: Store<Duration>) : Store<Duration> by store {
+class AutoRewindAmountStore(store: Store<Duration>) :
+  PlaybackIntervalStore(store, defaultInterval) {
 
   @Inject
   constructor(
@@ -22,7 +25,7 @@ class AutoRewindAmountStore(store: Store<Duration>) : Store<Duration> by store {
     factory.create(
       serializer = DurationInSecondsSerializer,
       fileName = "autoRewind",
-      defaultValue = 2.seconds,
+      defaultValue = defaultInterval,
       migrations = listOf(secondsPrefsDataMigration(sharedPreferences, "AUTO_REWIND")),
     ),
   )

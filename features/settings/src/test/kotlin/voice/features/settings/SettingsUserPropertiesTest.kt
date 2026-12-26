@@ -40,7 +40,7 @@ class SettingsUserPropertiesTest {
   private val scope = TestScope()
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val pureBlackStore = Store(false)
-  private val autoRewindAmountStore = Store(2.seconds)
+  private val autoRewindAmountStore = AutoRewindAmountStore(Store(2.seconds))
   private val sleepTimerPreferenceStore = Store(SleepTimerPreference.Default)
 
   private fun TestScope.startTheApp(
@@ -49,7 +49,7 @@ class SettingsUserPropertiesTest {
     themeColorScheme: Store<ThemeColorScheme> = Store(ThemeColorScheme.VoiceBlue),
     coverColors: Store<Boolean> = Store(true),
     seekTime: Store<Duration> = Store(20.seconds),
-    autoRewindAmount: Store<Duration> = autoRewindAmountStore,
+    autoRewindAmount: AutoRewindAmountStore = autoRewindAmountStore,
     lockScreenSlider: Store<Boolean> = Store(true),
     sleepTimerPreference: Store<SleepTimerPreference> = sleepTimerPreferenceStore,
     gridMode: Store<GridMode> = Store(GridMode.FOLLOW_DEVICE),
@@ -62,7 +62,7 @@ class SettingsUserPropertiesTest {
         themeColorSchemeStore = ThemeColorSchemeStore(themeColorScheme),
         coverColorsStore = CoverColorsStore(coverColors),
         seekTimeStore = SeekTimeStore(seekTime),
-        autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmount),
+        autoRewindAmountStore = autoRewindAmount,
         lockScreenSliderStore = LockScreenSliderStore(lockScreenSlider),
         sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerPreference),
         gridModeStore = GridModeStore(gridMode),
@@ -86,7 +86,7 @@ class SettingsUserPropertiesTest {
         themeColorScheme = defaultOf(ThemeColorSchemeStore(factory)),
         coverColors = defaultOf(CoverColorsStore(factory)),
         seekTime = defaultOf(SeekTimeStore(factory, sharedPreferences)),
-        autoRewindAmount = defaultOf(AutoRewindAmountStore(factory, sharedPreferences)),
+        autoRewindAmount = AutoRewindAmountStore(factory, sharedPreferences).apply { load() },
         lockScreenSlider = defaultOf(LockScreenSliderStore(factory)),
         sleepTimerPreference = defaultOf(SleepTimerPreferenceStore(factory)),
         gridMode = defaultOf(GridModeStore(factory, sharedPreferences)),

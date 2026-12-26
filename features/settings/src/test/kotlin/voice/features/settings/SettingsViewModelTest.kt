@@ -5,10 +5,13 @@ import app.cash.molecule.RecompositionMode
 import app.cash.molecule.launchMolecule
 import app.cash.turbine.test
 import io.mockk.Runs
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
+import java.io.IOException
 import java.time.YearMonth
 import java.time.ZoneOffset
 import kotlin.test.Test
@@ -30,6 +33,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.audiobookshelf.ServerAccount
@@ -71,8 +75,10 @@ class SettingsViewModelTest {
   private val themeColorSchemeStore = Store(ThemeColorScheme.VoiceBlue)
   private val pureBlackStore = Store(false)
   private val coverColorsStore = Store(true)
-  private val autoRewindAmountStore = Store(10.seconds)
-  private val seekTimeStore = Store(30.seconds)
+  private val rewindFile = spyk(Store(10.seconds))
+  private val skipFile = spyk(Store(30.seconds))
+  private val autoRewindAmountStore = AutoRewindAmountStore(rewindFile)
+  private val seekTimeStore = SeekTimeStore(skipFile)
   private val lockScreenSliderStore = Store(true)
   private val gridModeStore = Store(GridMode.GRID)
   private val sleepTimerPreferenceStore = Store(SleepTimerPreference.Default)
@@ -116,8 +122,8 @@ class SettingsViewModelTest {
       themeColorSchemeStore = ThemeColorSchemeStore(themeColorSchemeStore),
       pureBlackStore = PureBlackStore(pureBlackStore),
       coverColorsStore = CoverColorsStore(coverColorsStore),
-      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
-      seekTimeStore = SeekTimeStore(seekTimeStore),
+      autoRewindAmountStore = autoRewindAmountStore,
+      seekTimeStore = seekTimeStore,
       lockScreenSliderStore = LockScreenSliderStore(lockScreenSliderStore),
       navigator = navigator,
       appInfoProvider = appInfoProvider,
@@ -391,6 +397,22 @@ class SettingsViewModelTest {
         runCurrent()
         assertEquals(expected = false, actual = expectMostRecentItem().useGrid)
       }
+  }
+
+  @Test
+  fun `a failed interval edit keeps the last saved value or the fallback`() = scope.runTest {
+    seekTimeStore.load()
+    coEvery { skipFile.updateData(any()) } throws IOException()
+    every { rewindFile.data } returns flow { throw SerializationException() }
+    coEvery { rewindFile.updateData(any()) } throws SerializationException()
+    autoRewindAmountStore.load()
+
+    viewModel.seekAmountChanged(15.seconds)
+    viewModel.autoRewindAmountStepped(1.seconds)
+    runCurrent()
+
+    assertEquals(30.seconds, seekTimeStore.value)
+    assertEquals(2.seconds, autoRewindAmountStore.value)
   }
 
   @Test

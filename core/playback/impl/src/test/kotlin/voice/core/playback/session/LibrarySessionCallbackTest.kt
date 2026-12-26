@@ -349,6 +349,26 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
+  fun `resumption stops if the service disconnects while loading the intervals`() = scope.runTest {
+    val book = addBook()
+    currentBookStore.selectPlaying(book.id)
+    val read = CompletableDeferred<Unit>()
+    coEvery { voicePlayer.prepareIntervals() } coAnswers { read.await() }
+
+    val result = callback(serviceLikeScope()).onPlaybackResumption(session, notification, true)
+    assertFalse(result.isDone)
+    coordinator.session = null
+    assertTrue(read.complete(Unit))
+
+    assertTrue(result.isDone)
+    assertIs<UnsupportedOperationException>(
+      assertFailsWith<ExecutionException> { result.get() }.cause,
+    )
+    verify(exactly = 0) { voicePlayer.applySettings(any()) }
+    assertFalse(coordinator.loadedOrBusy(book.content))
+  }
+
+  @Test
   fun `resumption stops if the selection changes while preparing the settings`() = scope.runTest {
     val book = addBook()
     val other = addBook()
