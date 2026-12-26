@@ -112,6 +112,24 @@ class StoreTest {
   }
 
   @Test
+  fun `a failed write does not restart a cancelled caller`() = runTest {
+    lateinit var saving: Job
+    val serializer =
+      object : KSerializer<Int> by Int.serializer() {
+        override fun serialize(encoder: Encoder, value: Int) {
+          saving.cancel()
+          throw IOException()
+        }
+      }
+    val store = factory.create(serializer, 0, "cancelFailedWrite")
+    saving = launch { store.updateData { 17 } }
+    saving.join()
+
+    assertTrue(saving.isCancelled)
+    assertEquals(0, store.value)
+  }
+
+  @Test
   fun `cancelling a pending change leaves the previous value available`() = runTest {
     val store = savedCounter("pending")
     val started = CompletableDeferred<Unit>()

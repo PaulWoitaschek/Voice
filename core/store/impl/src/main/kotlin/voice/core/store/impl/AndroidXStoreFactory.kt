@@ -121,14 +121,18 @@ private class AndroidXStore<T>(
     return writes.withLock {
       load()
       val caller = currentCoroutineContext()
-      // order: The file can change after cancellation, so publish the result before propagating it.
-      withContext(NonCancellable) {
-        delegate
-          .updateData { withContext(caller) { transform(it) } }
-          .also {
-            current.value = Loaded(it)
-            caller.ensureActive()
-          }
+      // order: DataStore can commit after cancellation. Publish the result before checking the
+      // caller.
+      try {
+        withContext(NonCancellable) {
+          delegate
+            .updateData { withContext(caller) { transform(it) } }
+            .also {
+              current.value = Loaded(it)
+            }
+        }
+      } finally {
+        caller.ensureActive()
       }
     }
   }
