@@ -547,20 +547,27 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     }
 
   @Test
-  fun `two skips accepted during a file change can cross into another file`() = scope.runTest {
-    withPausedBook { _, book ->
-      seekTimeStore.updateData { 10.seconds }
+  fun `two skips during a file change can cross into an unloaded file`() =
+    skipAcrossFiles(save = true)
+
+  @Test
+  fun `two skips can cross into an unloaded file when the file change fails`() =
+    skipAcrossFiles(save = false)
+
+  private fun skipAcrossFiles(save: Boolean) = scope.runTest {
+    holdLastFile = true
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 55_000)
+    player.prepare()
+    awaitReady()
+    seekTimeStore.updateData { 10.seconds }
+    withAppController {
       val result =
-        coordinator.changeFiles(setOf(book.id)) {
+        coordinator.changeFiles(setOf(bookId)) {
           player.seekToNext()
           player.seekToNext()
-          holdLastFile = true
-          currentBook = book.update {
-            it.copy(status = BookCategory.CURRENT, positionInChapter = 55_000)
-          }
-          true
+          save
         }
-      assertEquals(FileChangeResult.Saved, result)
+      assertEquals(if (save) FileChangeResult.Saved else FileChangeResult.Rejected, result)
       RobolectricUtil.runMainLooperUntil { player.currentMediaItemIndex == 1 }
       lastSource.setAllowPreparation(true)
       awaitSkip()

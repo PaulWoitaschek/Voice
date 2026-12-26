@@ -156,11 +156,11 @@ class VoicePlayer(
           STATE_READY -> stopped = false
           STATE_BUFFERING -> return
         }
-        finishReplacement()
+        applyFileCommands()
       }
 
       override fun onAvailableCommandsChanged(availableCommands: Player.Commands) {
-        if (availableCommands.contains(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) finishReplacement()
+        if (availableCommands.contains(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) applyFileCommands()
       }
     }
 
@@ -220,6 +220,7 @@ class VoicePlayer(
   // order: Headset commands can reach Media3 while Room commits the replacement.
   private class FileChange {
     val commands = ArrayDeque<(Book?) -> Unit>()
+    var saving = true
     var hasSkip = false
     var replacement: Book? = null
   }
@@ -234,13 +235,12 @@ class VoicePlayer(
   internal suspend fun replaceFiles(id: BookId, save: suspend () -> Boolean): Boolean {
     val change = FileChange()
     fileChange = change
-    var replacement: Book? = null
     try {
       if (!save()) return false
       positionUpdater.applySavedPosition {
         val book = repo.get(id)?.takeIf { it.content.isActive }
         if (!scope.isActive || currentBookId() != id) return true
-        replacement = book
+        change.replacement = book
         if (playWhenReady) super.setPlayWhenReady(false)
         if (book == null) {
           stop()
@@ -257,23 +257,18 @@ class VoicePlayer(
       if (!scope.isActive || currentBookId() != id) {
         fileChange = null
       } else {
-        change.replacement = replacement
-        applyFileCommands(change)
+        change.saving = false
+        applyFileCommands()
       }
     }
   }
 
-  private fun finishReplacement() {
+  private fun applyFileCommands() {
     val change = fileChange ?: return
-    if (change.replacement != null) applyFileCommands(change)
-  }
-
-  private fun applyFileCommands(change: FileChange) {
+    if (change.saving) return
     fileChange = null
     while (scope.isActive && change.commands.isNotEmpty()) {
-      if (
-        change.replacement != null && change.hasSkip && playbackState == STATE_BUFFERING && !canSkip
-      ) {
+      if (change.hasSkip && playbackState == STATE_BUFFERING && !canSkip) {
         fileChange = change
         return
       }
@@ -297,7 +292,7 @@ class VoicePlayer(
   }
 
   internal fun cancelPendingSeeks() {
-    if (fileChange?.replacement != null) fileChange = null
+    if (fileChange?.saving == false) fileChange = null
     pendingRewind?.cancel()
     pendingRestart?.cancel()
   }
@@ -341,12 +336,10 @@ class VoicePlayer(
     mediaItemIndex: Int,
     positionMs: Long,
   ) {
-    fileChange
-      ?.takeIf { it.replacement != null }
-      ?.let {
-        it.hasSkip = false
-        applyFileCommands(it)
-      }
+    if (fileChange?.saving == false) {
+      fileChange?.hasSkip = false
+      applyFileCommands()
+    }
     cancelPendingSeeks()
     val source = commandSourceResolver.current()
     val target =
