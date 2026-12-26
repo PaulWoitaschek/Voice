@@ -27,7 +27,7 @@ fun secondsPrefsDataMigration(
 fun <T> legacyBooleanMigration(
   context: Context,
   key: String,
-  sharedPreferences: Lazy<SharedPreferences>? = null,
+  sharedPreferences: Lazy<SharedPreferences>?,
   convert: (T, Boolean) -> T,
 ): StoreMigration<T> {
   val file by lazy { File(context.filesDir, "datastore/$key") }

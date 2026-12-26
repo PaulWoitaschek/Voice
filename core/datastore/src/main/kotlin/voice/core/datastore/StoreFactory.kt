@@ -10,10 +10,13 @@ import dev.zacsweers.metro.Inject
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 
 @Inject
 class StoreFactory(
@@ -28,7 +31,7 @@ class StoreFactory(
   ): Store<T> =
     FileStore(
       DataStoreFactory.create(
-        migrations = listOfNotNull(migration?.asDataMigration()),
+        migrations = listOfNotNull(migration?.let(::FileMigration)),
         serializer = KotlinxDataStoreSerializer(defaultValue, json, serializer),
       ) {
         File(context.applicationContext.filesDir, "datastore/$fileName")
@@ -48,14 +51,13 @@ private class FileStore<T>(private val delegate: DataStore<T>) : Store<T> {
   override suspend fun updateData(transform: suspend (T) -> T): T = delegate.updateData(transform)
 }
 
-private fun <T> StoreMigration<T>.asDataMigration(): DataMigration<T> =
-  object : DataMigration<T> {
-    override suspend fun shouldMigrate(currentData: T) = this@asDataMigration.shouldMigrate()
+private class FileMigration<T>(private val migration: StoreMigration<T>) : DataMigration<T> {
+  override suspend fun shouldMigrate(currentData: T) = migration.shouldMigrate()
 
-    override suspend fun migrate(currentData: T) = this@asDataMigration.migrate(currentData)
+  override suspend fun migrate(currentData: T) = migration.migrate(currentData)
 
-    override suspend fun cleanUp() = this@asDataMigration.cleanUp()
-  }
+  override suspend fun cleanUp() = migration.cleanUp()
+}
 
 fun <T> jsonFileStore(
   serializer: KSerializer<T>,
@@ -79,4 +81,22 @@ fun <T> jsonFileStore(
       }
     }
   return FileStore(DataStoreFactory.create(serializer = format, produceFile = file))
+}
+
+private class KotlinxDataStoreSerializer<T>(
+  override val defaultValue: T,
+  private val json: Json,
+  private val serializer: KSerializer<T>,
+) : Serializer<T> {
+
+  @OptIn(ExperimentalSerializationApi::class)
+  override suspend fun readFrom(input: InputStream): T = json.decodeFromStream(serializer, input)
+
+  @OptIn(ExperimentalSerializationApi::class)
+  override suspend fun writeTo(
+    t: T,
+    output: OutputStream,
+  ) {
+    json.encodeToStream(serializer, t, output)
+  }
 }

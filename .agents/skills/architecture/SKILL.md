@@ -53,10 +53,11 @@ Convention plugins live in `plugins/src/main/kotlin`. Don't declare in a module 
   share. `:core:featureflag` holds no flags.
 - A new A/B test that Voice assigns itself uses a boolean flag in `Experiment` (e.g. `FreeBooksExperiment`). It stores
   the group once, only from a remote answer, and `ExperimentUserProperties` reports it as `<key>_group`.
-- A store is a `@SingleIn(AppScope::class)` class in the module that reads it, delegating to a `DataStore` from
-  `VoiceDataStoreFactory` (e.g. `SeekTimeStore`). Readers inject the class; tests wrap a `MemoryDataStore`. A store read
-  by several modules goes in the core module they share, which adds `api(projects.core.datastore)`. Never change a
-  store's file name, it's where listeners' data is saved. `:core:datastore` holds no stores.
+- Use `Setting<T>` from `:core:settings` for user preferences, as in `SeekTimeStore`. See `docs/architecture.md`.
+- For atomic updates, delegate to `Store<T>` from `StoreFactory`, as in `SupporterStatusStore`.
+  Keep the `@SingleIn(AppScope::class)` store in the module that owns the data. Readers inject the store.
+  Shared stores belong in a common core module with `api(projects.core.datastore)`.
+  Keep file names unchanged. Only `:core:datastore` uses AndroidX DataStore directly.
 - The graph is assembled in `app/src/main/kotlin/voice/app/di`.
 
 ## Navigation

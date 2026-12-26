@@ -21,8 +21,11 @@ class ReviewPromptStateStore(store: Store<ReviewPromptState>) : Store<ReviewProm
       defaultValue = ReviewPromptState(),
       fileName = "reviewPromptState",
       migration =
-        legacyBooleanMigration(application.applicationContext, "reviewDialogShown") { current, shown
-          ->
+        legacyBooleanMigration(
+          context = application.applicationContext,
+          key = "reviewDialogShown",
+          sharedPreferences = null,
+        ) { current, shown ->
           if (shown) current.copy(done = true) else current
         },
     ),
