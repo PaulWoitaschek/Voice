@@ -283,6 +283,9 @@ class VoicePlayer(
       if (newPosition >= duration) {
         val (index, time) = player.nextChapterTarget() ?: return@launchSkip
         player.seekTo(index, time)
+      } else if (facts.failed) {
+        // platform: Media3 can ignore a seek without an index while it reloads the file.
+        player.seekTo(player.currentMediaItemIndex, newPosition.inWholeMilliseconds)
       } else {
         player.seekTo(newPosition.inWholeMilliseconds)
       }

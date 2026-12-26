@@ -51,6 +51,19 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `next on a headset keeps the position in an unseekable file`() = scope.runTest {
+    sourceSeekable = false
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 20_000)
+    player.prepare()
+    awaitReady()
+    assertFalse(player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
+
+    player.seekToNext()
+    awaitPreparedSkip()
+    player.shouldHavePosition(0, 20_000)
+  }
+
+  @Test
   fun `skipping forward exactly to a chapter end keeps the sleep timer on for the next chapter`() =
     checkChapterTimerAfterSkippingBackAndForward(offsetMs = 0)
 

@@ -88,6 +88,7 @@ internal abstract class VoicePlayerFixture {
   protected val seekTimeStore = spyk(MemoryDataStore(2.seconds))
   protected val autoRewindAmountStore = spyk(MemoryDataStore(2.seconds))
   protected val lastPlaybackSpeedStore = MemoryDataStore(1F)
+  protected var sourceSeekable = true
 
   protected val internalPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -106,7 +107,7 @@ internal abstract class VoicePlayerFixture {
                 FakeTimeline(
                   FakeTimeline.TimelineWindowDefinition.Builder()
                     .setPeriodCount(1)
-                    .setSeekable(true)
+                    .setSeekable(sourceSeekable)
                     .setDurationUs(TimeUnit.MILLISECONDS.toMicros(chapter.duration))
                     .setMediaItem(mediaItem)
                     .build(),
