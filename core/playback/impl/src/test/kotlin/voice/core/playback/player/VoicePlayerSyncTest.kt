@@ -37,6 +37,7 @@ import org.robolectric.Shadows.shadowOf
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.ChapterMark
 import voice.core.data.ListeningEvent
 import voice.core.data.MarkData
 import voice.core.playback.MediaControllerConnection
@@ -916,6 +917,52 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
       )
       player.shouldHavePosition(0, 0)
       assertTrue(historyEvents.isEmpty())
+    }
+  }
+
+  @Test
+  fun `a short sync jump forward across a chapter mark offers a return`() =
+    checkSyncJump(25_000, 45_000, ListeningEvent.Type.ChapterChange, undoable = true)
+
+  @Test
+  fun `a short sync jump back across a chapter mark offers a return`() =
+    checkSyncJump(45_000, 25_000, ListeningEvent.Type.ChapterChange, undoable = true)
+
+  @Test
+  fun `a short sync jump within a chapter offers no return`() =
+    checkSyncJump(5_000, 25_000, ListeningEvent.Type.Seek, undoable = false)
+
+  @Test
+  fun `a 30 second sync jump across a chapter mark remains an undoable seek`() =
+    checkSyncJump(15_000, 45_000, ListeningEvent.Type.Seek, undoable = true)
+
+  private fun checkSyncJump(
+    from: Long,
+    to: Long,
+    type: ListeningEvent.Type,
+    undoable: Boolean,
+  ) = scope.runTest {
+    val markDuration = 40_000L
+    val chapter =
+      chapter(
+        ChapterMark(startMs = 0, endMs = markDuration - 1, name = null),
+        ChapterMark(startMs = markDuration, endMs = 2 * markDuration - 1, name = null),
+      )
+    setMediaItems(listOf(chapter), positionInChapter = from)
+    player.prepare()
+    awaitReady()
+    withAppController {
+      val result = loadedProgress.applyIfLoaded(currentBook.remoteJump(to))
+      awaitSkip()
+      assertEquals(RemotePositionResult.Applied, result)
+      player.shouldHavePosition((to / markDuration).toInt(), to % markDuration)
+      assertFalse(player.playWhenReady)
+      val event = historyEvents.single()
+      assertEquals(ListeningEvent.Source.OtherDevice, event.source)
+      assertEquals(from, event.time)
+      assertEquals(to, event.toTime)
+      assertEquals(if (undoable) from else null, historyRecorder.lastJump.value?.from?.time)
+      assertEquals(type, event.type)
     }
   }
 
