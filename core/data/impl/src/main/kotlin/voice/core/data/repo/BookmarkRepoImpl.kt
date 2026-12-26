@@ -31,6 +31,18 @@ internal constructor(
     dao.addBookmark(bookmark)
   }
 
+  override suspend fun updateBookmark(
+    id: Bookmark.Id,
+    update: (Bookmark) -> Bookmark,
+  ) {
+    appDb.withTransaction {
+      val current = dao.get(id) ?: return@withTransaction
+      val updated = update(current)
+      require(updated.id == id)
+      dao.addBookmark(updated)
+    }
+  }
+
   override suspend fun replaceBookmark(
     expected: Bookmark?,
     replacement: Bookmark?,

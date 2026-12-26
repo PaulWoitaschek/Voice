@@ -21,15 +21,17 @@ internal class FakeBookmarkRepo(private val clock: Clock) : BookmarkRepo {
     bookmarks.update { bookmarks -> bookmarks.filterNot { it.id == bookmark.id } + bookmark }
   }
 
+  override suspend fun updateBookmark(
+    id: Bookmark.Id,
+    update: (Bookmark) -> Bookmark,
+  ) {
+    bookmarks.update { list -> list.map { if (it.id == id) update(it) else it } }
+  }
+
   override suspend fun replaceBookmark(
     expected: Bookmark?,
     replacement: Bookmark?,
-  ): Boolean {
-    val id = expected?.id ?: requireNotNull(replacement).id
-    if (bookmarks.value.find { it.id == id } != expected) return false
-    if (replacement == null) deleteBookmark(id) else addBookmark(replacement)
-    return true
-  }
+  ): Boolean = error("Only sync replaces bookmarks")
 
   override suspend fun addBookmarkAtBookPosition(
     book: Book,
@@ -52,5 +54,5 @@ internal class FakeBookmarkRepo(private val clock: Clock) : BookmarkRepo {
 
   override fun bookmarksFlow(book: BookContent): Flow<List<Bookmark>> = bookmarks
 
-  override fun flow(): Flow<List<Bookmark>> = bookmarks
+  override fun flow(): Flow<List<Bookmark>> = error("The editor must not load all bookmarks")
 }

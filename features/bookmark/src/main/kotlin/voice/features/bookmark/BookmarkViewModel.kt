@@ -17,7 +17,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
@@ -276,11 +275,7 @@ class BookmarkViewModel(
     val updated = draft.updated()
     if (updated != draft.bookmark) {
       scope.launch {
-        var pending = draft
-        while (!bookmarkRepo.replaceBookmark(pending.bookmark, pending.updated())) {
-          val latest = bookmarkRepo.flow().first().find { it.id == updated.id } ?: return@launch
-          pending = draft.withBookmark(latest)
-        }
+        bookmarkRepo.updateBookmark(updated.id) { latest -> draft.withBookmark(latest).updated() }
       }
     }
     val noteWritten = updated.title != null && updated.title != draft.bookmark.title
