@@ -7,6 +7,7 @@ dependencies {
   implementation(projects.core.audiobookshelf.api)
   implementation(projects.core.data.api)
   implementation(projects.core.datastore)
+  implementation(projects.core.settings)
   implementation(projects.core.featureflag)
   implementation(projects.core.freebooks)
   implementation(projects.core.kioskmode)

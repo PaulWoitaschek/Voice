@@ -141,7 +141,7 @@ class PlayerControllerImpl(
     }
 
   private suspend fun saveMark(bookId: BookId, category: BookCategory) = saveProgress {
-    val defaultSpeed = lastPlaybackSpeedStore.data.first()
+    val defaultSpeed = lastPlaybackSpeedStore.await()
     var applied = false
     val live =
       coordinator.session

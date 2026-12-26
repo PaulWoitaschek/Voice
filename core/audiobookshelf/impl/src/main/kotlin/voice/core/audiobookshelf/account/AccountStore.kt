@@ -13,10 +13,13 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
@@ -29,6 +32,7 @@ import kotlinx.serialization.builtins.serializer
 import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.download.DownloadStorage
 import voice.core.data.BookCategory
+import voice.core.settings.Setting
 
 @Serializable
 internal data class Account(
@@ -113,11 +117,51 @@ internal class AccountStore(store: DataStore<Account?>) : DataStore<Account?> by
 }
 
 @SingleIn(AppScope::class)
-internal class PreferencesStore(store: DataStore<Preferences>) : DataStore<Preferences> by store {
+internal class PreferencesStore(private val store: DataStore<Preferences>, scope: CoroutineScope) {
+  val downloadOverMobileData =
+    Setting(
+      scope = scope,
+      defaultValue = false,
+      read = { store.data.first().downloadOverMobileData },
+      write = { enabled ->
+        val _ = store.updateData { it.copy(downloadOverMobileData = enabled) }
+      },
+    )
+
+  val downloadStorage =
+    Setting(
+      scope = scope,
+      defaultValue = DownloadStorage.Phone,
+      read = { store.data.first().downloadStorage },
+      write = { storage ->
+        val _ = store.updateData { it.copy(downloadStorage = storage) }
+      },
+    )
+
+  suspend fun shouldAskForNotifications() = !store.data.first().askedForNotifications
+
+  suspend fun onAskedForNotifications() {
+    val _ = store.updateData { it.copy(askedForNotifications = true) }
+  }
+
+  suspend fun deviceId(): String? = store.data.first().deviceId
+
+  suspend fun getOrCreateDeviceId(): String {
+    deviceId()?.let {
+      return it
+    }
+    return store
+      .updateData { preferences ->
+        if (preferences.deviceId != null) preferences
+        else preferences.copy(deviceId = Uuid.random().toString())
+      }
+      .deviceId!!
+  }
 
   @Inject
   constructor(
     context: Context,
+    scope: CoroutineScope,
   ) : this(
     jsonStore(
       context = context,
@@ -125,6 +169,7 @@ internal class PreferencesStore(store: DataStore<Preferences>) : DataStore<Prefe
       serializer = Preferences.serializer(),
       defaultValue = Preferences(),
     ),
+    scope + Dispatchers.IO,
   )
 }
 

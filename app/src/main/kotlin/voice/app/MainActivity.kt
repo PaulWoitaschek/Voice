@@ -103,10 +103,10 @@ class MainActivity : AppCompatActivity() {
         analytics.screenView(backStack.last().trackingName)
       }
       // perf: all read at once, as every frame waited for here keeps the splash screen up
-      val themeMode = themeModeStore.data.collectAsState(initial = null).value
-      val themeColorScheme = themeColorSchemeStore.data.collectAsState(initial = null).value
-      val pureBlack = pureBlackStore.data.collectAsState(initial = null).value
-      val coverColors = coverColorsStore.data.collectAsState(initial = null).value
+      val themeMode = themeModeStore.flow.collectAsState().value
+      val themeColorScheme = themeColorSchemeStore.flow.collectAsState().value
+      val pureBlack = pureBlackStore.flow.collectAsState().value
+      val coverColors = coverColorsStore.flow.collectAsState().value
       val coverSeedColorsRestored =
         produceState(initialValue = false) {
             coverSeedColors.restore()

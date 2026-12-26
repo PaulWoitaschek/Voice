@@ -29,6 +29,7 @@ import voice.core.data.ListeningEvent
 import voice.core.playback.ListeningTime
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.Setting
 import voice.core.sleeptimer.FadeOutStore
 import voice.core.sleeptimer.RestartTrigger
 import voice.core.sleeptimer.ShakeDetector
@@ -68,7 +69,8 @@ class SleepTimerImplTest {
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(bookId))
   private val shakeDetector = TestShakeDetector()
-  private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
+  private val sleepTimerPreferenceStore =
+    SleepTimerPreferenceStore(Setting(SleepTimerPreference.Default))
   private val setVolumeSlots = mutableListOf<Float>()
   private val playerController =
     mockk<PlayerController> {
@@ -88,7 +90,6 @@ class SleepTimerImplTest {
         }
     }
 
-  private val fadeOutStore = MemoryDataStore(2.seconds)
   private val tracker = mockk<SleepTimerTracker>(relaxed = true)
 
   private val sleepTimer: SleepTimer
@@ -101,9 +102,9 @@ class SleepTimerImplTest {
         PlayStateManager(playState),
         listeningTime,
         shakeDetector,
-        SleepTimerPreferenceStore(sleepTimerPreferenceStore),
+        sleepTimerPreferenceStore,
         playerController,
-        FadeOutStore(fadeOutStore),
+        FadeOutStore(Setting(2.seconds)),
         dispatcherProvider,
         tracker,
       )
@@ -221,7 +222,8 @@ class SleepTimerImplTest {
 
   @Test
   fun `the automatic timer uses the automatic minutes`() = testScope.runTest {
-    sleepTimerPreferenceStore.updateData { it.copy(autoSleepDuration = 30.minutes) }
+    sleepTimerPreferenceStore.value =
+      SleepTimerPreference.Default.copy(autoSleepDuration = 30.minutes)
 
     sleepTimer.enable(SleepTimerMode.TimedWithDefault)
     runCurrent()

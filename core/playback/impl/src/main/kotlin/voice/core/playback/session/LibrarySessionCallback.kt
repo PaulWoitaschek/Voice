@@ -20,7 +20,7 @@ import dev.zacsweers.metro.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
@@ -266,7 +266,7 @@ class LibrarySessionCallback(
     // the lock screen reads.
     notificationCommandsJob?.cancel()
     notificationCommandsJob = scope.launch {
-      lockScreenSliderStore.data.distinctUntilChanged().collect { lockScreenSlider ->
+      lockScreenSliderStore.flow.filterNotNull().collect { lockScreenSlider ->
         val playerCommands =
           if (lockScreenSlider) {
             ConnectionResult.DEFAULT_PLAYER_COMMANDS

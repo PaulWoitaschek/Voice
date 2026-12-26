@@ -10,6 +10,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneOffset
 import kotlin.test.Test
@@ -19,12 +20,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -46,8 +47,10 @@ import voice.core.documentfile.CachedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
+import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
-import voice.core.playback.SeekSettingsLoader
+import voice.core.playback.SeekTimeStore
+import voice.core.settings.Setting
 import voice.core.sleeptimer.SleepTimerPreference
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.ui.CoverColorsStore
@@ -66,19 +69,18 @@ import voice.navigation.Navigator
 class SettingsViewModelTest {
 
   private val scope = TestScope()
-  private val themeModeStore = MemoryDataStore(ThemeMode.FollowSystem)
-  private val themeColorSchemeStore = MemoryDataStore(ThemeColorScheme.VoiceBlue)
-  private val pureBlackStore = MemoryDataStore(false)
-  private val coverColorsStore = MemoryDataStore(true)
-  private val autoRewindAmountStore = MemoryDataStore(10.seconds)
-  private val seekTimeStore = spyk(MemoryDataStore(30.seconds))
-  private val seekSettingsLoader =
-    SeekSettingsLoader(scope.backgroundScope, seekTimeStore, autoRewindAmountStore)
-  private val lockScreenSliderStore = MemoryDataStore(true)
-  private val gridModeStore = MemoryDataStore(GridMode.GRID)
-  private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
-  private val analyticsConsentStore = MemoryDataStore(false)
-  private val developerMenuUnlockedStore = MemoryDataStore(false)
+  private val themeModeStore = Setting(ThemeMode.FollowSystem)
+  private val themeColorSchemeStore = Setting(ThemeColorScheme.VoiceBlue)
+  private val pureBlackStore = Setting(false)
+  private val coverColorsStore = Setting(true)
+  private val autoRewindAmountStore = Setting(10.seconds)
+  private val seekTimeStore = spyk(Setting(30.seconds))
+
+  private val lockScreenSliderStore = Setting(true)
+  private val gridModeStore = Setting(GridMode.GRID)
+  private val sleepTimerPreferenceStore = Setting(SleepTimerPreference.Default)
+  private val analyticsConsentStore = Setting(false)
+  private val developerMenuUnlockedStore = Setting(false)
   private val navigator =
     mockk<Navigator> {
       every { goTo(any()) } just Runs
@@ -117,7 +119,8 @@ class SettingsViewModelTest {
       themeColorSchemeStore = ThemeColorSchemeStore(themeColorSchemeStore),
       pureBlackStore = PureBlackStore(pureBlackStore),
       coverColorsStore = CoverColorsStore(coverColorsStore),
-      seekSettingsLoader = seekSettingsLoader,
+      seekTimeStore = SeekTimeStore(seekTimeStore),
+      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
       lockScreenSliderStore = LockScreenSliderStore(lockScreenSliderStore),
       navigator = navigator,
       appInfoProvider = appInfoProvider,
@@ -367,19 +370,35 @@ class SettingsViewModelTest {
   }
 
   @Test
-  fun `setUseGrid stores the layout`() = scope.runTest {
+  fun `setUseGrid stores the layout immediately`() {
     viewModel.setUseGrid(false)
-    runCurrent()
-    assertEquals(expected = GridMode.LIST, actual = gridModeStore.data.first())
+    assertEquals(expected = GridMode.LIST, actual = gridModeStore.value)
 
     viewModel.setUseGrid(true)
-    runCurrent()
-    assertEquals(expected = GridMode.GRID, actual = gridModeStore.data.first())
+    assertEquals(expected = GridMode.GRID, actual = gridModeStore.value)
+  }
+
+  @Test
+  fun `quick changes to the automatic sleep timer keep both times and the enabled state`() {
+    val start = LocalTime.of(23, 0)
+    val end = LocalTime.of(7, 0)
+    viewModel.setAutoSleepTimer(true)
+    viewModel.setAutoSleepTimerStart(start)
+    viewModel.setAutoSleepTimerEnd(end)
+
+    assertEquals(
+      SleepTimerPreference.Default.copy(
+        autoSleepTimerEnabled = true,
+        autoSleepStartTime = start,
+        autoSleepEndTime = end,
+      ),
+      sleepTimerPreferenceStore.value,
+    )
   }
 
   @Test
   fun `follow device layout resolves through the grid count`() = scope.runTest {
-    gridModeStore.updateData { GridMode.FOLLOW_DEVICE }
+    gridModeStore.value = GridMode.FOLLOW_DEVICE
     every { gridCount.useGridAsDefault() } returns false
 
     backgroundScope
@@ -395,18 +414,14 @@ class SettingsViewModelTest {
 
   @Test
   fun `skip amount stays within its range`() = scope.runTest {
-    runCurrent()
     viewModel.seekAmountChanged(15.seconds)
-    runCurrent()
-    assertEquals(expected = 15.seconds, actual = seekTimeStore.data.first())
+    assertEquals(expected = 15.seconds, actual = seekTimeStore.value)
 
     viewModel.seekAmountChanged(1.seconds)
-    runCurrent()
-    assertEquals(expected = 3.seconds, actual = seekTimeStore.data.first())
+    assertEquals(expected = 3.seconds, actual = seekTimeStore.value)
 
     viewModel.seekAmountChanged(90.seconds)
-    runCurrent()
-    assertEquals(expected = 60.seconds, actual = seekTimeStore.data.first())
+    assertEquals(expected = 60.seconds, actual = seekTimeStore.value)
   }
 
   @Test
@@ -433,11 +448,8 @@ class SettingsViewModelTest {
 
   @Test
   fun `settings show both saved intervals on the first frame`() {
-    every { seekTimeStore.data } returns
-      flow {
-        delay(1.seconds)
-        emit(17.seconds)
-      }
+    val interval = MutableStateFlow<Duration?>(null)
+    every { seekTimeStore.flow } returns interval
     scope.runTest {
       backgroundScope
         .launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
@@ -445,11 +457,11 @@ class SettingsViewModelTest {
           assertNull(awaitItem())
           runCurrent()
           expectNoEvents()
-          advanceTimeBy(1.seconds)
+          interval.value = 17.seconds
           val state = assertNotNull(awaitItem())
           assertEquals(17.seconds, state.seekTime)
           assertEquals(10.seconds, state.autoRewind)
-          viewModel.seekAmountStepped(1.seconds)
+          interval.value = 18.seconds
           assertEquals(18.seconds, awaitItem()!!.seekTime)
         }
     }
@@ -457,50 +469,38 @@ class SettingsViewModelTest {
 
   @Test
   fun `quick steps of the skip amount add up and stay within its range`() = scope.runTest {
-    val settings = seekSettingsLoader.await()
     viewModel.seekAmountStepped(1.seconds)
     viewModel.seekAmountStepped(1.seconds)
-    assertEquals(32.seconds, settings.seekTime.value)
-    runCurrent()
-    assertEquals(expected = 32.seconds, actual = seekTimeStore.data.first())
+    assertEquals(expected = 32.seconds, actual = seekTimeStore.value)
 
-    settings.seekTime.value = 59.seconds
+    seekTimeStore.value = 59.seconds
     viewModel.seekAmountStepped(1.seconds)
     viewModel.seekAmountStepped(1.seconds)
-    runCurrent()
-    assertEquals(expected = 60.seconds, actual = seekTimeStore.data.first())
+    assertEquals(expected = 60.seconds, actual = seekTimeStore.value)
   }
 
   @Test
   fun `quick steps of auto rewind add up and stay within its range`() = scope.runTest {
-    val settings = seekSettingsLoader.await()
     viewModel.autoRewindAmountStepped(-1.seconds)
     viewModel.autoRewindAmountStepped(-1.seconds)
-    assertEquals(8.seconds, settings.autoRewind.value)
-    runCurrent()
-    assertEquals(expected = 8.seconds, actual = autoRewindAmountStore.data.first())
+    assertEquals(expected = 8.seconds, actual = autoRewindAmountStore.value)
 
-    settings.autoRewind.value = 1.seconds
+    autoRewindAmountStore.value = 1.seconds
     viewModel.autoRewindAmountStepped(-1.seconds)
     viewModel.autoRewindAmountStepped(-1.seconds)
-    runCurrent()
-    assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.data.first())
+    assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.value)
   }
 
   @Test
   fun `auto rewind stays within its range`() = scope.runTest {
-    runCurrent()
     viewModel.autoRewindAmountChanged(0.seconds)
-    runCurrent()
-    assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.data.first())
+    assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.value)
 
     viewModel.autoRewindAmountChanged(-1.seconds)
-    runCurrent()
-    assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.data.first())
+    assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.value)
 
     viewModel.autoRewindAmountChanged(25.seconds)
-    runCurrent()
-    assertEquals(expected = 20.seconds, actual = autoRewindAmountStore.data.first())
+    assertEquals(expected = 20.seconds, actual = autoRewindAmountStore.value)
   }
 
   @Test
@@ -515,7 +515,7 @@ class SettingsViewModelTest {
 
         viewModel.toggleLockScreenSlider()
         assertFalse(awaitItem().lockScreenSlider)
-        assertFalse(lockScreenSliderStore.data.first())
+        assertFalse(lockScreenSliderStore.value)
 
         viewModel.toggleLockScreenSlider()
         assertTrue(awaitItem().lockScreenSlider)
@@ -534,7 +534,7 @@ class SettingsViewModelTest {
 
         viewModel.togglePureBlack()
         assertTrue(awaitItem().pureBlack)
-        assertTrue(pureBlackStore.data.first())
+        assertTrue(pureBlackStore.value)
 
         viewModel.togglePureBlack()
         assertFalse(awaitItem().pureBlack)
@@ -553,7 +553,7 @@ class SettingsViewModelTest {
 
         viewModel.toggleCoverColors()
         assertFalse(awaitItem().coverColors)
-        assertFalse(coverColorsStore.data.first())
+        assertFalse(coverColorsStore.value)
 
         viewModel.toggleCoverColors()
         assertTrue(awaitItem().coverColors)

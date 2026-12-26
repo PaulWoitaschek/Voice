@@ -38,7 +38,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   fun `0_30 in a chapter, skip forward moves by the skip amount`() = scope.runTest {
     val chapters = twoChaptersOfAMinute()
     setMediaItems(chapters, currentChapter = chapters[0], positionInChapter = 30_000)
-    seekSettings.seekTime.value = 20.seconds
+    seekTimeStore.value = 20.seconds
     player.prepare()
     awaitReady()
 
@@ -57,7 +57,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   private fun checkChapterTimerAfterSkippingBackAndForward(offsetMs: Long) = scope.runTest {
     val chapters = twoChaptersOfAMinute()
     setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = offsetMs)
-    seekSettings.seekTime.value = 20.seconds
+    seekTimeStore.value = 20.seconds
     player.prepare()
     awaitReady()
     player.seekBack()
@@ -82,7 +82,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     scope.runTest {
       val chapters = twoChaptersOfAMinute()
       setMediaItems(chapters, currentChapter = chapters[0], positionInChapter = 50_000)
-      seekSettings.seekTime.value = 20.seconds
+      seekTimeStore.value = 20.seconds
       player.prepare()
       awaitReady()
 
@@ -95,7 +95,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     scope.runTest {
       val chapters = twoChaptersOfAMinute()
       setMediaItems(chapters, currentChapter = chapters[0], positionInChapter = 50_000)
-      seekSettings.seekTime.value = 20.seconds
+      seekTimeStore.value = 20.seconds
       player.prepare()
       awaitReady()
       every { commandSourceResolver.current() } returns
@@ -116,7 +116,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
           ),
         ),
       )
-      seekSettings.seekTime.value = 7.seconds
+      seekTimeStore.value = 7.seconds
       player.seekTo(0, 14_000)
       player.prepare()
       awaitReady()
@@ -132,7 +132,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   fun `after the book ends, rewind from any control goes back 20 seconds and stays paused`() =
     scope.runTest {
       setMediaItems(twoChaptersOfAMinute())
-      seekSettings.seekTime.value = 20.seconds
+      seekTimeStore.value = 20.seconds
       player.prepare()
       awaitReady()
 
@@ -161,7 +161,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   @Test
   fun `while playing at 0_50, rewind on headphones keeps playing from 0_30`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute())
-    seekSettings.seekTime.value = 20.seconds
+    seekTimeStore.value = 20.seconds
     player.seekTo(1, 50_000)
     player.prepare()
     awaitReady()
@@ -190,7 +190,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
       ),
     )
 
-    seekSettings.seekTime.value = 5.seconds
+    seekTimeStore.value = 5.seconds
 
     player.seekTo(1, 12_000)
     player.prepare()
@@ -271,7 +271,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   @Test
   fun `last chapter, next on headphones or in the car skips by the skip amount`() = scope.runTest {
     setMediaItems(listOf(twelveChapters()))
-    seekSettings.seekTime.value = 7.seconds
+    seekTimeStore.value = 7.seconds
     player.seekTo(11, 5_000)
     player.prepare()
     awaitReady()
@@ -346,7 +346,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   fun `last chapter, 30 seconds before the end, skip forward goes to 10 seconds before the end`() =
     scope.runTest {
       setMediaItems(twoChaptersOfAMinute())
-      seekSettings.seekTime.value = 20.seconds
+      seekTimeStore.value = 20.seconds
       player.seekTo(1, 29_999)
       player.prepare()
       awaitReady()
@@ -361,7 +361,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     scope.runTest {
       AutomaticPauseRecorder(historyRecorder).attachTo(player)
       setMediaItems(twoChaptersOfAMinute())
-      seekSettings.seekTime.value = 20.seconds
+      seekTimeStore.value = 20.seconds
       player.seekTo(1, 49_999)
       player.prepare()
       awaitReady()
@@ -391,7 +391,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
 
   private fun checkPausedSkipToBookEnd(remainingMs: Long) = scope.runTest {
     setMediaItems(twoChaptersOfAMinute())
-    seekSettings.seekTime.value = 20.seconds
+    seekTimeStore.value = 20.seconds
     player.seekTo(1, 59_999 - remainingMs)
     player.prepare()
     awaitReady()
@@ -411,7 +411,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   fun `last chapter, 10 seconds before the end, end of chapter sleep timer on, skip forward goes to the end, completed, playback stops, the timer turns off`() =
     scope.runTest {
       setMediaItems(twoChaptersOfAMinute())
-      seekSettings.seekTime.value = 20.seconds
+      seekTimeStore.value = 20.seconds
       player.seekTo(1, 49_999)
       player.prepare()
       awaitReady()
@@ -432,7 +432,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   fun `last chapter, at the end of the book, skip forward does nothing`() = scope.runTest {
     AutomaticPauseRecorder(historyRecorder).attachTo(player)
     setMediaItems(twoChaptersOfAMinute())
-    seekSettings.seekTime.value = 20.seconds
+    seekTimeStore.value = 20.seconds
     player.seekTo(1, 49_999)
     player.prepare()
     awaitReady()
@@ -458,7 +458,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     scope.runTest {
       val chapters = twoChaptersOfAMinute()
       setMediaItems(chapters, currentChapter = chapters[1], positionInChapter = 49_999)
-      seekSettings.seekTime.value = 20.seconds
+      seekTimeStore.value = 20.seconds
       player.prepare()
       awaitReady()
       every { commandSourceResolver.current() } returns
@@ -671,7 +671,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     withPausedBook { app, book ->
       player.seekTo(0, 15_000)
       awaitSkip()
-      seekSettings.autoRewind.value = 5.seconds
+      autoRewindAmountStore.value = 5.seconds
       val ready = delaySeekSettings()
       player.play()
       player.pause()
@@ -697,7 +697,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
-    seekSettings.autoRewind.value = 5.seconds
+    autoRewindAmountStore.value = 5.seconds
     val ready = delaySeekSettings()
     repeat(2) {
       player.play()
@@ -715,7 +715,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
-    seekSettings.seekTime.value = 10.seconds
+    seekTimeStore.value = 10.seconds
     val ready = delaySeekSettings()
     player.play()
     player.pause()
@@ -732,7 +732,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
-    seekSettings.autoRewind.value = 5.seconds
+    autoRewindAmountStore.value = 5.seconds
     val ready = delaySeekSettings()
     player.play()
     player.pause()
@@ -792,7 +792,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   @Test
   fun `end of chapter sleep timer keeps a finished book at its end`() = scope.runTest {
     setMediaItems(listOf(chapter(ChapterMark(startMs = 0, endMs = 10_000, name = null))))
-    seekSettings.autoRewind.value = 5.seconds
+    autoRewindAmountStore.value = 5.seconds
 
     player.seekTo(0, 9_000)
     player.prepare()
@@ -976,7 +976,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
       ),
     )
 
-    seekSettings.autoRewind.value = 5.seconds
+    autoRewindAmountStore.value = 5.seconds
 
     player.seekTo(1, 3_000)
     player.prepare()
@@ -1030,7 +1030,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   @Test
   fun `pausing while already paused does not rewind again`() = scope.runTest {
     setMediaItems(listOf(chapter(ChapterMark(startMs = 0, endMs = 20_000, name = null))))
-    seekSettings.autoRewind.value = 5.seconds
+    autoRewindAmountStore.value = 5.seconds
 
     player.seekTo(0, 15_000)
     player.prepare()
@@ -1047,7 +1047,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   @Test
   fun `pausing without auto rewind does not seek`() = scope.runTest {
     setMediaItems(listOf(chapter(ChapterMark(startMs = 0, endMs = 20_000, name = null))))
-    seekSettings.autoRewind.value = 0.seconds
+    autoRewindAmountStore.value = 0.seconds
 
     player.seekTo(0, 15_000)
     player.prepare()
@@ -1076,7 +1076,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   @Test
   fun `unplugging headphones rewinds`() = scope.runTest {
     setMediaItems(listOf(chapter(ChapterMark(startMs = 0, endMs = 20_000, name = null))))
-    seekSettings.autoRewind.value = 5.seconds
+    autoRewindAmountStore.value = 5.seconds
     internalPlayer.setHandleAudioBecomingNoisy(true)
 
     player.seekTo(0, 8_000)

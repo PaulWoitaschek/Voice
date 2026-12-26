@@ -66,7 +66,7 @@ internal constructor(
         is SleepTimerMode.TimedWithDuration -> startCountdown(mode.duration)
         SleepTimerMode.TimedWithDefault -> {
           // product: the default duration is only used when the sleep timer turns on by itself
-          val preference = sleepTimerPreferenceStore.data.first()
+          val preference = sleepTimerPreferenceStore.await()
           startCountdown(preference.autoSleepDuration ?: preference.duration)
         }
         SleepTimerMode.EndOfChapter -> state.value = SleepTimerState.Enabled.WithEndOfChapter
@@ -88,7 +88,7 @@ internal constructor(
     state.value = SleepTimerState.Enabled.WithDuration(duration)
     playerController.setVolume(1F)
 
-    val fadeOutDuration = fadeOutStore.data.first()
+    val fadeOutDuration = fadeOutStore.await()
     val trigger = coroutineScope {
       // product: Only listen from the fade-out on, so turning over in bed while falling asleep
       // doesn't restart the timer

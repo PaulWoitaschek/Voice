@@ -1,12 +1,9 @@
 package voice.features.onboarding.welcome
 
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.common.AppInfoProvider
-import voice.core.common.DispatcherProvider
-import voice.core.common.MainScope
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -16,10 +13,7 @@ class OnboardingWelcomeViewModel(
   private val analyticsConsentStore: AnalyticsConsentStore,
   private val appInfoProvider: AppInfoProvider,
   private val analytics: Analytics,
-  dispatcherProvider: DispatcherProvider,
 ) {
-
-  private val scope = MainScope(dispatcherProvider)
 
   fun viewState(): OnboardingWelcomeViewState {
     return OnboardingWelcomeViewState(
@@ -40,12 +34,8 @@ class OnboardingWelcomeViewModel(
   }
 
   private fun start(analyticsConsent: Boolean) {
-    scope.launch {
-      analyticsConsentStore.updateData { analyticsConsent }
-      // order: logged after the consent is stored, so the funnel starts with every listener who
-      // agreed
-      analytics.event("onboarding_start")
-      navigator.goTo(Destination.OnboardingExplanation)
-    }
+    analyticsConsentStore.value = analyticsConsent
+    if (analyticsConsent) analytics.event("onboarding_start")
+    navigator.goTo(Destination.OnboardingExplanation)
   }
 }

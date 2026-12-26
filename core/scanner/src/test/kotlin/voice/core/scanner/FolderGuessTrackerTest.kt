@@ -19,6 +19,7 @@ import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.FileBasedDocumentFile
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class FolderGuessTrackerTest {
@@ -26,7 +27,7 @@ class FolderGuessTrackerTest {
   @get:Rule val temporaryFolder = TemporaryFolder()
 
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
-  private val consent = AnalyticsConsentStore(MemoryDataStore(true))
+  private val consent = AnalyticsConsentStore(Setting(true))
   private val tracker =
     FolderGuessTracker(
       analytics,
@@ -37,13 +38,13 @@ class FolderGuessTrackerTest {
 
   @Test
   fun `a listener who agrees to analytics later sends the result then`() = runTest {
-    consent.updateData { false }
+    consent.value = false
     val library = folder("Hobbit.m4b", "Dune.m4b")
 
     track(FolderType.Root, library)
     verify(exactly = 0) { analytics.event(any(), any()) }
 
-    consent.updateData { true }
+    consent.value = true
     track(FolderType.Root, library)
     verifyEvent(type = "Root", books = 2, guessed = 2)
   }

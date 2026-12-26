@@ -13,7 +13,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -29,8 +28,9 @@ import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
+import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
-import voice.core.playback.SeekSettingsLoader
+import voice.core.playback.SeekTimeStore
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.DynamicColorAvailability
@@ -52,7 +52,8 @@ class SettingsViewModel(
   private val themeColorSchemeStore: ThemeColorSchemeStore,
   private val pureBlackStore: PureBlackStore,
   private val coverColorsStore: CoverColorsStore,
-  private val seekSettingsLoader: SeekSettingsLoader,
+  private val seekTimeStore: SeekTimeStore,
+  private val autoRewindAmountStore: AutoRewindAmountStore,
   private val lockScreenSliderStore: LockScreenSliderStore,
   private val navigator: Navigator,
   private val appInfoProvider: AppInfoProvider,
@@ -82,31 +83,16 @@ class SettingsViewModel(
    */
   @Composable
   fun viewState(): SettingsViewState? {
-    val themeMode = remember { themeModeStore.data }.collectAsState(initial = null).value
-    val themeColorScheme = remember {
-      themeColorSchemeStore.data
-    }
-      .collectAsState(initial = null)
-      .value
-    val pureBlack = remember { pureBlackStore.data }.collectAsState(initial = null).value
-    val coverColors = remember { coverColorsStore.data }.collectAsState(initial = null).value
-    val seekSettings = seekSettingsLoader.state.collectAsState().value
-    val lockScreenSlider = remember {
-      lockScreenSliderStore.data
-    }
-      .collectAsState(initial = null)
-      .value
-    val gridMode = remember { gridModeStore.data }.collectAsState(initial = null).value
-    val autoSleepTimer = remember {
-      sleepTimerPreferenceStore.data
-    }
-      .collectAsState(initial = null)
-      .value
-    val analyticsEnabled = remember {
-      analyticsConsentStore.data
-    }
-      .collectAsState(initial = null)
-      .value
+    val themeMode = themeModeStore.flow.collectAsState().value
+    val themeColorScheme = themeColorSchemeStore.flow.collectAsState().value
+    val pureBlack = pureBlackStore.flow.collectAsState().value
+    val coverColors = coverColorsStore.flow.collectAsState().value
+    val seekTime = seekTimeStore.flow.collectAsState().value
+    val autoRewind = autoRewindAmountStore.flow.collectAsState().value
+    val lockScreenSlider = lockScreenSliderStore.flow.collectAsState().value
+    val gridMode = gridModeStore.flow.collectAsState().value
+    val autoSleepTimer = sleepTimerPreferenceStore.flow.collectAsState().value
+    val analyticsEnabled = analyticsConsentStore.flow.collectAsState().value
     // perf: reading the folders and their names asks other processes, so that's kept off the main
     // thread
     val folderNames = remember {
@@ -119,11 +105,7 @@ class SettingsViewModel(
     }
       .collectAsState(initial = null, context = dispatcherProvider.io)
       .value
-    val showDeveloperMenu = remember {
-      developerMenuUnlockedStore.data
-    }
-      .collectAsState(initial = null)
-      .value
+    val showDeveloperMenu = developerMenuUnlockedStore.flow.collectAsState().value
     val supporterStatus = remember {
       supporterStatusStore.data
     }
@@ -142,7 +124,8 @@ class SettingsViewModel(
         themeColorScheme == null ||
         pureBlack == null ||
         coverColors == null ||
-        seekSettings == null ||
+        seekTime == null ||
+        autoRewind == null ||
         lockScreenSlider == null ||
         gridMode == null ||
         autoSleepTimer == null ||
@@ -161,8 +144,8 @@ class SettingsViewModel(
       pureBlack = pureBlack,
       coverColors = coverColors,
       dynamicColorAvailable = dynamicColorAvailable,
-      seekTime = seekSettings.seekTime.flow.collectAsState().value,
-      autoRewind = seekSettings.autoRewind.flow.collectAsState().value,
+      seekTime = seekTime,
+      autoRewind = autoRewind,
       lockScreenSlider = lockScreenSlider,
       appVersion = appInfoProvider.versionName,
       useGrid =
@@ -220,60 +203,43 @@ class SettingsViewModel(
   }
 
   override fun setThemeMode(themeMode: ThemeMode) {
-    mainScope.launch {
-      themeModeStore.updateData { themeMode }
-    }
+    themeModeStore.value = themeMode
   }
 
   override fun setThemeColorScheme(themeColorScheme: ThemeColorScheme) {
-    mainScope.launch {
-      themeColorSchemeStore.updateData { themeColorScheme }
-    }
+    themeColorSchemeStore.value = themeColorScheme
   }
 
   override fun togglePureBlack() {
-    mainScope.launch {
-      pureBlackStore.updateData { !it }
-    }
+    pureBlackStore.value = !pureBlackStore.value
   }
 
   override fun toggleCoverColors() {
-    mainScope.launch {
-      coverColorsStore.updateData { !it }
-    }
+    coverColorsStore.value = !coverColorsStore.value
   }
 
   override fun setUseGrid(useGrid: Boolean) {
-    mainScope.launch {
-      gridModeStore.updateData {
-        if (useGrid) GridMode.GRID else GridMode.LIST
-      }
-    }
+    gridModeStore.value = if (useGrid) GridMode.GRID else GridMode.LIST
   }
 
-  private val seekSettings
-    get() = checkNotNull(seekSettingsLoader.state.value)
-
   override fun seekAmountChanged(amount: Duration) {
-    seekSettings.seekTime.value = amount.coerceIn(SEEK_TIME_RANGE)
+    seekTimeStore.value = amount.coerceIn(SEEK_TIME_RANGE)
   }
 
   override fun seekAmountStepped(step: Duration) {
-    seekAmountChanged(seekSettings.seekTime.value + step)
+    seekAmountChanged(seekTimeStore.value + step)
   }
 
   override fun autoRewindAmountChanged(amount: Duration) {
-    seekSettings.autoRewind.value = amount.coerceIn(AUTO_REWIND_RANGE)
+    autoRewindAmountStore.value = amount.coerceIn(AUTO_REWIND_RANGE)
   }
 
   override fun autoRewindAmountStepped(step: Duration) {
-    autoRewindAmountChanged(seekSettings.autoRewind.value + step)
+    autoRewindAmountChanged(autoRewindAmountStore.value + step)
   }
 
   override fun toggleLockScreenSlider() {
-    mainScope.launch {
-      lockScreenSliderStore.updateData { !it }
-    }
+    lockScreenSliderStore.value = !lockScreenSliderStore.value
   }
 
   override fun getSupport() {
@@ -314,44 +280,30 @@ class SettingsViewModel(
   }
 
   override fun setAutoSleepTimer(checked: Boolean) {
-    mainScope.launch {
-      sleepTimerPreferenceStore.updateData { currentPrefs ->
-        currentPrefs.copy(autoSleepTimerEnabled = checked)
-      }
-    }
+    sleepTimerPreferenceStore.value =
+      sleepTimerPreferenceStore.value.copy(autoSleepTimerEnabled = checked)
   }
 
   override fun setAutoSleepTimerStart(time: LocalTime) {
-    mainScope.launch {
-      sleepTimerPreferenceStore.updateData { currentPrefs ->
-        currentPrefs.copy(autoSleepStartTime = time)
-      }
-    }
+    sleepTimerPreferenceStore.value =
+      sleepTimerPreferenceStore.value.copy(autoSleepStartTime = time)
   }
 
   override fun setAutoSleepTimerEnd(time: LocalTime) {
-    mainScope.launch {
-      sleepTimerPreferenceStore.updateData { currentPrefs ->
-        currentPrefs.copy(autoSleepEndTime = time)
-      }
-    }
+    sleepTimerPreferenceStore.value = sleepTimerPreferenceStore.value.copy(autoSleepEndTime = time)
   }
 
   override fun toggleAnalytics() {
-    mainScope.launch {
-      analyticsConsentStore.updateData { !it }
-    }
+    analyticsConsentStore.value = !analyticsConsentStore.value
   }
 
   override fun onAppVersionClick() {
-    mainScope.launch {
-      if (developerMenuUnlockedStore.data.first()) {
-        return@launch
-      }
-      if (++appVersionTapCount >= 13) {
-        developerMenuUnlockedStore.updateData { true }
-        viewEffects.emit(SettingsViewEffect.DeveloperMenuUnlocked)
-      }
+    if (developerMenuUnlockedStore.value) {
+      return
+    }
+    if (++appVersionTapCount >= 13) {
+      developerMenuUnlockedStore.value = true
+      viewEffects.tryEmit(SettingsViewEffect.DeveloperMenuUnlocked)
     }
   }
 

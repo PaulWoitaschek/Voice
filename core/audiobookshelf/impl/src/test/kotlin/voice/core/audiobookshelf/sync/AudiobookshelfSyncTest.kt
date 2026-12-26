@@ -42,7 +42,6 @@ import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.ServerReachability
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
-import voice.core.audiobookshelf.account.Preferences
 import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.audiobookshelf.account.SyncedBookmarksStore
 import voice.core.audiobookshelf.api.AbsBookmark
@@ -115,7 +114,7 @@ class AudiobookshelfSyncTest {
   private val bookmarkSync = mockk<BookmarkSync>(relaxUnitFun = true)
 
   private val stats = mockk<ListeningStatsRepo>(relaxUnitFun = true)
-  private val preferences = PreferencesStore(MemoryDataStore(Preferences(deviceId = "phone")))
+  private val preferences = mockk<PreferencesStore> { coEvery { deviceId() } returns "phone" }
   private val context = mockk<Context>()
   private val accountStore = AccountStore(MemoryDataStore<Account?>(account))
   private val books =

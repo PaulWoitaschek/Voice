@@ -30,7 +30,7 @@ internal class FolderGuessTracker(
     try {
       // product: a folder counts once Voice may send its result, also when the listener agrees
       // later
-      if (!analyticsConsent.data.first()) return
+      if (!analyticsConsent.await()) return
       folders.forEach { (type, files) ->
         if (type != FolderType.SingleFile) files.forEach { track(type, it) }
       }

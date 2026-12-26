@@ -9,11 +9,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.settings.SettingFactory
 
 @RunWith(AndroidJUnit4::class)
 class UiStoreMigrationTest {
@@ -21,17 +21,14 @@ class UiStoreMigrationTest {
   private val application: Application = ApplicationProvider.getApplicationContext()
   private val sharedPreferences: SharedPreferences =
     application.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-  private val factory = VoiceDataStoreFactory(Json.Default, application)
-
-  private fun themeModeStore() = ThemeModeStore(factory, application, sharedPreferences)
-
-  private fun gridModeStore() = GridModeStore(factory, sharedPreferences)
+  private val TestScope.factory
+    get() = SettingFactory(backgroundScope, application, sharedPreferences, Json.Default)
 
   @Test
   fun `legacy darkTheme true migrates to dark and cleans up`() = runTest {
     sharedPreferences.edit { putBoolean("darkTheme", true) }
 
-    assertEquals(expected = ThemeMode.Dark, actual = themeModeStore().data.first())
+    assertEquals(expected = ThemeMode.Dark, actual = ThemeModeStore(factory).await())
     assertEquals(expected = false, actual = sharedPreferences.contains("darkTheme"))
   }
 
@@ -39,7 +36,7 @@ class UiStoreMigrationTest {
   fun `legacy darkTheme false migrates to light and cleans up`() = runTest {
     sharedPreferences.edit { putBoolean("darkTheme", false) }
 
-    assertEquals(expected = ThemeMode.Light, actual = themeModeStore().data.first())
+    assertEquals(expected = ThemeMode.Light, actual = ThemeModeStore(factory).await())
     assertEquals(expected = false, actual = sharedPreferences.contains("darkTheme"))
   }
 
@@ -49,16 +46,16 @@ class UiStoreMigrationTest {
     oldDataStoreFile.parentFile!!.mkdirs()
     oldDataStoreFile.writeText("true")
 
-    assertEquals(expected = ThemeMode.Dark, actual = themeModeStore().data.first())
+    assertEquals(expected = ThemeMode.Dark, actual = ThemeModeStore(factory).await())
     assertEquals(expected = false, actual = oldDataStoreFile.exists())
   }
 
   @Test
   fun `defaults are used when SharedPreferences empty`() = runTest {
-    assertEquals(expected = ThemeMode.FollowSystem, actual = themeModeStore().data.first())
+    assertEquals(expected = ThemeMode.FollowSystem, actual = ThemeModeStore(factory).await())
     assertEquals(
       expected = ThemeColorScheme.VoiceBlue,
-      actual = ThemeColorSchemeStore(factory).data.first(),
+      actual = ThemeColorSchemeStore(factory).await(),
     )
   }
 
@@ -66,7 +63,7 @@ class UiStoreMigrationTest {
   fun `migrates LIST from SharedPreferences and cleans up`() = runTest {
     sharedPreferences.edit { putString("gridView", "LIST") }
 
-    assertEquals(expected = GridMode.LIST, actual = gridModeStore().data.first())
+    assertEquals(expected = GridMode.LIST, actual = GridModeStore(factory).await())
     assertEquals(expected = false, actual = sharedPreferences.contains("gridView"))
   }
 
@@ -74,13 +71,13 @@ class UiStoreMigrationTest {
   fun `migrates GRID from SharedPreferences and cleans up`() = runTest {
     sharedPreferences.edit { putString("gridView", "GRID") }
 
-    assertEquals(expected = GridMode.GRID, actual = gridModeStore().data.first())
+    assertEquals(expected = GridMode.GRID, actual = GridModeStore(factory).await())
     assertEquals(expected = false, actual = sharedPreferences.contains("gridView"))
   }
 
   @Test
   fun `falls back to FOLLOW_DEVICE when key missing`() = runTest {
-    assertEquals(expected = GridMode.FOLLOW_DEVICE, actual = gridModeStore().data.first())
+    assertEquals(expected = GridMode.FOLLOW_DEVICE, actual = GridModeStore(factory).await())
     assertEquals(expected = false, actual = sharedPreferences.contains("gridView"))
   }
 
@@ -88,7 +85,7 @@ class UiStoreMigrationTest {
   fun `falls back to FOLLOW_DEVICE on unknown legacy value and cleans up`() = runTest {
     sharedPreferences.edit { putString("gridView", "UNKNOWN") }
 
-    assertEquals(expected = GridMode.FOLLOW_DEVICE, actual = gridModeStore().data.first())
+    assertEquals(expected = GridMode.FOLLOW_DEVICE, actual = GridModeStore(factory).await())
     assertEquals(expected = false, actual = sharedPreferences.contains("gridView"))
   }
 }

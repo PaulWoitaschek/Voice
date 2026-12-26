@@ -4,5 +4,5 @@ plugins {
 
 dependencies {
   implementation(projects.core.common)
-  api(projects.core.datastore)
+  api(projects.core.settings)
 }

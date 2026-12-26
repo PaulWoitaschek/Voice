@@ -63,8 +63,8 @@ Pass the source to history and statistics together. A second command can change 
 
 ### Loads and jumps
 
-At startup, [SeekSettingsLoader](../core/playback/api/src/main/kotlin/voice/core/playback/SeekSettingsLoader.kt)
-reads the skip and rewind intervals in parallel. The first book waits for both values without blocking Main.
+Voice loads both [interval settings](architecture.md#user-settings) at startup.
+The first book waits for both values without blocking the main thread.
 Skips and automatic rewinds use the current values in memory. Voice saves changes in the background.
 
 Wait for any active import, register the load and wait for earlier writes to this book.

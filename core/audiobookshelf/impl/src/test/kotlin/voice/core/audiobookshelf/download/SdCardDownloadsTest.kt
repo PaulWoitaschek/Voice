@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import mockwebserver3.MockResponse
@@ -65,7 +66,8 @@ class SdCardDownloadsTest {
       every { folder() } answers { cardFolder.takeIf { cardPresent.value } }
       every { present } returns cardPresent
     }
-  private val preferences = MemoryDataStore(Preferences())
+  private val scope = CoroutineScope(Dispatchers.IO)
+  private val preferencesStore = PreferencesStore(MemoryDataStore(Preferences()), scope)
   private lateinit var account: Account
   private lateinit var books: List<Book>
   private lateinit var accountStore: AccountStore
@@ -78,7 +80,6 @@ class SdCardDownloadsTest {
     account = testAccount.copy(serverUrl = server.url("/").toString())
     accountStore = AccountStore(MemoryDataStore(account))
     books = List(3) { serverBook("item$it", account) }
-    val preferencesStore = PreferencesStore(preferences)
     media =
       AudiobookshelfMedia(
         context = context,
@@ -100,6 +101,7 @@ class SdCardDownloadsTest {
 
   @After
   fun tearDown() {
+    scope.cancel()
     server.close()
     cardFolder.parentFile!!.parentFile!!.deleteRecursively()
     phoneFolder.deleteRecursively()
@@ -244,7 +246,7 @@ class SdCardDownloadsTest {
     await { downloads.setStorage(DownloadStorage.SdCard) }
 
     assertEquals(emptyMap(), await { downloads.states.first() })
-    assertEquals(DownloadStorage.SdCard, preferences.value().downloadStorage)
+    assertEquals(DownloadStorage.SdCard, preferencesStore.downloadStorage.value)
     assertTrue(media.cache()!!.keys.isEmpty())
     assertFalse(phoneFolder.walk().any { it.name.endsWith(".exo") })
   }
@@ -366,7 +368,7 @@ class SdCardDownloadsTest {
   }
 
   private fun chooseSdCard() {
-    val _ = await { preferences.updateData { it.copy(downloadStorage = DownloadStorage.SdCard) } }
+    preferencesStore.downloadStorage.value = DownloadStorage.SdCard
   }
 
   private fun downloaded(book: Book) {
@@ -434,8 +436,6 @@ class SdCardDownloadsTest {
       check(System.currentTimeMillis() < deadline)
     }
   }
-
-  private fun <T> MemoryDataStore<T>.value(): T = await { data.first() }
 
   private companion object {
     val AUDIO = ByteArray(4096) { it.toByte() }

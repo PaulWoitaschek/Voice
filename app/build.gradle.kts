@@ -183,6 +183,7 @@ dependencies {
   implementation(projects.core.data.api)
   implementation(projects.core.data.impl)
   implementation(projects.core.datastore)
+  implementation(projects.core.settings)
   implementation(projects.core.playback.api)
   implementation(projects.core.playback.impl)
   implementation(projects.core.scanner)

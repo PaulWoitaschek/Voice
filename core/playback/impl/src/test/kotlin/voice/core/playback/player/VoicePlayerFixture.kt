@@ -53,6 +53,7 @@ import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
@@ -62,7 +63,7 @@ import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
 import voice.core.playback.RemoteProgress
 import voice.core.playback.RemoteProgressImpl
-import voice.core.playback.SeekSettingsLoader
+import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.history.ListeningHistoryRecorder
@@ -80,13 +81,14 @@ import voice.core.playback.session.toMediaIdOrNull
 import voice.core.playback.stats.ListeningSessionRecorder
 import voice.core.playback.stats.ListeningTallyRecorder
 import voice.core.playback.stats.MemoryListeningStatsRepo
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 internal abstract class VoicePlayerFixture {
 
-  protected val seekTimeStore = spyk(MemoryDataStore(2.seconds))
-  protected val autoRewindAmountStore = spyk(MemoryDataStore(2.seconds))
-  protected val lastPlaybackSpeedStore = MemoryDataStore(1F)
+  protected val seekTimeStore = spyk(Setting(2.seconds))
+  protected val autoRewindAmountStore = spyk(Setting(2.seconds))
+  protected val lastPlaybackSpeedStore = Setting(1F)
 
   protected val internalPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -117,10 +119,6 @@ internal abstract class VoicePlayerFixture {
       .build()
 
   protected val scope = TestScope()
-  private val seekSettingsLoader =
-    spyk(SeekSettingsLoader(scope.backgroundScope, seekTimeStore, autoRewindAmountStore))
-  protected val seekSettings
-    get() = checkNotNull(seekSettingsLoader.state.value)
 
   protected val mediaItemProvider =
     spyk(
@@ -200,7 +198,8 @@ internal abstract class VoicePlayerFixture {
       mediaItemProvider = mediaItemProvider,
       repo = repository,
       positionUpdater = updater,
-      seekSettingsLoader = seekSettingsLoader,
+      seekTimeStore = SeekTimeStore(seekTimeStore),
+      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
       scope = scope,
       volumeGain = VolumeGain(VolumeGainSetter()),
@@ -214,10 +213,15 @@ internal abstract class VoicePlayerFixture {
 
   protected fun delaySeekSettings(): CompletableDeferred<Unit> {
     val ready = CompletableDeferred<Unit>()
-    coEvery { seekSettingsLoader.await() } coAnswers
+    coEvery { seekTimeStore.await() } coAnswers
       {
         ready.await()
-        seekSettings
+        seekTimeStore.value
+      }
+    coEvery { autoRewindAmountStore.await() } coAnswers
+      {
+        ready.await()
+        autoRewindAmountStore.value
       }
     return ready
   }

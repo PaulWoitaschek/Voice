@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -165,7 +166,7 @@ class BookOverviewViewModel(
     val scannerActive = scanning || syncing
     val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
     val downloadStates = serverStates.downloads
-    val gridMode = remember { gridModeStore.data }.collectAsState(initial = null).value
+    val gridMode = gridModeStore.flow.collectAsState().value
     val hasFoldersWithoutAccess = remember {
       audiobookFolders.withoutAccess().map { folders -> folders.values.any { it.isNotEmpty() } }
     }
@@ -192,17 +193,9 @@ class BookOverviewViewModel(
     }
       .collectAsState(initial = null)
       .value
-    val showHiddenBooks = remember {
-      showHiddenBooksStore.data
-    }
-      .collectAsState(initial = null)
-      .value
-    val showNotDownloadedBooks = remember {
-      showNotDownloadedBooksStore.data
-    }
-      .collectAsState(initial = null)
-      .value
-    val grouping = remember { libraryGroupingStore.data }.collectAsState(initial = null).value
+    val showHiddenBooks = showHiddenBooksStore.flow.collectAsState().value
+    val showNotDownloadedBooks = showNotDownloadedBooksStore.flow.collectAsState().value
+    val grouping = libraryGroupingStore.flow.collectAsState().value
     // ux: not loaded yet shows like no time, so the library doesn't wait for it
     val listenedThisWeek = remember {
       weekListening.listened()
@@ -393,8 +386,10 @@ class BookOverviewViewModel(
   }
 
   private fun library(): Flow<SourcedLibrary> {
-    return combine(repo.flow(), sources(), hiddenSourcesStore.data) { books, sources, storedHidden
-        ->
+    return combine(repo.flow(), sources(), hiddenSourcesStore.flow.filterNotNull()) {
+        books,
+        sources,
+        storedHidden ->
         if (sources.size < 2) return@combine SourcedLibrary(books, books, emptyList())
         val folders = sources.mapNotNull { (source) ->
           (source as? LibrarySource.Folder)?.uri?.toUri()
@@ -497,30 +492,23 @@ class BookOverviewViewModel(
   }
 
   fun onGroupingChange(grouping: LibraryGrouping) {
-    scope.launch {
-      libraryGroupingStore.updateData { grouping }
-    }
+    libraryGroupingStore.value = grouping
   }
 
   fun onShowHiddenBooksChange(show: Boolean) {
-    scope.launch {
-      showHiddenBooksStore.updateData { show }
-    }
+    showHiddenBooksStore.value = show
   }
 
   fun onShowNotDownloadedBooksChange(show: Boolean) {
-    scope.launch {
-      showNotDownloadedBooksStore.updateData { show }
-    }
+    showNotDownloadedBooksStore.value = show
   }
 
   fun onSourceChange(
     source: LibrarySource,
     show: Boolean,
   ) {
-    scope.launch {
-      hiddenSourcesStore.updateData { hidden -> if (show) hidden - source else hidden + source }
-    }
+    val hidden = hiddenSourcesStore.value
+    hiddenSourcesStore.value = if (show) hidden - source else hidden + source
   }
 
   internal fun onUndoHide(ids: List<BookId>) {

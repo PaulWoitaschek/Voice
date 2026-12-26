@@ -27,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -45,6 +44,7 @@ import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.Setting
 import voice.core.sleeptimer.SleepTimerState
 import voice.core.ui.formatTime
 import voice.navigation.Navigator
@@ -91,7 +91,7 @@ class BookmarkViewModelTest {
   private fun viewModel(
     editBookmarkId: String? = null,
     lastPlaybackSpeed: Float = 1F,
-    historyTabOpenStore: MemoryDataStore<Boolean> = MemoryDataStore(true),
+    historyTabOpenStore: Setting<Boolean> = Setting(true),
   ) =
     BookmarkViewModel(
       bookRepository =
@@ -115,7 +115,7 @@ class BookmarkViewModelTest {
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
-      lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(lastPlaybackSpeed)),
+      lastPlaybackSpeedStore = LastPlaybackSpeedStore(Setting(lastPlaybackSpeed)),
       historyTabOpenStore = HistoryTabOpenStore(historyTabOpenStore),
       analytics = analytics,
       bookId = book.id,
@@ -154,20 +154,19 @@ class BookmarkViewModelTest {
 
   @Test
   fun `picking a tab keeps it for next time`() {
-    val store = MemoryDataStore(true)
+    val store = Setting(true)
     val viewModel = viewModel(historyTabOpenStore = store)
     viewModel.test {
       awaitState()
       viewModel.onTabChange(BookmarkTab.Bookmarks)
+      assertEquals(expected = false, actual = store.value)
       awaitState { it.tab == BookmarkTab.Bookmarks }
-      scope.testScheduler.advanceUntilIdle()
-      assertEquals(expected = false, actual = store.data.first())
     }
   }
 
   @Test
   fun `the screen opens on the bookmarks when they were open last`() {
-    viewModel(historyTabOpenStore = MemoryDataStore(false)).test {
+    viewModel(historyTabOpenStore = Setting(false)).test {
       assertEquals(expected = BookmarkTab.Bookmarks, actual = awaitState().tab)
     }
   }
@@ -546,7 +545,7 @@ class BookmarkViewModelTest {
 
   @Test
   fun `player, the screen was last left on history, open bookmarks and history, history seen`() {
-    viewModel(historyTabOpenStore = MemoryDataStore(true)).test {
+    viewModel(historyTabOpenStore = Setting(true)).test {
       awaitState()
       assertEquals(expected = listOf("history"), actual = tabsSeen())
     }
@@ -554,7 +553,7 @@ class BookmarkViewModelTest {
 
   @Test
   fun `player, the screen was last left on bookmarks, open bookmarks and history, bookmarks seen`() {
-    viewModel(historyTabOpenStore = MemoryDataStore(false)).test {
+    viewModel(historyTabOpenStore = Setting(false)).test {
       awaitState()
       assertEquals(expected = listOf("bookmarks"), actual = tabsSeen())
     }
@@ -562,7 +561,7 @@ class BookmarkViewModelTest {
 
   @Test
   fun `bookmarks tab, switch to the history tab, history seen`() {
-    val viewModel = viewModel(historyTabOpenStore = MemoryDataStore(false))
+    val viewModel = viewModel(historyTabOpenStore = Setting(false))
     viewModel.test {
       awaitState()
       viewModel.onTabChange(BookmarkTab.History)
@@ -573,7 +572,7 @@ class BookmarkViewModelTest {
 
   @Test
   fun `history tab, switch to the bookmarks tab, bookmarks seen`() {
-    val viewModel = viewModel(historyTabOpenStore = MemoryDataStore(true))
+    val viewModel = viewModel(historyTabOpenStore = Setting(true))
     viewModel.test {
       awaitState()
       viewModel.onTabChange(BookmarkTab.Bookmarks)
@@ -584,7 +583,7 @@ class BookmarkViewModelTest {
 
   @Test
   fun `the tab seen counts once when the same tab is tapped again`() {
-    val viewModel = viewModel(historyTabOpenStore = MemoryDataStore(true))
+    val viewModel = viewModel(historyTabOpenStore = Setting(true))
     viewModel.test {
       awaitState()
       viewModel.onTabChange(BookmarkTab.History)
@@ -594,7 +593,7 @@ class BookmarkViewModelTest {
 
   @Test
   fun `the screen comes back after a rotation, the tab seen counts once`() = scope.runTest {
-    val viewModel = viewModel(historyTabOpenStore = MemoryDataStore(true))
+    val viewModel = viewModel(historyTabOpenStore = Setting(true))
     val firstComposition = Job(backgroundScope.coroutineContext[Job])
     CoroutineScope(backgroundScope.coroutineContext + firstComposition)
       .launchStartedMolecule { viewModel.viewState() }

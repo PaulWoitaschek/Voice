@@ -65,8 +65,10 @@ internal constructor(
   private var appVisible = false
 
   override val storage: SharedFlow<DownloadStorageState> =
-    combine(preferencesStore.data, sdCard.present) { preferences, present ->
-        DownloadStorageState(preferences.downloadStorage, present)
+    combine(preferencesStore.downloadStorage.flow.filterNotNull(), sdCard.present) {
+        storage,
+        present ->
+        DownloadStorageState(storage, present)
       }
       .distinctUntilChanged()
       .shareIn(scope, SharingStarted.Eagerly, replay = 1)
@@ -160,7 +162,7 @@ internal constructor(
   internal fun start() {
     scope.launch {
       val manager = downloadManager
-      manager.requirements = requirements(preferencesStore.data.first().downloadOverMobileData)
+      manager.requirements = requirements(preferencesStore.downloadOverMobileData.await())
       notMetRequirements.value = manager.notMetRequirements
       // guard: downloads to a missing SD card would fail, they wait for the card instead
       storage
@@ -209,11 +211,11 @@ internal constructor(
       .distinctUntilChanged()
 
   override val downloadOverMobileData: Flow<Boolean> =
-    preferencesStore.data.map { it.downloadOverMobileData }.distinctUntilChanged()
+    preferencesStore.downloadOverMobileData.flow.filterNotNull()
 
   override suspend fun setDownloadOverMobileData(enabled: Boolean) {
-    preferencesStore.updateData { it.copy(downloadOverMobileData = enabled) }
     withContext(Dispatchers.Main) {
+      preferencesStore.downloadOverMobileData.value = enabled
       downloadManager.requirements = requirements(enabled)
     }
   }
@@ -222,15 +224,15 @@ internal constructor(
     removeAll()
     initialized.first { it }
     files.first { it.isEmpty() }
-    preferencesStore.updateData { it.copy(downloadStorage = storage) }
+    preferencesStore.downloadStorage.value = storage
     withContext(Dispatchers.IO) { media.clearCache() }
   }
 
   override suspend fun shouldAskForNotifications(): Boolean =
-    !preferencesStore.data.first().askedForNotifications
+    preferencesStore.shouldAskForNotifications()
 
   override suspend fun onAskedForNotifications() {
-    preferencesStore.updateData { it.copy(askedForNotifications = true) }
+    preferencesStore.onAskedForNotifications()
   }
 
   override suspend fun download(bookId: BookId) {

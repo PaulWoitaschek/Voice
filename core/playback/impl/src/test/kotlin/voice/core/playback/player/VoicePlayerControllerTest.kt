@@ -9,6 +9,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.verify
@@ -26,7 +27,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.TestScope
@@ -58,7 +58,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       book(oneChapter(), bookId).update {
         it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(0), playbackSpeed = 1F)
       }
-    lastPlaybackSpeedStore.updateData { 1.5F }
+    lastPlaybackSpeedStore.value = 1.5F
     var fail = true
     coEvery { repository.updateBook(bookId, any()) } answers
       {
@@ -83,8 +83,11 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   fun `the first skip waits for both settings and uses the saved interval`() {
     val skip = CompletableDeferred<Duration>()
     val rewind = CompletableDeferred<Duration>()
-    every { seekTimeStore.data } returns flow { emit(skip.await()) }
-    every { autoRewindAmountStore.data } returns flow { emit(rewind.await()) }
+    coEvery { seekTimeStore.await() } coAnswers { skip.await().also { seekTimeStore.value = it } }
+    coEvery { autoRewindAmountStore.await() } coAnswers
+      {
+        rewind.await().also { autoRewindAmountStore.value = it }
+      }
 
     scope.runTest {
       currentBook = book(twoChaptersOfAMinute(), bookId)
@@ -92,12 +95,14 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         app.fastForward(bookId)
         runControllerCommands()
         assertEquals(0, player.mediaItemCount)
-        verify {
-          val _ = seekTimeStore.data
-          val _ = autoRewindAmountStore.data
+        coVerify {
+          val _ = seekTimeStore.await()
         }
         skip.complete(17.seconds)
         runControllerCommands()
+        coVerify {
+          val _ = autoRewindAmountStore.await()
+        }
         assertEquals(0, player.mediaItemCount)
         rewind.complete(4.seconds)
         runControllerCommands()
@@ -212,7 +217,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       book(oneChapter(), bookId).update {
         it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(0), positionInChapter = 0)
       }
-    lastPlaybackSpeedStore.updateData { 1.75F }
+    lastPlaybackSpeedStore.value = 1.75F
     withAppController { app ->
       app.playBook(bookId)
       runCurrent()
@@ -238,7 +243,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
           playbackSpeed = 1.25F,
         )
       }
-    lastPlaybackSpeedStore.updateData { 1.75F }
+    lastPlaybackSpeedStore.value = 1.75F
     withAppController { app ->
       app.playBook(bookId)
       runCurrent()
@@ -341,7 +346,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
 
   private suspend fun TestScope.failAtTwentySeconds() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 12_000)
-    seekSettings.seekTime.value = 20.seconds
+    seekTimeStore.value = 20.seconds
     player.prepare()
     TestPlayerRunHelper.play(internalPlayer).untilPosition(0, 20_000)
     val _ =

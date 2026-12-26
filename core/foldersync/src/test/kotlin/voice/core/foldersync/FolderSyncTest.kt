@@ -43,6 +43,7 @@ import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class FolderSyncTest {
@@ -1221,7 +1222,7 @@ class FolderSyncTest {
           repo,
           coordinator,
           loadedProgress,
-          LastPlaybackSpeedStore(MemoryDataStore(1.25F)),
+          LastPlaybackSpeedStore(Setting(1.25F)),
         ),
       mediaScanTrigger = mediaScanTrigger,
       currentBookStore =

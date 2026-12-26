@@ -5,6 +5,7 @@ plugins {
 dependencies {
   api(projects.core.data.api)
   api(projects.core.datastore)
+  api(projects.core.settings)
   implementation(projects.core.audiobookshelf.api)
   implementation(projects.core.playback.api)
   implementation(projects.core.analytics.api)

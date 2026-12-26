@@ -52,6 +52,7 @@ import voice.core.playback.RemotePosition
 import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.Setting
 
 class ProgressSyncTest {
 
@@ -974,7 +975,7 @@ class ProgressSyncTest {
           repo,
           coordinator,
           loadedProgress,
-          LastPlaybackSpeedStore(MemoryDataStore(1.75F)),
+          LastPlaybackSpeedStore(Setting(1.75F)),
         ),
     )
   }

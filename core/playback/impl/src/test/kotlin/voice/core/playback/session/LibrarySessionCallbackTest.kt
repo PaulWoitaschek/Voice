@@ -62,6 +62,7 @@ import voice.core.playback.session.search.BookSearchParser
 import voice.core.playback.session.search.book
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchResult
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class LibrarySessionCallbackTest {
@@ -70,7 +71,7 @@ class LibrarySessionCallbackTest {
   private val player = TestExoPlayerBuilder(context).build()
   private val session = MediaSession.Builder(context, player).build()
   private val scope = TestScope()
-  private val lockScreenSliderStore = MemoryDataStore(true)
+  private val lockScreenSliderStore = Setting(true)
   private val currentBookStore =
     CurrentBookStore(MemoryDataStore<BookId?>(null)) { books[it]?.content?.isActive == true }
   private val books = mutableMapOf<BookId, Book>()
@@ -120,7 +121,7 @@ class LibrarySessionCallbackTest {
 
   @Test
   fun `turning the lock screen slider off stops seeking from the notification`() = scope.runTest {
-    lockScreenSliderStore.updateData { false }
+    lockScreenSliderStore.value = false
 
     callback.onPostConnect(notificationSession, notification)
     runCurrent()
@@ -133,11 +134,11 @@ class LibrarySessionCallbackTest {
 
   @Test
   fun `turning the lock screen slider back on lets the notification seek again`() = scope.runTest {
-    lockScreenSliderStore.updateData { false }
+    lockScreenSliderStore.value = false
     callback.onPostConnect(notificationSession, notification)
     runCurrent()
 
-    lockScreenSliderStore.updateData { true }
+    lockScreenSliderStore.value = true
     runCurrent()
 
     assertTrue(notificationCommands().last().contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
@@ -145,7 +146,7 @@ class LibrarySessionCallbackTest {
 
   @Test
   fun `the app's own player can still seek with the lock screen slider off`() = scope.runTest {
-    lockScreenSliderStore.updateData { false }
+    lockScreenSliderStore.value = false
 
     val result =
       callback.onConnect(session, controller(context.packageName, context.applicationInfo.uid))

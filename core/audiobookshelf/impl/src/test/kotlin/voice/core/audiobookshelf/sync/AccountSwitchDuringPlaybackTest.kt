@@ -47,6 +47,7 @@ import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class AccountSwitchDuringPlaybackTest {
@@ -85,7 +86,7 @@ class AccountSwitchDuringPlaybackTest {
         mockk {
           coEvery { applyIfLoaded(any()) } returns null
         },
-        LastPlaybackSpeedStore(MemoryDataStore(1F)),
+        LastPlaybackSpeedStore(Setting(1F)),
       ),
       accounts,
     )
@@ -617,7 +618,7 @@ class AccountSwitchDuringPlaybackTest {
     ListeningSessionReporter(
         http,
         accounts,
-        PreferencesStore(MemoryDataStore(Preferences(deviceId = "local"))),
+        PreferencesStore(MemoryDataStore(Preferences(deviceId = "local")), backgroundScope),
         selection,
         states,
         listening,

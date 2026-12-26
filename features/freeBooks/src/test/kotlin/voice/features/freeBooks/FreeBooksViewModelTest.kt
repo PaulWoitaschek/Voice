@@ -16,7 +16,6 @@ import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
@@ -30,6 +29,7 @@ import voice.core.freebooks.FreeBookDetail
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.settings.Setting
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -91,14 +91,14 @@ class FreeBooksViewModelTest {
           id
         }
     }
-  private val languageStore = FreeBookLanguageStore(MemoryDataStore(FreeBookLanguage.English))
+  private val languageStore = FreeBookLanguageStore(Setting(FreeBookLanguage.English))
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val samplePlayer = FakeSamplePlayer()
 
   @Test
   fun `choosing English replaces the German series with English series`() = runTest {
-    languageStore.updateData { FreeBookLanguage.German }
+    languageStore.value = FreeBookLanguage.German
     val viewModel = viewModel()
 
     states(viewModel) {
@@ -117,28 +117,26 @@ class FreeBooksViewModelTest {
 
   @Test
   fun `the shelf remembers the selected language`() = runTest {
-    languageStore.updateData { FreeBookLanguage.German }
+    languageStore.value = FreeBookLanguage.German
     viewModel().onLanguageSelect(FreeBookLanguage.English)
-    testScheduler.runCurrent()
+    assertEquals(expected = FreeBookLanguage.English, actual = languageStore.value)
 
     states {
       val state = awaitState { it.content is FreeBooksContent.Books }
       assertEquals(expected = FreeBookLanguage.English, actual = state.language)
     }
-    assertEquals(expected = FreeBookLanguage.English, actual = languageStore.data.first())
   }
 
   @Test
   fun `the language that is already chosen is no change`() = runTest {
     viewModel().onLanguageSelect(FreeBookLanguage.English)
-    testScheduler.runCurrent()
 
     verify(exactly = 0) { analytics.event("free_books_language", any()) }
   }
 
   @Test
   fun `searches stay in the selected language`() = runTest {
-    languageStore.updateData { FreeBookLanguage.German }
+    languageStore.value = FreeBookLanguage.German
     coEvery { seriesCatalog.series(FreeBookLanguage.German, "sherlock") } returns emptyList()
     val viewModel = viewModel()
 
@@ -317,7 +315,7 @@ class FreeBooksViewModelTest {
 
   @Test
   fun `a German phone starts with German series`() = runTest {
-    languageStore.updateData { FreeBookLanguage.of(java.util.Locale.GERMANY) }
+    languageStore.value = FreeBookLanguage.of(java.util.Locale.GERMANY)
 
     states {
       val state = awaitState { it.content is FreeBooksContent.Books }

@@ -9,6 +9,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -16,6 +17,7 @@ import voice.core.data.BookId
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.Setting
 import voice.core.sleeptimer.SleepTimerState
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.ThemeColorScheme
@@ -32,6 +34,22 @@ class WidgetDataTest {
 
   private val tenSecondsBeforeTheEnd = 589_999L
   private val theEnd = 599_999L
+
+  @Test
+  fun `the widget waits for the saved cover colors and follows changes`() = scope.runTest {
+    val colors = MutableStateFlow<Boolean?>(null)
+    val setting = mockk<Setting<Boolean>> { every { flow } returns colors }
+    currentBook.value = book(positionInChapter = tenSecondsBeforeTheEnd)
+
+    widgetData(coverColors = setting).nowPlaying.test {
+      runCurrent()
+      expectNoEvents()
+      colors.value = true
+      assertTrue(awaitItem().colorSettings.coverColors)
+      colors.value = false
+      assertFalse(awaitItem().colorSettings.coverColors)
+    }
+  }
 
   @Test
   fun `paused, the position moves to the end, the widget shows finished`() = scope.runTest {
@@ -80,19 +98,18 @@ class WidgetDataTest {
       if (positionInChapter == theEnd) it.copy(status = BookCategory.FINISHED) else it
     }
 
-  private fun TestScope.widgetData() =
+  private fun TestScope.widgetData(coverColors: Setting<Boolean> = Setting(false)) =
     WidgetData(
       bookRepository = mockk { every { flow(bookId) } returns currentBook },
       bookContentRepo = mockk(relaxed = true),
       customMetadataRepo = mockk(relaxed = true),
       currentBookResolver = lazy { mockk { coEvery { book(bookId) } returns null } },
       currentBookStore = CurrentBookStore(MemoryDataStore(bookId)) { true },
-      lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(1F)),
+      lastPlaybackSpeedStore = LastPlaybackSpeedStore(Setting(1F)),
       playStateManager = PlayStateManager(playState),
       sleepTimer = mockk { every { state } returns MutableStateFlow(SleepTimerState.Disabled) },
-      themeColorSchemeStore =
-        ThemeColorSchemeStore(MemoryDataStore(ThemeColorScheme.entries.first())),
-      coverColorsStore = CoverColorsStore(MemoryDataStore(false)),
+      themeColorSchemeStore = ThemeColorSchemeStore(Setting(ThemeColorScheme.entries.first())),
+      coverColorsStore = CoverColorsStore(coverColors),
       coverSeedColors = mockk(),
       images = mockk(),
       scope = backgroundScope,

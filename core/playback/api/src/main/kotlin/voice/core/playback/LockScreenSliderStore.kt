@@ -1,17 +1,20 @@
 package voice.core.playback
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.datastore.VoiceDataStoreFactory
+import dev.zacsweers.metro.binding
+import voice.core.settings.Setting
+import voice.core.settings.SettingFactory
 
 @SingleIn(AppScope::class)
-class LockScreenSliderStore(store: DataStore<Boolean>) : DataStore<Boolean> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Setting<*>>())
+class LockScreenSliderStore(setting: Setting<Boolean>) : Setting<Boolean> by setting {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: SettingFactory,
   ) : this(
     factory.boolean("lockScreenSlider", defaultValue = true),
   )

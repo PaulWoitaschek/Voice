@@ -9,7 +9,6 @@ import kotlin.time.toJavaInstant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -34,7 +33,7 @@ class AutoEnableSleepTimer(
       .distinctUntilChanged()
       .filter { it }
       .onEach {
-        val autoSleepTimerPreference = sleepTimerPreferenceStore.data.first()
+        val autoSleepTimerPreference = sleepTimerPreferenceStore.await()
         if (
           shouldEnableSleepTimer(
             autoSleepTimer = autoSleepTimerPreference,

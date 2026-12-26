@@ -5,14 +5,16 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.initializer.AppInitializer
+import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
-import voice.core.playback.SeekSettingsLoader
+import voice.core.playback.SeekTimeStore
+import voice.core.settings.Setting
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.GridMode
@@ -32,22 +34,23 @@ class SettingsUserProperties(
   private val pureBlackStore: PureBlackStore,
   private val themeColorSchemeStore: ThemeColorSchemeStore,
   private val coverColorsStore: CoverColorsStore,
-  private val seekSettingsLoader: SeekSettingsLoader,
+  private val seekTimeStore: SeekTimeStore,
+  private val autoRewindAmountStore: AutoRewindAmountStore,
   private val lockScreenSliderStore: LockScreenSliderStore,
   private val sleepTimerPreferenceStore: SleepTimerPreferenceStore,
   private val gridModeStore: GridModeStore,
 ) : AppInitializer {
 
   override fun onAppStart(application: Application) {
-    report("theme", themeModeStore.data) {
+    report("theme", themeModeStore) {
       when (it) {
         ThemeMode.FollowSystem -> "follow_system"
         ThemeMode.Light -> "light"
         ThemeMode.Dark -> "dark"
       }
     }
-    report("pure_black", pureBlackStore.data) { it.onOff() }
-    report("color_scheme", themeColorSchemeStore.data) {
+    report("pure_black", pureBlackStore) { it.onOff() }
+    report("color_scheme", themeColorSchemeStore) {
       when (it) {
         ThemeColorScheme.VoiceBlue -> "voice_blue"
         ThemeColorScheme.Dynamic -> "dynamic"
@@ -58,15 +61,12 @@ class SettingsUserProperties(
         ThemeColorScheme.Lavender -> "lavender"
       }
     }
-    report("cover_colors", coverColorsStore.data) { it.onOff() }
-    scope.launch {
-      val settings = seekSettingsLoader.await()
-      report("skip_amount", settings.seekTime.flow) { it.inWholeSeconds.toString() }
-      report("auto_rewind", settings.autoRewind.flow) { it.inWholeSeconds.toString() }
-    }
-    report("lock_screen_slider", lockScreenSliderStore.data) { it.onOff() }
-    report("auto_sleep_timer", sleepTimerPreferenceStore.data) { it.autoSleepTimerEnabled.onOff() }
-    report("library_layout", gridModeStore.data) {
+    report("cover_colors", coverColorsStore) { it.onOff() }
+    report("skip_amount", seekTimeStore) { it.inWholeSeconds.toString() }
+    report("auto_rewind", autoRewindAmountStore) { it.inWholeSeconds.toString() }
+    report("lock_screen_slider", lockScreenSliderStore) { it.onOff() }
+    report("auto_sleep_timer", sleepTimerPreferenceStore) { it.autoSleepTimerEnabled.onOff() }
+    report("library_layout", gridModeStore) {
       when (it) {
         GridMode.FOLLOW_DEVICE -> "follow_device"
         GridMode.LIST -> "list"
@@ -75,13 +75,13 @@ class SettingsUserProperties(
     }
   }
 
-  private fun <T> report(
+  private fun <T : Any> report(
     name: String,
-    values: Flow<T>,
+    setting: Setting<T>,
     value: (T) -> String,
   ) {
     scope.launch {
-      values.map(value).distinctUntilChanged().collect {
+      setting.flow.filterNotNull().map(value).distinctUntilChanged().collect {
         analytics.setUserProperty(name, it)
       }
     }

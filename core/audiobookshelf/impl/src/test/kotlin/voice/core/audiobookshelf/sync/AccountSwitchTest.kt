@@ -55,6 +55,7 @@ import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class AccountSwitchTest {
@@ -147,7 +148,7 @@ class AccountSwitchTest {
           books,
           PlaybackCoordinator(state, mockk(relaxUnitFun = true)),
           mockk { coEvery { applyIfLoaded(any()) } returns null },
-          LastPlaybackSpeedStore(MemoryDataStore(1F)),
+          LastPlaybackSpeedStore(Setting(1F)),
         ),
         accounts,
       ),

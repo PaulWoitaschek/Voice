@@ -7,6 +7,7 @@ dependencies {
   implementation(libs.appCompat)
   api(projects.core.data.api)
   api(projects.core.datastore)
+  api(projects.core.settings)
   implementation(projects.core.initializer)
   implementation(projects.core.strings)
   implementation(libs.lifecycle.compose)

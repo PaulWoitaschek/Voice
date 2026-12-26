@@ -26,6 +26,24 @@ feature flags, localized strings, and shared Compose UI and theming.
 
 See [Playback and sync](playback.md) for command rules, live state and progress from other devices.
 
+### User settings
+
+[`:core:settings`](../core/settings/src/main/kotlin/voice/core/settings) keeps DataStore behind `Setting<T>`.
+Define each preference in the module that owns it. Keep its file name, serializer and default.
+Use [SeekTimeStore](../core/playback/api/src/main/kotlin/voice/core/playback/SeekTimeStore.kt) as an example.
+Contribute the singleton to `Set<Setting<*>>` so Voice starts all reads in parallel at startup.
+
+- Observe `flow` on screen. Its value is null until the first read or edit.
+- Use `await()` when a command needs a value before the first read completes.
+- After loading, read and assign `value` directly. Changes take effect immediately.
+  Voice saves each setting in the background. Rapid changes can share a single write.
+- In tests, use `Setting(initialValue)` for a setting that already has a value.
+
+Keep data with its own write rules, such as the current book or a server account, in its existing store.
+Audiobookshelf stores its download settings with the device ID. Its initializer starts both reads.
+[PreferencesStore](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/account/AccountStore.kt)
+uses a separate `Setting` for each field. Each write preserves the other fields.
+
 ### Features
 
 `:features:*` modules are screen- or flow-based. Each owns its UI (Compose) and presentation logic and delegates to `:core` modules for data

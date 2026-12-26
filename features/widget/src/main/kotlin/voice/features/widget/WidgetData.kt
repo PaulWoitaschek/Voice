@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -71,8 +72,8 @@ class WidgetData(
 
   private val colorSettings: Flow<WidgetColorSettings> =
     combine(
-      themeColorSchemeStore.data,
-      coverColorsStore.data,
+      themeColorSchemeStore.flow.filterNotNull(),
+      coverColorsStore.flow.filterNotNull(),
       ::WidgetColorSettings,
     )
 
@@ -88,7 +89,7 @@ class WidgetData(
             },
             playing,
             refreshWhilePlaying(),
-            lastPlaybackSpeedStore.data,
+            lastPlaybackSpeedStore.flow.filterNotNull(),
           ) { book, playing, _, defaultSpeed ->
             if (book != null && playing) {
                 // product: the stored position lags behind while playing

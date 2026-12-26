@@ -1,67 +1,28 @@
 package voice.core.ui
 
-import android.app.Application
-import android.content.SharedPreferences
-import androidx.core.content.edit
-import androidx.datastore.core.DataMigration
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.io.File
-import voice.core.datastore.VoiceDataStoreFactory
+import dev.zacsweers.metro.binding
+import voice.core.settings.Setting
+import voice.core.settings.SettingFactory
 
 @SingleIn(AppScope::class)
-class ThemeModeStore(store: DataStore<ThemeMode>) : DataStore<ThemeMode> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Setting<*>>())
+class ThemeModeStore(setting: Setting<ThemeMode>) : Setting<ThemeMode> by setting {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
-    application: Application,
-    sharedPreferences: SharedPreferences,
+    factory: SettingFactory,
   ) : this(
-    factory.create(
+    factory.fromLegacyBoolean(
       serializer = ThemeMode.serializer(),
       fileName = "themeMode",
       defaultValue = ThemeMode.FollowSystem,
-      migrations =
-        listOf(
-          LegacyDarkThemeMigration(application, sharedPreferences),
-        ),
-    ),
+      legacyKey = "darkTheme",
+    ) {
+      if (it) ThemeMode.Dark else ThemeMode.Light
+    },
   )
-}
-
-private class LegacyDarkThemeMigration(
-  application: Application,
-  private val sharedPreferences: SharedPreferences,
-) : DataMigration<ThemeMode> {
-
-  private val oldDataStoreFile =
-    File(application.applicationContext.filesDir, "datastore/darkTheme")
-
-  override suspend fun cleanUp() {
-    oldDataStoreFile.delete()
-    sharedPreferences.edit {
-      remove("darkTheme")
-    }
-  }
-
-  override suspend fun migrate(currentData: ThemeMode): ThemeMode {
-    val legacyValue =
-      when {
-        oldDataStoreFile.exists() -> oldDataStoreFile.readText().trim().toBooleanStrictOrNull()
-        sharedPreferences.contains("darkTheme") -> sharedPreferences.getBoolean("darkTheme", false)
-        else -> null
-      }
-    return when (legacyValue) {
-      true -> ThemeMode.Dark
-      false -> ThemeMode.Light
-      null -> currentData
-    }
-  }
-
-  override suspend fun shouldMigrate(currentData: ThemeMode): Boolean {
-    return oldDataStoreFile.exists() || sharedPreferences.contains("darkTheme")
-  }
 }

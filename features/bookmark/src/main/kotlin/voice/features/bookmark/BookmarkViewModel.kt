@@ -89,9 +89,8 @@ class BookmarkViewModel(
     // platform: saved, so that the editor does not open again once the screen comes back after
     // process death
     var openedEditorFromNavigation by rememberSaveable { mutableStateOf(false) }
-    val defaultSpeed = remember { lastPlaybackSpeedStore.data }.collectAsState(initial = null).value
-    val historyTabOpen =
-      remember { historyTabOpenStore.data }.collectAsState(initial = null).value ?: return null
+    val defaultSpeed = lastPlaybackSpeedStore.flow.collectAsState().value
+    val historyTabOpen = historyTabOpenStore.flow.collectAsState().value ?: return null
     val persistedBook =
       remember(bookId) { bookRepository.flow(bookId) }
         .collectAsState(initial = null)
@@ -195,9 +194,7 @@ class BookmarkViewModel(
 
   internal fun onTabChange(tab: BookmarkTab) {
     pickedTab = tab
-    scope.launch {
-      historyTabOpenStore.updateData { tab == BookmarkTab.History }
-    }
+    historyTabOpenStore.value = tab == BookmarkTab.History
   }
 
   internal fun onSortChange(sort: BookmarkSort) {

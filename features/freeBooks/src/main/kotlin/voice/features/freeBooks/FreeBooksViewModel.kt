@@ -63,7 +63,7 @@ class FreeBooksViewModel(
 
   @Composable
   internal fun viewState(): FreeBooksViewState {
-    val language = remember { languageStore.data }.collectAsState(initial = null).value
+    val language = languageStore.flow.collectAsState().value
     val inLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
     val sample = remember { samplePlayer.state }.collectAsState().value
     val search = search()
@@ -142,11 +142,9 @@ class FreeBooksViewModel(
   }
 
   internal fun onLanguageSelect(language: FreeBookLanguage) {
-    scope.launch {
-      if (languageStore.data.first() == language) return@launch
-      val _ = languageStore.updateData { language }
-      analytics.event("free_books_language", mapOf("language" to language.code))
-    }
+    if (languageStore.value == language) return
+    languageStore.value = language
+    analytics.event("free_books_language", mapOf("language" to language.code))
   }
 
   internal fun onBookClick(identifier: String) {

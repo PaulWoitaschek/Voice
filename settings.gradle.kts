@@ -148,3 +148,5 @@ include(":core:datastore")
 include(":core:freebooks")
 
 include(":features:freeBooks")
+
+include(":core:settings")

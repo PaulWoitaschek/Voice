@@ -1,6 +1,5 @@
 package voice.features.playbackScreen
 
-import androidx.datastore.core.DataStore
 import app.cash.turbine.test
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -21,15 +20,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -58,12 +53,13 @@ import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlaybackError
 import voice.core.playback.PlaybackFailure
 import voice.core.playback.PlayerController
-import voice.core.playback.SeekSettingsLoader
+import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.ListeningHistoryRecorder
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.settings.Setting
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerMode.TimedWithDuration
@@ -95,8 +91,7 @@ class BookPlayViewModelTest {
       scope = scope,
       tally = mockk(relaxUnitFun = true),
     )
-  private val sleepTimerDataStore =
-    MemoryDataStore(SleepTimerPreference.Default.copy(duration = 5.minutes))
+  private val timer = Setting(SleepTimerPreference.Default.copy(duration = 5.minutes))
   private val book = book()
   private val sleepTimer =
     mockk<SleepTimer> {
@@ -112,9 +107,7 @@ class BookPlayViewModelTest {
             when (val mode = firstArg<SleepTimerMode>()) {
               is TimedWithDuration -> SleepTimerState.Enabled.WithDuration(mode.duration)
               SleepTimerMode.TimedWithDefault ->
-                SleepTimerState.Enabled.WithDuration(
-                  runBlocking { sleepTimerDataStore.data.first() }.duration,
-                )
+                SleepTimerState.Enabled.WithDuration(timer.value.duration)
               SleepTimerMode.EndOfChapter -> SleepTimerState.Enabled.WithEndOfChapter
             }
         }
@@ -180,15 +173,13 @@ class BookPlayViewModelTest {
     yield()
     assertDialogSleepTime(5.minutes)
 
-    suspend fun incrementAndAssert(time: Duration) {
+    fun incrementAndAssert(time: Duration) {
       viewModel.incrementSleepTime()
-      yield()
       assertDialogSleepTime(time)
     }
 
-    suspend fun decrementAndAssert(time: Duration) {
+    fun decrementAndAssert(time: Duration) {
       viewModel.decrementSleepTime()
-      yield()
       assertDialogSleepTime(time)
     }
 
@@ -214,9 +205,9 @@ class BookPlayViewModelTest {
   @Test
   fun sleepTimerSettingFixedValue() = scope.runTest {
     viewModel.toggleSleepTimer()
+    runCurrent()
     viewModel.onAcceptSleepTime(10.minutes)
-    assertEquals(expected = 5.minutes, actual = sleepTimerDataStore.data.first().duration)
-    yield()
+    assertEquals(expected = 5.minutes, actual = timer.value.duration)
     verify(exactly = 1) {
       sleepTimer.enable(TimedWithDuration(10.minutes))
     }
@@ -228,6 +219,7 @@ class BookPlayViewModelTest {
   @Test
   fun deactivateSleepTimer() = scope.runTest {
     viewModel.toggleSleepTimer()
+    runCurrent()
     viewModel.onAcceptSleepTime(10.minutes)
     viewModel.toggleSleepTimer()
     yield()
@@ -241,15 +233,15 @@ class BookPlayViewModelTest {
   @Test
   fun `the 30-minute preset sets the automatic minutes to 30`() = scope.runTest {
     viewModel.toggleSleepTimer()
-    viewModel.onAcceptSleepTime(30.minutes)
     runCurrent()
+    viewModel.onAcceptSleepTime(30.minutes)
 
-    assertEquals(expected = 30.minutes, actual = sleepTimerDataStore.data.first().autoSleepDuration)
+    assertEquals(expected = 30.minutes, actual = timer.value.autoSleepDuration)
   }
 
   @Test
   fun `the custom time of 25 minutes sets the automatic minutes to 25`() = scope.runTest {
-    sleepTimerDataStore.updateData { it.copy(duration = 25.minutes) }
+    timer.value = timer.value.copy(duration = 25.minutes)
     viewModel.toggleSleepTimer()
     runCurrent()
     val customTime =
@@ -257,33 +249,31 @@ class BookPlayViewModelTest {
         .viewState
         .customSleepTime
     viewModel.onAcceptSleepTime(customTime)
-    runCurrent()
 
     assertEquals(
       expected = 25.minutes,
-      actual = sleepTimerDataStore.data.first().autoSleepDuration,
+      actual = timer.value.autoSleepDuration,
     )
   }
 
   @Test
   fun `the 30-minute preset, then plus to 25 and the sheet closed without a start, sets the automatic minutes to 25`() =
     scope.runTest {
-      sleepTimerDataStore.updateData { it.copy(duration = 24.minutes) }
+      timer.value = timer.value.copy(duration = 24.minutes)
       viewModel.toggleSleepTimer()
-      viewModel.onAcceptSleepTime(30.minutes)
       runCurrent()
+      viewModel.onAcceptSleepTime(30.minutes)
       viewModel.toggleSleepTimer()
       runCurrent()
 
       viewModel.toggleSleepTimer()
       runCurrent()
       viewModel.incrementSleepTime()
-      runCurrent()
       viewModel.dismissDialog()
 
       assertEquals(
         expected = 25.minutes,
-        actual = sleepTimerDataStore.data.first().autoSleepDuration,
+        actual = timer.value.autoSleepDuration,
       )
     }
 
@@ -293,58 +283,52 @@ class BookPlayViewModelTest {
       viewModel.toggleSleepTimer()
       runCurrent()
       viewModel.decrementSleepTime()
-      runCurrent()
       viewModel.dismissDialog()
 
       assertEquals(
         expected = 4.minutes,
-        actual = sleepTimerDataStore.data.first().autoSleepDuration,
+        actual = timer.value.autoSleepDuration,
       )
     }
 
   @Test
   fun `plus to 25, then the 30-minute preset, the custom time stays 25`() = scope.runTest {
-    sleepTimerDataStore.updateData { it.copy(duration = 24.minutes) }
+    timer.value = timer.value.copy(duration = 24.minutes)
     viewModel.toggleSleepTimer()
     runCurrent()
     viewModel.incrementSleepTime()
-    runCurrent()
     viewModel.onAcceptSleepTime(30.minutes)
-    runCurrent()
 
-    assertEquals(expected = 25.minutes, actual = sleepTimerDataStore.data.first().duration)
+    assertEquals(expected = 25.minutes, actual = timer.value.duration)
   }
 
   @Test
   fun `plus to 25, then the 30-minute preset, sets the automatic minutes to 30`() = scope.runTest {
-    sleepTimerDataStore.updateData { it.copy(duration = 24.minutes) }
+    timer.value = timer.value.copy(duration = 24.minutes)
     viewModel.toggleSleepTimer()
     runCurrent()
     viewModel.incrementSleepTime()
-    runCurrent()
     viewModel.onAcceptSleepTime(30.minutes)
-    runCurrent()
 
-    assertEquals(expected = 30.minutes, actual = sleepTimerDataStore.data.first().autoSleepDuration)
+    assertEquals(expected = 30.minutes, actual = timer.value.autoSleepDuration)
   }
 
   @Test
   fun `the 30-minute preset, then end of chapter, keeps the automatic minutes at 30`() =
     scope.runTest {
       viewModel.toggleSleepTimer()
-      viewModel.onAcceptSleepTime(30.minutes)
       runCurrent()
+      viewModel.onAcceptSleepTime(30.minutes)
       viewModel.toggleSleepTimer()
       runCurrent()
 
       viewModel.toggleSleepTimer()
       runCurrent()
       viewModel.onAcceptSleepAtEndOfChapter()
-      runCurrent()
 
       assertEquals(
         expected = 30.minutes,
-        actual = sleepTimerDataStore.data.first().autoSleepDuration,
+        actual = timer.value.autoSleepDuration,
       )
     }
 
@@ -495,13 +479,10 @@ class BookPlayViewModelTest {
 
   @Test
   fun `the first skip button shows the saved interval`() = scope.runTest {
+    val interval = MutableStateFlow<Duration?>(null)
     val skip =
-      mockk<DataStore<Duration>> {
-        every { data } returns
-          flow {
-            delay(1.seconds)
-            emit(17.seconds)
-          }
+      mockk<Setting<Duration>> {
+        every { flow } returns interval
       }
     val viewModel = viewModel(seekTimeStore = skip)
     backgroundScope
@@ -510,7 +491,7 @@ class BookPlayViewModelTest {
         assertNull(awaitItem())
         runCurrent()
         expectNoEvents()
-        advanceTimeBy(1.seconds)
+        interval.value = 17.seconds
         assertEquals(17.seconds, awaitItem()!!.skipAmount)
       }
   }
@@ -640,10 +621,9 @@ class BookPlayViewModelTest {
 
   @Test
   fun `times picked in the player show again when a player opens again`() = scope.runTest {
-    val playerTimes = MemoryDataStore(PlayerTimes())
+    val playerTimes = Setting(PlayerTimes())
     val picked = PlayerTimes(bookTimeListened = true, bookRealTimeLeft = true, seekBarLength = true)
     viewModel(playerTimes = playerTimes).onTimesChange { picked }
-    runCurrent()
 
     backgroundScope
       .launchStartedMolecule {
@@ -657,16 +637,15 @@ class BookPlayViewModelTest {
 
   @Test
   fun `two quick taps on different times keep both choices`() = scope.runTest {
-    val playerTimes = MemoryDataStore(PlayerTimes())
+    val playerTimes = Setting(PlayerTimes())
     val viewModel = viewModel(playerTimes = playerTimes)
 
     viewModel.onTimesChange { it.copy(bookTimeListened = !it.bookTimeListened) }
     viewModel.onTimesChange { it.copy(bookRealTimeLeft = !it.bookRealTimeLeft) }
-    runCurrent()
 
     assertEquals(
       expected = PlayerTimes(bookTimeListened = true, bookRealTimeLeft = true),
-      actual = playerTimes.data.first(),
+      actual = playerTimes.value,
     )
   }
 
@@ -1094,8 +1073,8 @@ class BookPlayViewModelTest {
     library: List<Book> = listOf(book),
     navigator: Navigator = mockk(),
     unavailableBooks: Set<BookId> = emptySet(),
-    playerTimes: MemoryDataStore<PlayerTimes> = MemoryDataStore(PlayerTimes()),
-    seekTimeStore: DataStore<Duration> = MemoryDataStore(20.seconds),
+    playerTimes: Setting<PlayerTimes> = Setting(PlayerTimes()),
+    seekTimeStore: Setting<Duration> = Setting(20.seconds),
   ): BookPlayViewModel {
     return BookPlayViewModel(
       bookRepository =
@@ -1121,13 +1100,8 @@ class BookPlayViewModelTest {
       bookmarkRepository = bookmarkRepository,
       volumeGainFormatter = VolumeGainFormatter(),
       batteryOptimization = batteryOptimization,
-      sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerDataStore),
-      seekSettingsLoader =
-        SeekSettingsLoader(
-          scope.backgroundScope,
-          seekTimeStore,
-          MemoryDataStore(2.seconds),
-        ),
+      sleepTimerPreferenceStore = SleepTimerPreferenceStore(timer),
+      seekTimeStore = SeekTimeStore(seekTimeStore),
       bookId = book.id,
       audioSeriesRefresh = mockk(relaxUnitFun = true),
       dispatcherProvider =
@@ -1143,7 +1117,7 @@ class BookPlayViewModelTest {
         serverLibrary.apply {
           every { this@apply.unavailableBooks } returns flowOf(unavailableBooks)
         },
-      lastPlaybackSpeedStore = LastPlaybackSpeedStore(MemoryDataStore(lastPlaybackSpeed)),
+      lastPlaybackSpeedStore = LastPlaybackSpeedStore(Setting(lastPlaybackSpeed)),
       playerTimesStore = PlayerTimesStore(playerTimes),
       analytics = analytics,
     )

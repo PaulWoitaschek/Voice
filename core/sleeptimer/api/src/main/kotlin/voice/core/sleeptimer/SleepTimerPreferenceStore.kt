@@ -1,18 +1,21 @@
 package voice.core.sleeptimer
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.datastore.VoiceDataStoreFactory
+import dev.zacsweers.metro.binding
+import voice.core.settings.Setting
+import voice.core.settings.SettingFactory
 
 @SingleIn(AppScope::class)
-class SleepTimerPreferenceStore(store: DataStore<SleepTimerPreference>) :
-  DataStore<SleepTimerPreference> by store {
+@ContributesIntoSet(AppScope::class, binding = binding<Setting<*>>())
+class SleepTimerPreferenceStore(setting: Setting<SleepTimerPreference>) :
+  Setting<SleepTimerPreference> by setting {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: SettingFactory,
   ) : this(
     factory.create(
       serializer = SleepTimerPreference.serializer(),

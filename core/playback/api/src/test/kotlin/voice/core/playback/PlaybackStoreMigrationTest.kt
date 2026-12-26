@@ -10,13 +10,11 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
-import voice.core.datastore.DurationInSecondsSerializer
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.settings.SettingFactory
 
 @RunWith(AndroidJUnit4::class)
 class PlaybackStoreMigrationTest {
@@ -24,10 +22,8 @@ class PlaybackStoreMigrationTest {
   private val application: Application = ApplicationProvider.getApplicationContext()
   private val sharedPreferences: SharedPreferences =
     application.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-  private val factory = VoiceDataStoreFactory(Json.Default, application)
-
-  private suspend fun TestScope.load() =
-    SeekSettingsLoader(backgroundScope, factory, sharedPreferences).await()
+  private val TestScope.factory
+    get() = SettingFactory(backgroundScope, application, sharedPreferences, Json.Default)
 
   @Test
   fun `existing files keep their names and values in seconds`() = runTest {
@@ -40,23 +36,10 @@ class PlaybackStoreMigrationTest {
     skip.writeText("13")
     rewind.writeText("0")
 
-    val settings = load()
-    assertEquals(13.seconds, settings.seekTime.value)
-    assertEquals(0.seconds, settings.autoRewind.value)
-  }
-
-  @Test
-  fun `edits write whole seconds to the existing files`() = runTest {
-    val skip = factory.create(DurationInSecondsSerializer, 20.seconds, "seekTime")
-    val rewind = factory.create(DurationInSecondsSerializer, 2.seconds, "autoRewind")
-    val settings = SeekSettingsLoader(backgroundScope, skip, rewind).await()
-    settings.seekTime.value = 37.seconds
-    settings.autoRewind.value = 0.seconds
-
-    val _ = skip.data.first { it == 37.seconds }
-    val _ = rewind.data.first { it == 0.seconds }
-    assertEquals("37", File(application.filesDir, "datastore/seekTime").readText())
-    assertEquals("0", File(application.filesDir, "datastore/autoRewind").readText())
+    val seekTime = SeekTimeStore(factory)
+    val autoRewind = AutoRewindAmountStore(factory)
+    assertEquals(13.seconds, seekTime.await())
+    assertEquals(0.seconds, autoRewind.await())
   }
 
   @Test
@@ -68,9 +51,10 @@ class PlaybackStoreMigrationTest {
     File(directory, "seekTime").writeText("invalid")
     File(directory, "autoRewind").writeText("6")
 
-    val settings = load()
-    assertEquals(20.seconds, settings.seekTime.value)
-    assertEquals(6.seconds, settings.autoRewind.value)
+    val seekTime = SeekTimeStore(factory)
+    val autoRewind = AutoRewindAmountStore(factory)
+    assertEquals(20.seconds, seekTime.await())
+    assertEquals(6.seconds, autoRewind.await())
     assertEquals("invalid", File(directory, "seekTime").readText())
   }
 
@@ -80,7 +64,7 @@ class PlaybackStoreMigrationTest {
 
     assertEquals(
       expected = 15.seconds,
-      actual = load().seekTime.value,
+      actual = SeekTimeStore(factory).await(),
     )
     assertEquals(expected = false, actual = sharedPreferences.contains("SEEK_TIME"))
   }
@@ -91,16 +75,17 @@ class PlaybackStoreMigrationTest {
 
     assertEquals(
       expected = 5.seconds,
-      actual = load().autoRewind.value,
+      actual = AutoRewindAmountStore(factory).await(),
     )
     assertEquals(expected = false, actual = sharedPreferences.contains("AUTO_REWIND"))
   }
 
   @Test
   fun `defaults are used when SharedPreferences empty`() = runTest {
-    val settings = load()
-    assertEquals(20.seconds, settings.seekTime.value)
-    assertEquals(2.seconds, settings.autoRewind.value)
+    val seekTime = SeekTimeStore(factory)
+    val autoRewind = AutoRewindAmountStore(factory)
+    assertEquals(20.seconds, seekTime.await())
+    assertEquals(2.seconds, autoRewind.await())
   }
 
   @Test
@@ -109,9 +94,10 @@ class PlaybackStoreMigrationTest {
       putInt("SEEK_TIME", 15)
       putInt("AUTO_REWIND", 5)
     }
-    val settings = load()
-    assertEquals(15.seconds, settings.seekTime.value)
-    assertEquals(5.seconds, settings.autoRewind.value)
+    val seekTime = SeekTimeStore(factory)
+    val autoRewind = AutoRewindAmountStore(factory)
+    assertEquals(15.seconds, seekTime.await())
+    assertEquals(5.seconds, autoRewind.await())
     assertEquals(false, sharedPreferences.contains("SEEK_TIME"))
     assertEquals(false, sharedPreferences.contains("AUTO_REWIND"))
   }
@@ -122,7 +108,7 @@ class PlaybackStoreMigrationTest {
 
     assertEquals(
       expected = 20.seconds,
-      actual = load().seekTime.value,
+      actual = SeekTimeStore(factory).await(),
     )
     assertEquals(expected = true, actual = sharedPreferences.contains("OTHER_KEY"))
   }

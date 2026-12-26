@@ -6,7 +6,6 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.IOException
-import kotlinx.coroutines.flow.first
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.isStreamed
@@ -52,7 +51,7 @@ class RemoteProgressImpl(
       val _ = saveProgress {
         val defaultSpeed =
           if (unloaded.values.any { it.book.content.needsFolderSpeed })
-            lastPlaybackSpeedStore.data.first()
+            lastPlaybackSpeedStore.await()
           else null
         bookRepository.updateBooks(unloaded.keys) { current ->
           val position = unloaded.getValue(current.id)
