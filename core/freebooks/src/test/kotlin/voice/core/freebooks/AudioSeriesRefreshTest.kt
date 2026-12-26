@@ -679,6 +679,7 @@ class AudioSeriesRefreshTest {
           season = (number - 1) % 2 + 1,
         )
       },
+      serial = false,
     )
 
   private suspend fun addSeries(
@@ -778,6 +779,7 @@ class AudioSeriesRefreshTest {
         null,
         null,
         feed.episodes + stories(5).episodes.last().copy(name = "Special", season = null),
+        serial = false,
       )
     coEvery { host.preview(personalUrl) } returns RssPreview.Ready(updated)
     assertEquals(RssChanges(0, 0, 1), rss.refresh(id.rssFeedId!!))
@@ -799,6 +801,7 @@ class AudioSeriesRefreshTest {
         null,
         null,
         listOf(FreeBookChapter("https://elsewhere.test/1.mp3", "Story 1", 1.hours, 42)),
+        serial = false,
       )
     assertFalse(rss.replace(first.rssFeedId!!, other))
     assertEquals(stored, store.data.first())
@@ -855,7 +858,7 @@ class AudioSeriesRefreshTest {
       val next = stories(6).episodes.toMutableList()
       next[4] = next[4].copy(season = 3)
       coEvery { host.preview(personalUrl) } returns
-        RssPreview.Ready(RssFeed(personalUrl, feed.title, null, null, next))
+        RssPreview.Ready(RssFeed(personalUrl, feed.title, null, null, next, serial = false))
       assertEquals(RssChanges(1, 0, 1), rss.refresh(source))
       assertEquals(3, contentRepo.get(book)!!.chapters.size)
       val current = rss.catalog(source)!!
@@ -873,7 +876,7 @@ class AudioSeriesRefreshTest {
     val next = stories(5).episodes.toMutableList()
     next[4] = next[4].copy(season = 3)
     coEvery { host.preview(personalUrl) } returns
-      RssPreview.Ready(RssFeed(personalUrl, feed.title, null, null, next))
+      RssPreview.Ready(RssFeed(personalUrl, feed.title, null, null, next, serial = false))
     assertEquals(RssChanges(0, 1, 0), rss.refresh(id))
     val current = rss.catalog(id)!!
     val before = contentRepo.all()
@@ -951,6 +954,53 @@ class AudioSeriesRefreshTest {
       updated,
       Json.decodeFromString<Map<String, StoredAudioSeries>>(Json.encodeToString(updated)),
     )
+  }
+
+  @Test
+  fun `a different recording of episode three stays available without reopening the season`() =
+    runTest {
+      val chapter = FreeBookChapter("https://example.org/3", "Mia (S02F03)", 1.hours, 42, "first")
+      fun feed(episodes: List<FreeBookChapter>) =
+        RssFeed(personalUrl, "Mia", null, null, episodes, serial = false)
+      val part = feed(listOf(chapter))
+      val book =
+        rss
+          .save(
+            RssCatalog(part),
+            RssChoice(part.episodes, scope = RssFollow("Mia", 2), follow = true),
+          )
+          .single()
+      val id = book.rssFeedId!!
+      val finished = contentRepo.get(book)!!.copy(status = BookCategory.FINISHED)
+      contentRepo.put(finished)
+      val second = chapter.copy(url = "https://example.org/new", guid = "second")
+      coEvery { host.preview(personalUrl) } returns RssPreview.Ready(feed(listOf(second)))
+      repeat(2) {
+        val _ = rss.refresh(id)
+      }
+      assertEquals(finished, contentRepo.get(book))
+      val source = rss.catalog(id)!!
+      assertEquals(1, source.feed.episodes.count { it.url !in source.owners })
+      val fourth =
+        chapter.copy(url = "https://example.org/4", guid = "fourth", name = "Mia (S02F04)")
+      coEvery { host.preview(personalUrl) } returns RssPreview.Ready(feed(listOf(second, fourth)))
+      val _ = rss.refresh(id)
+      assertEquals(2, contentRepo.get(book)!!.chapters.size)
+      assertEquals(fourth.url, store.episodeUrl(contentRepo.get(book)!!.currentChapter.value))
+    }
+
+  @Test
+  fun `failing to add a season or replace a link keeps the saved source and follows`() = runTest {
+    val id = addSeries(stories(4), season = 1).rssFeedId!!
+    val source = rss.catalog(id)!!
+    val previous = store.data.first()
+    coEvery { chapterRepo.put(any<List<Chapter>>()) } throws
+      android.database.sqlite.SQLiteFullException()
+    val choice = RssChoice(source.feed.episodes, scope = RssFollow("Stories"), follow = true)
+    assertTrue(rss.save(source, choice).isEmpty())
+    assertEquals(previous, store.data.first())
+    assertFalse(rss.replace(id, stories(6, "https://example.org/new?secret=two")))
+    assertEquals(previous, store.data.first())
   }
 
   private fun withoutEpisode3() = fullEpisodes(5).filter { it.number != 3 }.toTypedArray()

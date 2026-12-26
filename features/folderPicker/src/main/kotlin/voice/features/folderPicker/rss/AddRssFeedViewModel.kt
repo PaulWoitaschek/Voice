@@ -57,10 +57,13 @@ class AddRssFeedViewModel(
   internal var replacing by mutableStateOf(false)
     private set
 
-  internal var saveFailed by mutableStateOf(false)
-    private set
+  internal enum class Message {
+    SaveFailed,
+    RefreshFailed,
+    Saved,
+  }
 
-  internal var failed by mutableStateOf(false)
+  internal var message by mutableStateOf<Message?>(null)
     private set
 
   internal var changes by mutableStateOf<RssChanges?>(null)
@@ -91,8 +94,7 @@ class AddRssFeedViewModel(
   }
 
   internal fun clearMessage() {
-    failed = false
-    saveFailed = false
+    message = null
     changes = null
   }
 
@@ -146,9 +148,13 @@ class AddRssFeedViewModel(
     val id = catalog?.sourceId ?: return
     run {
       changes = library.refresh(id)
-      failed = changes == null
-      if (!failed) catalog = library.catalog(id) ?: catalog
+      if (changes == null) message = Message.RefreshFailed else reload(id)
     }
+  }
+
+  private suspend fun reload(id: String) {
+    catalog = library.catalog(id) ?: catalog
+    if (sources.isNotEmpty()) sources = library.sources()
   }
 
   internal fun replaceLink() {
@@ -161,7 +167,7 @@ class AddRssFeedViewModel(
     val id = catalog?.sourceId ?: return
     run {
       if (library.replace(id, feed)) {
-        catalog = library.catalog(id)
+        reload(id)
         edit("")
         replacing = false
       } else result = RssPreview.Unavailable
@@ -173,8 +179,10 @@ class AddRssFeedViewModel(
     run {
       val ids = library.save(preview, choice)
       if (ids.isEmpty()) {
-        saveFailed = true
-        failed = true
+        message = Message.SaveFailed
+      } else if (preview.sourceId != null && choice.episodes.all { it.url in preview.owners }) {
+        catalog = library.catalog(requireNotNull(preview.sourceId)) ?: preview
+        message = Message.Saved
       } else {
         additions.added(ids.first(), choice.scope?.series?.takeIf { ids.size > 1 })
         when (destination.origin) {

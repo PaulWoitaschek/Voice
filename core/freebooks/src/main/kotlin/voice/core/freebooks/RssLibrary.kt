@@ -88,6 +88,7 @@ class RssLibrary(
       },
       rss.follows,
       books.filter { it.custom.hidden }.mapTo(mutableSetOf()) { it.id },
+      books.mapNotNull { book -> book.content.season()?.let { it to book.id } }.toMap(),
     )
   }
 
@@ -146,9 +147,15 @@ class RssLibrary(
 
   private suspend fun update(id: String, feed: RssFeed, before: StoredAudioSeries): RssChanges? {
     val old = before.rss ?: return null
-    val stored = snapshot(id, feed, before)
-    val rss = requireNotNull(stored.rss)
-    if (before.feedUrl != feed.url && rss.episodes.none { it.url in old.urls }) return null
+    val fresh = snapshot(id, feed, before)
+    val current = requireNotNull(fresh.rss)
+    val incoming = current.episodes.mapTo(mutableSetOf()) { it.url }
+    if (before.feedUrl != feed.url && incoming.none { it in old.urls }) return null
+    // guard: an alternate recording can take the number of a saved episode the host dropped
+    val owned = contents.all().filter { it.id.rssFeedId == id }.flatMap { it.chapters }.toSet()
+    val missing = old.episodes.filter { it.url !in incoming && ChapterId(it.url) in owned }
+    val rss = current.copy(episodes = current.episodes + missing)
+    val stored = fresh.copy(rss = rss)
     val stories =
       RssFeed(feed.url, feed.title, feed.author, feed.coverUrl, rss.episodes, feed.serial).stories()
     val (followed, remaining) =
@@ -216,7 +223,8 @@ class RssLibrary(
     for (story in stories) {
       val season = story.season
       val series = story.series
-      val target = appendTo ?: books.values.find { it.matches(story) }?.id
+      val scope = if (season != null && series != null) RssFollow(series, season) else null
+      val target = appendTo ?: scope?.let { books.values.find { it.season() == scope }?.id }
       val parts = story.episodes.distinctBy { it.url }.filter { it.url !in owners }
       if (parts.isEmpty()) {
         target?.let { ids.add(it) } ?: story.episodes.mapNotNullTo(ids) { owners[it.url] }
@@ -234,32 +242,50 @@ class RssLibrary(
           } else story.title
         val book =
           FreeBook("rss/$id/" + Uuid.random(), name, rss.author, stored.feedUrl, stored.coverUrl)
-        if (series != null && season != null) seasons[book.id] = RssFollow(series, season)
+        if (scope != null) seasons[book.id] = scope
         new.add(FreeBookDetail(book, parts))
         ids.add(book.id)
       }
     }
     if (books.isEmpty() && new.isEmpty()) return null
+    val key = "rss/$id"
+    val previous = store.data.first()[key]
     try {
-      store.updateData { it + ("rss/$id" to stored) }
+      store.updateData { it + (key to stored) }
+      var success = false
       try {
         library.addBooks(new, seasons)
         for ((bookId, chapters) in additions) {
           if (!updates.update(bookId, chapters, catalogSeries = null)) return null
         }
-      } catch (_: SQLiteFullException) {
-        if (books.isEmpty()) store.updateData { it - "rss/$id" }
-        return null
+        success = true
+      } finally {
+        if (!success) {
+          val prior = previous?.rss
+          val applied = contents.all().filter { it.id.rssFeedId == id }.flatMap { it.chapters }
+          val keep =
+            applied.mapTo(mutableSetOf()) { it.value }.filter { it !in prior?.urls.orEmpty() }
+          // guard: a book already saved before another failed still needs its episode addresses
+          val restored =
+            if (previous != null && prior != null && keep.isNotEmpty()) {
+              previous.copy(
+                rss = prior.copy(urls = prior.urls + rss.urls.filterKeys { it in keep }),
+              )
+            } else previous
+          store.updateData { if (restored == null) it - key else it + (key to restored) }
+        }
       }
+    } catch (_: SQLiteFullException) {
+      return null
     } catch (_: IOException) {
       return null
     }
     return Result(ids.toList(), additions.values.sumOf { it.size }, new.size)
   }
 
-  private fun BookContent.matches(story: RssStory): Boolean =
-    story.series != null &&
-      story.season != null &&
-      metadata.series == story.series &&
-      metadata.part == story.season.toString()
+  private fun BookContent.season(): RssFollow? {
+    val series = metadata.series ?: return null
+    val part = metadata.part?.toIntOrNull() ?: return null
+    return RssFollow(series, part)
+  }
 }

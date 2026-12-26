@@ -91,8 +91,8 @@ internal fun RssReview(
   onRefresh: () -> Unit,
   onOpenBook: (BookId) -> Unit,
   onSave: (RssChoice) -> Unit,
-  appendTo: BookId? = null,
-  onReplace: (() -> Unit)? = null,
+  appendTo: BookId?,
+  onReplace: (() -> Unit)?,
 ) {
   val feed = catalog.feed
   val stories = remember(feed) { feed.stories() }
@@ -170,7 +170,7 @@ internal fun RssReview(
     },
   ) { padding ->
     BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-      val pinFollow = maxHeight >= 440.dp * LocalDensity.current.fontScale
+      val pinActions = maxHeight >= 440.dp * LocalDensity.current.fontScale
       key(page) {
         when (page) {
           is Page.Story ->
@@ -178,7 +178,7 @@ internal fun RssReview(
               catalog,
               page.books,
               page.fromPicker,
-              pinFollow,
+              pinActions,
               busy,
               ::pick,
               onOpenBook,
@@ -251,22 +251,29 @@ private fun SourceActions(onRefresh: () -> Unit, onReplace: (() -> Unit)?) {
 
 @Composable
 internal fun ReviewList(
+  pinActions: Boolean = true,
   actions: @Composable () -> Unit = {},
   content: LazyListScope.() -> Unit,
 ) {
+  val buttons =
+    @Composable {
+      Column(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        actions()
+      }
+    }
   Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
     LazyColumn(
       modifier = ReviewItemModifier.weight(1F).imePadding(),
       contentPadding = PaddingValues(vertical = 8.dp),
       verticalArrangement = Arrangement.spacedBy(2.dp),
-      content = content,
-    )
-    Column(
-      ReviewItemModifier.padding(vertical = 8.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      actions()
+      content()
+      if (!pinActions) item { buttons() }
     }
+    if (pinActions) Box(ReviewItemModifier) { buttons() }
   }
 }
 
@@ -410,6 +417,15 @@ private fun RssReviewPreview() {
       FreeBookChapter("episode$index", "$name (1/1)", 70.minutes, 0, season = index + 1)
     }
   VoiceTheme {
-    RssReview(RssCatalog(RssFeed("", "Babylon Berlin", "WDR", null, books)), false, {}, {}, {}, {})
+    RssReview(
+      RssCatalog(RssFeed("", "Babylon Berlin", "WDR", null, books, serial = false)),
+      false,
+      {},
+      {},
+      {},
+      {},
+      appendTo = null,
+      onReplace = null,
+    )
   }
 }

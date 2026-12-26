@@ -17,8 +17,10 @@ import voice.core.data.audioSeriesId
 import voice.core.freebooks.FreeBookChapter
 import voice.core.freebooks.RssAdditions
 import voice.core.freebooks.RssCatalog
+import voice.core.freebooks.RssChanges
 import voice.core.freebooks.RssChoice
 import voice.core.freebooks.RssFeed
+import voice.core.freebooks.RssFollow
 import voice.core.freebooks.RssLibrary
 import voice.core.freebooks.RssPreview
 import voice.core.freebooks.RssSource
@@ -39,6 +41,7 @@ class RssSourcesTest {
       "WDR",
       null,
       listOf(FreeBookChapter("https://example.org/audio", "First", 12.minutes, 2)),
+      serial = false,
     )
   private val saved = RssCatalog(feed, source.id, mapOf(id to "First"))
 
@@ -89,7 +92,7 @@ class RssSourcesTest {
     model.refresh()
     runCurrent()
     assertEquals(saved, model.catalog)
-    assertTrue(model.failed)
+    assertEquals(AddRssFeedViewModel.Message.RefreshFailed, model.message)
     coVerify(exactly = 0) {
       val _ = library.save(any(), any())
     }
@@ -118,6 +121,28 @@ class RssSourcesTest {
   }
 
   @Test
+  fun `a refresh updates the provider in the list and changing a follow stays in the source`() =
+    runTest {
+      val current = saved.copy(owners = mapOf(feed.episodes.single().url to id))
+      val renamed = source.copy(author = "Radio")
+      coEvery { library.sources() } returnsMany listOf(listOf(source), listOf(renamed))
+      coEvery { library.catalog(source.id) } returns current
+      coEvery { library.refresh(source.id) } returns RssChanges(0, 0, 0)
+      coEvery { library.save(any(), any()) } returns listOf(id)
+      val model = model(Destination.AddRssFeed(Origin.Default, sources = true))
+      runCurrent()
+      model.openSource(source.id)
+      runCurrent()
+      model.refresh()
+      runCurrent()
+      assertEquals(listOf(renamed), model.sources)
+      model.save(RssChoice(feed.episodes, scope = RssFollow("Radio", 2)))
+      runCurrent()
+      assertEquals(current, model.catalog)
+      verify(exactly = 0) { navigator.setRoot(any()) }
+    }
+
+  @Test
   fun `a failed save stays on the preview and an existing curated book opens directly`() = runTest {
     coEvery { library.preview(link) } returns RssPreview.Ready(feed)
     coEvery { library.save(any(), any()) } returns emptyList()
@@ -127,7 +152,7 @@ class RssSourcesTest {
     runCurrent()
     model.save(RssChoice(feed.episodes))
     runCurrent()
-    assertTrue(model.failed)
+    assertEquals(AddRssFeedViewModel.Message.SaveFailed, model.message)
     assertEquals(feed, model.catalog?.feed)
     model.back()
     val book = audioSeriesId("novel")

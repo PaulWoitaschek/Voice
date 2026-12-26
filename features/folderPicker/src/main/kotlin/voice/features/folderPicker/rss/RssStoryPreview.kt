@@ -44,7 +44,7 @@ internal fun StoryPreview(
   catalog: RssCatalog,
   books: List<RssStory>,
   fromPicker: Boolean,
-  pinFollow: Boolean,
+  pinActions: Boolean,
   busy: Boolean,
   onChoose: () -> Unit,
   onOpenBook: (BookId) -> Unit,
@@ -59,24 +59,37 @@ internal fun StoryPreview(
   val hasNew = episodes.any { it.url !in catalog.owners }
   val inherited = scope?.season != null && RssFollow(scope.series) in catalog.follows
   val follows = scope in catalog.follows || inherited
-  var follow by retain(scope) { mutableStateOf(scope != null && (follows || owners.isEmpty())) }
-  val owner = owners.singleOrNull()
+  fun seasonBook(story: RssStory) = series?.let { catalog.seasons[RssFollow(it, story.season)] }
+  val hasSeason = chosen.any { seasonBook(it) != null }
+  var follow by
+    retain(scope) {
+      mutableStateOf(scope != null && (follows || !hasSeason && owners.isEmpty()))
+    }
+  val owner = season?.let(::seasonBook) ?: owners.singleOrNull()
   val title = series ?: books.first().title
   val canSave = if (scope == null) hasNew && owners.isEmpty() else hasNew || follows != follow
 
   ReviewList(
+    pinActions = pinActions || scope == null,
     actions = {
       if (!fromPicker && catalog.feed.episodes.size > 1) {
         TextButton(onClick = onChoose, enabled = !busy) {
           Text(stringResource(StringsR.string.rss_choose))
         }
       }
-      if (pinFollow && scope != null) {
+      if (canSave && owner != null) {
+        TextButton(onClick = { onOpenBook(owner) }, enabled = !busy) {
+          Text(openLabel(catalog, owner))
+        }
+      }
+      if (scope != null && (hasNew || hasSeason || follows)) {
         FollowSelection(scope, follow, inherited) { follow = it }
       }
       when {
         canSave -> {
-          val count = chosen.count { story -> story.episodes.none { it.url in catalog.owners } }
+          val count = chosen.count { story ->
+            seasonBook(story) == null && story.episodes.any { it.url !in catalog.owners }
+          }
           OnboardingButton(
             text =
               if (count > 0)
@@ -88,11 +101,7 @@ internal fun StoryPreview(
         }
         owner != null -> {
           OnboardingButton(
-            text =
-              stringResource(
-                if (owner in catalog.hidden) StringsR.string.rss_show_open
-                else StringsR.string.rss_open,
-              ),
+            text = openLabel(catalog, owner),
             enabled = !busy,
             onClick = { onOpenBook(owner) },
           )
@@ -110,24 +119,16 @@ internal fun StoryPreview(
         Detail(summary(episodes, chapters = true))
       }
     }
-    if (scope != null) {
-      if (!fromPicker) {
-        item { SeriesOptions(books, season) { season = it } }
-      }
-      if (!pinFollow) item { FollowSelection(scope, follow, inherited) { follow = it } }
+    if (scope != null && !fromPicker) {
+      item { SeriesOptions(books, season) { season = it } }
     }
     if (scope == null || season != null) {
       itemsIndexed(episodes) { index, episode ->
         val id = catalog.owners[episode.url]
         ChapterRow(episode, index, episodes.size, catalog.books[id]) {
-          if (owners.size > 1 && id != null) {
+          if (id != null && id != owner) {
             TextButton(onClick = { onOpenBook(id) }) {
-              Text(
-                stringResource(
-                  if (id in catalog.hidden) StringsR.string.rss_show_open
-                  else StringsR.string.rss_open,
-                ),
-              )
+              Text(openLabel(catalog, id))
             }
           }
         }
@@ -135,6 +136,12 @@ internal fun StoryPreview(
     }
   }
 }
+
+@Composable
+private fun openLabel(catalog: RssCatalog, id: BookId): String =
+  stringResource(
+    if (id in catalog.hidden) StringsR.string.rss_show_open else StringsR.string.rss_open,
+  )
 
 @Composable
 private fun SeriesOptions(

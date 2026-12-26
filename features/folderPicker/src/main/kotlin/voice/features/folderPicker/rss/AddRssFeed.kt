@@ -61,6 +61,7 @@ import voice.core.ui.OnboardingButton
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
 import voice.core.ui.segmentedShape
+import voice.features.folderPicker.rss.AddRssFeedViewModel.Message
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
 
@@ -102,20 +103,19 @@ internal fun AddRssFeed(model: AddRssFeedViewModel) {
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         val changes = model.changes
         val message =
-          when {
-            model.failed ->
-              stringResource(
-                if (model.saveFailed) StringsR.string.rss_save_failed
-                else StringsR.string.rss_refresh_failed,
-              )
-            changes != null ->
-              stringResource(
-                StringsR.string.rss_changes,
-                changes.chapters,
-                changes.seasons,
-                changes.stories,
-              )
-            else -> null
+          when (model.message) {
+            Message.SaveFailed -> stringResource(StringsR.string.rss_save_failed)
+            Message.RefreshFailed -> stringResource(StringsR.string.rss_refresh_failed)
+            Message.Saved -> stringResource(StringsR.string.bookmark_saved)
+            null ->
+              if (changes != null)
+                stringResource(
+                  StringsR.string.rss_changes,
+                  changes.chapters,
+                  changes.seasons,
+                  changes.stories,
+                )
+              else null
           }
         LaunchedEffect(message) {
           if (message != null) {

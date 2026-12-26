@@ -26,6 +26,7 @@ class RssFeedTest {
           )
         }
       },
+      serial = false,
     )
 
   @Test
@@ -129,7 +130,7 @@ class RssFeedTest {
   }
 
   private fun collection(episodes: List<FreeBookChapter>) =
-    RssFeed(babylon.url, "Collection", null, null, episodes)
+    RssFeed(babylon.url, "Collection", null, null, episodes, serial = false)
 
   private fun chapters(vararg names: String) = names.mapIndexed { index, name ->
     FreeBookChapter(url("$index"), name, 20.minutes, 0)

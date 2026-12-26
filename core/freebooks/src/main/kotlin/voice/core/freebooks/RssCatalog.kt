@@ -12,6 +12,7 @@ data class RssCatalog(
   val owners: Map<String, BookId> = emptyMap(),
   val follows: Set<RssFollow> = emptySet(),
   val hidden: Set<BookId> = emptySet(),
+  val seasons: Map<RssFollow, BookId> = emptyMap(),
 )
 
 @Serializable

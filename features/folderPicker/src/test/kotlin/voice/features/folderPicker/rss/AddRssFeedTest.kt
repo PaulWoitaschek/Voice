@@ -47,6 +47,7 @@ class AddRssFeedTest {
       "WDR",
       null,
       listOf(FreeBookChapter("https://example.org/1", "First show", 20.minutes, 0)),
+      serial = false,
     )
 
   @Test
@@ -78,6 +79,7 @@ class AddRssFeedTest {
         null,
         null,
         feed.episodes + FreeBookChapter("https://example.org/2", "Second show", Duration.ZERO, 0),
+        serial = false,
       )
     enterLink(result = RssPreview.Ready(mixed))
     tap("Preview")

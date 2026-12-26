@@ -20,7 +20,7 @@ class RssFeed(
   val author: String?,
   val coverUrl: String?,
   val episodes: List<FreeBookChapter>,
-  val serial: Boolean = false,
+  val serial: Boolean,
 )
 
 data class RssStory(
@@ -36,9 +36,15 @@ fun RssFeed.stories(): List<RssStory> {
     .map { part(it, novel) }
     .groupBy { it.group }
     .flatMap { (group, parts) ->
-      val story = group?.story(parts)
-      if (story != null) listOf(story)
-      else parts.map { RssStory(it.episode.name.ifBlank { title }, listOf(it.episode)) }
+      val duplicates =
+        if (group?.season == null) emptySet()
+        else
+          parts.mapNotNull { it.number }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+      val (ambiguous, unique) = parts.partition { it.number in duplicates }
+      val story = group?.takeIf { unique.isNotEmpty() }?.story(unique)
+      val separate = if (story == null) parts else ambiguous
+      listOfNotNull(story) +
+        separate.map { RssStory(it.episode.name.ifBlank { title }, listOf(it.episode)) }
     }
     .sortedWith(
       compareBy<RssStory> { it.season ?: Int.MAX_VALUE }

@@ -1,12 +1,16 @@
 package voice.features.folderPicker.rss
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.mockk
@@ -47,7 +51,16 @@ class RssReviewTest {
       episode(5, "Trolle nach Island (2/2): Der Drache erwacht"),
     )
   private val catalog =
-    RssCatalog(RssFeed("https://example.org", "Maus", "WDR", null, listOf(first) + second + trolle))
+    RssCatalog(
+      RssFeed(
+        "https://example.org",
+        "Maus",
+        "WDR",
+        null,
+        listOf(first) + second + trolle,
+        serial = false,
+      ),
+    )
   private val book = BookId("book")
   private val saved =
     catalog.copy(
@@ -55,6 +68,7 @@ class RssReviewTest {
       books = mapOf(book to "My book"),
       owners = second.associate { it.url to book },
       follows = setOf(season),
+      seasons = mapOf(season to book),
     )
 
   @Test
@@ -123,9 +137,69 @@ class RssReviewTest {
     val first =
       episode(4, "Reise").copy(duration = 20.minutes + 4.seconds, published = "2026-11-29")
     val other = first.copy(url = "https://example.org/5", duration = 20.minutes + 8.seconds)
-    show(RssCatalog(RssFeed("https://example.org", "Radio", null, null, listOf(first, other))))
+    show(
+      RssCatalog(
+        RssFeed("https://example.org", "Radio", null, null, listOf(first, other), serial = false),
+      ),
+    )
     compose.onNodeWithText("2026-11-29 · 20:04").assertExists()
     compose.onNodeWithText("2026-11-29 · 20:08").assertExists()
+  }
+
+  @Test
+  @Config(qualifiers = "w891dp-h411dp-land")
+  fun `a short screen scrolls the follow option and confirmation together`() {
+    show(
+      RssCatalog(
+        RssFeed("https://example.org", series, "WDR", null, listOf(first) + second, serial = false),
+      ),
+    )
+    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Add 2 books"))
+    compose.onNodeWithText("Include new episodes and seasons").assertIsDisplayed()
+    compose.onNodeWithText("Add 2 books").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a partly assigned custom selection still needs a new season book`() {
+    show(
+      saved.copy(
+        owners = mapOf(second.first().url to book),
+        seasons = emptyMap(),
+        follows = emptySet(),
+      ),
+    )
+    tap(series)
+    compose.onNodeWithText("Add 2 books").assertExists()
+    tap("Season 2")
+    tap("Add 1 book")
+    verify { save(RssChoice(second, scope = season, follow = false)) }
+  }
+
+  @Test
+  fun `a hidden fixed season with new episodes can open without adding them`() {
+    show(
+      saved.copy(
+        owners = mapOf(second.first().url to book),
+        follows = emptySet(),
+        hidden = setOf(book),
+      ),
+    )
+    tap(series)
+    tap("Season 2")
+    compose.onNodeWithText("Save").assertExists()
+    tap("Show and open")
+    verify { open(book) }
+    verify(exactly = 0) { save(any()) }
+  }
+
+  @Test
+  fun `a season already in a custom book cannot start following`() {
+    show(saved.copy(seasons = emptyMap(), follows = emptySet()))
+    tap(series)
+    tap("Season 2")
+    compose.onNodeWithText("Include new episodes in this season").assertDoesNotExist()
+    tap("Open book")
+    verify { open(book) }
   }
 
   @Test
@@ -186,7 +260,7 @@ class RssReviewTest {
   private fun show(source: RssCatalog = catalog, appendTo: BookId? = null) {
     compose.setContent {
       VoiceTheme {
-        RssReview(source, false, {}, {}, open, save, appendTo)
+        RssReview(source, false, {}, {}, open, save, appendTo, onReplace = null)
       }
     }
   }
