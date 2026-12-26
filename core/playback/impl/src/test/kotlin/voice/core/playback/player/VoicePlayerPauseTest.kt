@@ -1,0 +1,73 @@
+package voice.core.playback.player
+
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import voice.core.data.BookId
+
+internal class VoicePlayerPauseTest : VoicePlayerFixture(Dispatchers.Main.immediate) {
+
+  @Test
+  fun `a second pause replaces a scheduled rewind`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    autoRewindAmountStore.updateData { 5.seconds }
+    repeat(2) {
+      player.play()
+      player.pause()
+    }
+    autoRewindAmountStore.updateData { 10.seconds }
+    runControllerCommands()
+    player.shouldHavePosition(0, 10_000)
+    assertFalse(player.hasPendingSeek)
+  }
+
+  @Test
+  fun `two skips right after pause replace only the automatic rewind`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    seekTimeStore.updateData { 10.seconds }
+    player.play()
+    player.pause()
+    player.seekForward()
+    player.seekForward()
+    runControllerCommands()
+    player.shouldHavePosition(0, 35_000)
+    assertFalse(player.hasPendingSeek)
+  }
+
+  @Test
+  fun `a scheduled rewind stays with the original book`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    player.play()
+    player.pause()
+    assertTrue(player.hasPendingSeek)
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = BookId("second"))
+    player.prepare()
+    awaitReady()
+    assertFalse(player.hasPendingSeek)
+    player.shouldHavePosition(0, 30_000)
+  }
+
+  @Test
+  fun `a jump immediately after pause cancels the rewind`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    player.play()
+    player.pause()
+    assertTrue(player.hasPendingSeek)
+    player.seekTo(1, 15_000)
+    assertFalse(player.hasPendingSeek)
+    awaitSkip()
+    player.shouldHavePosition(1, 15_000)
+    assertFalse(player.playWhenReady)
+  }
+}

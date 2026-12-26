@@ -42,7 +42,8 @@ Commands that only need the loaded player can use it without connecting.
 
 [`PlaybackOrder`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackOrder.kt)
 orders commands and writes by book. The app owns the writes across service restarts.
-Each player owns its pending seeks. Replacing the playlist invalidates them even for the same book.
+The player can still have a scheduled rewind or wait for the latest book before restarting playback.
+Replacing the playlist cancels both, even for the same book.
 
 | When this happens | What happens to earlier work |
 | --- | --- |
@@ -62,6 +63,11 @@ resolves the external source when the command arrives. The app and widget supply
 Pass the source to history and statistics together. A second command can change the latest history entry.
 
 ### Loads and jumps
+
+Voice starts reading the skip and rewind intervals in parallel at startup.
+The first book waits for both reads without blocking the main thread.
+Each successful save updates the interval in memory. A skip uses that value immediately.
+A slow read can no longer move the player after a later bookmark jump.
 
 Wait for any active import, register the load and wait for earlier writes to this book.
 Save the default speed if necessary. Read the active book again and build the playlist once with its settings.
