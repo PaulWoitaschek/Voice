@@ -9,7 +9,6 @@ import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.Json
 import voice.core.datastore.StoreFactory
 import voice.core.datastore.legacyBooleanMigration
 import voice.core.datastore.prefsDataMigration
@@ -22,9 +21,8 @@ internal constructor(
   private val scope: CoroutineScope,
   private val application: Application,
   private val sharedPreferences: Lazy<SharedPreferences>,
-  json: Json,
+  private val stores: StoreFactory,
 ) {
-  private val stores = StoreFactory(json, application)
 
   internal fun <T : Any> create(
     serializer: KSerializer<T>,

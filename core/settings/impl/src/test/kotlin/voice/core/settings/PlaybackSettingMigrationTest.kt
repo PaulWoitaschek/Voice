@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
+import voice.core.datastore.StoreFactory
 
 @RunWith(AndroidJUnit4::class)
 class PlaybackSettingMigrationTest {
@@ -21,8 +22,9 @@ class PlaybackSettingMigrationTest {
   private val application: Application = ApplicationProvider.getApplicationContext()
   private val sharedPreferences: SharedPreferences =
     application.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+  private val stores = StoreFactory(Json.Default, application)
   private val TestScope.factory
-    get() = SettingFactory(backgroundScope, application, lazyOf(sharedPreferences), Json.Default)
+    get() = SettingFactory(backgroundScope, application, lazyOf(sharedPreferences), stores)
 
   @Test
   fun `existing files keep their names and values in seconds`() = runTest {

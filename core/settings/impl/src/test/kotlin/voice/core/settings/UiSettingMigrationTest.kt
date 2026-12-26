@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
+import voice.core.datastore.StoreFactory
 
 @RunWith(AndroidJUnit4::class)
 class UiSettingMigrationTest {
@@ -20,13 +21,14 @@ class UiSettingMigrationTest {
   private val application: Application = ApplicationProvider.getApplicationContext()
   private val sharedPreferences: SharedPreferences =
     application.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+  private val stores = StoreFactory(Json.Default, application)
   private val TestScope.factory
-    get() = SettingFactory(backgroundScope, application, lazyOf(sharedPreferences), Json.Default)
+    get() = SettingFactory(backgroundScope, application, lazyOf(sharedPreferences), stores)
 
   @Test
   fun `creating theme and grid settings leaves legacy preferences unopened`() = runTest {
     val preferences = lazy { sharedPreferences }
-    val factory = SettingFactory(backgroundScope, application, preferences, Json.Default)
+    val factory = SettingFactory(backgroundScope, application, preferences, stores)
     val theme = FileThemeModeSetting(factory)
     val grid = FileGridModeSetting(factory)
     assertEquals(false, preferences.isInitialized())
