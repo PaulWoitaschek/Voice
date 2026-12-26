@@ -70,10 +70,17 @@ class SettingTest {
   fun `a damaged custom JSON file reports a read failure and keeps its contents`() = runTest {
     val file = application.filesDir.resolve("example.json")
     file.writeText("broken")
-    val setting = factory.createJson(Int.serializer(), 0, Json.Default) { file }
+    var fileRequested = false
+    val setting =
+      factory.createJson(Int.serializer(), 0, Json.Default) {
+        fileRequested = true
+        file
+      }
 
+    val data = setting.data
+    assertFalse(fileRequested)
     assertFailsWith<IOException> {
-      val _ = setting.data.first()
+      val _ = data.first()
     }
     assertEquals("broken", file.readText())
   }
