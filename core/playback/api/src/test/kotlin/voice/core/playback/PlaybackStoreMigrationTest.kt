@@ -24,12 +24,34 @@ class PlaybackStoreMigrationTest {
   private val factory = AndroidXStoreFactory(Json.Default, application)
 
   @Test
+  fun `a saved skip interval is ready before the next button press`() = runTest {
+    val store = SeekTimeStore(factory, sharedPreferences)
+    store.updateData { 17.seconds }
+    assertEquals(17.seconds, store.value)
+    assertEquals("17", application.filesDir.resolve("datastore/seekTime").readText())
+  }
+
+  @Test
+  fun `an unreadable interval uses the default without overwriting the file and retries later`() =
+    runTest {
+      val file = application.filesDir.resolve("datastore/autoRewind")
+      file.parentFile!!.mkdirs()
+      file.writeText("broken")
+      val store = AutoRewindAmountStore(factory, sharedPreferences)
+      assertEquals(2.seconds, store.data.first())
+      assertEquals(2.seconds, store.value)
+      assertEquals("broken", file.readText())
+      file.writeText("5")
+      assertEquals(5.seconds, store.value)
+    }
+
+  @Test
   fun `seekTime migrates from SharedPreferences and cleans up`() = runTest {
     sharedPreferences.edit { putInt("SEEK_TIME", 15) }
 
     assertEquals(
       expected = 15.seconds,
-      actual = SeekTimeStore(factory, sharedPreferences).data.first(),
+      actual = SeekTimeStore(factory, sharedPreferences).value,
     )
     assertEquals(expected = false, actual = sharedPreferences.contains("SEEK_TIME"))
   }

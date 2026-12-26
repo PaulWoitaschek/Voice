@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 import org.junit.runner.RunWith
 
 @SingleIn(AppScope::class)
-@DependencyGraph(scope = AppScope::class)
+@DependencyGraph(scope = AppScope::class, excludes = [StoreInitializer::class])
 interface SharedPreferencesTestGraph {
 
   val sharedPreferences: SharedPreferences

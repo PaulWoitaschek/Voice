@@ -175,6 +175,23 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `cold Play can start while both intervals are still loading`() = scope.runTest {
+    currentBook = book(oneChapter(), bookId)
+    val read = CompletableDeferred<Duration>()
+    every { seekTimeStore.data } returns flow { emit(read.await()) }
+    every { autoRewindAmountStore.data } returns flow { emit(read.await()) }
+
+    withAppController { app ->
+      app.playBook(bookId)
+      runCurrent()
+      awaitReady()
+      runControllerCommands()
+      assertTrue(player.playWhenReady)
+      assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
+    }
+  }
+
+  @Test
   fun `cold Play saves the default speed and builds the playlist only once`() = scope.runTest {
     currentBook =
       book(oneChapter(), bookId).update {

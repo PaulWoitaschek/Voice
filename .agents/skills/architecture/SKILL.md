@@ -55,7 +55,9 @@ Convention plugins live in `plugins/src/main/kotlin`. Don't declare in a module 
   the group once, only from a remote answer, and `ExperimentUserProperties` reports it as `<key>_group`.
 - Inject a typed store such as `SeekTimeStore`. Keep it in the module that owns the data.
   Delegate to `Store<T>` from `StoreFactory` and use `@SingleIn(AppScope::class)`.
-  Read `data` and use `updateData` for atomic writes. Preserve file names and formats.
+  Contribute it to `Set<Store<*>>` for startup. For internal types, use a public binding container.
+  Collect `data` for changes. Read `value` for synchronous callbacks. The first read can block until the file loads.
+  Use `updateData` for atomic writes. Preserve file names and formats.
   Use `:core:store:api` in consumers. Only `:core:store:impl` uses AndroidX DataStore directly.
 - The graph is assembled in `app/src/main/kotlin/voice/app/di`.
 

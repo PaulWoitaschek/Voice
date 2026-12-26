@@ -53,6 +53,7 @@ class FindBooksFeatureFlag(flag: FeatureFlag<FindBooksGroup>) :
 }
 
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
 class FindBooksGroupStore(store: Store<FindBooksGroup?>) : Store<FindBooksGroup?> by store {
 
   @Inject

@@ -2,8 +2,10 @@ package voice.features.bookOverview.overview
 
 import android.net.Uri
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.SetSerializer
@@ -24,6 +26,7 @@ sealed interface LibrarySource {
 }
 
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
 class HiddenSourcesStore(store: Store<Set<LibrarySource>>) : Store<Set<LibrarySource>> by store {
 
   @Inject

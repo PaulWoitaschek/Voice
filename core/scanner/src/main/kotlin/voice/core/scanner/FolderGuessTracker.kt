@@ -2,7 +2,11 @@ package voice.core.scanner
 
 import android.net.Uri
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -64,6 +68,12 @@ internal class FolderGuessTracker(
       ),
     )
   }
+}
+
+@BindingContainer
+@ContributesTo(AppScope::class)
+public object ReportedFoldersStoreModule {
+  @Provides @IntoSet private fun store(store: ReportedFoldersStore): Store<*> = store
 }
 
 @SingleIn(AppScope::class)

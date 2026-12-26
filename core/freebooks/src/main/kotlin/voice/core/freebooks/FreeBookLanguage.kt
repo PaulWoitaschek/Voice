@@ -1,8 +1,10 @@
 package voice.core.freebooks
 
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import java.util.Locale
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -37,6 +39,7 @@ enum class FreeBookLanguage(val code: String) {
 }
 
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
 class FreeBookLanguageStore(store: Store<FreeBookLanguage>) : Store<FreeBookLanguage> by store {
 
   @Inject
