@@ -5,13 +5,6 @@ import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.ReadingProgress
 
-enum class RemotePositionResult {
-  Applied,
-  AlreadyCurrent,
-  LocalChange,
-  Retry,
-}
-
 data class RemotePosition(
   val book: Book,
   val progress: ReadingProgress,
@@ -19,5 +12,5 @@ data class RemotePosition(
 )
 
 interface RemoteProgress {
-  suspend fun apply(positions: List<RemotePosition>): Map<BookId, RemotePositionResult>
+  suspend fun apply(positions: List<RemotePosition>): Set<BookId>
 }

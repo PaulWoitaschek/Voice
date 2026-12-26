@@ -43,6 +43,7 @@ import voice.core.data.BookCategory
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.ListeningTime
+import voice.core.playback.LoadedProgressResult
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
@@ -83,7 +84,7 @@ class AccountSwitchDuringPlaybackTest {
         repo,
         PlaybackCoordinator(states, mockk(relaxUnitFun = true)),
         mockk {
-          coEvery { applyIfLoaded(any()) } returns null
+          coEvery { applyIfLoaded(any()) } returns LoadedProgressResult.NotLoaded
         },
         LastPlaybackSpeedStore(MemoryDataStore(1F)),
       ),

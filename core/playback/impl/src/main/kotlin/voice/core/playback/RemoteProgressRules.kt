@@ -20,19 +20,12 @@ internal fun RemotePosition.startsAt(position: PlaybackPosition, ended: Boolean)
     ((ended && book.content.status == BookCategory.FINISHED) ||
       abs(position.time - book.positionInChapter) <= 1)
 
-internal fun RemotePosition.check(
-  current: BookContent,
-  blocked: Boolean,
-): RemotePositionResult =
-  when {
-    current.chapters != book.content.chapters || target.chapterId !in current.chapters ->
-      RemotePositionResult.Retry
-    blocked ||
-      current.progress != book.content.progress ||
-      current.lastPlayedAt != book.content.lastPlayedAt -> RemotePositionResult.LocalChange
-    current.progress == progress -> RemotePositionResult.AlreadyCurrent
-    else -> RemotePositionResult.Applied
-  }
+internal fun RemotePosition.canApplyTo(current: BookContent, blocked: Boolean): Boolean =
+  !blocked &&
+    current.chapters == book.content.chapters &&
+    target.chapterId in current.chapters &&
+    current.progress == book.content.progress &&
+    current.lastPlayedAt == book.content.lastPlayedAt
 
 internal fun RemotePosition.applyTo(current: BookContent): BookContent =
   current.withProgress(progress).copy(lastPlayedAt = playedAt)

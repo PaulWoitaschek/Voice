@@ -51,6 +51,7 @@ import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.ChapterRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LastPlaybackSpeedStore
+import voice.core.playback.LoadedProgressResult
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
@@ -146,7 +147,7 @@ class AccountSwitchTest {
         RemoteProgressImpl(
           books,
           PlaybackCoordinator(state, mockk(relaxUnitFun = true)),
-          mockk { coEvery { applyIfLoaded(any()) } returns null },
+          mockk { coEvery { applyIfLoaded(any()) } returns LoadedProgressResult.NotLoaded },
           LastPlaybackSpeedStore(MemoryDataStore(1F)),
         ),
         accounts,
