@@ -47,7 +47,7 @@ internal constructor(
   private val storedFolders: Flow<StoredFolders> =
     combine(
         FolderType.entries.map { folderType ->
-          dataStore(folderType).data.map { folderType to it }
+          store(folderType).data.map { folderType to it }
         },
       ) {
         it.toMap()
@@ -111,14 +111,14 @@ internal constructor(
     takePermission(uri, type)
     grantsChanged.update { it + 1 }
     scope.launch {
-      dataStore(type).updateData { it + uri }
+      store(type).updateData { it + uri }
       // order: a folder has one type, so adding it again with another type moves it. It's added
       // first so a scan in
       // between never misses its books.
       FolderType.entries
         .filter { it != type }
         .forEach { otherType ->
-          dataStore(otherType).updateData { it - uri }
+          store(otherType).updateData { it - uri }
         }
     }
   }
@@ -156,13 +156,13 @@ internal constructor(
       Logger.v("Could not release the uri permission for a $folderType folder")
     }
     scope.launch {
-      dataStore(folderType).updateData { folders ->
+      store(folderType).updateData { folders ->
         folders - uri
       }
     }
   }
 
-  private fun dataStore(type: FolderType): Store<Set<Uri>> {
+  private fun store(type: FolderType): Store<Set<Uri>> {
     return when (type) {
       FolderType.SingleFile -> singleFileAudiobookFoldersStore
       FolderType.SingleFolder -> singleFolderAudiobookFoldersStore
@@ -175,7 +175,7 @@ internal constructor(
   public override suspend fun hasAnyFolders(): Boolean {
     // product: folders without access count too, as the library asks to allow access to them again
     return FolderType.entries.any {
-      dataStore(it).data.first().isNotEmpty()
+      store(it).data.first().isNotEmpty()
     }
   }
 }

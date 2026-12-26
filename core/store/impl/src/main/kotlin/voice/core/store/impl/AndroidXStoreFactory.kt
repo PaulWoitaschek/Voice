@@ -37,7 +37,7 @@ class AndroidXStoreFactory(
     AndroidXStore(
       DataStoreFactory.create(
         migrations = migrations.map(::Migration),
-        serializer = KotlinxDataStoreSerializer(defaultValue, json, serializer),
+        serializer = JsonStreamSerializer(defaultValue, json, serializer),
       ) {
         File(context.applicationContext.filesDir, "datastore/$fileName")
       },
@@ -49,21 +49,7 @@ class AndroidXStoreFactory(
     json: Json,
     file: () -> File,
   ): Store<T> {
-    val format =
-      object : Serializer<T> {
-        override val defaultValue = defaultValue
-
-        override suspend fun readFrom(input: InputStream): T =
-          try {
-            json.decodeFromString(serializer, input.readBytes().decodeToString())
-          } catch (e: SerializationException) {
-            throw CorruptionException("Could not read JSON", e)
-          }
-
-        override suspend fun writeTo(t: T, output: OutputStream) {
-          output.write(json.encodeToString(serializer, t).encodeToByteArray())
-        }
-      }
+    val format = JsonTextSerializer(defaultValue, json, serializer)
     return AndroidXStore(DataStoreFactory.create(serializer = format, produceFile = file))
   }
 }
@@ -82,7 +68,7 @@ private class Migration<T>(private val migration: StoreMigration<T>) : DataMigra
   override suspend fun cleanUp() = migration.cleanUp()
 }
 
-private class KotlinxDataStoreSerializer<T>(
+private class JsonStreamSerializer<T>(
   override val defaultValue: T,
   private val json: Json,
   private val serializer: KSerializer<T>,
@@ -97,5 +83,22 @@ private class KotlinxDataStoreSerializer<T>(
     output: OutputStream,
   ) {
     json.encodeToStream(serializer, t, output)
+  }
+}
+
+private class JsonTextSerializer<T>(
+  override val defaultValue: T,
+  private val json: Json,
+  private val serializer: KSerializer<T>,
+) : Serializer<T> {
+  override suspend fun readFrom(input: InputStream): T =
+    try {
+      json.decodeFromString(serializer, input.readBytes().decodeToString())
+    } catch (e: SerializationException) {
+      throw CorruptionException("Could not read JSON", e)
+    }
+
+  override suspend fun writeTo(t: T, output: OutputStream) {
+    output.write(json.encodeToString(serializer, t).encodeToByteArray())
   }
 }
