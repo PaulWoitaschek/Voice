@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+  implementation(projects.core.initializer)
   implementation(projects.core.store.api)
   implementation(libs.datastore)
 }

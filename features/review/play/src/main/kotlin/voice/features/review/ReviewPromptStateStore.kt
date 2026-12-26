@@ -2,14 +2,17 @@ package voice.features.review
 
 import android.app.Application
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import java.io.File
 import voice.core.store.Store
 import voice.core.store.StoreFactory
 import voice.core.store.StoreMigration
 
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
 class ReviewPromptStateStore(store: Store<ReviewPromptState>) : Store<ReviewPromptState> by store {
 
   @Inject

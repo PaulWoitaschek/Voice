@@ -907,7 +907,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
     }
   }
 
-  private suspend fun TestScope.finishBeforeLengthCorrection() {
+  private fun TestScope.finishBeforeLengthCorrection() {
     finishBook()
     val previous = currentBook.chapters.last()
     val longer = previous.copy(duration = 80_000)

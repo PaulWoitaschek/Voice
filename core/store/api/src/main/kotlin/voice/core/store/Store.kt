@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.withLock
 
 interface Store<T> {
   val data: Flow<T>
+  val value: T
 
   @IgnorableReturnValue suspend fun updateData(transform: suspend (T) -> T): T
 }
@@ -17,6 +18,8 @@ fun <T> Store(initial: T): Store<T> =
     private val state = MutableStateFlow(initial)
     private val mutex = Mutex()
     override val data = state.asStateFlow()
+    override val value: T
+      get() = state.value
 
     override suspend fun updateData(transform: suspend (T) -> T): T = mutex.withLock {
       transform(state.value).also { state.value = it }

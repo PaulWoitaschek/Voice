@@ -49,7 +49,6 @@ import voice.core.playback.session.currentBookId
 import voice.core.playback.session.search.book
 import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerState
-import voice.core.store.Store
 
 internal class VoicePlayerControllerTest : VoicePlayerFixture() {
 
@@ -170,26 +169,18 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     }
   }
 
-  @Test fun `cold Play waits for the skip interval`() = playAfterRead(skipFile)
-
-  @Test fun `cold Play waits for the automatic rewind interval`() = playAfterRead(rewindFile)
-
-  private fun playAfterRead(interval: Store<Duration>) = scope.runTest {
+  @Test
+  fun `cold Play can start while both intervals are still loading`() = scope.runTest {
     currentBook = book(oneChapter(), bookId)
     val read = CompletableDeferred<Duration>()
-    every { interval.data } returns flow { emit(read.await()) }
+    every { seekTimeStore.data } returns flow { emit(read.await()) }
+    every { autoRewindAmountStore.data } returns flow { emit(read.await()) }
 
     withAppController { app ->
       app.playBook(bookId)
       runCurrent()
-      assertEquals(0, player.mediaItemCount)
-      assertFalse(player.playWhenReady)
-
-      read.complete(5.seconds)
-      runCurrent()
       awaitReady()
       runControllerCommands()
-      assertEquals(bookId, player.currentBookId())
       assertTrue(player.playWhenReady)
       assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
     }

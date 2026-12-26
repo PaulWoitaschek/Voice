@@ -1,8 +1,10 @@
 package voice.features.bookOverview.overview
 
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.serialization.Serializable
 import voice.core.store.Store
 import voice.core.store.StoreFactory
@@ -14,6 +16,7 @@ enum class LibraryGrouping {
 }
 
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
 class LibraryGroupingStore(store: Store<LibraryGrouping>) : Store<LibraryGrouping> by store {
 
   @Inject

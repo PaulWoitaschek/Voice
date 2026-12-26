@@ -1,7 +1,11 @@
 package voice.core.data.store
 
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.BindingContainer
+import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.IntoSet
+import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.builtins.nullable
@@ -28,6 +32,12 @@ public class CurrentBookStore(
     ),
     isActive = { books.get(it)?.isActive == true },
   )
+
+  @BindingContainer
+  @ContributesTo(AppScope::class)
+  public object Bindings {
+    @Provides @IntoSet private fun store(current: CurrentBookStore): Store<*> = current.store
+  }
 
   public val data: Flow<BookId?> = store.data
 

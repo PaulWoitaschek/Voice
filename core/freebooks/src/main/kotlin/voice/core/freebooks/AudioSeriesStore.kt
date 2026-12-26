@@ -1,8 +1,10 @@
 package voice.core.freebooks
 
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import dev.zacsweers.metro.binding
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -20,6 +22,7 @@ data class StoredAudioSeries(
 )
 
 @SingleIn(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
 class AudioSeriesStore(store: Store<Map<String, StoredAudioSeries>>) :
   Store<Map<String, StoredAudioSeries>> by store {
 

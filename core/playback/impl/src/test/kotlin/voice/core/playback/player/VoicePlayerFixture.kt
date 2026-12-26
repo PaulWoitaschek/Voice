@@ -90,10 +90,8 @@ internal abstract class VoicePlayerFixture(
   playerContext: CoroutineContext = EmptyCoroutineContext,
 ) {
 
-  protected val skipFile = spyk(Store(2.seconds))
-  protected val rewindFile = spyk(Store(2.seconds))
-  protected val seekTimeStore = SeekTimeStore(skipFile)
-  protected val autoRewindAmountStore = AutoRewindAmountStore(rewindFile)
+  protected val seekTimeStore = spyk(Store(2.seconds))
+  protected val autoRewindAmountStore = spyk(Store(2.seconds))
   protected val lastPlaybackSpeedStore = Store(1F)
   protected var seekable = true
 
@@ -204,8 +202,8 @@ internal abstract class VoicePlayerFixture(
       mediaItemProvider = mediaItemProvider,
       repo = repository,
       positionUpdater = updater,
-      seekTimeStore = seekTimeStore,
-      autoRewindAmountStore = autoRewindAmountStore,
+      seekTimeStore = SeekTimeStore(seekTimeStore),
+      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
       scope = scope + playerContext,
       volumeGain = VolumeGain(VolumeGainSetter()),
@@ -231,7 +229,7 @@ internal abstract class VoicePlayerFixture(
     runCurrent()
   }
 
-  protected suspend fun TestScope.finishBook() {
+  protected fun TestScope.finishBook() {
     val chapters = twoChaptersOfAMinute()
     setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
     player.prepare()
@@ -338,7 +336,7 @@ internal abstract class VoicePlayerFixture(
     player.play()
   }
 
-  protected suspend fun TestScope.setMediaItems(
+  protected fun TestScope.setMediaItems(
     chapters: List<Chapter>,
     currentChapter: Chapter = chapters.first(),
     positionInChapter: Long = 0,
@@ -363,7 +361,6 @@ internal abstract class VoicePlayerFixture(
           skipSilence = skipSilence,
         )
       }
-    player.prepareIntervals()
     player.applySettings(currentBook.content)
     val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
     player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)

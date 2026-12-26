@@ -248,11 +248,6 @@ class VoicePlayer(
   private var pendingRewind: Job? = null
   private var pendingRestart: Job? = null
 
-  internal suspend fun prepareIntervals() {
-    seekTimeStore.load()
-    autoRewindAmountStore.load()
-  }
-
   internal val hasPendingSeek: Boolean
     get() = pendingRewind?.isActive == true || pendingRestart?.isActive == true
 

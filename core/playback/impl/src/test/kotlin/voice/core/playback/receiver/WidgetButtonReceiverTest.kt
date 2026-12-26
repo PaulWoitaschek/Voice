@@ -326,13 +326,12 @@ class WidgetButtonReceiverTest {
   @Test
   fun `automation rewind, then play, plays from the widget after the skip back`() {
     loaded = null
-    val intervals = CompletableDeferred<Unit>()
-    coEvery { player.prepareIntervals() } coAnswers { intervals.await() }
+    pending = CompletableDeferred()
 
     send(automation("Rewind"))
     send(automation("Play"))
     verifyNoPlaybackChange()
-    intervals.complete(Unit)
+    pending.complete(controller)
     shadowOf(Looper.getMainLooper()).idle()
 
     verifyOrder {

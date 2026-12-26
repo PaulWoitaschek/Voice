@@ -13,6 +13,8 @@ import dev.zacsweers.metro.createGraph
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertSame
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.TestScope
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import voice.core.analytics.api.Analytics
@@ -32,6 +34,8 @@ interface FirebaseAnalyticsTestGraph {
   @Provides fun context(application: Application): Context = application
 
   @Provides fun json(): Json = Json.Default
+
+  @Provides fun scope(): CoroutineScope = TestScope()
 
   @Provides fun firebaseAnalytics(): GmsFirebaseAnalytics = mockk(relaxUnitFun = true)
 }

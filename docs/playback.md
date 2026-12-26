@@ -64,10 +64,10 @@ Pass the source to history and statistics together. A second command can change 
 
 ### Loads and jumps
 
-Voice starts reading the skip and rewind intervals in parallel at startup.
-The first book waits for both reads without blocking the main thread.
-Each successful save updates the interval in memory. A skip uses that value immediately.
-A slow read can no longer move the player after a later bookmark jump.
+Voice starts loading all stores in parallel at startup. Play can start before the intervals load.
+A skip reads the saved interval when the command arrives. The first read can block until the file loads.
+Later commands read from memory. Each successful save updates the interval before the next command.
+A skip cannot move the player after a later bookmark jump.
 
 Wait for any active import, register the load and wait for earlier writes to this book.
 Save the default speed if necessary. Read the active book again and build the playlist once with its settings.

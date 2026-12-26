@@ -8,7 +8,6 @@ import androidx.media3.common.Player
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
-import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,6 +17,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -40,16 +40,16 @@ import voice.core.sleeptimer.SleepTimerState
 internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
 
   @Test
-  fun `a headset skip cannot move a later bookmark while the interval file recovers`() =
+  fun `a headset skip cannot move a later bookmark while the interval flow is still loading`() =
     scope.runTest {
       val chapters = twoChaptersOfAMinute()
-      every { skipFile.data } returns flow { throw IOException() }
+      seekTimeStore.updateData { 20.seconds }
       setMediaItems(chapters, positionInChapter = 15_000)
       player.prepare()
       awaitReady()
-      val retry = CompletableDeferred<Duration>()
-      every { skipFile.data } returns flow { emit(retry.await()) }
-      val loading = async { seekTimeStore.load() }
+      val interval = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(interval.await()) }
+      val loading = async { seekTimeStore.data.first() }
       runCurrent()
       assertFalse(loading.isCompleted)
 
@@ -58,13 +58,14 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
           CommandSource(ListeningEvent.Source.Headset)
         sessionController.seekToNext()
         runControllerCommands()
+        player.shouldHavePosition(0, 35_000)
         every { commandSourceResolver.current() } returns null
         app.jumpToBookmark(bookId, 15_000, chapters.last().id)
         awaitSkip()
         player.shouldHavePosition(1, 15_000)
 
-        retry.complete(20.seconds)
-        loading.await()
+        interval.complete(20.seconds)
+        assertEquals(20.seconds, loading.await())
         awaitSkip()
         player.shouldHavePosition(1, 15_000)
         assertEquals(75_000L, currentBook.position)
@@ -77,7 +78,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   @Test
   fun `headset skips use the saved interval and pick up the next edit immediately`() =
     scope.runTest {
-      skipFile.updateData { 17.seconds }
+      seekTimeStore.updateData { 17.seconds }
       setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
       player.prepare()
       awaitReady()
