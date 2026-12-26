@@ -10,7 +10,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
@@ -22,7 +25,6 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import retrofit2.Response
-import voice.core.audiobookshelf.MemoryBookRepository
 import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
@@ -54,6 +56,7 @@ class BookmarkSyncTest {
       Book(it, chapters, CustomMetadata(it.id))
     }
   }
+  private val books by lazy { listOf(book) }
   private val accounts by lazy { AccountStore(MemoryDataStore<Account?>(account)) }
   private val synced = MemoryDataStore<Map<String, String>>(emptyMap())
   private val bookmarkRepo =
@@ -90,12 +93,12 @@ class BookmarkSyncTest {
     hasBookmarks(bookmark(chapter = 0, timeMs = 30_100, title = "Old"), other)
     val sync = bookmarkSync()
 
-    sync.sync(account, serverBookmarks = emptyList())
+    sync.sync(account, emptyList(), books)
 
     assertEquals(0, server.requestCount)
     hasBookmarks(other)
     server.enqueue(MockResponse(code = 200))
-    sync.sync(account, serverBookmarks = emptyList())
+    sync.sync(account, emptyList(), books)
 
     assertEquals("POST", server.takeRequest(1, TimeUnit.SECONDS)!!.method)
     assertEquals(original, synced.data.first())
@@ -113,7 +116,7 @@ class BookmarkSyncTest {
     )
     repeat(2) { server.enqueue(MockResponse(code = 200)) }
 
-    bookmarkSync().sync(account, serverBookmarks = emptyList())
+    bookmarkSync().sync(account, emptyList(), books)
 
     assertEquals(1, server.requestCount)
     assertEquals(mapOf("${book.id.value}@35" to "Unique"), synced.data.first())
@@ -127,8 +130,8 @@ class BookmarkSyncTest {
     val sync = bookmarkSync()
     server.enqueue(MockResponse(code = 200))
 
-    sync.sync(account, listOf(AbsBookmark("item", "Old", 30.1), other))
-    sync.sync(account, listOf(other))
+    sync.sync(account, listOf(AbsBookmark("item", "Old", 30.1), other), books)
+    sync.sync(account, listOf(other), books)
 
     assertEquals(0, server.requestCount)
     assertEquals(original, synced.data.first())
@@ -145,7 +148,7 @@ class BookmarkSyncTest {
     hasBookmarks(bookmark(chapter = 0, timeMs = 30_100, title = "Here"))
     server.enqueue(MockResponse(code = 200))
 
-    bookmarkSync().sync(account, listOf(AbsBookmark("item", "There", 40.0)))
+    bookmarkSync().sync(account, listOf(AbsBookmark("item", "There", 40.0)), books)
 
     assertEquals("POST", server.takeRequest(1, TimeUnit.SECONDS)!!.method)
     assertEquals(mapOf(localKey to "Here", remoteKey to "There"), synced.data.first())
@@ -159,7 +162,7 @@ class BookmarkSyncTest {
     hasBookmarks(bookmark(chapter = 0, timeMs = 30_100, title = "Here"))
     val sync = bookmarkSync()
 
-    repeat(2) { sync.sync(account, listOf(AbsBookmark("item", "There", 30.6))) }
+    repeat(2) { sync.sync(account, listOf(AbsBookmark("item", "There", 30.6)), books) }
 
     assertEquals(emptyMap(), synced.data.first())
     assertEquals(0, server.requestCount)
@@ -184,9 +187,9 @@ class BookmarkSyncTest {
       Response.success(Unit)
     val sync = bookmarkSync(mockk { every { authenticatedApi(account) } returns api })
 
-    sync.sync(account, listOf(AbsBookmark("item", "There", 30.6)))
+    sync.sync(account, listOf(AbsBookmark("item", "There", 30.6)), books)
     assertEquals("Here", synced.data.first()[key])
-    sync.sync(account, listOf(AbsBookmark("item", "Here", 30.6)))
+    sync.sync(account, listOf(AbsBookmark("item", "Here", 30.6)), books)
 
     assertEquals("Latest", synced.data.first()[key])
     coVerify(exactly = 1) {
@@ -199,7 +202,7 @@ class BookmarkSyncTest {
     hasBookmarks(bookmark(chapter = 1, timeMs = 20_000, title = null))
     server.enqueue(MockResponse(code = 200))
 
-    bookmarkSync().sync(account, serverBookmarks = emptyList())
+    bookmarkSync().sync(account, emptyList(), books)
 
     val request = server.takeRequest(1, TimeUnit.SECONDS)!!
     assertEquals("POST", request.method)
@@ -216,7 +219,7 @@ class BookmarkSyncTest {
   @Test
   fun `a bookmark from the server shows up here`() = runTest {
     bookmarkSync()
-      .sync(account, listOf(AbsBookmark("item", "From the server", 30.0, createdAt = 1_000)))
+      .sync(account, listOf(AbsBookmark("item", "From the server", 30.0, createdAt = 1_000)), books)
 
     val added = slot<Bookmark>()
     coVerify(exactly = 1) {
@@ -244,7 +247,7 @@ class BookmarkSyncTest {
         val _ = bookmarkRepo.replaceBookmark(any(), any())
       }
 
-      sync.sync(account, remote, books = listOf(book))
+      sync.sync(account, remote, books)
 
       val added = slot<Bookmark>()
       coVerify(exactly = 1) {
@@ -253,7 +256,7 @@ class BookmarkSyncTest {
       assertEquals(chapters[1].id, added.captured.chapterId)
       assertEquals(20_000, added.captured.time)
       hasBookmarks(added.captured)
-      sync.sync(account, remote, books = listOf(book))
+      sync.sync(account, remote, books)
 
       assertEquals(0, server.requestCount)
       assertEquals(mapOf("${book.id.value}@80" to "Later"), synced.data.first())
@@ -280,6 +283,7 @@ class BookmarkSyncTest {
           AbsBookmark("item", "Middle", 30.0),
           AbsBookmark("item", "End", 120.1),
         ),
+        books,
       )
 
     assertEquals(
@@ -303,7 +307,7 @@ class BookmarkSyncTest {
       server.enqueue(MockResponse(code = 200))
 
       sync.sync(account, remote, books = listOf(short))
-      sync.sync(account, remote, books = listOf(book))
+      sync.sync(account, remote, books)
 
       assertEquals(0, server.requestCount)
       coVerify(exactly = 1) {
@@ -329,7 +333,7 @@ class BookmarkSyncTest {
       val _ = bookmarkRepo.replaceBookmark(any(), any())
     }
     hasBookmarks(bookmark(1, 20_000, "Later"), bookmark(1, 21_000, "New"))
-    sync.sync(account, listOf(AbsBookmark("item", "Later", 80.0)), books = listOf(book))
+    sync.sync(account, listOf(AbsBookmark("item", "Later", 80.0)), books)
     assertEquals(shared + ("${book.id.value}@81" to "New"), synced.data.first())
     assertEquals(1, server.requestCount)
   }
@@ -339,7 +343,7 @@ class BookmarkSyncTest {
     val sync = bookmarkSync()
     val remote = listOf(AbsBookmark("item", null, 30.0))
     server.enqueue(MockResponse(code = 200))
-    sync.sync(account, remote)
+    sync.sync(account, remote, books)
     val added = slot<Bookmark>()
     coVerify(exactly = 1) {
       val _ = bookmarkRepo.replaceBookmark(null, capture(added))
@@ -347,11 +351,11 @@ class BookmarkSyncTest {
     assertNull(added.captured.title)
     hasBookmarks(added.captured)
 
-    sync.sync(account, remote)
+    sync.sync(account, remote, books)
     assertEquals(0, server.requestCount)
     assertEquals(mapOf("${book.id.value}@30" to ""), synced.data.first())
 
-    sync.sync(account, serverBookmarks = emptyList())
+    sync.sync(account, emptyList(), books)
     coVerify(exactly = 1) {
       val _ = bookmarkRepo.replaceBookmark(added.captured, null)
     }
@@ -364,7 +368,7 @@ class BookmarkSyncTest {
     synced.updateData { mapOf("${book.id.value}@30" to "Old") }
     server.enqueue(MockResponse(code = 200))
 
-    bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old", 30.0)))
+    bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old", 30.0)), books)
 
     val request = server.takeRequest(1, TimeUnit.SECONDS)!!
     assertEquals("DELETE", request.method)
@@ -378,7 +382,7 @@ class BookmarkSyncTest {
     val bookmark = bookmark(chapter = 0, timeMs = 30_000, title = "Old")
     hasBookmarks(bookmark)
 
-    bookmarkSync().sync(account, serverBookmarks = emptyList())
+    bookmarkSync().sync(account, emptyList(), books)
 
     coVerify {
       val _ = bookmarkRepo.replaceBookmark(bookmark, null)
@@ -390,12 +394,12 @@ class BookmarkSyncTest {
   fun `a bookmark recreated here after both sides deleted it goes to the server`() = runTest {
     val sync = bookmarkSync()
     synced.updateData { mapOf("${book.id.value}@30" to "Old", "other@30" to "Other") }
-    sync.sync(account, serverBookmarks = emptyList())
+    sync.sync(account, emptyList(), books)
 
     val replacement = bookmark(chapter = 0, timeMs = 30_000, title = "New")
     hasBookmarks(replacement)
     server.enqueue(MockResponse(code = 200))
-    sync.sync(account, serverBookmarks = emptyList())
+    sync.sync(account, emptyList(), books)
 
     coVerify(exactly = 0) {
       val _ = bookmarkRepo.replaceBookmark(replacement, null)
@@ -412,10 +416,10 @@ class BookmarkSyncTest {
   fun `a bookmark recreated on the server after both sides deleted it shows up here`() = runTest {
     val sync = bookmarkSync()
     synced.updateData { mapOf("${book.id.value}@30" to "Old") }
-    sync.sync(account, serverBookmarks = emptyList())
+    sync.sync(account, emptyList(), books)
 
     server.enqueue(MockResponse(code = 200))
-    sync.sync(account, listOf(AbsBookmark("item", "New", 30.0)))
+    sync.sync(account, listOf(AbsBookmark("item", "New", 30.0)), books)
 
     assertNull(server.takeRequest(0, TimeUnit.SECONDS))
     coVerify(exactly = 1) {
@@ -432,9 +436,27 @@ class BookmarkSyncTest {
     hasBookmarks(note)
     coEvery { bookmarkRepo.replaceBookmark(note, note.copy(title = "Remote")) } returns false
 
-    bookmarkSync().sync(account, listOf(AbsBookmark("item", "Remote", 30.0)))
+    bookmarkSync().sync(account, listOf(AbsBookmark("item", "Remote", 30.0)), books)
 
     assertEquals("Old", synced.data.first()[key])
+  }
+
+  @Test
+  fun `a waiting bookmark import cannot write after the same listener signs in again`() = runTest {
+    accounts.withLoginLock {
+      launch { bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old", 30.0)), books) }
+      runCurrent()
+      coVerify {
+        val _ = bookmarkRepo.bookmarks(book.content)
+      }
+      val _ = accounts.updateData { account.copy(loginId = Uuid.random()) }
+    }
+    runCurrent()
+
+    coVerify(exactly = 0) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
+    assertEquals(emptyMap(), synced.data.first())
   }
 
   @Test
@@ -448,7 +470,7 @@ class BookmarkSyncTest {
       }
 
     bookmarkSync(mockk { every { authenticatedApi(account) } returns api })
-      .sync(account, emptyList())
+      .sync(account, emptyList(), books)
 
     assertEquals(emptyMap(), synced.data.first())
   }
@@ -459,7 +481,7 @@ class BookmarkSyncTest {
     val bookmark = bookmark(chapter = 0, timeMs = 30_000, title = "Old")
     hasBookmarks(bookmark)
 
-    bookmarkSync().sync(account, listOf(AbsBookmark("item", "New", 30.0)))
+    bookmarkSync().sync(account, listOf(AbsBookmark("item", "New", 30.0)), books)
 
     coVerify {
       val _ = bookmarkRepo.replaceBookmark(bookmark, bookmark.copy(title = "New"))
@@ -473,7 +495,7 @@ class BookmarkSyncTest {
     hasBookmarks(bookmark(chapter = 0, timeMs = 30_000, title = "Here"))
     server.enqueue(MockResponse(code = 200))
 
-    bookmarkSync().sync(account, listOf(AbsBookmark("item", "There", 30.0)))
+    bookmarkSync().sync(account, listOf(AbsBookmark("item", "There", 30.0)), books)
 
     val request = server.takeRequest(1, TimeUnit.SECONDS)!!
     assertEquals("PATCH", request.method)
@@ -497,7 +519,7 @@ class BookmarkSyncTest {
       synced.updateData { mapOf("${book.id.value}@30" to "Old") }
       server.enqueue(MockResponse(code = 200))
 
-      bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old", 30.6)))
+      bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old", 30.6)), books)
 
       assertEquals(
         "/api/me/item/item/bookmark/30.6",
@@ -514,7 +536,6 @@ class BookmarkSyncTest {
   ): BookmarkSync {
     return BookmarkSync(
       http = http,
-      bookRepository = MemoryBookRepository(book),
       bookmarkRepo = bookmarkRepo,
       syncedBookmarksStore = SyncedBookmarksStore(synced),
       accountStore = accounts,
