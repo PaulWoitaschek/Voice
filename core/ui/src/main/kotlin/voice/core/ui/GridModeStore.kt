@@ -1,19 +1,19 @@
 package voice.core.ui
 
 import android.content.SharedPreferences
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.datastore.PrefsDataMigration
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.PrefsDataMigration
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class GridModeStore(store: DataStore<GridMode>) : DataStore<GridMode> by store {
+class GridModeStore(store: Store<GridMode>) : Store<GridMode> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
     sharedPreferences: SharedPreferences,
   ) : this(
     factory.create(

@@ -34,6 +34,7 @@ import voice.core.data.repo.internals.AppDb
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class ProgressCarryOverTest {
@@ -44,7 +45,7 @@ class ProgressCarryOverTest {
       .build()
   private val contents = BookContentRepoImpl(db.bookContentDao())
   private val customs = CustomMetadataRepoImpl(db.customMetadataDao())
-  private val currentBookStore = MemoryDataStore<BookId?>(null)
+  private val currentBookStore = Store<BookId?>(null)
   private val progressCarryOver =
     ProgressCarryOver(
       ScannedBookRepoImpl(db, contents, customs, ChapterRepoImpl(db.chapterDao())),

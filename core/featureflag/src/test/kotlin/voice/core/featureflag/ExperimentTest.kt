@@ -7,11 +7,12 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
+import voice.core.store.Store
 
 class ExperimentTest {
 
   private val flag = MemoryFeatureFlag(false, key = "new_thing")
-  private val store = ExperimentStore(MemoryDataStore<Map<String, Assignment>>(emptyMap()))
+  private val store = ExperimentStore(Store<Map<String, Assignment>>(emptyMap()))
   private val experiment = Experiment(flag, store)
 
   @Test

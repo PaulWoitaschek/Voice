@@ -9,6 +9,7 @@ kotlin {
 dependencies {
   implementation(projects.core.analytics.api)
   implementation(projects.core.data.api)
+  implementation(projects.core.store.api)
   implementation(projects.core.documentfile)
   implementation(projects.core.initializer)
   implementation(projects.core.playback.api)

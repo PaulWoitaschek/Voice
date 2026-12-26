@@ -3,20 +3,20 @@ package voice.core.ui
 import android.app.Application
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import androidx.datastore.core.DataMigration
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.File
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
+import voice.core.store.StoreMigration
 
 @SingleIn(AppScope::class)
-class ThemeModeStore(store: DataStore<ThemeMode>) : DataStore<ThemeMode> by store {
+class ThemeModeStore(store: Store<ThemeMode>) : Store<ThemeMode> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
     application: Application,
     sharedPreferences: SharedPreferences,
   ) : this(
@@ -35,7 +35,7 @@ class ThemeModeStore(store: DataStore<ThemeMode>) : DataStore<ThemeMode> by stor
 private class LegacyDarkThemeMigration(
   application: Application,
   private val sharedPreferences: SharedPreferences,
-) : DataMigration<ThemeMode> {
+) : StoreMigration<ThemeMode> {
 
   private val oldDataStoreFile =
     File(application.applicationContext.filesDir, "datastore/darkTheme")

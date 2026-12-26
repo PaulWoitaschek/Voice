@@ -1,20 +1,20 @@
 package voice.core.sleeptimer
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.builtins.serializer
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-internal class FadeOutStore(store: DataStore<Duration>) : DataStore<Duration> by store {
+internal class FadeOutStore(store: Store<Duration>) : Store<Duration> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       fileName = "fadeOut",

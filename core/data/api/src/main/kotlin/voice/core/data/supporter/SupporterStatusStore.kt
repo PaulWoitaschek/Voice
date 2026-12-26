@@ -1,18 +1,17 @@
 package voice.core.data.supporter
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-public class SupporterStatusStore(store: DataStore<SupporterStatus>) :
-  DataStore<SupporterStatus> by store {
+public class SupporterStatusStore(store: Store<SupporterStatus>) : Store<SupporterStatus> by store {
 
   @Inject
   public constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = SupporterStatus.serializer(),

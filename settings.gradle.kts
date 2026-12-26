@@ -143,8 +143,10 @@ include(":features:audiobookshelf")
 
 include(":core:foldersync")
 
-include(":core:datastore")
-
 include(":core:freebooks")
 
 include(":features:freeBooks")
+
+include(":core:store:api")
+
+include(":core:store:impl")

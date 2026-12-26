@@ -1,20 +1,19 @@
 package voice.core.ui
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class CoverSeedColorsStore(store: DataStore<Map<String, Int>>) :
-  DataStore<Map<String, Int>> by store {
+class CoverSeedColorsStore(store: Store<Map<String, Int>>) : Store<Map<String, Int>> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = MapSerializer(String.serializer(), Int.serializer()),

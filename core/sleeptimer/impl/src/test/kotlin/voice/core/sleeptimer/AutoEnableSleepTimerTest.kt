@@ -18,12 +18,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import voice.core.data.BookId
 import voice.core.playback.playstate.PlayStateManager
-import voice.core.sleeptimer.impl.MemoryDataStore
+import voice.core.store.Store
 
 class AutoEnableSleepTimerMinimalTest {
   private val testDispatcher = StandardTestDispatcher()
   private val testScope = TestScope(testDispatcher)
-  private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
+  private val sleepTimerPreferenceStore = Store(SleepTimerPreference.Default)
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val sleepTimer =

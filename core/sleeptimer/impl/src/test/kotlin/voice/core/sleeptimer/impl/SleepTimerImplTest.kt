@@ -39,6 +39,7 @@ import voice.core.sleeptimer.SleepTimerPreference
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.sleeptimer.SleepTimerState
 import voice.core.sleeptimer.SleepTimerTracker
+import voice.core.store.Store
 
 private class TestShakeDetector : ShakeDetector {
   private val shakes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -68,7 +69,7 @@ class SleepTimerImplTest {
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(bookId))
   private val shakeDetector = TestShakeDetector()
-  private val sleepTimerPreferenceStore = MemoryDataStore(SleepTimerPreference.Default)
+  private val sleepTimerPreferenceStore = Store(SleepTimerPreference.Default)
   private val setVolumeSlots = mutableListOf<Float>()
   private val playerController =
     mockk<PlayerController> {
@@ -88,7 +89,7 @@ class SleepTimerImplTest {
         }
     }
 
-  private val fadeOutStore = MemoryDataStore(2.seconds)
+  private val fadeOutStore = Store(2.seconds)
   private val tracker = mockk<SleepTimerTracker>(relaxed = true)
 
   private val sleepTimer: SleepTimer

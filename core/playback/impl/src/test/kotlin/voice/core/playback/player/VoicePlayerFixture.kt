@@ -57,7 +57,6 @@ import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
-import voice.core.playback.MemoryDataStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
@@ -81,13 +80,14 @@ import voice.core.playback.session.toMediaIdOrNull
 import voice.core.playback.stats.ListeningSessionRecorder
 import voice.core.playback.stats.ListeningTallyRecorder
 import voice.core.playback.stats.MemoryListeningStatsRepo
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 internal abstract class VoicePlayerFixture {
 
-  protected val seekTimeStore = spyk(MemoryDataStore(2.seconds))
-  protected val autoRewindAmountStore = spyk(MemoryDataStore(2.seconds))
-  protected val lastPlaybackSpeedStore = MemoryDataStore(1F)
+  protected val seekTimeStore = spyk(Store(2.seconds))
+  protected val autoRewindAmountStore = spyk(Store(2.seconds))
+  protected val lastPlaybackSpeedStore = Store(1F)
 
   protected val internalPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -128,7 +128,7 @@ internal abstract class VoicePlayerFixture {
       ),
     )
   protected val bookId = BookId(Uuid.random().toString())
-  protected val currentBookStore = MemoryDataStore<BookId?>(bookId)
+  protected val currentBookStore = Store<BookId?>(bookId)
   protected var beforeSelection: () -> Unit = {}
   protected lateinit var currentBook: Book
   protected val sleepTimer = FakeSleepTimer()
