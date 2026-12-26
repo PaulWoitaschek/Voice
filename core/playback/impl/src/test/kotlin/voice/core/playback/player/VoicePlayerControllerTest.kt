@@ -629,18 +629,41 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
 
   @Test
   fun `Next across chapters before Pause keeps the start of the new chapter during buffering`() =
-    scope.runTest {
-      setMediaItems(twoChaptersOfAMinute(), positionInChapter = 41_000)
-      seekTimeStore.updateData { 20.seconds }
-      player.prepare()
-      player.play()
-      player.seekToNext()
-      player.pause()
-      runCurrent()
-      awaitSkip()
-      player.shouldHavePosition(1, 0)
-      assertFalse(player.playWhenReady)
-    }
+    skipToNewChapterBeforePause(position = 41_000, presses = 1)
+
+  @Test
+  fun `two Next presses across a chapter while loading take effect before Pause`() =
+    skipToNewChapterBeforePause(position = 21_000, presses = 2)
+
+  private fun skipToNewChapterBeforePause(position: Long, presses: Int) = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = position)
+    seekTimeStore.updateData { 20.seconds }
+    player.prepare()
+    player.play()
+    repeat(presses) { player.seekToNext() }
+    player.pause()
+    runCurrent()
+    awaitSkip()
+    player.shouldHavePosition(1, 0)
+    assertFalse(player.playWhenReady)
+    assertFalse(player.hasPendingSeek)
+  }
+
+  @Test
+  fun `Pause at zero while loading uses its own rewind interval after a skip`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    seekTimeStore.updateData { 20.seconds }
+    autoRewindAmountStore.updateData { 3.seconds }
+    player.prepare()
+    player.play()
+    player.seekToNext()
+    player.pause()
+    runCurrent()
+    autoRewindAmountStore.updateData { 7.seconds }
+    awaitSkip()
+    player.shouldHavePosition(0, 17_000)
+    assertFalse(player.hasPendingSeek)
+  }
 
   @Test
   fun `Previous before Play at the end of a loading book starts within the last chapter`() =
