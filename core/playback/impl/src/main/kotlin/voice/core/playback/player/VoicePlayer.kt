@@ -219,7 +219,7 @@ class VoicePlayer(
 
   // order: Headset commands can reach Media3 while Room commits the replacement.
   private class FileChange {
-    val commands = mutableListOf<(Book?) -> Unit>()
+    val commands = ArrayDeque<(Book?) -> Unit>()
     var hasSkip = false
     var replacement: Book? = null
   }
@@ -256,22 +256,29 @@ class VoicePlayer(
     } finally {
       if (!scope.isActive || currentBookId() != id) {
         fileChange = null
-      } else if (
-        replacement != null && change.hasSkip && playbackState == STATE_BUFFERING && !canSkip
-      ) {
-        change.replacement = replacement
       } else {
-        fileChange = null
-        change.commands.forEach { it(replacement) }
+        change.replacement = replacement
+        applyFileCommands(change)
       }
     }
   }
 
   private fun finishReplacement() {
     val change = fileChange ?: return
-    val book = change.replacement ?: return
+    if (change.replacement != null) applyFileCommands(change)
+  }
+
+  private fun applyFileCommands(change: FileChange) {
     fileChange = null
-    if (scope.isActive) change.commands.forEach { it(book) }
+    while (scope.isActive && change.commands.isNotEmpty()) {
+      if (
+        change.replacement != null && change.hasSkip && playbackState == STATE_BUFFERING && !canSkip
+      ) {
+        fileChange = change
+        return
+      }
+      change.commands.removeFirst()(change.replacement)
+    }
   }
 
   private var pendingRewind: Job? = null
@@ -334,6 +341,12 @@ class VoicePlayer(
     mediaItemIndex: Int,
     positionMs: Long,
   ) {
+    fileChange
+      ?.takeIf { it.replacement != null }
+      ?.let {
+        it.hasSkip = false
+        applyFileCommands(it)
+      }
     cancelPendingSeeks()
     val source = commandSourceResolver.current()
     val target =

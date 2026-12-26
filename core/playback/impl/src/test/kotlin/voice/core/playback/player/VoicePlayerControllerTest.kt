@@ -6,6 +6,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.session.MediaController
+import androidx.media3.test.utils.robolectric.RobolectricUtil
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -546,6 +547,45 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     }
 
   @Test
+  fun `two skips accepted during a file change can cross into another file`() = scope.runTest {
+    withPausedBook { _, book ->
+      seekTimeStore.updateData { 10.seconds }
+      val result =
+        coordinator.changeFiles(setOf(book.id)) {
+          player.seekToNext()
+          player.seekToNext()
+          holdLastFile = true
+          currentBook = book.update {
+            it.copy(status = BookCategory.CURRENT, positionInChapter = 55_000)
+          }
+          true
+        }
+      assertEquals(FileChangeResult.Saved, result)
+      RobolectricUtil.runMainLooperUntil { player.currentMediaItemIndex == 1 }
+      lastSource.setAllowPreparation(true)
+      awaitSkip()
+      player.shouldHavePosition(1, 10_000)
+    }
+  }
+
+  @Test
+  fun `a bookmark during replacement cancels an earlier skip and keeps Play`() = scope.runTest {
+    withPausedBook { app, book ->
+      val result =
+        coordinator.changeFiles(setOf(book.id)) {
+          player.seekToNext()
+          true
+        }
+      assertEquals(FileChangeResult.Saved, result)
+      player.play()
+      app.jumpToBookmark(book.id, 15_000, book.chapters.last().id)
+      runCurrent()
+      assertTrue(player.playWhenReady)
+      player.shouldHavePosition(1, 15_000)
+    }
+  }
+
+  @Test
   fun `only the headset skip accepted before the changed files start loading takes effect`() =
     scope.runTest {
       withPausedBook { _, book ->
@@ -627,7 +667,9 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         val result =
           coordinator.changeFiles(setOf(book.id)) {
             player.seekToNext()
-            currentBook = book.update { it.copy(positionInChapter = 5_000) }
+            currentBook = book.update {
+              it.copy(status = BookCategory.CURRENT, positionInChapter = 5_000)
+            }
             true
           }
         assertEquals(FileChangeResult.Saved, result)

@@ -94,6 +94,8 @@ internal abstract class VoicePlayerFixture(
   protected val autoRewindAmountStore = spyk(Store(2.seconds))
   protected val lastPlaybackSpeedStore = Store(1F)
   protected var seekable = true
+  protected var holdLastFile = false
+  protected lateinit var lastSource: FakeMediaSource
 
   protected val internalPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -109,15 +111,21 @@ internal abstract class VoicePlayerFixture(
                   it.id == mediaId.toMediaIdOrNull()!!.realChapterId
                 }
               FakeMediaSource(
-                FakeTimeline(
-                  FakeTimeline.TimelineWindowDefinition.Builder()
-                    .setPeriodCount(1)
-                    .setSeekable(seekable)
-                    .setDurationUs(TimeUnit.MILLISECONDS.toMicros(chapter.duration))
-                    .setMediaItem(mediaItem)
-                    .build(),
-                ),
-              )
+                  FakeTimeline(
+                    FakeTimeline.TimelineWindowDefinition.Builder()
+                      .setPeriodCount(1)
+                      .setSeekable(seekable)
+                      .setDurationUs(TimeUnit.MILLISECONDS.toMicros(chapter.duration))
+                      .setMediaItem(mediaItem)
+                      .build(),
+                  ),
+                )
+                .also { source ->
+                  if (holdLastFile && chapter == currentBook.chapters.last()) {
+                    source.setAllowPreparation(false)
+                    lastSource = source
+                  }
+                }
             }
         },
       )
