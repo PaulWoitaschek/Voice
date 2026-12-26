@@ -51,7 +51,7 @@ import voice.core.playback.RemotePosition
 import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class ProgressSyncTest {
 
@@ -65,7 +65,7 @@ class ProgressSyncTest {
     )
   private val chapters by lazy { item.chapters(account)!! }
   private val bookId by lazy { account.bookId("item") }
-  private val syncedProgress = Setting<Map<String, SyncedProgress>>(emptyMap())
+  private val syncedProgress = Store<Map<String, SyncedProgress>>(emptyMap())
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val playStateManager = PlayStateManager(playState)
@@ -961,7 +961,7 @@ class ProgressSyncTest {
     repo: BookRepository,
     playerController: PlayerController = player(),
   ): ProgressSync {
-    val accountStore = AccountStore(Setting(account))
+    val accountStore = AccountStore(Store(account))
     return ProgressSync(
       http = AudiobookshelfHttp(accountStore, OkHttpClient()),
       accountStore = accountStore,
@@ -974,7 +974,7 @@ class ProgressSyncTest {
           repo,
           coordinator,
           loadedProgress,
-          LastPlaybackSpeedStore(Setting(1.75F)),
+          LastPlaybackSpeedStore(Store(1.75F)),
         ),
     )
   }

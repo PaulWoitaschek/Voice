@@ -60,13 +60,13 @@ import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
-import voice.core.settings.Setting
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerMode.TimedWithDuration
 import voice.core.sleeptimer.SleepTimerPreference
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.sleeptimer.SleepTimerState
+import voice.core.store.Store
 import voice.features.playbackScreen.batteryOptimization.BatteryOptimization
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -92,7 +92,7 @@ class BookPlayViewModelTest {
       scope = scope,
       tally = mockk(relaxUnitFun = true),
     )
-  private val sleepTimerDataStore = Setting(SleepTimerPreference.Default.copy(duration = 5.minutes))
+  private val sleepTimerDataStore = Store(SleepTimerPreference.Default.copy(duration = 5.minutes))
   private val book = book()
   private val sleepTimer =
     mockk<SleepTimer> {
@@ -614,7 +614,7 @@ class BookPlayViewModelTest {
 
   @Test
   fun `times picked in the player show again when a player opens again`() = scope.runTest {
-    val playerTimes = Setting(PlayerTimes())
+    val playerTimes = Store(PlayerTimes())
     val picked = PlayerTimes(bookTimeListened = true, bookRealTimeLeft = true, seekBarLength = true)
     viewModel(playerTimes = playerTimes).onTimesChange { picked }
     runCurrent()
@@ -631,7 +631,7 @@ class BookPlayViewModelTest {
 
   @Test
   fun `two quick taps on different times keep both choices`() = scope.runTest {
-    val playerTimes = Setting(PlayerTimes())
+    val playerTimes = Store(PlayerTimes())
     val viewModel = viewModel(playerTimes = playerTimes)
 
     viewModel.onTimesChange { it.copy(bookTimeListened = !it.bookTimeListened) }
@@ -1068,7 +1068,7 @@ class BookPlayViewModelTest {
     library: List<Book> = listOf(book),
     navigator: Navigator = mockk(),
     unavailableBooks: Set<BookId> = emptySet(),
-    playerTimes: Setting<PlayerTimes> = Setting(PlayerTimes()),
+    playerTimes: Store<PlayerTimes> = Store(PlayerTimes()),
   ): BookPlayViewModel {
     return BookPlayViewModel(
       bookRepository =
@@ -1095,7 +1095,7 @@ class BookPlayViewModelTest {
       volumeGainFormatter = VolumeGainFormatter(),
       batteryOptimization = batteryOptimization,
       sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerDataStore),
-      seekTimeStore = SeekTimeStore(Setting(20.seconds)),
+      seekTimeStore = SeekTimeStore(Store(20.seconds)),
       bookId = book.id,
       audioSeriesRefresh = mockk(relaxUnitFun = true),
       dispatcherProvider =
@@ -1111,7 +1111,7 @@ class BookPlayViewModelTest {
         serverLibrary.apply {
           every { this@apply.unavailableBooks } returns flowOf(unavailableBooks)
         },
-      lastPlaybackSpeedStore = LastPlaybackSpeedStore(Setting(lastPlaybackSpeed)),
+      lastPlaybackSpeedStore = LastPlaybackSpeedStore(Store(lastPlaybackSpeed)),
       playerTimesStore = PlayerTimesStore(playerTimes),
       analytics = analytics,
     )

@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-  implementation(projects.core.settings.api)
+  implementation(projects.core.store.api)
   implementation(projects.core.analytics.api)
 
   implementation(libs.coil)

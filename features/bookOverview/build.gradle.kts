@@ -7,7 +7,7 @@ dependencies {
   implementation(projects.core.search)
   implementation(projects.core.playback.api)
   implementation(projects.core.data.api)
-  implementation(projects.core.settings.api)
+  implementation(projects.core.store.api)
   implementation(projects.core.scanner)
   implementation(projects.core.featureflag)
   implementation(projects.core.kioskmode)

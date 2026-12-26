@@ -10,8 +10,8 @@ import kotlinx.serialization.builtins.SetSerializer
 import voice.core.data.Book
 import voice.core.data.isIn
 import voice.core.data.isRemote
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Serializable
 sealed interface LibrarySource {
@@ -24,12 +24,11 @@ sealed interface LibrarySource {
 }
 
 @SingleIn(AppScope::class)
-class HiddenSourcesStore(store: Setting<Set<LibrarySource>>) :
-  Setting<Set<LibrarySource>> by store {
+class HiddenSourcesStore(store: Store<Set<LibrarySource>>) : Store<Set<LibrarySource>> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = SetSerializer(LibrarySource.serializer()),

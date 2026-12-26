@@ -6,49 +6,47 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.builtins.SetSerializer
 import voice.core.common.serialization.UriSerializer
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-internal class RootAudiobookFoldersStore(store: Setting<Set<Uri>>) : Setting<Set<Uri>> by store {
+internal class RootAudiobookFoldersStore(store: Store<Set<Uri>>) : Store<Set<Uri>> by store {
 
-  @Inject constructor(factory: SettingFactory) : this(factory.createUriSet("audiobookFolders"))
+  @Inject constructor(factory: StoreFactory) : this(factory.createUriSet("audiobookFolders"))
 }
 
 @SingleIn(AppScope::class)
-internal class SingleFolderAudiobookFoldersStore(store: Setting<Set<Uri>>) :
-  Setting<Set<Uri>> by store {
+internal class SingleFolderAudiobookFoldersStore(store: Store<Set<Uri>>) :
+  Store<Set<Uri>> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(factory.createUriSet("SingleFolderAudiobookFolders"))
 }
 
 @SingleIn(AppScope::class)
-internal class SingleFileAudiobookFoldersStore(store: Setting<Set<Uri>>) :
-  Setting<Set<Uri>> by store {
+internal class SingleFileAudiobookFoldersStore(store: Store<Set<Uri>>) : Store<Set<Uri>> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(factory.createUriSet("SingleFileAudiobookFolders"))
 }
 
 @SingleIn(AppScope::class)
-internal class AuthorAudiobookFoldersStore(store: Setting<Set<Uri>>) : Setting<Set<Uri>> by store {
+internal class AuthorAudiobookFoldersStore(store: Store<Set<Uri>>) : Store<Set<Uri>> by store {
 
-  @Inject
-  constructor(factory: SettingFactory) : this(factory.createUriSet("AuthorAudiobookFolders"))
+  @Inject constructor(factory: StoreFactory) : this(factory.createUriSet("AuthorAudiobookFolders"))
 }
 
 @SingleIn(AppScope::class)
-internal class AutoAudiobookFoldersStore(store: Setting<Set<Uri>>) : Setting<Set<Uri>> by store {
+internal class AutoAudiobookFoldersStore(store: Store<Set<Uri>>) : Store<Set<Uri>> by store {
 
-  @Inject constructor(factory: SettingFactory) : this(factory.createUriSet("AutoAudiobookFolders"))
+  @Inject constructor(factory: StoreFactory) : this(factory.createUriSet("AutoAudiobookFolders"))
 }
 
-private fun SettingFactory.createUriSet(name: String): Setting<Set<Uri>> =
+private fun StoreFactory.createUriSet(name: String): Store<Set<Uri>> =
   create(
     serializer = SetSerializer(UriSerializer),
     fileName = name,

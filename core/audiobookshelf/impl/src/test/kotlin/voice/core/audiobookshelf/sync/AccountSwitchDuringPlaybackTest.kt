@@ -46,11 +46,11 @@ import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class AccountSwitchDuringPlaybackTest {
-  private val accounts = AccountStore(Setting(testAccount))
+  private val accounts = AccountStore(Store(testAccount))
   private val other = testAccount.copy(userId = "other")
   private val api =
     mockk<AudiobookshelfApi> {
@@ -61,9 +61,9 @@ class AccountSwitchDuringPlaybackTest {
   private val http = mockk<AudiobookshelfHttp> { every { authenticatedApi(any()) } returns api }
   private val book = serverBook("item")
   private val second = serverBook("second")
-  private val selection = CurrentBookStore(Setting(book.id)) { true }
+  private val selection = CurrentBookStore(Store(book.id)) { true }
   private val repo = MemoryBookRepository(book, second)
-  private val synced = spyk(SyncedProgressStore(Setting(emptyMap())))
+  private val synced = spyk(SyncedProgressStore(Store(emptyMap())))
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val states = PlayStateManager(playState)
@@ -85,7 +85,7 @@ class AccountSwitchDuringPlaybackTest {
         mockk {
           coEvery { applyIfLoaded(any()) } returns null
         },
-        LastPlaybackSpeedStore(Setting(1F)),
+        LastPlaybackSpeedStore(Store(1F)),
       ),
       accounts,
     )
@@ -617,7 +617,7 @@ class AccountSwitchDuringPlaybackTest {
     ListeningSessionReporter(
         http,
         accounts,
-        PreferencesStore(Setting(Preferences(deviceId = "local"))),
+        PreferencesStore(Store(Preferences(deviceId = "local"))),
         selection,
         states,
         listening,

@@ -4,8 +4,8 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.Serializable
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Serializable
 enum class LibraryGrouping {
@@ -14,11 +14,11 @@ enum class LibraryGrouping {
 }
 
 @SingleIn(AppScope::class)
-class LibraryGroupingStore(store: Setting<LibraryGrouping>) : Setting<LibraryGrouping> by store {
+class LibraryGroupingStore(store: Store<LibraryGrouping>) : Store<LibraryGrouping> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(LibraryGrouping.serializer(), LibraryGrouping.Series, "libraryGrouping"),
   )

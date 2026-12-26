@@ -6,7 +6,7 @@ plugins {
 dependencies {
   implementation(libs.appCompat)
   api(projects.core.data.api)
-  api(projects.core.settings.api)
+  api(projects.core.store.api)
   implementation(projects.core.initializer)
   implementation(projects.core.strings)
   implementation(libs.lifecycle.compose)
@@ -15,5 +15,5 @@ dependencies {
   implementation(libs.coil.network)
   implementation(libs.navigation3.ui)
 
-  testImplementation(projects.core.settings.impl)
+  testImplementation(projects.core.store.impl)
 }

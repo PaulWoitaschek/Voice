@@ -16,8 +16,8 @@ import voice.core.data.BookId
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.playstate.PlayStateManager
-import voice.core.settings.Setting
 import voice.core.sleeptimer.SleepTimerState
+import voice.core.store.Store
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.ThemeColorScheme
 import voice.core.ui.ThemeColorSchemeStore
@@ -87,12 +87,12 @@ class WidgetDataTest {
       bookContentRepo = mockk(relaxed = true),
       customMetadataRepo = mockk(relaxed = true),
       currentBookResolver = lazy { mockk { coEvery { book(bookId) } returns null } },
-      currentBookStore = CurrentBookStore(Setting(bookId)) { true },
-      lastPlaybackSpeedStore = LastPlaybackSpeedStore(Setting(1F)),
+      currentBookStore = CurrentBookStore(Store(bookId)) { true },
+      lastPlaybackSpeedStore = LastPlaybackSpeedStore(Store(1F)),
       playStateManager = PlayStateManager(playState),
       sleepTimer = mockk { every { state } returns MutableStateFlow(SleepTimerState.Disabled) },
-      themeColorSchemeStore = ThemeColorSchemeStore(Setting(ThemeColorScheme.entries.first())),
-      coverColorsStore = CoverColorsStore(Setting(false)),
+      themeColorSchemeStore = ThemeColorSchemeStore(Store(ThemeColorScheme.entries.first())),
+      coverColorsStore = CoverColorsStore(Store(false)),
       coverSeedColors = mockk(),
       images = mockk(),
       scope = backgroundScope,

@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.common.DispatcherProvider
-import voice.core.settings.Setting
+import voice.core.store.Store
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -20,7 +20,7 @@ class OnboardingWelcomeViewModelTest {
   private val scope = TestScope()
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
-  private val analyticsConsent = Setting(false)
+  private val analyticsConsent = Store(false)
   private val viewModel =
     OnboardingWelcomeViewModel(
       navigator = navigator,

@@ -14,12 +14,12 @@ import okhttp3.OkHttpClient
 import org.junit.runner.RunWith
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.testAccount
-import voice.core.settings.impl.DataStoreSettingFactory
+import voice.core.store.impl.AndroidXStoreFactory
 
 @RunWith(AndroidJUnit4::class)
 class AccountStoreTest {
   private val application = ApplicationProvider.getApplicationContext<Application>()
-  private val factory = DataStoreSettingFactory(Json.Default, application)
+  private val factory = AndroidXStoreFactory(Json.Default, application)
 
   @Test
   fun `an existing account file keeps the listener signed in`() = runTest {

@@ -43,7 +43,7 @@ import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class FolderSyncTest {
@@ -57,7 +57,7 @@ class FolderSyncTest {
     mockk<LoadedBookProgress> {
       coEvery { applyIfLoaded(any()) } returns null
     }
-  private val currentBookStore = Setting<BookId?>(null)
+  private val currentBookStore = Store<BookId?>(null)
   private val scannerActive = MutableStateFlow(false)
   private val mediaScanTrigger =
     mockk<MediaScanTrigger> {
@@ -1222,7 +1222,7 @@ class FolderSyncTest {
           repo,
           coordinator,
           loadedProgress,
-          LastPlaybackSpeedStore(Setting(1.25F)),
+          LastPlaybackSpeedStore(Store(1.25F)),
         ),
       mediaScanTrigger = mediaScanTrigger,
       currentBookStore =

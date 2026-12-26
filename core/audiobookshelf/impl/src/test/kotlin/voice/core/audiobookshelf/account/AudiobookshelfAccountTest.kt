@@ -20,21 +20,21 @@ import voice.core.data.BookId
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class AudiobookshelfAccountTest {
 
   private val serverBook = serverBook().content
   private val freeBook = freeBook().content
 
-  private val accountStore = AccountStore(Setting<Account?>(testAccount))
+  private val accountStore = AccountStore(Store<Account?>(testAccount))
   private val downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true)
   private val sync = mockk<AudiobookshelfSync>(relaxUnitFun = true)
   private val playerController =
     mockk<PlayerController>(relaxUnitFun = true) {
       coEvery { livePlaybackState() } returns null
     }
-  private val currentBookStore = CurrentBookStore(Setting<BookId?>(null)) { true }
+  private val currentBookStore = CurrentBookStore(Store<BookId?>(null)) { true }
 
   private val account =
     AudiobookshelfAccount(

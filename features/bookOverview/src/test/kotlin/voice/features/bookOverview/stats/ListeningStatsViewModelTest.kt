@@ -45,7 +45,7 @@ import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.supporter.SupporterBadge
 import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
-import voice.core.settings.Setting
+import voice.core.store.Store
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
 import voice.navigation.Destination
@@ -62,7 +62,7 @@ class ListeningStatsViewModelTest {
   private val imported = MutableStateFlow<List<ServerListeningSession>>(emptyList())
   private val books = MutableStateFlow<List<Book>>(emptyList())
   private val contents = MutableStateFlow<List<BookContent>>(emptyList())
-  private val supporterStatus = Setting(SupporterStatus())
+  private val supporterStatus = Store(SupporterStatus())
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
 

@@ -19,13 +19,13 @@ import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.repo.ListeningSummary
 import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class SupportCardTest {
 
   private val now = Instant.parse("2026-11-20T12:00:00Z")
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
-  private val answered = Setting(false)
+  private val answered = Store(false)
 
   @Test
   fun `a book finished yesterday, 5 hours on 3 days, the letter is offered`() = runTest {
@@ -109,7 +109,7 @@ class SupportCardTest {
   ): SupportCard {
     return SupportCard(
       answeredStore = SupportCardAnsweredStore(answered),
-      supporterStatusStore = SupporterStatusStore(Setting(supporter)),
+      supporterStatusStore = SupporterStatusStore(Store(supporter)),
       statsRepo =
         mockk<ListeningStatsRepo> {
           coEvery { summary(any(), any()) } returns

@@ -5,8 +5,8 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.Serializable
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Immutable
 @Serializable
@@ -17,11 +17,11 @@ data class PlayerTimes(
 )
 
 @SingleIn(AppScope::class)
-class PlayerTimesStore(store: Setting<PlayerTimes>) : Setting<PlayerTimes> by store {
+class PlayerTimesStore(store: Store<PlayerTimes>) : Store<PlayerTimes> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(PlayerTimes.serializer(), PlayerTimes(), "playerTimes"),
   )

@@ -48,7 +48,7 @@ import voice.core.data.repo.ChapterRepo
 import voice.core.data.repo.FileChangeRepo
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class LibrarySyncTest {
 
@@ -69,7 +69,7 @@ class LibrarySyncTest {
         libraryIds = listOf("library"),
         serverVersion = "2.37.1",
       )
-    accountStore = AccountStore(Setting<Account?>(account))
+    accountStore = AccountStore(Store<Account?>(account))
   }
 
   @After

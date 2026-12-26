@@ -14,7 +14,7 @@ import voice.core.data.BookId
 import voice.core.data.ListeningSession
 import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.store.CurrentBookStore
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class FreeBookListeningTrackerTest {
 
@@ -22,7 +22,7 @@ class FreeBookListeningTrackerTest {
   private val sessions = MutableStateFlow(emptyList<ListeningSession>())
   private val repo = mockk<ListeningStatsRepo> { every { sessions() } returns sessions }
   private val emma = BookId("podcast://series/emma")
-  private val currentBookStore = CurrentBookStore(Setting<BookId?>(emma)) { true }
+  private val currentBookStore = CurrentBookStore(Store<BookId?>(emma)) { true }
 
   @Test
   fun `an audio series, listened to for more than 30 minutes, counts one time`() = runTest {

@@ -19,8 +19,8 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import voice.core.remoteconfig.api.RemoteConfig
-import voice.core.settings.Setting
-import voice.core.settings.impl.DataStoreSettingFactory
+import voice.core.store.Store
+import voice.core.store.impl.AndroidXStoreFactory
 
 class FeatureFlagFactoryTest {
 
@@ -30,7 +30,7 @@ class FeatureFlagFactoryTest {
   }
 
   private val remoteConfig = mockk<RemoteConfig>()
-  private val overridesStore = Setting<Map<String, FeatureFlagOverride>>(emptyMap())
+  private val overridesStore = Store<Map<String, FeatureFlagOverride>>(emptyMap())
 
   private fun TestScope.styleFlag(remoteValue: String): FeatureFlag<Style> {
     every { remoteConfig.string("style", "") } returns remoteValue
@@ -134,7 +134,7 @@ class FeatureFlagFactoryTest {
     val file = createTempDirectory().resolve("overrides.json").toFile().apply { writeText("{}") }
     val overrides = serializer<Map<String, FeatureFlagOverride>>()
     val store =
-      DataStoreSettingFactory(Json.Default, mockk()).createJson(
+      AndroidXStoreFactory(Json.Default, mockk()).createJson(
         serializer = ReadSignallingSerializer(overrides, readStarted),
         defaultValue = emptyMap(),
         json = Json.Default,

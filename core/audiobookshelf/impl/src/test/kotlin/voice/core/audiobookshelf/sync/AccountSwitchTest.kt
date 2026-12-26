@@ -54,7 +54,7 @@ import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerController
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class AccountSwitchTest {
@@ -64,15 +64,15 @@ class AccountSwitchTest {
   private val otherServer = MockWebServer().apply { start() }
   private val elsewhere = first.copy(serverUrl = otherServer.url("/").toString())
   private val item = item(listOf(track(1, 0.0, 600.0, "book.mp3")))
-  private val accounts = AccountStore(Setting<Account?>(null))
-  private val current = CurrentBookStore(Setting<BookId?>(null)) { true }
+  private val accounts = AccountStore(Store<Account?>(null))
+  private val current = CurrentBookStore(Store<BookId?>(null)) { true }
   private val http = AudiobookshelfHttp(accounts, OkHttpClient())
   private val legacy =
     streamedBook("abs://item/item", "abs://item/item/track/1/ino1").update {
       it.copy(status = BookCategory.CURRENT, isActive = false, positionInChapter = 25_000)
     }
-  private val progress = SyncedProgressStore(Setting(emptyMap()))
-  private val titles = SyncedBookmarksStore(Setting(emptyMap()))
+  private val progress = SyncedProgressStore(Store(emptyMap()))
+  private val titles = SyncedBookmarksStore(Store(emptyMap()))
   private val stored = MemoryBookRepository(book(first), book(second), book(elsewhere), legacy)
   private val books =
     object : BookRepository by stored {
@@ -147,7 +147,7 @@ class AccountSwitchTest {
           books,
           PlaybackCoordinator(state, mockk(relaxUnitFun = true)),
           mockk { coEvery { applyIfLoaded(any()) } returns null },
-          LastPlaybackSpeedStore(Setting(1F)),
+          LastPlaybackSpeedStore(Store(1F)),
         ),
         accounts,
       ),

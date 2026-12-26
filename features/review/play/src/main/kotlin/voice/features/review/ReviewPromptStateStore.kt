@@ -5,17 +5,16 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.File
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
-import voice.core.settings.SettingMigration
+import voice.core.store.Store
+import voice.core.store.StoreFactory
+import voice.core.store.StoreMigration
 
 @SingleIn(AppScope::class)
-class ReviewPromptStateStore(store: Setting<ReviewPromptState>) :
-  Setting<ReviewPromptState> by store {
+class ReviewPromptStateStore(store: Store<ReviewPromptState>) : Store<ReviewPromptState> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
     application: Application,
   ) : this(
     factory.create(
@@ -31,7 +30,7 @@ class ReviewPromptStateStore(store: Setting<ReviewPromptState>) :
  * compat: The prompt used to ask once and remember that it did. Whoever saw it isn't asked again.
  */
 private class ReviewDialogShownMigration(application: Application) :
-  SettingMigration<ReviewPromptState> {
+  StoreMigration<ReviewPromptState> {
 
   private val oldDataStoreFile =
     File(application.applicationContext.filesDir, "datastore/reviewDialogShown")

@@ -3,15 +3,15 @@ package voice.features.playbackScreen.batteryOptimization
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class AmountOfBatteryOptimizationRequestedStore(store: Setting<Int>) : Setting<Int> by store {
+class AmountOfBatteryOptimizationRequestedStore(store: Store<Int>) : Store<Int> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.int("amountOfBatteryOptimizationsRequestedStore", 0),
   )

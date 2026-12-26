@@ -5,15 +5,15 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class CoverSeedColorsStore(store: Setting<Map<String, Int>>) : Setting<Map<String, Int>> by store {
+class CoverSeedColorsStore(store: Store<Map<String, Int>>) : Store<Map<String, Int>> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = MapSerializer(String.serializer(), Int.serializer()),

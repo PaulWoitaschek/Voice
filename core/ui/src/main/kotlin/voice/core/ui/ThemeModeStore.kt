@@ -7,16 +7,16 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.File
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
-import voice.core.settings.SettingMigration
+import voice.core.store.Store
+import voice.core.store.StoreFactory
+import voice.core.store.StoreMigration
 
 @SingleIn(AppScope::class)
-class ThemeModeStore(store: Setting<ThemeMode>) : Setting<ThemeMode> by store {
+class ThemeModeStore(store: Store<ThemeMode>) : Store<ThemeMode> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
     application: Application,
     sharedPreferences: SharedPreferences,
   ) : this(
@@ -35,7 +35,7 @@ class ThemeModeStore(store: Setting<ThemeMode>) : Setting<ThemeMode> by store {
 private class LegacyDarkThemeMigration(
   application: Application,
   private val sharedPreferences: SharedPreferences,
-) : SettingMigration<ThemeMode> {
+) : StoreMigration<ThemeMode> {
 
   private val oldDataStoreFile =
     File(application.applicationContext.filesDir, "datastore/darkTheme")

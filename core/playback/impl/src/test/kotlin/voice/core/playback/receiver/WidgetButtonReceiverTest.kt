@@ -48,7 +48,7 @@ import voice.core.playback.session.MediaId
 import voice.core.playback.session.MediaItemProvider
 import voice.core.playback.session.encode
 import voice.core.playback.session.search.book
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class WidgetButtonReceiverTest {
@@ -69,7 +69,7 @@ class WidgetButtonReceiverTest {
           ),
         ),
     )
-  private val selection = CurrentBookStore(Setting(book.id)) { true }
+  private val selection = CurrentBookStore(Store(book.id)) { true }
   private val history = mockk<ListeningHistoryRecorder>(relaxUnitFun = true)
   private val coordinator = PlaybackCoordinator(PlayStateManager(), history)
   private val controller = mockk<MediaController> { every { isConnected } returns true }

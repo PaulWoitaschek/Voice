@@ -27,7 +27,7 @@ import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.CustomMetadata
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class ServerBookUpdateTest {
 
@@ -50,7 +50,7 @@ class ServerBookUpdateTest {
         libraryIds = listOf("library"),
         serverVersion = "2.37.1",
       )
-    accountStore = AccountStore(Setting(account))
+    accountStore = AccountStore(Store(account))
   }
 
   @After

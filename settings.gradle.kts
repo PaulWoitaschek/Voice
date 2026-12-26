@@ -147,6 +147,6 @@ include(":core:freebooks")
 
 include(":features:freeBooks")
 
-include(":core:settings:api")
+include(":core:store:api")
 
-include(":core:settings:impl")
+include(":core:store:impl")

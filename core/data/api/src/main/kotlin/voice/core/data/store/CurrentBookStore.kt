@@ -7,18 +7,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.builtins.nullable
 import voice.core.data.BookId
 import voice.core.data.repo.BookContentRepo
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
 public class CurrentBookStore(
-  private val store: Setting<BookId?>,
+  private val store: Store<BookId?>,
   private val isActive: suspend (BookId) -> Boolean,
 ) {
 
   @Inject
   public constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
     books: BookContentRepo,
   ) : this(
     factory.create(

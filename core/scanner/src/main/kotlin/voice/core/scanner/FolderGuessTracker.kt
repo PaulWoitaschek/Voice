@@ -15,8 +15,8 @@ import voice.core.data.isAudioFile
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.walk
 import voice.core.logging.api.Logger
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Inject
 internal class FolderGuessTracker(
@@ -67,11 +67,11 @@ internal class FolderGuessTracker(
 }
 
 @SingleIn(AppScope::class)
-internal class ReportedFoldersStore(store: Setting<Set<Uri>>) : Setting<Set<Uri>> by store {
+internal class ReportedFoldersStore(store: Store<Set<Uri>>) : Store<Set<Uri>> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = SetSerializer(UriSerializer),

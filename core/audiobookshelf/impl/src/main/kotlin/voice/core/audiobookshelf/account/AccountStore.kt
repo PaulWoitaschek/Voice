@@ -22,8 +22,8 @@ import kotlinx.serialization.builtins.serializer
 import voice.core.audiobookshelf.audiobookshelfJson
 import voice.core.audiobookshelf.download.DownloadStorage
 import voice.core.data.BookCategory
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Serializable
 internal data class Account(
@@ -81,7 +81,7 @@ internal data class SyncedProgress(
 }
 
 @SingleIn(AppScope::class)
-internal class AccountStore(store: Setting<Account?>) : Setting<Account?> by store {
+internal class AccountStore(store: Store<Account?>) : Store<Account?> by store {
 
   private val loginLock = Mutex()
 
@@ -97,7 +97,7 @@ internal class AccountStore(store: Setting<Account?>) : Setting<Account?> by sto
   @Inject
   constructor(
     context: Context,
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.jsonStore(
       context = context,
@@ -109,12 +109,12 @@ internal class AccountStore(store: Setting<Account?>) : Setting<Account?> by sto
 }
 
 @SingleIn(AppScope::class)
-internal class PreferencesStore(store: Setting<Preferences>) : Setting<Preferences> by store {
+internal class PreferencesStore(store: Store<Preferences>) : Store<Preferences> by store {
 
   @Inject
   constructor(
     context: Context,
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.jsonStore(
       context = context,
@@ -126,13 +126,13 @@ internal class PreferencesStore(store: Setting<Preferences>) : Setting<Preferenc
 }
 
 @SingleIn(AppScope::class)
-internal class SyncedProgressStore(store: Setting<Map<String, SyncedProgress>>) :
-  Setting<Map<String, SyncedProgress>> by store {
+internal class SyncedProgressStore(store: Store<Map<String, SyncedProgress>>) :
+  Store<Map<String, SyncedProgress>> by store {
 
   @Inject
   constructor(
     context: Context,
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.jsonStore(
       context = context,
@@ -149,13 +149,13 @@ internal class SyncedProgressStore(store: Setting<Map<String, SyncedProgress>>) 
  * isn't.
  */
 @SingleIn(AppScope::class)
-internal class SyncedBookmarksStore(store: Setting<Map<String, String>>) :
-  Setting<Map<String, String>> by store {
+internal class SyncedBookmarksStore(store: Store<Map<String, String>>) :
+  Store<Map<String, String>> by store {
 
   @Inject
   constructor(
     context: Context,
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.jsonStore(
       context = context,
@@ -166,12 +166,12 @@ internal class SyncedBookmarksStore(store: Setting<Map<String, String>>) :
   )
 }
 
-private fun <T> SettingFactory.jsonStore(
+private fun <T> StoreFactory.jsonStore(
   context: Context,
   fileName: String,
   serializer: KSerializer<T>,
   defaultValue: T,
-): Setting<T> {
+): Store<T> {
   return createJson(serializer, defaultValue, audiobookshelfJson) {
     File(context.filesDir, "audiobookshelf/$fileName.json")
   }

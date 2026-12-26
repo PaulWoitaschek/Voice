@@ -7,7 +7,7 @@ dependencies {
   implementation(projects.core.analytics.api)
   implementation(projects.core.common)
   implementation(projects.core.data.api)
-  implementation(projects.core.settings.api)
+  implementation(projects.core.store.api)
   implementation(projects.core.initializer)
   implementation(projects.core.playback.api)
   implementation(projects.core.strings)
@@ -22,5 +22,5 @@ dependencies {
   testImplementation(libs.okhttp.mockwebserver)
 
   testImplementation(projects.core.playback.impl)
-  testImplementation(projects.core.settings.impl)
+  testImplementation(projects.core.store.impl)
 }

@@ -4,9 +4,9 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import voice.core.settings.DurationInHoursSerializer
-import voice.core.settings.DurationInMillisecondsSerializer
-import voice.core.settings.EpochMillisecondsSerializer
+import voice.core.store.DurationInHoursSerializer
+import voice.core.store.DurationInMillisecondsSerializer
+import voice.core.store.EpochMillisecondsSerializer
 
 @Serializable
 data class ReviewPromptState(

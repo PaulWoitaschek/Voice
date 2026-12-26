@@ -15,8 +15,8 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import voice.core.analytics.api.Analytics
 import voice.core.initializer.AppInitializer
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Serializable
 enum class Assignment {
@@ -27,12 +27,12 @@ enum class Assignment {
 }
 
 @SingleIn(AppScope::class)
-class ExperimentStore(store: Setting<Map<String, Assignment>>) :
-  Setting<Map<String, Assignment>> by store {
+class ExperimentStore(store: Store<Map<String, Assignment>>) :
+  Store<Map<String, Assignment>> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = MapSerializer(String.serializer(), Assignment.serializer()),

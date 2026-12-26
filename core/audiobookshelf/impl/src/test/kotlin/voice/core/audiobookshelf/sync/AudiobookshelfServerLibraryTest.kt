@@ -17,7 +17,7 @@ import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.serverBook
 import voice.core.data.Book
 import voice.core.data.BookId
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class AudiobookshelfServerLibraryTest {
 
@@ -56,7 +56,7 @@ class AudiobookshelfServerLibraryTest {
           every { syncing } returns MutableStateFlow(false)
         },
       serverBookUpdate = mockk(),
-      accountStore = AccountStore(Setting(null)),
+      accountStore = AccountStore(Store(null)),
       downloads =
         mockk<AudiobookshelfDownloads> {
           every { states } returns downloadStates

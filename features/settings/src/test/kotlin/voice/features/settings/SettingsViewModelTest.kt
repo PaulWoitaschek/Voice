@@ -48,9 +48,9 @@ import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.SeekTimeStore
-import voice.core.settings.Setting
 import voice.core.sleeptimer.SleepTimerPreference
 import voice.core.sleeptimer.SleepTimerPreferenceStore
+import voice.core.store.Store
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.DynamicColorAvailability
 import voice.core.ui.GridCount
@@ -67,17 +67,17 @@ import voice.navigation.Navigator
 class SettingsViewModelTest {
 
   private val scope = TestScope()
-  private val themeModeStore = Setting(ThemeMode.FollowSystem)
-  private val themeColorSchemeStore = Setting(ThemeColorScheme.VoiceBlue)
-  private val pureBlackStore = Setting(false)
-  private val coverColorsStore = Setting(true)
-  private val autoRewindAmountStore = Setting(10.seconds)
-  private val seekTimeStore = Setting(30.seconds)
-  private val lockScreenSliderStore = Setting(true)
-  private val gridModeStore = Setting(GridMode.GRID)
-  private val sleepTimerPreferenceStore = Setting(SleepTimerPreference.Default)
-  private val analyticsConsentStore = Setting(false)
-  private val developerMenuUnlockedStore = Setting(false)
+  private val themeModeStore = Store(ThemeMode.FollowSystem)
+  private val themeColorSchemeStore = Store(ThemeColorScheme.VoiceBlue)
+  private val pureBlackStore = Store(false)
+  private val coverColorsStore = Store(true)
+  private val autoRewindAmountStore = Store(10.seconds)
+  private val seekTimeStore = Store(30.seconds)
+  private val lockScreenSliderStore = Store(true)
+  private val gridModeStore = Store(GridMode.GRID)
+  private val sleepTimerPreferenceStore = Store(SleepTimerPreference.Default)
+  private val analyticsConsentStore = Store(false)
+  private val developerMenuUnlockedStore = Store(false)
   private val navigator =
     mockk<Navigator> {
       every { goTo(any()) } just Runs
@@ -98,7 +98,7 @@ class SettingsViewModelTest {
     mockk<ServerAccount>(relaxUnitFun = true) {
       every { serverName } returns this@SettingsViewModelTest.serverName
     }
-  private val supporterStatusStore = Setting(SupporterStatus())
+  private val supporterStatusStore = Store(SupporterStatus())
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val dynamicColorAvailability =
     mockk<DynamicColorAvailability> {

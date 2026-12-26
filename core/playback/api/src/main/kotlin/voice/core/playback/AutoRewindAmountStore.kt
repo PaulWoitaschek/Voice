@@ -6,17 +6,17 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import voice.core.settings.DurationInSecondsSerializer
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
-import voice.core.settings.secondsPrefsDataMigration
+import voice.core.store.DurationInSecondsSerializer
+import voice.core.store.Store
+import voice.core.store.StoreFactory
+import voice.core.store.secondsPrefsDataMigration
 
 @SingleIn(AppScope::class)
-class AutoRewindAmountStore(store: Setting<Duration>) : Setting<Duration> by store {
+class AutoRewindAmountStore(store: Store<Duration>) : Store<Duration> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
     sharedPreferences: SharedPreferences,
   ) : this(
     factory.create(

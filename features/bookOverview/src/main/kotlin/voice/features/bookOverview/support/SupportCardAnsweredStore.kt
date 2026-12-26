@@ -3,15 +3,15 @@ package voice.features.bookOverview.support
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class SupportCardAnsweredStore(store: Setting<Boolean>) : Setting<Boolean> by store {
+class SupportCardAnsweredStore(store: Store<Boolean>) : Store<Boolean> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.boolean("supportCardAnswered", defaultValue = false),
   )

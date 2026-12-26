@@ -22,14 +22,14 @@ import voice.core.data.folders.FolderContent
 import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
 import voice.core.documentfile.FileBasedDocumentFile
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class FoundBookLocatorTest {
 
   @get:Rule val temporaryFolder = TemporaryFolder()
 
-  private val contents = FolderContentStore(Setting(emptyMap<Uri, FolderContent>()))
+  private val contents = FolderContentStore(Store(emptyMap<Uri, FolderContent>()))
   private val folders = mutableMapOf<FolderType, List<DocumentFileWithUri>>()
   private val audiobookFolders =
     mockk<AudiobookFolders> {

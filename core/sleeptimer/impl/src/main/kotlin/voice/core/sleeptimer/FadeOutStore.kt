@@ -6,15 +6,15 @@ import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.builtins.serializer
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-internal class FadeOutStore(store: Setting<Duration>) : Setting<Duration> by store {
+internal class FadeOutStore(store: Store<Duration>) : Store<Duration> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       fileName = "fadeOut",

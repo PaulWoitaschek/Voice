@@ -16,7 +16,7 @@ import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.common.AppInfoProvider
 import voice.core.featureflag.MemoryFeatureFlag
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class SurveyTest {
 
@@ -67,7 +67,7 @@ class SurveyTest {
   @Test
   fun `opening a survey adds the app version, installer and days installed and marks it handled today`() =
     runTest {
-      val store = Setting<Map<String, Long>>(emptyMap())
+      val store = Store<Map<String, Long>>(emptyMap())
       val survey = survey(remoteUrl = REMOTE, store = store)
 
       assertEquals(
@@ -97,7 +97,7 @@ class SurveyTest {
 
   @Test
   fun `dismissing a survey marks it handled today`() = runTest {
-    val store = Setting<Map<String, Long>>(emptyMap())
+    val store = Store<Map<String, Long>>(emptyMap())
     val survey = survey(localUrl = LOCAL, store = store)
 
     survey.dismiss(LOCAL)
@@ -111,7 +111,7 @@ class SurveyTest {
     remoteUrl: String = "",
     localUrl: String? = null,
     handled: Map<String, Long> = emptyMap(),
-    store: Setting<Map<String, Long>> = Setting(handled),
+    store: Store<Map<String, Long>> = Store(handled),
     installer: String? = "com.android.vending",
   ): Survey {
     return Survey(

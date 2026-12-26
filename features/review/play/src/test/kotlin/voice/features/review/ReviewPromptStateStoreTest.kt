@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
-import voice.core.settings.impl.DataStoreSettingFactory
+import voice.core.store.impl.AndroidXStoreFactory
 
 @RunWith(AndroidJUnit4::class)
 class ReviewPromptStateStoreTest {
@@ -18,7 +18,7 @@ class ReviewPromptStateStoreTest {
   private val application: Application = ApplicationProvider.getApplicationContext()
 
   private fun store() =
-    ReviewPromptStateStore(DataStoreSettingFactory(Json.Default, application), application)
+    ReviewPromptStateStore(AndroidXStoreFactory(Json.Default, application), application)
 
   @Test
   fun `a shown review dialog means the review prompt is done`() = runTest {

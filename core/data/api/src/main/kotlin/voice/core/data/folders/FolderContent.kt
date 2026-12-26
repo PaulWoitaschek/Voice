@@ -7,8 +7,8 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import voice.core.common.serialization.UriSerializer
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Serializable
 public enum class FolderContent {
@@ -18,12 +18,12 @@ public enum class FolderContent {
 
 // product: Stays as first guessed, so new files never split or join books.
 @SingleIn(AppScope::class)
-public class FolderContentStore(store: Setting<Map<Uri, FolderContent>>) :
-  Setting<Map<Uri, FolderContent>> by store {
+public class FolderContentStore(store: Store<Map<Uri, FolderContent>>) :
+  Store<Map<Uri, FolderContent>> by store {
 
   @Inject
   public constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = MapSerializer(UriSerializer, FolderContent.serializer()),

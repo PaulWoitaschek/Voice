@@ -19,7 +19,7 @@ import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.FileBasedDocumentFile
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class FolderGuessTrackerTest {
@@ -27,13 +27,13 @@ class FolderGuessTrackerTest {
   @get:Rule val temporaryFolder = TemporaryFolder()
 
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
-  private val consent = AnalyticsConsentStore(Setting(true))
+  private val consent = AnalyticsConsentStore(Store(true))
   private val tracker =
     FolderGuessTracker(
       analytics,
       consent,
-      ReportedFoldersStore(Setting(emptySet<Uri>())),
-      BookFinder(FolderContentStore(Setting(emptyMap<Uri, FolderContent>()))),
+      ReportedFoldersStore(Store(emptySet<Uri>())),
+      BookFinder(FolderContentStore(Store(emptyMap<Uri, FolderContent>()))),
     )
 
   @Test

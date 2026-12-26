@@ -26,7 +26,7 @@ import okio.buffer
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.api.BatchGetRequest
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class AudiobookshelfHttpTest {
 
@@ -35,7 +35,7 @@ class AudiobookshelfHttpTest {
     MockWebServer().use { server ->
       server.start()
       val first = account(server)
-      val store = AccountStore(Setting(first))
+      val store = AccountStore(Store(first))
       val api = AudiobookshelfHttp(store, OkHttpClient()).authenticatedApi(first)
       val _ = store.updateData { account(server) }
       server.enqueue(MockResponse(code = 204))
@@ -50,7 +50,7 @@ class AudiobookshelfHttpTest {
     MockWebServer().use { server ->
       server.start()
       val first = account(server)
-      val store = AccountStore(Setting(first))
+      val store = AccountStore(Store(first))
       val api = AudiobookshelfHttp(store, OkHttpClient()).authenticatedApi(first)
       server.enqueue(MockResponse(code = 401))
       server.enqueue(MockResponse(body = newTokens))
@@ -94,7 +94,7 @@ class AudiobookshelfHttpTest {
       server.start()
       val first = account(server)
       val second = next(first)
-      val store = AccountStore(Setting(first))
+      val store = AccountStore(Store(first))
       val api = AudiobookshelfHttp(store, OkHttpClient()).authenticatedApi(first)
       server.dispatcher =
         object : Dispatcher() {
@@ -143,7 +143,7 @@ class AudiobookshelfHttpTest {
             .build()
         }
         .build()
-    val http = AudiobookshelfHttp(AccountStore(Setting<Account?>(null)), server)
+    val http = AudiobookshelfHttp(AccountStore(Store<Account?>(null)), server)
 
     val response = http.api("http://server/").items(BatchGetRequest(listOf("book")))
 

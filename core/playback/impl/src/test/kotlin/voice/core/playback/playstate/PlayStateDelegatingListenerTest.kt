@@ -20,7 +20,7 @@ import voice.core.playback.FakePlayer
 import voice.core.playback.playstate.PlayStateManager.PlayState
 import voice.core.playback.session.MediaId
 import voice.core.playback.session.encode
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class PlayStateDelegatingListenerTest {
@@ -28,7 +28,7 @@ class PlayStateDelegatingListenerTest {
   private val scope = TestScope()
   private val source = PlayStateSource()
   private val playStateManager = PlayStateModule.playStateManager(source)
-  private val currentBookStore = Setting<BookId?>(BookId("opened"))
+  private val currentBookStore = Store<BookId?>(BookId("opened"))
   private val dune = BookId("dune")
   private val player = FakePlayer(dune)
   private val hidden = mutableSetOf<BookId>()

@@ -7,8 +7,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import voice.core.data.ChapterId
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 // product: a series the list drops keeps its cover and its new episodes
 @Serializable
@@ -20,12 +20,12 @@ data class StoredAudioSeries(
 )
 
 @SingleIn(AppScope::class)
-class AudioSeriesStore(store: Setting<Map<String, StoredAudioSeries>>) :
-  Setting<Map<String, StoredAudioSeries>> by store {
+class AudioSeriesStore(store: Store<Map<String, StoredAudioSeries>>) :
+  Store<Map<String, StoredAudioSeries>> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = MapSerializer(String.serializer(), StoredAudioSeries.serializer()),

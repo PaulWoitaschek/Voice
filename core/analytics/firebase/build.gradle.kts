@@ -7,5 +7,5 @@ dependencies {
   implementation(projects.core.initializer)
   implementation(libs.firebase.analytics)
 
-  testImplementation(projects.core.settings.impl)
+  testImplementation(projects.core.store.impl)
 }

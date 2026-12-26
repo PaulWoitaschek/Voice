@@ -7,8 +7,8 @@ import java.util.Locale
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -37,11 +37,11 @@ enum class FreeBookLanguage(val code: String) {
 }
 
 @SingleIn(AppScope::class)
-class FreeBookLanguageStore(store: Setting<FreeBookLanguage>) : Setting<FreeBookLanguage> by store {
+class FreeBookLanguageStore(store: Store<FreeBookLanguage>) : Store<FreeBookLanguage> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = FreeBookLanguage.serializer(),

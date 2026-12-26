@@ -5,16 +5,16 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class FeatureFlagOverridesStore(store: Setting<Map<String, FeatureFlagOverride>>) :
-  Setting<Map<String, FeatureFlagOverride>> by store {
+class FeatureFlagOverridesStore(store: Store<Map<String, FeatureFlagOverride>>) :
+  Store<Map<String, FeatureFlagOverride>> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = MapSerializer(String.serializer(), FeatureFlagOverride.serializer()),

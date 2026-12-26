@@ -21,7 +21,7 @@ import voice.core.analytics.api.Analytics
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
 import voice.core.logging.api.Logger
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -162,7 +162,7 @@ internal constructor(
     }
   }
 
-  private fun dataStore(type: FolderType): Setting<Set<Uri>> {
+  private fun dataStore(type: FolderType): Store<Set<Uri>> {
     return when (type) {
       FolderType.SingleFile -> singleFileAudiobookFoldersStore
       FolderType.SingleFolder -> singleFolderAudiobookFoldersStore

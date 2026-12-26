@@ -3,16 +3,16 @@ package voice.core.sleeptimer
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class SleepTimerPreferenceStore(store: Setting<SleepTimerPreference>) :
-  Setting<SleepTimerPreference> by store {
+class SleepTimerPreferenceStore(store: Store<SleepTimerPreference>) :
+  Store<SleepTimerPreference> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = SleepTimerPreference.serializer(),

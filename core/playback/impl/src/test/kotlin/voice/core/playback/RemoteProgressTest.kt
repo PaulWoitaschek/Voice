@@ -23,7 +23,7 @@ import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.session.search.book
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class RemoteProgressTest {
   private val chapter =
@@ -59,7 +59,7 @@ class RemoteProgressTest {
       repo,
       coordinator,
       LoadedBookProgress(repo, coordinator),
-      LastPlaybackSpeedStore(Setting(1.75F)),
+      LastPlaybackSpeedStore(Store(1.75F)),
     )
 
   private fun jumpToSecondChapter(positionMs: Long) =

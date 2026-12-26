@@ -35,7 +35,7 @@ import voice.core.data.Book
 import voice.core.data.Bookmark
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookmarkRepo
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 class BookmarkSyncTest {
 
@@ -54,8 +54,8 @@ class BookmarkSyncTest {
       Book(it, chapters, CustomMetadata(it.id))
     }
   }
-  private val accounts by lazy { AccountStore(Setting<Account?>(account)) }
-  private val synced = Setting<Map<String, String>>(emptyMap())
+  private val accounts by lazy { AccountStore(Store<Account?>(account)) }
+  private val synced = Store<Map<String, String>>(emptyMap())
   private val bookmarkRepo =
     mockk<BookmarkRepo>(relaxUnitFun = true) {
       coEvery { bookmarks(any()) } returns emptyList()

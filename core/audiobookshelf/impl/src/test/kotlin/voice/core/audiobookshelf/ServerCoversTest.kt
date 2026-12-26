@@ -37,7 +37,7 @@ import org.junit.runner.RunWith
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.login.LibrariesPreviews
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class ServerCoversTest {
@@ -54,7 +54,7 @@ class ServerCoversTest {
   fun setUp() {
     server.start()
     val account = testAccount.copy(serverUrl = server.url("/").toString())
-    accountStore = AccountStore(Setting(account))
+    accountStore = AccountStore(Store(account))
     bookId = account.bookId("item").value
     covers = ServerCovers(accountStore)
     imageLoader =

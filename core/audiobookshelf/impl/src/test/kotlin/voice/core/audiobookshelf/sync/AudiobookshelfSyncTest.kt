@@ -72,7 +72,7 @@ import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class AudiobookshelfSyncTest {
@@ -115,15 +115,15 @@ class AudiobookshelfSyncTest {
   private val bookmarkSync = mockk<BookmarkSync>(relaxUnitFun = true)
 
   private val stats = mockk<ListeningStatsRepo>(relaxUnitFun = true)
-  private val preferences = PreferencesStore(Setting(Preferences(deviceId = "phone")))
+  private val preferences = PreferencesStore(Store(Preferences(deviceId = "phone")))
   private val context = mockk<Context>()
-  private val accountStore = AccountStore(Setting<Account?>(account))
+  private val accountStore = AccountStore(Store<Account?>(account))
   private val books =
     mockk<BookRepository>(relaxUnitFun = true) {
       coEvery { all() } returns emptyList()
       every { flow() } returns flowOf(emptyList())
     }
-  private val current = CurrentBookStore(Setting<BookId?>(null)) { true }
+  private val current = CurrentBookStore(Store<BookId?>(null)) { true }
   private val contents = mockk<BookContentRepo> { coEvery { all() } returns emptyList() }
   private val player = mockk<PlayerController>(relaxUnitFun = true)
   private val downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true)
@@ -511,7 +511,7 @@ class AudiobookshelfSyncTest {
             mockk { every { authenticatedApi(account) } returns api },
             books,
             notes,
-            SyncedBookmarksStore(Setting(emptyMap())),
+            SyncedBookmarksStore(Store(emptyMap())),
             accountStore,
           ),
         )

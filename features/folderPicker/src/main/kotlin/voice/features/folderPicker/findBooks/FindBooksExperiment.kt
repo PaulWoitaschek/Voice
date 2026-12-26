@@ -19,8 +19,8 @@ import voice.core.featureflag.EnumFeatureFlag
 import voice.core.featureflag.FeatureFlag
 import voice.core.featureflag.FeatureFlagFactory
 import voice.core.initializer.AppInitializer
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 import voice.navigation.Destination
 import voice.navigation.Origin
 
@@ -53,11 +53,11 @@ class FindBooksFeatureFlag(flag: FeatureFlag<FindBooksGroup>) :
 }
 
 @SingleIn(AppScope::class)
-class FindBooksGroupStore(store: Setting<FindBooksGroup?>) : Setting<FindBooksGroup?> by store {
+class FindBooksGroupStore(store: Store<FindBooksGroup?>) : Store<FindBooksGroup?> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = FindBooksGroup.serializer().nullable,

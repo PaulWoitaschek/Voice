@@ -19,12 +19,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class AudiobookFoldersImplTest {
 
-  private val stores = FolderType.entries.associateWith { Setting(emptySet<Uri>()) }
+  private val stores = FolderType.entries.associateWith { Store(emptySet<Uri>()) }
   private val withAccess = mutableSetOf<Uri>()
   private val uri =
     DocumentsContract.buildTreeDocumentUri(

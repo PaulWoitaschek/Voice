@@ -14,14 +14,14 @@ import org.junit.runner.RunWith
 import voice.core.data.folders.FolderContent
 import voice.core.data.folders.FolderContentStore
 import voice.core.documentfile.FileBasedDocumentFile
-import voice.core.settings.Setting
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class BookFinderTest {
 
   @get:Rule val temporaryFolder = TemporaryFolder()
 
-  private val contents = FolderContentStore(Setting(emptyMap<Uri, FolderContent>()))
+  private val contents = FolderContentStore(Store(emptyMap<Uri, FolderContent>()))
   private val finder = BookFinder(contents)
 
   @Test

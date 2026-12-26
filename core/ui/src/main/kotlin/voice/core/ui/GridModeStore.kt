@@ -4,16 +4,16 @@ import android.content.SharedPreferences
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.settings.PrefsDataMigration
-import voice.core.settings.Setting
-import voice.core.settings.SettingFactory
+import voice.core.store.PrefsDataMigration
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class GridModeStore(store: Setting<GridMode>) : Setting<GridMode> by store {
+class GridModeStore(store: Store<GridMode>) : Store<GridMode> by store {
 
   @Inject
   constructor(
-    factory: SettingFactory,
+    factory: StoreFactory,
     sharedPreferences: SharedPreferences,
   ) : this(
     factory.create(

@@ -3,5 +3,5 @@ plugins {
 }
 
 dependencies {
-  api(projects.core.settings.api)
+  api(projects.core.store.api)
 }
