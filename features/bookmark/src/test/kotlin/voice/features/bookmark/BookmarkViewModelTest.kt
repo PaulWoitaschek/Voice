@@ -226,24 +226,40 @@ class BookmarkViewModelTest {
   }
 
   @Test
-  fun `editing a note keeps the position and kind that changed before the screen refreshed`() {
+  fun `a chapter change cancels a nudge but keeps the local note and the new kind`() {
     val bookmark = testBookmark(signal, 2.minutes, title = "Static")
-    val moved =
-      bookmark.copy(
-        chapterId = arrival.id,
-        time = 3.minutes.inWholeMilliseconds,
-        kind = Bookmark.Kind.Favorite,
-      )
+    val moved = bookmark.copy(chapterId = arrival.id, kind = Bookmark.Kind.Favorite)
     bookmarkRepo.bookmarks.value = listOf(bookmark)
     val viewModel = viewModel(editBookmarkId = bookmark.id.value.toString())
     viewModel.test {
       awaitState { it.editor != null }
       viewModel.onNoteChange("Signal")
-      bookmarkRepo.bookmarks.value = listOf(moved)
+      viewModel.onMoveEarlier()
       viewModel.onEditorDone()
+      bookmarkRepo.bookmarks.value = listOf(moved)
       scope.testScheduler.advanceUntilIdle()
       assertEquals(
         expected = listOf(moved.copy(title = "Signal")),
+        actual = bookmarkRepo.bookmarks.value,
+      )
+    }
+  }
+
+  @Test
+  fun `a time change cancels a nudge but keeps the local kind and the new note`() {
+    val bookmark = testBookmark(signal, 2.minutes, title = "Static")
+    val moved = bookmark.copy(title = "Signal", time = 3.minutes.inWholeMilliseconds)
+    bookmarkRepo.bookmarks.value = listOf(bookmark)
+    val viewModel = viewModel(editBookmarkId = bookmark.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onKindChange(Bookmark.Kind.Quote)
+      viewModel.onMoveEarlier()
+      viewModel.onEditorDone()
+      bookmarkRepo.bookmarks.value = listOf(moved)
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(
+        expected = listOf(moved.copy(kind = Bookmark.Kind.Quote)),
         actual = bookmarkRepo.bookmarks.value,
       )
     }

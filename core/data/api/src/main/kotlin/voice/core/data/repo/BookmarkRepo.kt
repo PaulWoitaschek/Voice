@@ -10,6 +10,11 @@ public interface BookmarkRepo {
 
   public suspend fun addBookmark(bookmark: Bookmark)
 
+  public suspend fun updateBookmark(
+    id: Bookmark.Id,
+    update: (Bookmark) -> Bookmark,
+  )
+
   public suspend fun replaceBookmark(
     expected: Bookmark?,
     replacement: Bookmark?,
