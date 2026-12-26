@@ -8,6 +8,7 @@ import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
 import java.time.YearMonth
 import java.time.ZoneOffset
@@ -70,7 +71,7 @@ class SettingsViewModelTest {
   private val pureBlackStore = MemoryDataStore(false)
   private val coverColorsStore = MemoryDataStore(true)
   private val autoRewindAmountStore = MemoryDataStore(10.seconds)
-  private val seekTimeStore = MemoryDataStore(30.seconds)
+  private val seekTimeStore = spyk(MemoryDataStore(30.seconds))
   private val seekSettingsLoader =
     SeekSettingsLoader(scope.backgroundScope, seekTimeStore, autoRewindAmountStore)
   private val lockScreenSliderStore = MemoryDataStore(true)
@@ -428,6 +429,30 @@ class SettingsViewModelTest {
         runCurrent()
         assertNotNull(expectMostRecentItem())
       }
+  }
+
+  @Test
+  fun `settings show both saved intervals on the first frame`() {
+    every { seekTimeStore.data } returns
+      flow {
+        delay(1.seconds)
+        emit(17.seconds)
+      }
+    scope.runTest {
+      backgroundScope
+        .launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
+        .test {
+          assertNull(awaitItem())
+          runCurrent()
+          expectNoEvents()
+          advanceTimeBy(1.seconds)
+          val state = assertNotNull(awaitItem())
+          assertEquals(17.seconds, state.seekTime)
+          assertEquals(10.seconds, state.autoRewind)
+          viewModel.seekAmountStepped(1.seconds)
+          assertEquals(18.seconds, awaitItem()!!.seekTime)
+        }
+    }
   }
 
   @Test

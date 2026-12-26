@@ -634,6 +634,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   @Test
   fun `a pending headset restart protects the book from sync`() = scope.runTest {
     finishBook()
+    currentBook = currentBook.update { it.copy(positionInChapter = 60_000) }
     withAppController {
       val book = currentBook
       val read = CompletableDeferred<Book>()
@@ -648,6 +649,8 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
       read.complete(book)
       runCurrent()
       assertFalse(player.restarting)
+      assertEquals(RemotePositionResult.Applied, loadedProgress.applyIfLoaded(book.remoteJump()))
+      player.shouldHavePosition(1, 20_000)
     }
   }
 

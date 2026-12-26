@@ -1,5 +1,6 @@
 package voice.features.playbackScreen
 
+import androidx.datastore.core.DataStore
 import app.cash.turbine.test
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -20,12 +21,15 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -486,6 +490,28 @@ class BookPlayViewModelTest {
             failure = null,
           )
         assertNull(awaitItem()!!.playbackFailure)
+      }
+  }
+
+  @Test
+  fun `the first skip button shows the saved interval`() = scope.runTest {
+    val skip =
+      mockk<DataStore<Duration>> {
+        every { data } returns
+          flow {
+            delay(1.seconds)
+            emit(17.seconds)
+          }
+      }
+    val viewModel = viewModel(seekTimeStore = skip)
+    backgroundScope
+      .launchStartedMolecule { viewModel.viewState() }
+      .test {
+        assertNull(awaitItem())
+        runCurrent()
+        expectNoEvents()
+        advanceTimeBy(1.seconds)
+        assertEquals(17.seconds, awaitItem()!!.skipAmount)
       }
   }
 
@@ -1069,6 +1095,7 @@ class BookPlayViewModelTest {
     navigator: Navigator = mockk(),
     unavailableBooks: Set<BookId> = emptySet(),
     playerTimes: MemoryDataStore<PlayerTimes> = MemoryDataStore(PlayerTimes()),
+    seekTimeStore: DataStore<Duration> = MemoryDataStore(20.seconds),
   ): BookPlayViewModel {
     return BookPlayViewModel(
       bookRepository =
@@ -1098,7 +1125,7 @@ class BookPlayViewModelTest {
       seekSettingsLoader =
         SeekSettingsLoader(
           scope.backgroundScope,
-          MemoryDataStore(20.seconds),
+          seekTimeStore,
           MemoryDataStore(2.seconds),
         ),
       bookId = book.id,
