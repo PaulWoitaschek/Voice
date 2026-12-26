@@ -1,11 +1,11 @@
-package voice.core.featureflag
+package voice.features.playbackScreen
 
-import androidx.datastore.core.DataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.updateAndGet
+import voice.core.datastore.Store
 
-class MemoryDataStore<T>(initial: T) : DataStore<T> {
+class MemoryStore<T>(initial: T) : Store<T> {
 
   private val value = MutableStateFlow(initial)
 

@@ -29,7 +29,7 @@ import voice.core.documentfile.FileBasedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.scanner.MediaScanTrigger
-import voice.features.folderPicker.MemoryDataStore
+import voice.features.folderPicker.MemoryStore
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -48,7 +48,7 @@ class FolderPickerViewModelTest {
       every { withoutAccess() } returns foldersWithoutAccess
     }
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
-  private val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
+  private val folderContents = FolderContentStore(MemoryStore(emptyMap<Uri, FolderContent>()))
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val viewModel =
     FolderPickerViewModel(

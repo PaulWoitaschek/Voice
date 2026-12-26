@@ -38,7 +38,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.runner.RunWith
 import retrofit2.HttpException
 import retrofit2.Response
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.ServerReachability
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
@@ -116,13 +116,13 @@ class AudiobookshelfSyncTest {
   private val stats = mockk<ListeningStatsRepo>(relaxUnitFun = true)
   private val preferences = mockk<PreferencesStore> { coEvery { deviceId() } returns "phone" }
   private val context = mockk<Context>()
-  private val accountStore = AccountStore(MemoryDataStore<Account?>(account))
+  private val accountStore = AccountStore(MemoryStore<Account?>(account))
   private val books =
     mockk<BookRepository>(relaxUnitFun = true) {
       coEvery { all() } returns emptyList()
       every { flow() } returns flowOf(emptyList())
     }
-  private val current = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
+  private val current = CurrentBookStore(MemoryStore<BookId?>(null)) { true }
   private val contents = mockk<BookContentRepo> { coEvery { all() } returns emptyList() }
   private val player = mockk<PlayerController>(relaxUnitFun = true)
   private val downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true)
@@ -510,7 +510,7 @@ class AudiobookshelfSyncTest {
             mockk { every { authenticatedApi(account) } returns api },
             books,
             notes,
-            SyncedBookmarksStore(MemoryDataStore(emptyMap())),
+            SyncedBookmarksStore(MemoryStore(emptyMap())),
             accountStore,
           ),
         )

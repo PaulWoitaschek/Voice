@@ -38,7 +38,7 @@ import voice.core.playback.playstate.PlayStateManager
 class ReviewPromptControllerTest {
 
   private val now = Instant.parse("2026-10-07T18:00:00Z")
-  private val store = MemoryDataStore(ReviewPromptState())
+  private val store = MemoryStore(ReviewPromptState())
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val enabled = MemoryFeatureFlag(true)

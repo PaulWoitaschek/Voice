@@ -103,7 +103,7 @@ class AudioSeriesRefreshTest {
     mockk<PlayerController>(relaxUnitFun = true) {
       every { livePlaybackStateFlow(any()) } returns live
     }
-  private val store = AudioSeriesStore(MemoryDataStore(emptyMap<String, StoredAudioSeries>()))
+  private val store = AudioSeriesStore(MemoryStore(emptyMap<String, StoredAudioSeries>()))
   private var now = Instant.fromEpochMilliseconds(1_000_000_000)
   private val clock =
     object : Clock {
@@ -126,7 +126,7 @@ class AudioSeriesRefreshTest {
         fileChanges = fileChanges,
         bookRepository = bookRepository,
         downloads = downloads,
-        currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true },
+        currentBookStore = CurrentBookStore(MemoryStore<BookId?>(null)) { true },
         playerController = playerController,
         playback = playback,
         seriesStore = store,

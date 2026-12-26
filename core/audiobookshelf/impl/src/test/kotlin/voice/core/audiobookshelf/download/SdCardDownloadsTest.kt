@@ -41,7 +41,7 @@ import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import voice.core.audiobookshelf.MemoryBookRepository
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.Preferences
@@ -67,7 +67,7 @@ class SdCardDownloadsTest {
       every { present } returns cardPresent
     }
   private val scope = CoroutineScope(Dispatchers.IO)
-  private val preferencesStore = PreferencesStore(MemoryDataStore(Preferences()), scope)
+  private val preferencesStore = PreferencesStore(MemoryStore(Preferences()), scope)
   private lateinit var account: Account
   private lateinit var books: List<Book>
   private lateinit var accountStore: AccountStore
@@ -78,7 +78,7 @@ class SdCardDownloadsTest {
   fun setUp() {
     server.start()
     account = testAccount.copy(serverUrl = server.url("/").toString())
-    accountStore = AccountStore(MemoryDataStore(account))
+    accountStore = AccountStore(MemoryStore(account))
     books = List(3) { serverBook("item$it", account) }
     media =
       AudiobookshelfMedia(

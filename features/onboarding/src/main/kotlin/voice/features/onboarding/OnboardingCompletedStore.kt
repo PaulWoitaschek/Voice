@@ -1,17 +1,17 @@
 package voice.features.onboarding
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.datastore.Store
+import voice.core.datastore.StoreFactory
 
 @SingleIn(AppScope::class)
-class OnboardingCompletedStore(store: DataStore<Boolean>) : DataStore<Boolean> by store {
+class OnboardingCompletedStore(store: Store<Boolean>) : Store<Boolean> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.boolean("onboardingCompleted", defaultValue = false),
   )

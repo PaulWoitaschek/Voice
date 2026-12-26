@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
 import voice.core.audiobookshelf.freeBook
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
@@ -27,14 +27,14 @@ class AudiobookshelfAccountTest {
   private val serverBook = serverBook().content
   private val freeBook = freeBook().content
 
-  private val accountStore = AccountStore(MemoryDataStore<Account?>(testAccount))
+  private val accountStore = AccountStore(MemoryStore<Account?>(testAccount))
   private val downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true)
   private val sync = mockk<AudiobookshelfSync>(relaxUnitFun = true)
   private val playerController =
     mockk<PlayerController>(relaxUnitFun = true) {
       coEvery { livePlaybackState() } returns null
     }
-  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
+  private val currentBookStore = CurrentBookStore(MemoryStore<BookId?>(null)) { true }
 
   private val account =
     AudiobookshelfAccount(

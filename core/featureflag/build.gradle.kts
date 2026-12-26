@@ -7,5 +7,4 @@ dependencies {
   implementation(projects.core.analytics.api)
   implementation(projects.core.initializer)
   implementation(projects.core.remoteconfig.api)
-  implementation(libs.datastore)
 }

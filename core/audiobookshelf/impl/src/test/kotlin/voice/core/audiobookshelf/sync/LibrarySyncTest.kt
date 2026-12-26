@@ -23,7 +23,7 @@ import mockwebserver3.SocketEffect.CloseSocket
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.api.AbsChapter
@@ -69,7 +69,7 @@ class LibrarySyncTest {
         libraryIds = listOf("library"),
         serverVersion = "2.37.1",
       )
-    accountStore = AccountStore(MemoryDataStore<Account?>(account))
+    accountStore = AccountStore(MemoryStore<Account?>(account))
   }
 
   @After

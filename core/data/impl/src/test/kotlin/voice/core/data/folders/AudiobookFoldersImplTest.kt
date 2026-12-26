@@ -23,7 +23,7 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(AndroidJUnit4::class)
 class AudiobookFoldersImplTest {
 
-  private val stores = FolderType.entries.associateWith { MemoryDataStore(emptySet<Uri>()) }
+  private val stores = FolderType.entries.associateWith { MemoryStore(emptySet<Uri>()) }
   private val withAccess = mutableSetOf<Uri>()
   private val uri =
     DocumentsContract.buildTreeDocumentUri(

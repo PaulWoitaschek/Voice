@@ -2,7 +2,6 @@ package voice.features.folderPicker.findBooks
 
 import android.app.Application
 import android.net.Uri
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
@@ -16,7 +15,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.nullable
 import voice.core.analytics.api.Analytics
 import voice.core.data.folders.AudiobookFolders
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.datastore.Store
+import voice.core.datastore.StoreFactory
 import voice.core.featureflag.EnumFeatureFlag
 import voice.core.featureflag.FeatureFlag
 import voice.core.featureflag.FeatureFlagFactory
@@ -53,11 +53,11 @@ class FindBooksFeatureFlag(flag: FeatureFlag<FindBooksGroup>) :
 }
 
 @SingleIn(AppScope::class)
-class FindBooksGroupStore(store: DataStore<FindBooksGroup?>) : DataStore<FindBooksGroup?> by store {
+class FindBooksGroupStore(store: Store<FindBooksGroup?>) : Store<FindBooksGroup?> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = FindBooksGroup.serializer().nullable,

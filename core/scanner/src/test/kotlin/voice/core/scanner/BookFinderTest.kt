@@ -20,7 +20,7 @@ class BookFinderTest {
 
   @get:Rule val temporaryFolder = TemporaryFolder()
 
-  private val contents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
+  private val contents = FolderContentStore(MemoryStore(emptyMap<Uri, FolderContent>()))
   private val finder = BookFinder(contents)
 
   @Test

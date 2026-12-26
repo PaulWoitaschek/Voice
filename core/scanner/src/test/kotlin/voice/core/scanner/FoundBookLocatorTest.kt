@@ -28,7 +28,7 @@ class FoundBookLocatorTest {
 
   @get:Rule val temporaryFolder = TemporaryFolder()
 
-  private val contents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
+  private val contents = FolderContentStore(MemoryStore(emptyMap<Uri, FolderContent>()))
   private val folders = mutableMapOf<FolderType, List<DocumentFileWithUri>>()
   private val audiobookFolders =
     mockk<AudiobookFolders> {

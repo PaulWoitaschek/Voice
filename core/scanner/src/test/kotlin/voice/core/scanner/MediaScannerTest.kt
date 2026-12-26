@@ -1852,7 +1852,7 @@ class MediaScannerTest {
     val albums = mutableMapOf<String, String?>()
     val titles = mutableMapOf<String, String?>()
     var part: String? = "Part"
-    val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
+    val folderContents = FolderContentStore(MemoryStore(emptyMap<Uri, FolderContent>()))
     var filesReadable = true
     var beforeRead: suspend (File) -> Unit = {}
     var beforeSave: suspend () -> Unit = {}
@@ -1860,7 +1860,7 @@ class MediaScannerTest {
     var rejectSave = false
     private val scannedBooksRepo =
       ScannedBookRepoImpl(db, bookContentRepo, customMetadataRepo, chapterRepo)
-    val currentBookStore = MemoryDataStore<BookId?>(null)
+    val currentBookStore = MemoryStore<BookId?>(null)
     private val scannedRepo = ScannedBooksRecordingRepo(bookContentRepo)
     val bookRepo = BookRepositoryImpl(chapterRepo, bookContentRepo, customMetadataRepo)
     val scannedBooks: List<BookId>

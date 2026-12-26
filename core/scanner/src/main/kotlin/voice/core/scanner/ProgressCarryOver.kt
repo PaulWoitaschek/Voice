@@ -71,7 +71,7 @@ internal class ProgressCarryOver(
     currentBookStore.followMove(moved.orEmpty(), content.id)
   }
 
-  // order: the process can stop after Room commits and before DataStore saves the new selection
+  // order: Voice can stop after Room commits and before the store saves the new selection.
   suspend fun repairSelection(library: List<BookContent>, chapterRepo: ChapterRepo) {
     val selected = currentBookStore.data.first() ?: return
     val old = library.find { it.id == selected && !it.isActive && !it.id.isStreamed } ?: return

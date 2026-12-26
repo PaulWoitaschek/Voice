@@ -44,7 +44,7 @@ class ProgressCarryOverTest {
       .build()
   private val contents = BookContentRepoImpl(db.bookContentDao())
   private val customs = CustomMetadataRepoImpl(db.customMetadataDao())
-  private val currentBookStore = MemoryDataStore<BookId?>(null)
+  private val currentBookStore = MemoryStore<BookId?>(null)
   private val progressCarryOver =
     ProgressCarryOver(
       ScannedBookRepoImpl(db, contents, customs, ChapterRepoImpl(db.chapterDao())),

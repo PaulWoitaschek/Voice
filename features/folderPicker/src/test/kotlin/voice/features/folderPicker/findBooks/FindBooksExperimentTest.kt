@@ -16,7 +16,7 @@ import voice.core.analytics.api.Analytics
 import voice.core.data.folders.AudiobookFolders
 import voice.core.featureflag.FeatureFlagFactory
 import voice.core.featureflag.MemoryFeatureFlag
-import voice.features.folderPicker.MemoryDataStore
+import voice.features.folderPicker.MemoryStore
 import voice.navigation.Destination
 import voice.navigation.Origin
 
@@ -24,7 +24,7 @@ import voice.navigation.Origin
 class FindBooksExperimentTest {
 
   private val flag = MemoryFeatureFlag(FindBooksGroup.None)
-  private val store = FindBooksGroupStore(MemoryDataStore<FindBooksGroup?>(null))
+  private val store = FindBooksGroupStore(MemoryStore<FindBooksGroup?>(null))
   private var hasFolders = false
   private val audiobookFolders =
     mockk<AudiobookFolders> {

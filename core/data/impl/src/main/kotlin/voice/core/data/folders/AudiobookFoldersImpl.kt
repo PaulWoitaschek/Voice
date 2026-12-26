@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
@@ -19,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
+import voice.core.datastore.Store
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
 import voice.core.logging.api.Logger
@@ -47,7 +47,7 @@ internal constructor(
   private val storedFolders: Flow<StoredFolders> =
     combine(
         FolderType.entries.map { folderType ->
-          dataStore(folderType).data.map { folderType to it }
+          folderStore(folderType).data.map { folderType to it }
         },
       ) {
         it.toMap()
@@ -111,14 +111,14 @@ internal constructor(
     takePermission(uri, type)
     grantsChanged.update { it + 1 }
     scope.launch {
-      dataStore(type).updateData { it + uri }
+      folderStore(type).updateData { it + uri }
       // order: a folder has one type, so adding it again with another type moves it. It's added
       // first so a scan in
       // between never misses its books.
       FolderType.entries
         .filter { it != type }
         .forEach { otherType ->
-          dataStore(otherType).updateData { it - uri }
+          folderStore(otherType).updateData { it - uri }
         }
     }
   }
@@ -156,13 +156,13 @@ internal constructor(
       Logger.v("Could not release the uri permission for a $folderType folder")
     }
     scope.launch {
-      dataStore(folderType).updateData { folders ->
+      folderStore(folderType).updateData { folders ->
         folders - uri
       }
     }
   }
 
-  private fun dataStore(type: FolderType): DataStore<Set<Uri>> {
+  private fun folderStore(type: FolderType): Store<Set<Uri>> {
     return when (type) {
       FolderType.SingleFile -> singleFileAudiobookFoldersStore
       FolderType.SingleFolder -> singleFolderAudiobookFoldersStore
@@ -175,7 +175,7 @@ internal constructor(
   public override suspend fun hasAnyFolders(): Boolean {
     // product: folders without access count too, as the library asks to allow access to them again
     return FolderType.entries.any {
-      dataStore(it).data.first().isNotEmpty()
+      folderStore(it).data.first().isNotEmpty()
     }
   }
 }

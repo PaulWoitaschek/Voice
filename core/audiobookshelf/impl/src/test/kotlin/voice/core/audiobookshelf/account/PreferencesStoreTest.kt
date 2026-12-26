@@ -1,6 +1,5 @@
 package voice.core.audiobookshelf.account
 
-import androidx.datastore.core.DataStore
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -14,15 +13,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.download.DownloadStorage
+import voice.core.datastore.Store
 
 class PreferencesStoreTest {
   @Test
   fun `a failed storage switch leaves the cache on the selected card`() = runTest {
     val cached = MutableStateFlow(Preferences(downloadStorage = DownloadStorage.SdCard))
     val file =
-      mockk<DataStore<Preferences>> {
+      mockk<Store<Preferences>> {
         every { data } returns cached
         coEvery { updateData(any()) } coAnswers
           {
@@ -40,7 +40,7 @@ class PreferencesStoreTest {
   fun `download changes preserve the device ID and notification choice in the shared file`() =
     runTest {
       val file =
-        MemoryDataStore(
+        MemoryStore(
           Preferences(downloadStorage = DownloadStorage.SdCard, downloadOverMobileData = true),
         )
       val settings = PreferencesStore(file, backgroundScope)

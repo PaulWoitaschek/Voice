@@ -52,7 +52,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.LockScreenSliderStore
-import voice.core.playback.MemoryDataStore
+import voice.core.playback.MemoryStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PlayStateManager
@@ -75,7 +75,7 @@ class LibrarySessionCallbackTest {
   private val lockScreenSliderStore =
     Setting(scope.backgroundScope, true, read = { savedSlider.await() }, write = {})
   private val currentBookStore =
-    CurrentBookStore(MemoryDataStore<BookId?>(null)) { books[it]?.content?.isActive == true }
+    CurrentBookStore(MemoryStore<BookId?>(null)) { books[it]?.content?.isActive == true }
   private val books = mutableMapOf<BookId, Book>()
   private val bookRepository =
     mockk<BookRepository> {

@@ -57,7 +57,7 @@ class FolderSyncTest {
     mockk<LoadedBookProgress> {
       coEvery { applyIfLoaded(any()) } returns null
     }
-  private val currentBookStore = MemoryDataStore<BookId?>(null)
+  private val currentBookStore = MemoryStore<BookId?>(null)
   private val scannerActive = MutableStateFlow(false)
   private val mediaScanTrigger =
     mockk<MediaScanTrigger> {

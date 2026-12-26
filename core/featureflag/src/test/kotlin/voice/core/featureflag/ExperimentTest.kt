@@ -11,7 +11,7 @@ import voice.core.analytics.api.Analytics
 class ExperimentTest {
 
   private val flag = MemoryFeatureFlag(false, key = "new_thing")
-  private val store = ExperimentStore(MemoryDataStore<Map<String, Assignment>>(emptyMap()))
+  private val store = ExperimentStore(MemoryStore<Map<String, Assignment>>(emptyMap()))
   private val experiment = Experiment(flag, store)
 
   @Test

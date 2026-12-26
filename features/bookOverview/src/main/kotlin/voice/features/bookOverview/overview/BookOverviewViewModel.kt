@@ -87,7 +87,7 @@ class BookOverviewViewModel(
   private val mediaScanner: MediaScanTrigger,
   private val playStateManager: PlayStateManager,
   private val playerController: PlayerController,
-  private val currentBookStoreDataStore: CurrentBookStore,
+  private val currentBookStore: CurrentBookStore,
   private val gridModeStore: GridModeStore,
   private val gridCount: GridCount,
   private val navigator: Navigator,
@@ -156,7 +156,7 @@ class BookOverviewViewModel(
     // a half loaded state (e.g. no hero card, or top bar icons that disappear again).
     val library = remember { library() }.collectAsStateWithLifecycle(initialValue = null).value
     val currentBook = remember {
-      currentBookStoreDataStore.data.map(::CurrentBook)
+      currentBookStore.data.map(::CurrentBook)
     }
       .collectAsState(initial = null)
       .value

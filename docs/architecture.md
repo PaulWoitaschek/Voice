@@ -26,9 +26,20 @@ feature flags, localized strings, and shared Compose UI and theming.
 
 See [Playback and sync](playback.md) for command rules, live state and progress from other devices.
 
+### File storage
+
+Only [`:core:datastore`](../core/datastore/src/main/kotlin/voice/core/datastore) depends directly on AndroidX DataStore.
+Use [`Store<T>`](../core/datastore/src/main/kotlin/voice/core/datastore/Store.kt) for data that needs atomic updates.
+For example, the current book can change while a folder scan runs.
+Read `data` to observe values. Use `updateData` to check and change the latest value in one transaction.
+The call returns after the write succeeds and propagates failures to the caller.
+
+Use `StoreFactory` for standard files. Use `jsonFileStore` for existing files with a custom path and JSON format.
+Keep the same paths and formats on upgrades. Only delete legacy data after a successful migration.
+
 ### User settings
 
-[`:core:settings`](../core/settings/src/main/kotlin/voice/core/settings) keeps DataStore behind `Setting<T>`.
+[`:core:settings`](../core/settings/src/main/kotlin/voice/core/settings) exposes user preferences through `Setting<T>`.
 Define each preference in the module that owns it. Keep its file name, serializer and default.
 Use [SeekTimeStore](../core/playback/api/src/main/kotlin/voice/core/playback/SeekTimeStore.kt) as an example.
 Contribute the singleton to `Set<Setting<*>>` so Voice starts all reads in parallel at startup.

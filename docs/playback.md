@@ -314,7 +314,7 @@ Resolve delayed headset commands against the replacement.
 [`ScannedBookRepoImpl`](../core/data/impl/src/main/kotlin/voice/core/data/repo/ScannedBookRepoImpl.kt)
 and [`FileChangeRepoImpl`](../core/data/impl/src/main/kotlin/voice/core/data/repo/FileChangeRepoImpl.kt)
 check the original files and commit related changes together in Room. Publish cached values after the commit.
-The selection follows separately in DataStore. If the process stops between writes, the next scan checks the selection.
+Voice saves the selection separately in the current book store. If the process stops between writes, the next scan checks the selection.
 It restores a unique match by file fingerprints and addition time or clears the stale selection.
 
 ## Tests

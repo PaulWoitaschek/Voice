@@ -57,7 +57,7 @@ import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
-import voice.core.playback.MemoryDataStore
+import voice.core.playback.MemoryStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
@@ -130,7 +130,7 @@ internal abstract class VoicePlayerFixture {
       ),
     )
   protected val bookId = BookId(Uuid.random().toString())
-  protected val currentBookStore = MemoryDataStore<BookId?>(bookId)
+  protected val currentBookStore = MemoryStore<BookId?>(bookId)
   protected var beforeSelection: () -> Unit = {}
   protected lateinit var currentBook: Book
   protected val sleepTimer = FakeSleepTimer()

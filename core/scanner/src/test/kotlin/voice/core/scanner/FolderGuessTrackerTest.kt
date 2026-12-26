@@ -32,8 +32,8 @@ class FolderGuessTrackerTest {
     FolderGuessTracker(
       analytics,
       consent,
-      ReportedFoldersStore(MemoryDataStore(emptySet<Uri>())),
-      BookFinder(FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))),
+      ReportedFoldersStore(MemoryStore(emptySet<Uri>())),
+      BookFinder(FolderContentStore(MemoryStore(emptyMap<Uri, FolderContent>()))),
     )
 
   @Test

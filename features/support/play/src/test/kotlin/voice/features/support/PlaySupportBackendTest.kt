@@ -48,7 +48,7 @@ class PlaySupportBackendTest {
       coEvery { consume(any()) } returns true
       every { launch(any(), any(), any()) } returns true
     }
-  private val supporterStatusStore = MemoryDataStore(SupporterStatus())
+  private val supporterStatusStore = MemoryStore(SupporterStatus())
   private val navigator =
     mockk<Navigator> {
       every { goTo(any()) } just Runs

@@ -29,7 +29,7 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import voice.core.audiobookshelf.MemoryBookRepository
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.SyncedProgress
@@ -66,7 +66,7 @@ class ProgressSyncTest {
     )
   private val chapters by lazy { item.chapters(account)!! }
   private val bookId by lazy { account.bookId("item") }
-  private val syncedProgress = MemoryDataStore<Map<String, SyncedProgress>>(emptyMap())
+  private val syncedProgress = MemoryStore<Map<String, SyncedProgress>>(emptyMap())
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val playStateManager = PlayStateManager(playState)
@@ -962,7 +962,7 @@ class ProgressSyncTest {
     repo: BookRepository,
     playerController: PlayerController = player(),
   ): ProgressSync {
-    val accountStore = AccountStore(MemoryDataStore(account))
+    val accountStore = AccountStore(MemoryStore(account))
     return ProgressSync(
       http = AudiobookshelfHttp(accountStore, OkHttpClient()),
       accountStore = accountStore,

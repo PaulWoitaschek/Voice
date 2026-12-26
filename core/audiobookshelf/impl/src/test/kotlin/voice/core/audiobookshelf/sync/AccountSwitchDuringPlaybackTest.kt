@@ -27,7 +27,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.runner.RunWith
 import retrofit2.Response
 import voice.core.audiobookshelf.MemoryBookRepository
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.Preferences
 import voice.core.audiobookshelf.account.PreferencesStore
@@ -51,7 +51,7 @@ import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class AccountSwitchDuringPlaybackTest {
-  private val accounts = AccountStore(MemoryDataStore(testAccount))
+  private val accounts = AccountStore(MemoryStore(testAccount))
   private val other = testAccount.copy(userId = "other")
   private val api =
     mockk<AudiobookshelfApi> {
@@ -62,9 +62,9 @@ class AccountSwitchDuringPlaybackTest {
   private val http = mockk<AudiobookshelfHttp> { every { authenticatedApi(any()) } returns api }
   private val book = serverBook("item")
   private val second = serverBook("second")
-  private val selection = CurrentBookStore(MemoryDataStore(book.id)) { true }
+  private val selection = CurrentBookStore(MemoryStore(book.id)) { true }
   private val repo = MemoryBookRepository(book, second)
-  private val synced = spyk(SyncedProgressStore(MemoryDataStore(emptyMap())))
+  private val synced = spyk(SyncedProgressStore(MemoryStore(emptyMap())))
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val states = PlayStateManager(playState)
@@ -618,7 +618,7 @@ class AccountSwitchDuringPlaybackTest {
     ListeningSessionReporter(
         http,
         accounts,
-        PreferencesStore(MemoryDataStore(Preferences(deviceId = "local")), backgroundScope),
+        PreferencesStore(MemoryStore(Preferences(deviceId = "local")), backgroundScope),
         selection,
         states,
         listening,

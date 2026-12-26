@@ -1,6 +1,5 @@
 package voice.core.freebooks
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -8,7 +7,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import voice.core.data.ChapterId
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.datastore.Store
+import voice.core.datastore.StoreFactory
 
 // product: a series the list drops keeps its cover and its new episodes
 @Serializable
@@ -20,12 +20,12 @@ data class StoredAudioSeries(
 )
 
 @SingleIn(AppScope::class)
-class AudioSeriesStore(store: DataStore<Map<String, StoredAudioSeries>>) :
-  DataStore<Map<String, StoredAudioSeries>> by store {
+class AudioSeriesStore(store: Store<Map<String, StoredAudioSeries>>) :
+  Store<Map<String, StoredAudioSeries>> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = MapSerializer(String.serializer(), StoredAudioSeries.serializer()),

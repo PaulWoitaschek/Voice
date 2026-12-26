@@ -14,7 +14,7 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import voice.core.audiobookshelf.MemoryBookRepository
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.ServerBookEdit
 import voice.core.audiobookshelf.ServerEdit
 import voice.core.audiobookshelf.account.Account
@@ -50,7 +50,7 @@ class ServerBookUpdateTest {
         libraryIds = listOf("library"),
         serverVersion = "2.37.1",
       )
-    accountStore = AccountStore(MemoryDataStore(account))
+    accountStore = AccountStore(MemoryStore(account))
   }
 
   @After

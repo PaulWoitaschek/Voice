@@ -3,6 +3,6 @@ plugins {
 }
 
 dependencies {
-  api(libs.datastore)
+  implementation(libs.datastore)
   api(libs.serialization.json)
 }

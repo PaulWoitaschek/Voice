@@ -1,7 +1,6 @@
 package voice.core.featureflag
 
 import android.app.Application
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
@@ -15,7 +14,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import voice.core.analytics.api.Analytics
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.datastore.Store
+import voice.core.datastore.StoreFactory
 import voice.core.initializer.AppInitializer
 
 @Serializable
@@ -27,12 +27,12 @@ enum class Assignment {
 }
 
 @SingleIn(AppScope::class)
-class ExperimentStore(store: DataStore<Map<String, Assignment>>) :
-  DataStore<Map<String, Assignment>> by store {
+class ExperimentStore(store: Store<Map<String, Assignment>>) :
+  Store<Map<String, Assignment>> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = MapSerializer(String.serializer(), Assignment.serializer()),

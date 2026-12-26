@@ -80,7 +80,7 @@ import voice.core.settings.Setting
 import voice.core.ui.GridCount
 import voice.core.ui.GridMode
 import voice.core.ui.GridModeStore
-import voice.features.bookOverview.MemoryDataStore
+import voice.features.bookOverview.MemoryStore
 import voice.features.bookOverview.TestLifecycleOwner
 import voice.features.bookOverview.book
 import voice.features.bookOverview.chapter
@@ -168,7 +168,7 @@ class BookOverviewViewModelTest {
           mockk<PlayerController> {
             every { livePlaybackStateFlow(currentBook.id) } returns livePlaybackFlow
           },
-        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(currentBook.id)) { true },
+        currentBookStore = CurrentBookStore(MemoryStore(currentBook.id)) { true },
         gridModeStore = GridModeStore(Setting(GridMode.LIST)),
         gridCount =
           mockk<GridCount> {
@@ -288,7 +288,7 @@ class BookOverviewViewModelTest {
           },
         playStateManager = PlayStateManager(),
         playerController = mockk(),
-        currentBookStoreDataStore = CurrentBookStore(MemoryDataStore(null)) { true },
+        currentBookStore = CurrentBookStore(MemoryStore(null)) { true },
         gridModeStore = GridModeStore(Setting(GridMode.LIST)),
         gridCount =
           mockk<GridCount> {
@@ -1871,7 +1871,7 @@ class BookOverviewViewModelTest {
     val second = book(series = "Saga", part = "2", status = BookCategory.FINISHED)
     val third = book(series = "Saga", part = "3", time = 0)
     val other = book(time = 1_000)
-    val currentBookStore = MemoryDataStore<BookId?>(second.id)
+    val currentBookStore = MemoryStore<BookId?>(second.id)
     val viewModel =
       viewModel(books = listOf(second, third, other), currentBookStore = currentBookStore)
 
@@ -1963,7 +1963,7 @@ class BookOverviewViewModelTest {
     navigator: Navigator = mockk(),
     books: List<Book> = emptyList(),
     currentBookId: BookId? = null,
-    currentBookStore: MemoryDataStore<BookId?> = MemoryDataStore(currentBookId),
+    currentBookStore: MemoryStore<BookId?> = MemoryStore(currentBookId),
     playerController: PlayerController = mockk {
       every { livePlaybackStateFlow(any()) } returns flowOf(null)
     },
@@ -1994,7 +1994,7 @@ class BookOverviewViewModelTest {
         },
       playStateManager = playStateManager,
       playerController = playerController,
-      currentBookStoreDataStore = CurrentBookStore(currentBookStore) { true },
+      currentBookStore = CurrentBookStore(currentBookStore) { true },
       gridModeStore = GridModeStore(Setting(GridMode.LIST)),
       gridCount =
         mockk<GridCount> {
@@ -2184,8 +2184,8 @@ class BookOverviewViewModelTest {
   ): SupportCard {
     val now = Instant.parse("2026-11-20T12:00:00Z")
     return SupportCard(
-      answeredStore = SupportCardAnsweredStore(MemoryDataStore(!eligible)),
-      supporterStatusStore = SupporterStatusStore(MemoryDataStore(SupporterStatus())),
+      answeredStore = SupportCardAnsweredStore(MemoryStore(!eligible)),
+      supporterStatusStore = SupporterStatusStore(MemoryStore(SupporterStatus())),
       statsRepo =
         mockk<ListeningStatsRepo> {
           coEvery { summary(any(), any()) } returns
@@ -2206,7 +2206,7 @@ class BookOverviewViewModelTest {
   private fun survey(remoteUrl: String = ""): Survey {
     return Survey(
       surveyUrlFeatureFlag = SurveyUrlFeatureFlag(MemoryFeatureFlag(remoteUrl)),
-      handledSurveysStore = HandledSurveysStore(MemoryDataStore(emptyMap())),
+      handledSurveysStore = HandledSurveysStore(MemoryStore(emptyMap())),
       localSurvey =
         mockk {
           coEvery { url() } returns null

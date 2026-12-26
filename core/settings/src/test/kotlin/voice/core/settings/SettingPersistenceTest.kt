@@ -16,7 +16,7 @@ import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import voice.core.common.serialization.LocalTimeSerializer
 import voice.core.datastore.DurationInSecondsSerializer
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.datastore.StoreFactory
 
 @RunWith(AndroidJUnit4::class)
 class SettingPersistenceTest {
@@ -29,7 +29,7 @@ class SettingPersistenceTest {
     val time = File(directory, "timerStart")
     duration.writeText("\"PTxS\"")
     time.writeText("\"25:00\"")
-    val factory = VoiceDataStoreFactory(Json.Default, application)
+    val factory = StoreFactory(Json.Default, application)
     val fade = factory.create(Duration.serializer(), 10.seconds, "fadeOut")
     val start = factory.create(LocalTimeSerializer, LocalTime.NOON, "timerStart")
     assertEquals(10.seconds, fade.loadSetting(backgroundScope, 10.seconds).await())
@@ -45,13 +45,13 @@ class SettingPersistenceTest {
     val _ = file.parentFile!!.mkdirs()
     file.writeText("13")
     val store =
-      VoiceDataStoreFactory(Json.Default, application)
+      StoreFactory(Json.Default, application)
         .create(DurationInSecondsSerializer, 20.seconds, "seekTime")
     val setting = store.loadSetting(backgroundScope, 20.seconds)
     assertEquals(13.seconds, setting.await())
     setting.value = 37.seconds
     val _ = store.data.first { it == 37.seconds }
-    // order: DataStore can emit the new value before it renames the file.
+    // order: The store can emit the new value before it renames the file.
     val _ = store.updateData { it }
     assertEquals("37", file.readText())
   }

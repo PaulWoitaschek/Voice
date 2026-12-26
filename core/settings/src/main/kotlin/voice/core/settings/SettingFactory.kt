@@ -2,20 +2,18 @@ package voice.core.settings
 
 import android.app.Application
 import android.content.SharedPreferences
-import androidx.core.content.edit
-import androidx.datastore.core.DataMigration
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.io.File
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import voice.core.datastore.DurationInSecondsSerializer
-import voice.core.datastore.PrefsDataMigration
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.datastore.StoreFactory
+import voice.core.datastore.legacyBooleanMigration
+import voice.core.datastore.prefsDataMigration
 import voice.core.datastore.secondsPrefsDataMigration
 
 @Inject
@@ -26,7 +24,7 @@ class SettingFactory(
   private val sharedPreferences: Lazy<SharedPreferences>,
   json: Json,
 ) {
-  private val stores = VoiceDataStoreFactory(json, application)
+  private val stores = StoreFactory(json, application)
 
   fun <T : Any> create(
     serializer: KSerializer<T>,
@@ -43,7 +41,7 @@ class SettingFactory(
         DurationInSecondsSerializer,
         defaultValue,
         fileName,
-        migrations = listOf(secondsPrefsDataMigration(sharedPreferences, legacyKey)),
+        migration = secondsPrefsDataMigration(sharedPreferences, legacyKey),
       )
       .loadSetting(scope, defaultValue)
 
@@ -55,11 +53,11 @@ class SettingFactory(
     convert: (String?) -> T,
   ): Setting<T> {
     val migration =
-      PrefsDataMigration(sharedPreferences, legacyKey) {
-        convert(sharedPreferences.value.getString(legacyKey, null))
+      prefsDataMigration(sharedPreferences, legacyKey) {
+        convert(it.getString(legacyKey, null))
       }
     return stores
-      .create(serializer, defaultValue, fileName, listOf(migration))
+      .create(serializer, defaultValue, fileName, migration)
       .loadSetting(scope, defaultValue)
   }
 
@@ -70,30 +68,12 @@ class SettingFactory(
     legacyKey: String,
     convert: (Boolean) -> T,
   ): Setting<T> {
-    val file by lazy { File(application.filesDir, "datastore/$legacyKey") }
     val migration =
-      object : DataMigration<T> {
-        override suspend fun shouldMigrate(currentData: T) =
-          file.exists() || sharedPreferences.value.contains(legacyKey)
-
-        override suspend fun migrate(currentData: T): T {
-          val old =
-            when {
-              file.exists() -> file.readText().trim().toBooleanStrictOrNull()
-              sharedPreferences.value.contains(legacyKey) ->
-                sharedPreferences.value.getBoolean(legacyKey, false)
-              else -> null
-            }
-          return old?.let(convert) ?: currentData
-        }
-
-        override suspend fun cleanUp() {
-          val _ = file.delete()
-          sharedPreferences.value.edit { remove(legacyKey) }
-        }
+      legacyBooleanMigration<T>(application, legacyKey, sharedPreferences) { _, old ->
+        convert(old)
       }
     return stores
-      .create(serializer, defaultValue, fileName, listOf(migration))
+      .create(serializer, defaultValue, fileName, migration)
       .loadSetting(scope, defaultValue)
   }
 }

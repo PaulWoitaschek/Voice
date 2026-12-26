@@ -1,6 +1,5 @@
 package voice.core.settings
 
-import androidx.datastore.core.DataStore
 import java.io.IOException
 import java.time.format.DateTimeParseException
 import kotlinx.coroutines.CoroutineScope
@@ -11,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import voice.core.datastore.Store
 import voice.core.logging.api.Logger
 
 interface Setting<T : Any> {
@@ -33,7 +33,7 @@ private class MutableSetting<T : Any>(initial: T?, private val onEdit: () -> Uni
     }
 }
 
-internal fun <T : Any> DataStore<T>.loadSetting(scope: CoroutineScope, fallback: T): Setting<T> =
+internal fun <T : Any> Store<T>.loadSetting(scope: CoroutineScope, fallback: T): Setting<T> =
   Setting(
     scope = scope,
     defaultValue = fallback,

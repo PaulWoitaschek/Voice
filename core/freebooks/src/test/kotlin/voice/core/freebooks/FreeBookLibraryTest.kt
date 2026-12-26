@@ -37,7 +37,7 @@ class FreeBookLibraryTest {
   private val chapterRepo = mockk<ChapterRepo>(relaxUnitFun = true)
   private val downloads = mockk<ServerDownloads>(relaxUnitFun = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
+  private val currentBookStore = CurrentBookStore(MemoryStore<BookId?>(null)) { true }
 
   // mirror: writes like [BookRepositoryImpl.updateBooks]
   private val bookRepository =
@@ -48,7 +48,7 @@ class FreeBookLibraryTest {
           contentRepo.get(firstArg())?.let { contentRepo.put(update(it)) }
         }
     }
-  private val seriesStore = AudioSeriesStore(MemoryDataStore(emptyMap<String, StoredAudioSeries>()))
+  private val seriesStore = AudioSeriesStore(MemoryStore(emptyMap<String, StoredAudioSeries>()))
   private val clock =
     object : Clock {
       override fun now() = Instant.fromEpochMilliseconds(1_000_000)

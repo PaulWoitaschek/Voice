@@ -1,7 +1,6 @@
 package voice.core.scanner
 
 import android.net.Uri
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -13,7 +12,8 @@ import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.common.serialization.UriSerializer
 import voice.core.data.folders.FolderType
 import voice.core.data.isAudioFile
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.datastore.Store
+import voice.core.datastore.StoreFactory
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.walk
 import voice.core.logging.api.Logger
@@ -67,11 +67,11 @@ internal class FolderGuessTracker(
 }
 
 @SingleIn(AppScope::class)
-internal class ReportedFoldersStore(store: DataStore<Set<Uri>>) : DataStore<Set<Uri>> by store {
+internal class ReportedFoldersStore(store: Store<Set<Uri>>) : Store<Set<Uri>> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = SetSerializer(UriSerializer),

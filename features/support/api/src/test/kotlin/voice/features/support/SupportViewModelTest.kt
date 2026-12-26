@@ -44,7 +44,7 @@ class SupportViewModelTest {
     mockk<Navigator> {
       every { goBack() } just Runs
     }
-  private val supporterStatusStore = MemoryDataStore(SupporterStatus())
+  private val supporterStatusStore = MemoryStore(SupporterStatus())
   private val yearlySupportPickFeatureFlag = MemoryFeatureFlag(false)
   private val supporterCountFeatureFlag = MemoryFeatureFlag(0L)
   private val activity = mockk<Activity>()

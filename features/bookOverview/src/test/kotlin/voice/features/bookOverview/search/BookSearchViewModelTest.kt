@@ -40,7 +40,7 @@ import voice.core.playback.playstate.PlayStateManager
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchField
 import voice.core.search.BookSearchResult
-import voice.features.bookOverview.MemoryDataStore
+import voice.features.bookOverview.MemoryStore
 import voice.features.bookOverview.book
 import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.overview.DownloadBadge
@@ -79,7 +79,7 @@ class BookSearchViewModelTest {
     }
   private val navigator = mockk<Navigator>(relaxed = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore = MemoryDataStore<BookId?>(null)
+  private val currentBookStore = MemoryStore<BookId?>(null)
   private val lastResults = LastBookSearchResults()
   private val unavailable = MutableStateFlow<Set<BookId>>(emptySet())
   private val downloads = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())

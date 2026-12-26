@@ -21,7 +21,7 @@ import org.junit.After
 import org.junit.Before
 import voice.core.audiobookshelf.FindServerResult
 import voice.core.audiobookshelf.LoginResult
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.AudiobookshelfAccount
@@ -133,7 +133,7 @@ class AudiobookshelfLoginTest {
   @Test
   fun `the same user id on another server cannot renew the login`() = runTest {
     val first = account()
-    val store = MemoryDataStore<Account?>(first)
+    val store = MemoryStore<Account?>(first)
     val login = serverLogin(store)
     val second = first.copy(serverUrl = server.url("/other/").toString())
 
@@ -143,7 +143,7 @@ class AudiobookshelfLoginTest {
 
   @Test
   fun `renewing after sign out keeps the listener signed out`() = runTest {
-    val store = MemoryDataStore<Account?>(null)
+    val store = MemoryStore<Account?>(null)
 
     assertFalse(serverLogin(store).renewLogin(AccountLogin(account(), account().loginId)))
     assertNull(store.data.first())
@@ -153,7 +153,7 @@ class AudiobookshelfLoginTest {
   fun `a pending login cannot replace a newer login of the same listener`() = runTest {
     val pending = AccountLogin(account(), account().loginId)
     val current = account()
-    val store = MemoryDataStore<Account?>(current)
+    val store = MemoryStore<Account?>(current)
     val login = serverLogin(store)
 
     assertFalse(login.renewLogin(pending))
@@ -164,7 +164,7 @@ class AudiobookshelfLoginTest {
   @Test
   fun `connecting the same user id on another server signs out the first account`() = runTest {
     val first = account()
-    val store = MemoryDataStore<Account?>(first)
+    val store = MemoryStore<Account?>(first)
     val serverAccount = serverAccount(store)
     val login = serverLogin(store, serverAccount)
     val second = first.copy(serverUrl = server.url("/other/").toString())
@@ -203,7 +203,7 @@ class AudiobookshelfLoginTest {
       ),
     )
     val stored = account()
-    val accountStore = MemoryDataStore<Account?>(stored)
+    val accountStore = MemoryStore<Account?>(stored)
     val serverLogin = serverLogin(accountStore)
 
     val found = assertIs<FindServerResult.Found>(serverLogin.findServer(server.url("/").toString()))
@@ -229,7 +229,7 @@ class AudiobookshelfLoginTest {
       ),
     )
     val stored = account().copy(libraryNames = mapOf("library" to "Kids"), needsLogin = true)
-    val accountStore = MemoryDataStore<Account?>(stored)
+    val accountStore = MemoryStore<Account?>(stored)
     val serverAccount = mockk<AudiobookshelfAccount>(relaxUnitFun = true)
     val serverLogin = serverLogin(accountStore, serverAccount)
 
@@ -267,7 +267,7 @@ class AudiobookshelfLoginTest {
         body = """{"user":{"id":"2","username":"kim","accessToken":"a","refreshToken":"r"}}""",
       ),
     )
-    val accountStore = MemoryDataStore<Account?>(account())
+    val accountStore = MemoryStore<Account?>(account())
     val serverAccount = serverAccount(accountStore)
     val serverLogin = serverLogin(accountStore, serverAccount)
 
@@ -279,7 +279,7 @@ class AudiobookshelfLoginTest {
     assertEquals("2", accountStore.data.first()?.userId)
   }
 
-  private fun serverAccount(store: MemoryDataStore<Account?>): AudiobookshelfAccount = mockk {
+  private fun serverAccount(store: MemoryStore<Account?>): AudiobookshelfAccount = mockk {
     coEvery { signOut(any()) } coAnswers
       {
         val _ = store.updateData { null }
@@ -287,7 +287,7 @@ class AudiobookshelfLoginTest {
   }
 
   private fun serverLogin(
-    accountStore: MemoryDataStore<Account?> = MemoryDataStore(null),
+    accountStore: MemoryStore<Account?> = MemoryStore(null),
     serverAccount: AudiobookshelfAccount = mockk(),
   ): AudiobookshelfLogin {
     val store = AccountStore(accountStore)

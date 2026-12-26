@@ -17,7 +17,34 @@ import voice.core.audiobookshelf.testAccount
 @RunWith(AndroidJUnit4::class)
 class AccountStoreTest {
   @Test
-  fun `a token refresh keeps the login when DataStore reads the account from disk`() = runTest {
+  fun `an older account file keeps the login until sign-out`() = runTest {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val file = context.filesDir.resolve("audiobookshelf/account.json")
+    val _ = file.parentFile!!.mkdirs()
+    file.writeText(
+      """
+      {
+        "serverUrl": "https://audiobooks.example.com/",
+        "userId": "user",
+        "username": "paul",
+        "accessToken": "access",
+        "refreshToken": "refresh",
+        "libraryIds": ["library"],
+        "serverVersion": "2.37.1",
+        "unknownField": true
+      }
+      """
+        .trimIndent(),
+    )
+
+    val store = AccountStore(context)
+    assertEquals(testAccount, store.activeLogin.first())
+    val _ = store.updateData { null }
+    assertEquals("null", file.readText())
+  }
+
+  @Test
+  fun `a token refresh keeps the login when the store reads the account from disk`() = runTest {
     MockWebServer().use { server ->
       server.start()
       val store = AccountStore(ApplicationProvider.getApplicationContext<Context>())

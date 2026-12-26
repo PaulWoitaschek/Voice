@@ -1,6 +1,5 @@
 package voice.core.settings
 
-import androidx.datastore.core.DataStore
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -16,9 +15,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import voice.core.datastore.Store
 
 class SettingTest {
-  private val store = mockk<DataStore<Int>> { every { data } returns flowOf(20) }
+  private val store = mockk<Store<Int>> { every { data } returns flowOf(20) }
 
   @Test
   fun `only the value property can change a setting`() {

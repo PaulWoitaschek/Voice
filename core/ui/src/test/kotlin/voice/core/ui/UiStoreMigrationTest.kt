@@ -54,7 +54,7 @@ class UiStoreMigrationTest {
   }
 
   @Test
-  fun `legacy darkTheme DataStore migrates and cleans up`() = runTest {
+  fun `legacy darkTheme file migrates and cleans up`() = runTest {
     val oldDataStoreFile = File(application.filesDir, "datastore/darkTheme")
     oldDataStoreFile.parentFile!!.mkdirs()
     oldDataStoreFile.writeText("true")

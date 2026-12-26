@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import voice.core.audiobookshelf.MemoryBookRepository
-import voice.core.audiobookshelf.MemoryDataStore
+import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.ServerReachability
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.download.AudiobookshelfDownloads
@@ -56,7 +56,7 @@ class AudiobookshelfServerLibraryTest {
           every { syncing } returns MutableStateFlow(false)
         },
       serverBookUpdate = mockk(),
-      accountStore = AccountStore(MemoryDataStore(null)),
+      accountStore = AccountStore(MemoryStore(null)),
       downloads =
         mockk<AudiobookshelfDownloads> {
           every { states } returns downloadStates

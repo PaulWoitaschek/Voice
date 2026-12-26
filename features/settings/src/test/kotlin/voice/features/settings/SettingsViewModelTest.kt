@@ -101,7 +101,7 @@ class SettingsViewModelTest {
     mockk<ServerAccount>(relaxUnitFun = true) {
       every { serverName } returns this@SettingsViewModelTest.serverName
     }
-  private val supporterStatusStore = MemoryDataStore(SupporterStatus())
+  private val supporterStatusStore = MemoryStore(SupporterStatus())
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val dynamicColorAvailability =
     mockk<DynamicColorAvailability> {

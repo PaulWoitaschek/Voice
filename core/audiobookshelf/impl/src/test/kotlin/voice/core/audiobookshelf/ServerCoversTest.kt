@@ -53,7 +53,7 @@ class ServerCoversTest {
   fun setUp() {
     server.start()
     val account = testAccount.copy(serverUrl = server.url("/").toString())
-    accountStore = AccountStore(MemoryDataStore(account))
+    accountStore = AccountStore(MemoryStore(account))
     bookId = account.bookId("item").value
     covers = ServerCovers(accountStore)
     imageLoader =
