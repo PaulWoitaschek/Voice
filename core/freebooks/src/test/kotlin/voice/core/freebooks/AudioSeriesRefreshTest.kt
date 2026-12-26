@@ -981,6 +981,8 @@ class AudioSeriesRefreshTest {
       assertEquals(finished, contentRepo.get(book))
       val source = rss.catalog(id)!!
       assertEquals(1, source.feed.episodes.count { it.url !in source.owners })
+      val season = source.feed.stories(source.owners.keys).single { it.season == 2 }
+      assertEquals(finished.currentChapter.value, season.episodes.single().url)
       val fourth =
         chapter.copy(url = "https://example.org/4", guid = "fourth", name = "Mia (S02F04)")
       coEvery { host.preview(personalUrl) } returns RssPreview.Ready(feed(listOf(second, fourth)))
@@ -1002,6 +1004,33 @@ class AudioSeriesRefreshTest {
     assertFalse(rss.replace(id, stories(6, "https://example.org/new?secret=two")))
     assertEquals(previous, store.data.first())
   }
+
+  @Test
+  fun `retrying after one book was saved recognizes a private episode at its new address`() =
+    runTest {
+      val feed = stories(2)
+      val id = addSeries(feed).rssFeedId!!
+      fun next(token: String): RssFeed {
+        val chapters =
+          stories(4, "https://example.org/stories?secret=$token").episodes.toMutableList()
+        chapters[3] = chapters[3].copy(season = 3)
+        return RssFeed(personalUrl, feed.title, null, null, chapters, serial = false)
+      }
+      coEvery { host.preview(personalUrl) } returnsMany
+        listOf(RssPreview.Ready(next("one")), RssPreview.Ready(next("two")))
+      var written = 0
+      coEvery { chapterRepo.put(any<List<Chapter>>()) } answers
+        {
+          if (++written == 2) throw android.database.sqlite.SQLiteFullException()
+          firstArg<List<Chapter>>().forEach { chapters[it.id] = it }
+        }
+      assertEquals(null, rss.refresh(id))
+      val added = contentRepo.all().single { it.metadata.part == "3" }
+      assertEquals(1, rss.catalog(id)!!.feed.episodes.count { it.season == 3 })
+      assertEquals(RssChanges(1, 0, 0), rss.refresh(id))
+      assertEquals(added, contentRepo.get(added.id))
+      assertEquals(next("two").episodes.last().url, store.episodeUrl(added.currentChapter.value))
+    }
 
   private fun withoutEpisode3() = fullEpisodes(5).filter { it.number != 3 }.toTypedArray()
 

@@ -30,7 +30,7 @@ data class RssStory(
   val season: Int? = null,
 )
 
-fun RssFeed.stories(): List<RssStory> {
+fun RssFeed.stories(owned: Set<String> = emptySet()): List<RssStory> {
   val novel = serial && episodes.none { it.season != null || seasonNumber.containsMatchIn(it.name) }
   return episodes
     .map { part(it, novel) }
@@ -40,7 +40,8 @@ fun RssFeed.stories(): List<RssStory> {
         if (group?.season == null) emptySet()
         else
           parts.mapNotNull { it.number }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
-      val (ambiguous, unique) = parts.partition { it.number in duplicates }
+      val (ambiguous, unique) =
+        parts.partition { it.number in duplicates && it.episode.url !in owned }
       val story = group?.takeIf { unique.isNotEmpty() }?.story(unique)
       val separate = if (story == null) parts else ambiguous
       listOfNotNull(story) +

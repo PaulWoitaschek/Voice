@@ -95,7 +95,7 @@ internal fun RssReview(
   onReplace: (() -> Unit)?,
 ) {
   val feed = catalog.feed
-  val stories = remember(feed) { feed.stories() }
+  val stories = remember(catalog) { feed.stories(catalog.owners.keys) }
   val groups = remember(stories) { stories.groupBy { it.series ?: it }.values.toList() }
   var path by
     retain(catalog, appendTo) {

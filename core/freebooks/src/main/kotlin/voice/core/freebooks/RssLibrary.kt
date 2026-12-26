@@ -111,7 +111,7 @@ class RssLibrary(
     if (episodes.size != feed.episodes.size || previous != null && episodes != feed.episodes)
       return emptyList()
     val byUrl = feed.episodes.mapIndexed { i, part -> part.url to episodes[i] }.toMap()
-    val stories = feed.stories()
+    val stories = feed.stories(catalog.owners.keys)
     val scope = choice.scope
     val selected =
       when {
@@ -145,6 +145,13 @@ class RssLibrary(
     update(id, feed, before) != null
   }
 
+  private suspend fun ownedEpisodes(id: String): Set<String> =
+    contents
+      .all()
+      .filter { it.id.rssFeedId == id }
+      .flatMap { it.chapters }
+      .mapTo(mutableSetOf()) { it.value }
+
   private suspend fun update(id: String, feed: RssFeed, before: StoredAudioSeries): RssChanges? {
     val old = before.rss ?: return null
     val fresh = snapshot(id, feed, before)
@@ -152,12 +159,13 @@ class RssLibrary(
     val incoming = current.episodes.mapTo(mutableSetOf()) { it.url }
     if (before.feedUrl != feed.url && incoming.none { it in old.urls }) return null
     // guard: an alternate recording can take the number of a saved episode the host dropped
-    val owned = contents.all().filter { it.id.rssFeedId == id }.flatMap { it.chapters }.toSet()
-    val missing = old.episodes.filter { it.url !in incoming && ChapterId(it.url) in owned }
+    val owned = ownedEpisodes(id)
+    val missing = old.episodes.filter { it.url !in incoming && it.url in owned }
     val rss = current.copy(episodes = current.episodes + missing)
     val stored = fresh.copy(rss = rss)
     val stories =
-      RssFeed(feed.url, feed.title, feed.author, feed.coverUrl, rss.episodes, feed.serial).stories()
+      RssFeed(feed.url, feed.title, feed.author, feed.coverUrl, rss.episodes, feed.serial)
+        .stories(owned)
     val (followed, remaining) =
       stories.partition { story -> rss.follows.any { it.includes(story) } }
     val result = apply(id, stored, followed, null) ?: return null
@@ -261,17 +269,7 @@ class RssLibrary(
         success = true
       } finally {
         if (!success) {
-          val prior = previous?.rss
-          val applied = contents.all().filter { it.id.rssFeedId == id }.flatMap { it.chapters }
-          val keep =
-            applied.mapTo(mutableSetOf()) { it.value }.filter { it !in prior?.urls.orEmpty() }
-          // guard: a book already saved before another failed still needs its episode addresses
-          val restored =
-            if (previous != null && prior != null && keep.isNotEmpty()) {
-              previous.copy(
-                rss = prior.copy(urls = prior.urls + rss.urls.filterKeys { it in keep }),
-              )
-            } else previous
+          val restored = restoreSource(id, previous, stored)
           store.updateData { if (restored == null) it - key else it + (key to restored) }
         }
       }
@@ -281,6 +279,25 @@ class RssLibrary(
       return null
     }
     return Result(ids.toList(), additions.values.sumOf { it.size }, new.size)
+  }
+
+  // guard: a retry must recognize episodes saved before the next book failed
+  private suspend fun restoreSource(
+    id: String,
+    previous: StoredAudioSeries?,
+    attempted: StoredAudioSeries,
+  ): StoredAudioSeries? {
+    val prior = previous?.rss ?: return previous
+    val current = requireNotNull(attempted.rss)
+    val saved = ownedEpisodes(id)
+    val parts = current.episodes.filter { it.url in saved && it.url !in prior.urls }
+    if (parts.isEmpty()) return previous
+    val urls = parts.associate { it.url to current.urls.getValue(it.url) }
+    val guids = attempted.guidByUrl.filterKeys { it in urls.values }
+    return previous.copy(
+      guidByUrl = previous.guidByUrl + guids,
+      rss = prior.copy(urls = prior.urls + urls, episodes = prior.episodes + parts),
+    )
   }
 
   private fun BookContent.season(): RssFollow? {
