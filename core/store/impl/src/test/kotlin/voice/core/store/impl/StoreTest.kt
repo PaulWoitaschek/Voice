@@ -3,6 +3,7 @@ package voice.core.store.impl
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
@@ -20,11 +21,13 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
@@ -47,9 +50,12 @@ class StoreTest {
   fun `the first read returns the saved value and a change takes effect immediately`() = runTest {
     val store = savedCounter("saved")
     assertEquals(17, store.value)
-    store.updateData { it + 1 }
-    assertEquals(18, store.value)
-    assertEquals(18, store.data.first())
+    store.data.test {
+      assertEquals(17, awaitItem())
+      store.updateData { it + 1 }
+      assertEquals(18, store.value)
+      assertEquals(18, awaitItem())
+    }
   }
 
   @Test
@@ -59,19 +65,25 @@ class StoreTest {
       file.writeText("17")
       val started = CompletableDeferred<Unit>()
       val release = CountDownLatch(1)
-      val store =
-        factory.createJson(Int.serializer(), 0, Json.Default) {
-          started.complete(Unit)
-          check(release.await(5, TimeUnit.SECONDS))
-          file
+      val serializer =
+        object : KSerializer<Int> by Int.serializer() {
+          override fun deserialize(decoder: Decoder): Int {
+            started.complete(Unit)
+            check(release.await(5, TimeUnit.SECONDS))
+            return decoder.decodeInt()
+          }
         }
+      val store = factory.createJson(serializer, 0, Json.Default) { file }
       val preload = async { store.data.first() }
       started.await()
 
       release.countDown()
       val read = CompletableFuture.supplyAsync { store.value }
       assertEquals(17, read.get(5, TimeUnit.SECONDS))
-      assertEquals(17, preload.await())
+      runBlocking { store.updateData { 18 } }
+      assertEquals(18, preload.await())
+      assertEquals(18, store.value)
+      assertEquals("18", file.readText())
     }
 
   @Test
@@ -85,10 +97,15 @@ class StoreTest {
         }
       }
     val store = factory.create(serializer, 0, "cancel")
-    saving = launch { store.updateData { 17 } }
+    var returned = false
+    saving = launch {
+      store.updateData { 17 }
+      returned = true
+    }
     saving.join()
 
     assertTrue(saving.isCancelled)
+    assertFalse(returned)
     assertEquals(17, store.value)
     assertEquals(17, store.data.first())
     assertEquals("17", application.filesDir.resolve("datastore/cancel").readText())

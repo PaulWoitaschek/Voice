@@ -16,6 +16,7 @@ import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -110,8 +111,9 @@ private class AndroidXStore<T>(
 
   private suspend fun load() {
     if (current.value == null) {
-      // order: A slow first reader must not replace a more recent save.
-      current.compareAndSet(null, Loaded(delegate.data.first()))
+      // order: DataStore must release its initialization lock even when Main blocks in value.
+      val saved = withContext(Dispatchers.IO) { delegate.data.first() }
+      current.compareAndSet(null, Loaded(saved))
     }
   }
 
@@ -119,12 +121,13 @@ private class AndroidXStore<T>(
     return writes.withLock {
       load()
       val caller = currentCoroutineContext()
-      // order: DataStore can finish a write after the caller cancels. Publish that result too.
+      // order: The file can change after cancellation, so publish the result before propagating it.
       withContext(NonCancellable) {
         delegate
           .updateData { withContext(caller) { transform(it) } }
           .also {
             current.value = Loaded(it)
+            caller.ensureActive()
           }
       }
     }

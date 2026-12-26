@@ -5,8 +5,7 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.IOException
 import kotlin.test.Test
-import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
+import kotlin.test.assertEquals
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runCurrent
@@ -16,22 +15,22 @@ import voice.core.store.Store
 class StoreInitializerTest {
   @Test
   fun `a slow or damaged file does not delay the other stores at startup`() = runTest {
-    val started = CompletableDeferred<Unit>()
+    var pendingReads = 0
     val slow = mockk<Store<Int>>()
     every { slow.data } returns
       flow {
-        started.complete(Unit)
+        pendingReads++
         awaitCancellation()
       }
     val damaged = mockk<Store<Int>>()
     every { damaged.data } returns flow { throw IOException() }
     val invalid = mockk<Store<Boolean>>()
     every { invalid.data } returns flow { throw ClassCastException() }
-    val read = CompletableDeferred<Unit>()
+    var successfulReads = 0
     val healthy = mockk<Store<String?>>()
     every { healthy.data } returns
       flow {
-        read.complete(Unit)
+        successfulReads++
         emit(null)
       }
 
@@ -39,7 +38,7 @@ class StoreInitializerTest {
       .onAppStart(mockk<Application>())
     runCurrent()
 
-    assertTrue(started.isCompleted)
-    assertTrue(read.isCompleted)
+    assertEquals(1, pendingReads)
+    assertEquals(1, successfulReads)
   }
 }
