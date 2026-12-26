@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.robolectric.Shadows.shadowOf
+import voice.core.data.BookId
 import voice.core.data.ChapterMark
 import voice.core.data.ListeningEvent
 import voice.core.playback.history.AutomaticPauseRecorder
@@ -666,55 +667,84 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a bookmark jump after a headset skip stays at the bookmark`() = scope.runTest {
-    val chapters = twoChaptersOfAMinute()
-    setMediaItems(chapters, positionInChapter = 15_000)
-    seekSettings.seekTime.value = 20.seconds
-    player.prepare()
-    awaitReady()
-    withAppController { app ->
-      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
-      sessionController.seekToNext()
-      runControllerCommands()
-      assertEquals(35_000L, player.currentPosition)
-      every { commandSourceResolver.current() } returns null
-      app.jumpToBookmark(bookId, 15_000, chapters.last().id)
-      awaitSkip()
-      player.shouldHavePosition(1, 15_000)
-      assertEquals(75_000L, currentBook.position)
-      assertFalse(player.playWhenReady)
-    }
-  }
-
-  @Test
-  fun `a bookmark jump after pause keeps the saved position at the bookmark`() = scope.runTest {
+  fun `a bookmark jump after pause cancels a delayed auto rewind`() = scope.runTest {
     withPausedBook { app, book ->
       player.seekTo(0, 15_000)
       awaitSkip()
+      seekSettings.autoRewind.value = 5.seconds
+      val ready = delaySeekSettings()
       player.play()
       player.pause()
-      assertEquals(13_000L, player.currentPosition)
+      runCurrent()
+      assertEquals(1, player.pendingSeeks)
+
       app.jumpToBookmark(book.id, 45_000, book.chapters.first().id)
       awaitSkip()
+      assertEquals(45_000L, player.currentPosition)
+      assertEquals(0, player.pendingSeeks)
+      ready.complete(Unit)
+      awaitSkip()
+
       player.shouldHavePosition(0, 45_000)
       assertEquals(45_000L, currentBook.position)
       assertFalse(player.playWhenReady)
+      assertEquals(0, player.pendingSeeks)
     }
   }
 
   @Test
-  fun `two skips right after pause each move the player by the selected amount`() = scope.runTest {
+  fun `a second pause replaces a rewind that still waits for the setting`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    seekSettings.autoRewind.value = 5.seconds
+    val ready = delaySeekSettings()
+    repeat(2) {
+      player.play()
+      player.pause()
+      runCurrent()
+    }
+    ready.complete(Unit)
+    runCurrent()
+    player.shouldHavePosition(0, 10_000)
+    assertEquals(0, player.pendingSeeks)
+  }
+
+  @Test
+  fun `two skips right after pause replace only the automatic rewind`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
     seekSettings.seekTime.value = 10.seconds
+    val ready = delaySeekSettings()
     player.play()
     player.pause()
-    assertEquals(13_000L, player.currentPosition)
     player.seekForward()
-    assertEquals(23_000L, player.currentPosition)
     player.seekForward()
-    assertEquals(33_000L, player.currentPosition)
+    ready.complete(Unit)
+    runCurrent()
+    player.shouldHavePosition(0, 35_000)
+    assertEquals(0, player.pendingSeeks)
+  }
+
+  @Test
+  fun `a delayed auto rewind stays with the original book`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+    player.prepare()
+    awaitReady()
+    seekSettings.autoRewind.value = 5.seconds
+    val ready = delaySeekSettings()
+    player.play()
+    player.pause()
+    runCurrent()
+    assertEquals(1, player.pendingSeeks)
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = BookId("second"))
+    player.prepare()
+    awaitReady()
+    player.shouldHavePosition(0, 30_000)
+    ready.complete(Unit)
+    runCurrent()
+    player.shouldHavePosition(0, 30_000)
   }
 
   @Test
@@ -1055,24 +1085,13 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     player.play()
     TestPlayerRunHelper.advance(internalPlayer).untilPendingCommandsAreFullyHandled()
 
-    var pausedAt: Long? = null
-    player.addListener(
-      object : Player.Listener {
-        override fun onPositionDiscontinuity(
-          oldPosition: Player.PositionInfo,
-          newPosition: Player.PositionInfo,
-          reason: Int,
-        ) {
-          if (reason == Player.DISCONTINUITY_REASON_SEEK) pausedAt = oldPosition.positionMs
-        }
-      },
-    )
     ApplicationProvider.getApplicationContext<Context>()
       .sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
     TestPlayerRunHelper.advance(internalPlayer).untilPlayWhenReadyIs(false)
     shadowOf(Looper.getMainLooper()).idle()
+    val pausedAt = player.currentPosition
 
-    player.shouldHavePosition(0, checkNotNull(pausedAt) - 5_000)
+    player.shouldHavePosition(0, pausedAt - 5_000)
   }
 
   @Test

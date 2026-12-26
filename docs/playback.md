@@ -42,11 +42,11 @@ Commands that only need the loaded player can use it without connecting.
 
 [`PlaybackOrder`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackOrder.kt)
 orders commands and writes by book. The app owns the writes across service restarts.
-To restart a finished book, the player reads it again. Replacing the playlist cancels a pending restart.
+Each player owns its pending seeks. Replacing the playlist invalidates them even for the same book.
 
 | When this happens | What happens to earlier work |
 | --- | --- |
-| Jump to a bookmark or skip | Cancel a pending restart. Apply each skip immediately. |
+| Jump to a bookmark or skip | Cancel a pending automatic rewind. Count each skip. |
 | Mark a book | Cancel pending position commands from the app and widget for that book. Discard old readings only after a successful save. |
 | Change speed or gain | Keep a pending position import. |
 | Switch books | Cancel pending commands for other books that need a connection. A command for the selection cannot switch back. |
@@ -63,11 +63,11 @@ Pass the source to history and statistics together. A second command can change 
 
 ### Loads and jumps
 
-Wait for any active import, register the load and wait for earlier writes to this book.
 At startup, [SeekSettingsLoader](../core/playback/api/src/main/kotlin/voice/core/playback/SeekSettingsLoader.kt)
 reads the skip and rewind intervals in parallel. The first book waits for both values without blocking Main.
 Skips and automatic rewinds use the current values in memory. Voice saves changes in the background.
 
+Wait for any active import, register the load and wait for earlier writes to this book.
 Save the default speed if necessary. Read the active book again and build the playlist once with its settings.
 Use [`PlaybackFacts`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackFacts.kt)
 to decide whether the player needs preparation. A skip can wait for the command to become available.
@@ -151,7 +151,7 @@ Include the original book, the proposed reading progress and its timestamp. Reso
 Folder sync converts a file number. Audiobookshelf converts time in the whole book.
 
 1. [Check](../core/playback/impl/src/main/kotlin/voice/core/playback/RemoteProgressRules.kt) the files, original position, status and timestamp.
-   A load, playback request, restart or position write can block the import.
+   A load, playback request, pending local seek or position write can block the import.
    A seek to the same position counts. A setting alone does not block the import.
 2. For a [loaded book](../core/playback/impl/src/main/kotlin/voice/core/playback/LoadedBookProgress.kt),
    check the player and target on Main. The last chapter mark can end one millisecond before the file ends.
@@ -288,7 +288,7 @@ A later total of 40 minutes replaces an earlier 20 minutes. Marking a book finis
 ## File changes
 
 Use [`FileChangePlayback`](../core/playback/api/src/main/kotlin/voice/core/playback/FileChangePlayback.kt)
-when files move or change. Discover files outside the lock. Defer changes during playback, loads or restarts.
+when files move or change. Discover files outside the lock. Defer changes during playback, loads or pending seeks.
 Retry after pause. Save the paused position before replacing files. A failed save keeps the old playlist.
 After success, discard old readings, clear stale undo targets and reload or unload the affected player.
 Resolve delayed headset commands against the replacement.

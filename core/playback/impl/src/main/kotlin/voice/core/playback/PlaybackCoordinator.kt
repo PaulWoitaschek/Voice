@@ -42,7 +42,7 @@ class PlaybackCoordinator(
     withContext(Dispatchers.Main.immediate) {
       for (id in ids) order.awaitPositionSave(id)
       remoteWrite.withLock {
-        fun blocked() = ids.any(::busy) || session?.playingOrRestarting(ids) == true
+        fun blocked() = ids.any(::busy) || session?.playingOrSeeking(ids) == true
         if (blocked()) return@withLock FileChangeResult.Deferred
         val id = loaded?.bookId
         if (id == null || id !in ids) {

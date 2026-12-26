@@ -32,7 +32,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.robolectric.Shadows.shadowOf
-import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -229,22 +228,26 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a skip in the first book allows sync in the next book`() = scope.runTest {
+  fun `a delayed skip does not block sync or move the next book`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
+    seekSettings.seekTime.value = 20.seconds
+    val ready = delaySeekSettings()
     every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
     player.seekToNext()
     runCurrent()
-    player.shouldHavePosition(0, 17_000)
+    assertEquals(1, player.pendingSeeks)
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = BookId("second"))
     player.prepare()
     awaitReady()
     player.shouldHavePosition(0, 30_000)
     withAppController {
       val result = loadedProgress.applyIfLoaded(currentBook.remoteJump())
+      ready.complete(Unit)
       runCurrent()
       assertEquals(RemotePositionResult.Applied, result)
+      assertEquals(0, player.pendingSeeks)
       player.shouldHavePosition(1, 20_000)
     }
   }
@@ -632,37 +635,41 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a pending headset restart protects the book from sync`() = scope.runTest {
-    finishBook()
-    currentBook = currentBook.update { it.copy(positionInChapter = 60_000) }
-    withAppController {
-      val book = currentBook
-      val read = CompletableDeferred<Book>()
-      coEvery { repository.get(bookId) } coAnswers { read.await() }
-      playFromOutside(ListeningEvent.Source.Headset)
-      assertTrue(player.restarting)
+  fun `a pending headset skip protects a paused book after the app disconnects`() = scope.runTest {
+    withPausedBook { _, book ->
+      seekSettings.seekTime.value = 20.seconds
+      val ready = delaySeekSettings()
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      player.seekToNext()
+      runCurrent()
       assertEquals(
         RemotePositionResult.LocalChange,
         loadedProgress.applyIfLoaded(book.remoteJump()),
       )
-      player.pause()
-      read.complete(book)
+      ready.complete(Unit)
       runCurrent()
-      assertFalse(player.restarting)
-      assertEquals(RemotePositionResult.Applied, loadedProgress.applyIfLoaded(book.remoteJump()))
-      player.shouldHavePosition(1, 20_000)
+      player.shouldHavePosition(0, 20_000)
+      assertEquals(1F, player.playbackParameters.speed)
+      assertEquals(ListeningEvent.Source.Headset, historyEvents.single().source)
     }
   }
 
   @Test
-  fun `sync can move a paused book after automatic rewind`() = scope.runTest {
+  fun `a pause blocks sync only until automatic rewind finishes`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
     withAppController { _ ->
       seekSettings.autoRewind.value = 5.seconds
+      val ready = delaySeekSettings()
       player.play()
       player.pause()
+      runCurrent()
+      assertEquals(
+        RemotePositionResult.LocalChange,
+        loadedProgress.applyIfLoaded(currentBook.remoteJump()),
+      )
+      ready.complete(Unit)
       runCurrent()
       player.shouldHavePosition(0, 10_000)
       assertEquals(

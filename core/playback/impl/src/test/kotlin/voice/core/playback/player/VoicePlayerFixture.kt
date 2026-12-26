@@ -118,7 +118,7 @@ internal abstract class VoicePlayerFixture {
 
   protected val scope = TestScope()
   private val seekSettingsLoader =
-    SeekSettingsLoader(scope.backgroundScope, seekTimeStore, autoRewindAmountStore)
+    spyk(SeekSettingsLoader(scope.backgroundScope, seekTimeStore, autoRewindAmountStore))
   protected val seekSettings
     get() = checkNotNull(seekSettingsLoader.state.value)
 
@@ -211,6 +211,16 @@ internal abstract class VoicePlayerFixture {
       commandSourceResolver = commandSourceResolver,
       listeningSessionRecorder = listeningSessionRecorder,
     )
+
+  protected fun delaySeekSettings(): CompletableDeferred<Unit> {
+    val ready = CompletableDeferred<Unit>()
+    coEvery { seekSettingsLoader.await() } coAnswers
+      {
+        ready.await()
+        seekSettings
+      }
+    return ready
+  }
 
   protected fun TestScope.delayConnection(
     app: PlayerControllerImpl,

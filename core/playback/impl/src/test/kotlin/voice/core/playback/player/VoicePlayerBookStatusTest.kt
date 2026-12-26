@@ -691,13 +691,16 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a reset after a headset skip keeps the book at the start`() = scope.runTest {
+  fun `a reset cancels a headset skip that still waits for the skip interval`() = scope.runTest {
     withPausedBook { app, book ->
+      seekSettings.seekTime.value = 20.seconds
+      val ready = delaySeekSettings()
       player.seekToNext()
       runCurrent()
-      player.shouldHavePosition(0, 2_000)
+      assertEquals(1, player.pendingSeeks)
 
       app.markBook(book.id, BookCategory.NOT_STARTED)
+      ready.complete(Unit)
       runCurrent()
       awaitReady()
       player.shouldHavePosition(0, 0)

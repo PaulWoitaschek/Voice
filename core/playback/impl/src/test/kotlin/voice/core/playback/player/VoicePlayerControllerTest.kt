@@ -107,6 +107,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         assertEquals(17_000L, player.currentPosition)
         player.play()
         player.pause()
+        runCurrent()
         assertEquals(13_000L, player.currentPosition)
       }
     }
@@ -115,12 +116,12 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   @Test
   fun `a widget can retry a skip that lost the service`() = scope.runTest {
     withPausedBook { app, book ->
-      val pending = delayConnection(app)
+      val ready = delaySeekSettings()
       val command = async { app.withBook(book.id) { fastForward(ListeningEvent.Source.Widget) } }
       runCurrent()
       assertFalse(command.isCompleted)
       activePlayback.detach()
-      pending.complete(sessionController)
+      ready.complete(Unit)
       command.await()
       activePlayback.attach()
       app.withBook(book.id) { fastForward(ListeningEvent.Source.Widget) }
@@ -158,12 +159,13 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a server chapter edit keeps the position after a headset skip`() = scope.runTest {
+  fun `a server chapter edit keeps a headset skip waiting for its interval`() = scope.runTest {
     val id = BookId("abs://item/account/story")
     setMediaItems(oneChapter(), bookId = id, positionInChapter = 5_000)
     player.prepare()
     awaitReady()
     withAppController { app ->
+      val ready = delaySeekSettings()
       every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       player.seekToNext()
       runCurrent()
@@ -172,6 +174,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       coEvery { repository.get(id) } answers { currentBook }
       app.refreshSeries(id)
       runCurrent()
+      ready.complete(Unit)
       awaitSkip()
       player.shouldHavePosition(0, 7_000)
     }
@@ -383,9 +386,8 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
     player.play()
     runCurrent()
-    assertTrue(player.restarting)
+    assertEquals(1, player.pendingSeeks)
     player.pause()
-    assertFalse(player.restarting)
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000)
     player.prepare()
     awaitReady()
