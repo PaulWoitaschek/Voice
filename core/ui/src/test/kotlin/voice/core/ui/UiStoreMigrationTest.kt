@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.impl.AndroidXStoreFactory
 
 @RunWith(AndroidJUnit4::class)
 class UiStoreMigrationTest {
@@ -21,7 +21,7 @@ class UiStoreMigrationTest {
   private val application: Application = ApplicationProvider.getApplicationContext()
   private val sharedPreferences: SharedPreferences =
     application.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-  private val factory = VoiceDataStoreFactory(Json.Default, application)
+  private val factory = AndroidXStoreFactory(Json.Default, application)
 
   private fun themeModeStore() = ThemeModeStore(factory, application, sharedPreferences)
 

@@ -38,7 +38,6 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.runner.RunWith
 import retrofit2.HttpException
 import retrofit2.Response
-import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.ServerReachability
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
@@ -73,6 +72,7 @@ import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class AudiobookshelfSyncTest {
@@ -115,15 +115,15 @@ class AudiobookshelfSyncTest {
   private val bookmarkSync = mockk<BookmarkSync>(relaxUnitFun = true)
 
   private val stats = mockk<ListeningStatsRepo>(relaxUnitFun = true)
-  private val preferences = PreferencesStore(MemoryDataStore(Preferences(deviceId = "phone")))
+  private val preferences = PreferencesStore(Store(Preferences(deviceId = "phone")))
   private val context = mockk<Context>()
-  private val accountStore = AccountStore(MemoryDataStore<Account?>(account))
+  private val accountStore = AccountStore(Store<Account?>(account))
   private val books =
     mockk<BookRepository>(relaxUnitFun = true) {
       coEvery { all() } returns emptyList()
       every { flow() } returns flowOf(emptyList())
     }
-  private val current = CurrentBookStore(MemoryDataStore<BookId?>(null)) { true }
+  private val current = CurrentBookStore(Store<BookId?>(null)) { true }
   private val contents = mockk<BookContentRepo> { coEvery { all() } returns emptyList() }
   private val player = mockk<PlayerController>(relaxUnitFun = true)
   private val downloads = mockk<AudiobookshelfDownloads>(relaxUnitFun = true)
@@ -511,7 +511,7 @@ class AudiobookshelfSyncTest {
             mockk { every { authenticatedApi(account) } returns api },
             books,
             notes,
-            SyncedBookmarksStore(MemoryDataStore(emptyMap())),
+            SyncedBookmarksStore(Store(emptyMap())),
             accountStore,
           ),
         )

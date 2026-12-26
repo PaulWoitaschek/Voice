@@ -1,12 +1,12 @@
 package voice.features.playbackScreen
 
 import androidx.compose.runtime.Immutable
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.Serializable
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @Immutable
 @Serializable
@@ -17,11 +17,11 @@ data class PlayerTimes(
 )
 
 @SingleIn(AppScope::class)
-class PlayerTimesStore(store: DataStore<PlayerTimes>) : DataStore<PlayerTimes> by store {
+class PlayerTimesStore(store: Store<PlayerTimes>) : Store<PlayerTimes> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(PlayerTimes.serializer(), PlayerTimes(), "playerTimes"),
   )

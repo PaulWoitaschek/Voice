@@ -1,18 +1,18 @@
 package voice.core.playback
 
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.builtins.serializer
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
 
 @SingleIn(AppScope::class)
-class LastPlaybackSpeedStore(store: DataStore<Float>) : DataStore<Float> by store {
+class LastPlaybackSpeedStore(store: Store<Float>) : Store<Float> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
   ) : this(
     factory.create(
       serializer = Float.serializer(),

@@ -1,21 +1,20 @@
 package voice.features.review
 
 import android.app.Application
-import androidx.datastore.core.DataMigration
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.File
-import voice.core.datastore.VoiceDataStoreFactory
+import voice.core.store.Store
+import voice.core.store.StoreFactory
+import voice.core.store.StoreMigration
 
 @SingleIn(AppScope::class)
-class ReviewPromptStateStore(store: DataStore<ReviewPromptState>) :
-  DataStore<ReviewPromptState> by store {
+class ReviewPromptStateStore(store: Store<ReviewPromptState>) : Store<ReviewPromptState> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
     application: Application,
   ) : this(
     factory.create(
@@ -31,7 +30,7 @@ class ReviewPromptStateStore(store: DataStore<ReviewPromptState>) :
  * compat: The prompt used to ask once and remember that it did. Whoever saw it isn't asked again.
  */
 private class ReviewDialogShownMigration(application: Application) :
-  DataMigration<ReviewPromptState> {
+  StoreMigration<ReviewPromptState> {
 
   private val oldDataStoreFile =
     File(application.applicationContext.filesDir, "datastore/reviewDialogShown")

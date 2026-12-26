@@ -43,7 +43,7 @@ import voice.core.scanner.BookPreview
 import voice.core.scanner.BookPreviewer
 import voice.core.scanner.FoundBook
 import voice.core.scanner.MediaScanTrigger
-import voice.features.folderPicker.MemoryDataStore
+import voice.core.store.Store
 import voice.features.folderPicker.findBooks.FindBooksViewState.Action
 import voice.features.folderPicker.findBooks.FindBooksViewState.Content
 import voice.navigation.Destination
@@ -60,7 +60,7 @@ class FindBooksViewModelTest {
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val mediaScanTrigger = mockk<MediaScanTrigger>(relaxUnitFun = true)
   private val findBooksExperiment = mockk<FindBooksExperiment>(relaxUnitFun = true)
-  private val folderContents = FolderContentStore(MemoryDataStore(emptyMap<Uri, FolderContent>()))
+  private val folderContents = FolderContentStore(Store(emptyMap<Uri, FolderContent>()))
   private val tags = mutableMapOf<Uri, BookPreview>()
   private val bookPreviewer =
     mockk<BookPreviewer>().also { previewer ->

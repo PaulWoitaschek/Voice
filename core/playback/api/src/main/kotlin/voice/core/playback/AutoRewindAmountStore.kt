@@ -1,22 +1,22 @@
 package voice.core.playback
 
 import android.content.SharedPreferences
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import voice.core.datastore.DurationInSecondsSerializer
-import voice.core.datastore.VoiceDataStoreFactory
-import voice.core.datastore.secondsPrefsDataMigration
+import voice.core.store.DurationInSecondsSerializer
+import voice.core.store.Store
+import voice.core.store.StoreFactory
+import voice.core.store.secondsPrefsDataMigration
 
 @SingleIn(AppScope::class)
-class AutoRewindAmountStore(store: DataStore<Duration>) : DataStore<Duration> by store {
+class AutoRewindAmountStore(store: Store<Duration>) : Store<Duration> by store {
 
   @Inject
   constructor(
-    factory: VoiceDataStoreFactory,
+    factory: StoreFactory,
     sharedPreferences: SharedPreferences,
   ) : this(
     factory.create(

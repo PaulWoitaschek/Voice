@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import voice.core.analytics.api.AnalyticsConsentStore
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class EnableAnalyticsOnConsentTest {
@@ -21,7 +22,7 @@ class EnableAnalyticsOnConsentTest {
   private val scope = TestScope()
   private val gmsAnalytics = mockk<GmsFirebaseAnalytics>(relaxUnitFun = true)
   private val analytics = FirebaseAnalytics(gmsAnalytics)
-  private val consent = MemoryDataStore(false)
+  private val consent = Store(false)
 
   init {
     EnableAnalyticsOnConsent(AnalyticsConsentStore(consent), analytics)

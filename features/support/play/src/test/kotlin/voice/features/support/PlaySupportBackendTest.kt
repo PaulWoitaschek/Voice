@@ -28,6 +28,7 @@ import voice.core.analytics.api.Analytics
 import voice.core.data.supporter.SupporterBadge
 import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
+import voice.core.store.Store
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -48,7 +49,7 @@ class PlaySupportBackendTest {
       coEvery { consume(any()) } returns true
       every { launch(any(), any(), any()) } returns true
     }
-  private val supporterStatusStore = MemoryDataStore(SupporterStatus())
+  private val supporterStatusStore = Store(SupporterStatus())
   private val navigator =
     mockk<Navigator> {
       every { goTo(any()) } just Runs

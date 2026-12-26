@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
-import voice.features.playbackScreen.MemoryDataStore
+import voice.core.store.Store
 
 class BatteryOptimizationTest {
 
@@ -13,8 +13,7 @@ class BatteryOptimizationTest {
     val batteryOptimization =
       BatteryOptimization(
         isIgnoringBatteryOptimizations = { false },
-        amountOfBatteryOptimizationsRequested =
-          AmountOfBatteryOptimizationRequestedStore(MemoryDataStore(0)),
+        amountOfBatteryOptimizationsRequested = AmountOfBatteryOptimizationRequestedStore(Store(0)),
       )
 
     assertTrue(batteryOptimization.shouldRequest())
@@ -37,8 +36,7 @@ class BatteryOptimizationTest {
     val batteryOptimization =
       BatteryOptimization(
         isIgnoringBatteryOptimizations = { true },
-        amountOfBatteryOptimizationsRequested =
-          AmountOfBatteryOptimizationRequestedStore(MemoryDataStore(0)),
+        amountOfBatteryOptimizationsRequested = AmountOfBatteryOptimizationRequestedStore(Store(0)),
       )
 
     assertFalse(batteryOptimization.shouldRequest())

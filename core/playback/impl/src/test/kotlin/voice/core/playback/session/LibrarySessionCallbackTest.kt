@@ -52,7 +52,6 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.LockScreenSliderStore
-import voice.core.playback.MemoryDataStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PlayStateManager
@@ -62,6 +61,7 @@ import voice.core.playback.session.search.BookSearchParser
 import voice.core.playback.session.search.book
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchResult
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class LibrarySessionCallbackTest {
@@ -70,9 +70,9 @@ class LibrarySessionCallbackTest {
   private val player = TestExoPlayerBuilder(context).build()
   private val session = MediaSession.Builder(context, player).build()
   private val scope = TestScope()
-  private val lockScreenSliderStore = MemoryDataStore(true)
+  private val lockScreenSliderStore = Store(true)
   private val currentBookStore =
-    CurrentBookStore(MemoryDataStore<BookId?>(null)) { books[it]?.content?.isActive == true }
+    CurrentBookStore(Store<BookId?>(null)) { books[it]?.content?.isActive == true }
   private val books = mutableMapOf<BookId, Book>()
   private val bookRepository =
     mockk<BookRepository> {

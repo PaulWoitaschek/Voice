@@ -40,7 +40,6 @@ import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import voice.core.audiobookshelf.MemoryBookRepository
-import voice.core.audiobookshelf.MemoryDataStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.Preferences
@@ -51,6 +50,7 @@ import voice.core.audiobookshelf.serverBook
 import voice.core.audiobookshelf.streamedBook
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
+import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
 class SdCardDownloadsTest {
@@ -65,7 +65,7 @@ class SdCardDownloadsTest {
       every { folder() } answers { cardFolder.takeIf { cardPresent.value } }
       every { present } returns cardPresent
     }
-  private val preferences = MemoryDataStore(Preferences())
+  private val preferences = Store(Preferences())
   private lateinit var account: Account
   private lateinit var books: List<Book>
   private lateinit var accountStore: AccountStore
@@ -76,7 +76,7 @@ class SdCardDownloadsTest {
   fun setUp() {
     server.start()
     account = testAccount.copy(serverUrl = server.url("/").toString())
-    accountStore = AccountStore(MemoryDataStore(account))
+    accountStore = AccountStore(Store(account))
     books = List(3) { serverBook("item$it", account) }
     val preferencesStore = PreferencesStore(preferences)
     media =
@@ -435,7 +435,7 @@ class SdCardDownloadsTest {
     }
   }
 
-  private fun <T> MemoryDataStore<T>.value(): T = await { data.first() }
+  private fun <T> Store<T>.value(): T = await { data.first() }
 
   private companion object {
     val AUDIO = ByteArray(4096) { it.toByte() }

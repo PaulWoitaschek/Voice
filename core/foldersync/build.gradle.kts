@@ -9,7 +9,5 @@ dependencies {
   implementation(projects.core.playback.api)
   implementation(projects.core.scanner)
 
-  implementation(libs.datastore)
-
   testImplementation(projects.core.playback.impl)
 }

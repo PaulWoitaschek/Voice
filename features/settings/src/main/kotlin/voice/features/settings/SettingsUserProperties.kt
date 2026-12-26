@@ -1,7 +1,6 @@
 package voice.features.settings
 
 import android.app.Application
-import androidx.datastore.core.DataStore
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
@@ -15,6 +14,7 @@ import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.SeekTimeStore
 import voice.core.sleeptimer.SleepTimerPreferenceStore
+import voice.core.store.Store
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.GridMode
 import voice.core.ui.GridModeStore
@@ -76,7 +76,7 @@ class SettingsUserProperties(
 
   private fun <T> report(
     name: String,
-    store: DataStore<T>,
+    store: Store<T>,
     value: (T) -> String,
   ) {
     scope.launch {
