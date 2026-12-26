@@ -8,13 +8,16 @@ import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import voice.core.analytics.api.Analytics
 import voice.core.data.Book
 import voice.core.data.BookCategory
@@ -29,7 +32,6 @@ import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.CommandEffect
 import voice.core.playback.LastPlaybackSpeedStore
-import voice.core.playback.PendingSeeks
 import voice.core.playback.PlaybackAction
 import voice.core.playback.SeekTimeStore
 import voice.core.playback.di.PlaybackScope
@@ -198,17 +200,14 @@ class VoicePlayer(
 
   private fun externalSkip(type: ListeningEvent.Type) {
     val source = commandSourceResolver.current()
-    afterReplacement { skip(type, source) }
+    val skipAmount = seekTimeStore.value
+    val seekable =
+      fileCommands != null && player.isCommandAvailable(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+    afterReplacement { skip(type, source, skipAmount, useIndex = it != null && seekable) }
   }
 
-  internal suspend fun skipFrom(type: ListeningEvent.Type, source: ListeningEvent.Source) {
-    val job = skip(type, CommandSource(source))
-    try {
-      job.join()
-    } finally {
-      job.cancel()
-    }
-  }
+  internal fun skipFrom(type: ListeningEvent.Type, source: ListeningEvent.Source) =
+    skip(type, CommandSource(source), seekTimeStore.value, useIndex = false)
 
   // order: Headset commands can reach Media3 while Room commits the replacement.
   private var fileCommands: MutableList<(Book?) -> Unit>? = null
@@ -246,15 +245,16 @@ class VoicePlayer(
     }
   }
 
-  private val seeks = PendingSeeks(scope)
+  private var pendingRewind: Job? = null
+  private var pendingRestart: Job? = null
 
   internal suspend fun prepareIntervals() {
     seekTimeStore.load()
     autoRewindAmountStore.load()
   }
 
-  internal val pendingSeeks
-    get() = seeks.count
+  internal val hasPendingSeek: Boolean
+    get() = pendingRewind?.isActive == true || pendingRestart?.isActive == true
 
   private var restartOnPlay: BookId? = null
 
@@ -262,36 +262,42 @@ class VoicePlayer(
     restartOnPlay = id.takeIf { status == BookCategory.FINISHED }
   }
 
-  internal fun cancelPendingSeeks() = seeks.clear()
+  internal fun cancelPendingSeeks() {
+    pendingRewind?.cancel()
+    pendingRestart?.cancel()
+  }
 
-  @IgnorableReturnValue
-  private fun skip(type: ListeningEvent.Type, source: CommandSource?): Job {
+  private fun skip(
+    type: ListeningEvent.Type,
+    source: CommandSource?,
+    skipAmount: Duration,
+    useIndex: Boolean,
+  ) {
+    cancelPendingSeeks()
     positionUpdater.localCommand()
-    return seeks.launchSkip({ seekTimeStore.data.first() }) { skipAmount ->
-      restartOnPlay = null
-      recordCommand(source, type, player.playbackPosition())
-      val facts = player.playbackFacts()
-      if (facts.actionFor(type) == PlaybackAction.Pause) player.pause()
-      if (facts.failed) player.prepare()
-      if (type == ListeningEvent.Type.SkipBack) {
-        player.seekBackBy(skipAmount, crossMediaItems = true)
-        return@launchSkip
-      }
+    restartOnPlay = null
+    recordCommand(source, type, player.playbackPosition())
+    val facts = player.playbackFacts()
+    if (facts.actionFor(type) == PlaybackAction.Pause) player.pause()
+    if (facts.failed) player.prepare()
+    if (type == ListeningEvent.Type.SkipBack) {
+      player.seekBackBy(skipAmount, crossMediaItems = true)
+      return
+    }
 
-      val currentPosition =
-        player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds?.coerceAtLeast(ZERO)
-          ?: return@launchSkip
-      val newPosition = currentPosition + skipAmount
-
-      val duration =
-        player.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: return@launchSkip
-
-      if (newPosition >= duration) {
-        val (index, time) = player.nextChapterTarget() ?: return@launchSkip
-        player.seekTo(index, time)
-      } else {
-        player.seekTo(newPosition.inWholeMilliseconds)
-      }
+    val currentPosition =
+      player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds?.coerceAtLeast(ZERO)
+        ?: return
+    val newPosition = currentPosition + skipAmount
+    val duration = player.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: return
+    if (newPosition >= duration) {
+      val (index, time) = player.nextChapterTarget() ?: return
+      player.seekTo(index, time)
+    } else if (useIndex) {
+      // platform: Media3 disables the current-item seek while the replacement playlist buffers.
+      player.seekTo(player.currentMediaItemIndex, newPosition.inWholeMilliseconds)
+    } else {
+      player.seekTo(newPosition.inWholeMilliseconds)
     }
   }
 
@@ -307,7 +313,7 @@ class VoicePlayer(
     val target =
       if (fileCommands != null) player.playbackPosition(mediaItemIndex, positionMs) else null
     afterReplacement { book ->
-      seeks.jump()
+      cancelPendingSeeks()
       positionUpdater.localCommand()
       restartOnPlay = null
       if (book != null) {
@@ -329,7 +335,7 @@ class VoicePlayer(
     if (
       player.playbackFacts().actionFor(ListeningEvent.Type.Play, stopped) != PlaybackAction.Restart
     ) {
-      seeks.defaultPosition()
+      pendingRewind?.cancel()
       if (fileCommands == null) super.seekToDefaultPosition() else seekTo(0L)
     }
   }
@@ -431,7 +437,7 @@ class VoicePlayer(
   }
 
   private fun setPlayWhenReady(playWhenReady: Boolean, source: CommandSource?) {
-    seeks.playOrPause()
+    pendingRestart?.cancel()
     positionUpdater.localCommand()
     Logger.d("setPlayWhenReady=$playWhenReady")
     val type = if (playWhenReady) ListeningEvent.Type.Play else ListeningEvent.Type.Pause
@@ -442,13 +448,14 @@ class VoicePlayer(
     }
     if (action == PlaybackAction.Restart) {
       val bookId = player.currentBookId() ?: return
-      seeks.restart({ repo.get(bookId) }) { book ->
-        if (book == null || player.playbackFacts().actionFor(type, stopped) != action)
-          return@restart
-        val items = mediaItemProvider.mediaItemsWithStartPosition(book.startForPlay())
-        loadForCommand(items, action, useLivePosition = true)
-        applyPlaybackCommand(type, action, source)
-      }
+      pendingRestart =
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+          val book = repo.get(bookId) ?: return@launch
+          if (!isActive || player.playbackFacts().actionFor(type, stopped) != action) return@launch
+          val items = mediaItemProvider.mediaItemsWithStartPosition(book.startForPlay())
+          loadForCommand(items, action, useLivePosition = true)
+          applyPlaybackCommand(type, action, source)
+        }
     } else {
       applyPlaybackCommand(type, action, source)
     }
@@ -509,7 +516,12 @@ class VoicePlayer(
     val currentPosition =
       player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: ZERO
     if (currentPosition > ZERO) {
-      seeks.autoRewind({ autoRewindAmountStore.data.first() }) { rewind ->
+      pendingRewind?.cancel()
+      val rewind = autoRewindAmountStore.value
+      if (rewind <= ZERO) return
+      pendingRewind = scope.launch {
+        // order: A jump or skip in the same turn cancels the rewind.
+        yield()
         player.seekBackBy(rewind, crossMediaItems = false)
       }
     }

@@ -17,12 +17,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -693,20 +691,26 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a reset cancels a headset skip that still waits for the skip interval`() = scope.runTest {
+  fun `a reset after a headset skip leaves the book paused at the start`() = scope.runTest {
     withPausedBook { app, book ->
-      val interval = CompletableDeferred<Duration>()
-      every { seekTimeStore.data } returns flow { emit(interval.await()) }
+      seekTimeStore.updateData { 20.seconds }
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       player.seekToNext()
-      runCurrent()
-      assertEquals(1, player.pendingSeeks)
+      assertEquals(20_000L, player.currentPosition)
 
+      every { commandSourceResolver.current() } returns null
       app.markBook(book.id, BookCategory.NOT_STARTED)
-      interval.complete(20.seconds)
-      runCurrent()
-      awaitReady()
+      awaitSkip()
       player.shouldHavePosition(0, 0)
+      assertEquals(0L, currentBook.position)
+      assertEquals(BookCategory.NOT_STARTED, currentBook.content.status)
       assertFalse(player.playWhenReady)
+      assertEquals(
+        listOf(ListeningEvent.Type.SkipForward, ListeningEvent.Type.Seek),
+        historyEvents.map { it.type },
+      )
+      assertEquals(ListeningEvent.Source.Headset, historyEvents.first().source)
+      assertEquals(20_000L, historyEvents.last().time)
     }
   }
 
@@ -903,7 +907,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
     }
   }
 
-  private fun TestScope.finishBeforeLengthCorrection() {
+  private suspend fun TestScope.finishBeforeLengthCorrection() {
     finishBook()
     val previous = currentBook.chapters.last()
     val longer = previous.copy(duration = 80_000)

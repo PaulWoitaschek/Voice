@@ -12,8 +12,6 @@ import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -211,7 +209,7 @@ class WidgetButtonReceiverTest {
     pending.complete(controller)
     shadowOf(Looper.getMainLooper()).idle()
     assertFalse(coordinator.order.hasPositionChange(book.id))
-    coVerify(exactly = 0) {
+    verify(exactly = 0) {
       player.setMediaItems(any(), any(), any())
       player.seekTo(any(), any())
       player.skipFrom(any(), any())
@@ -290,7 +288,7 @@ class WidgetButtonReceiverTest {
   fun `fast forward on the widget skips from the widget and sends no play`() {
     send(intents.fastForward())
 
-    coVerify { player.skipFrom(ListeningEvent.Type.SkipForward, ListeningEvent.Source.Widget) }
+    verify { player.skipFrom(ListeningEvent.Type.SkipForward, ListeningEvent.Source.Widget) }
     verifyNoPlaybackChange()
   }
 
@@ -301,7 +299,7 @@ class WidgetButtonReceiverTest {
 
     send(intents.fastForward())
 
-    coVerifyOrder {
+    verifyOrder {
       player.setMediaItems(items, 0, 0)
       player.prepare()
       player.skipFrom(ListeningEvent.Type.SkipForward, ListeningEvent.Source.Widget)
@@ -313,7 +311,7 @@ class WidgetButtonReceiverTest {
   fun `rewind on the widget skips back from the widget and sends no play`() {
     send(intents.rewind())
 
-    coVerify { player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget) }
+    verify { player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget) }
     verifyNoPlaybackChange()
   }
 
@@ -321,22 +319,23 @@ class WidgetButtonReceiverTest {
   fun `automation rewind skips back from the widget and sends no play`() {
     send(automation("Rewind"))
 
-    coVerify { player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget) }
+    verify { player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget) }
     verifyNoPlaybackChange()
   }
 
   @Test
   fun `automation rewind, then play, plays from the widget after the skip back`() {
-    val skip = CompletableDeferred<Unit>()
-    coEvery { player.skipFrom(any(), any()) } coAnswers { skip.await() }
+    loaded = null
+    val intervals = CompletableDeferred<Unit>()
+    coEvery { player.prepareIntervals() } coAnswers { intervals.await() }
 
     send(automation("Rewind"))
     send(automation("Play"))
     verifyNoPlaybackChange()
-    skip.complete(Unit)
+    intervals.complete(Unit)
     shadowOf(Looper.getMainLooper()).idle()
 
-    coVerifyOrder {
+    verifyOrder {
       player.skipFrom(ListeningEvent.Type.SkipBack, ListeningEvent.Source.Widget)
       player.playFrom(ListeningEvent.Source.Widget)
     }

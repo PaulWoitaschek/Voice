@@ -20,6 +20,8 @@ import io.mockk.mockk
 import io.mockk.spyk
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -29,6 +31,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -83,11 +86,16 @@ import voice.core.playback.stats.MemoryListeningStatsRepo
 import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
-internal abstract class VoicePlayerFixture {
+internal abstract class VoicePlayerFixture(
+  playerContext: CoroutineContext = EmptyCoroutineContext,
+) {
 
-  protected val seekTimeStore = spyk(SeekTimeStore(Store(2.seconds)))
-  protected val autoRewindAmountStore = spyk(AutoRewindAmountStore(Store(2.seconds)))
+  protected val skipFile = spyk(Store(2.seconds))
+  protected val rewindFile = spyk(Store(2.seconds))
+  protected val seekTimeStore = SeekTimeStore(skipFile)
+  protected val autoRewindAmountStore = AutoRewindAmountStore(rewindFile)
   protected val lastPlaybackSpeedStore = Store(1F)
+  protected var seekable = true
 
   protected val internalPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -106,7 +114,7 @@ internal abstract class VoicePlayerFixture {
                 FakeTimeline(
                   FakeTimeline.TimelineWindowDefinition.Builder()
                     .setPeriodCount(1)
-                    .setSeekable(true)
+                    .setSeekable(seekable)
                     .setDurationUs(TimeUnit.MILLISECONDS.toMicros(chapter.duration))
                     .setMediaItem(mediaItem)
                     .build(),
@@ -199,7 +207,7 @@ internal abstract class VoicePlayerFixture {
       seekTimeStore = seekTimeStore,
       autoRewindAmountStore = autoRewindAmountStore,
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
-      scope = scope,
+      scope = scope + playerContext,
       volumeGain = VolumeGain(VolumeGainSetter()),
       sleepTimer = sleepTimer,
       currentBookStore = CurrentBookStore(currentBookStore) { true },
@@ -223,7 +231,7 @@ internal abstract class VoicePlayerFixture {
     runCurrent()
   }
 
-  protected fun TestScope.finishBook() {
+  protected suspend fun TestScope.finishBook() {
     val chapters = twoChaptersOfAMinute()
     setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 59_000)
     player.prepare()
@@ -330,7 +338,7 @@ internal abstract class VoicePlayerFixture {
     player.play()
   }
 
-  protected fun TestScope.setMediaItems(
+  protected suspend fun TestScope.setMediaItems(
     chapters: List<Chapter>,
     currentChapter: Chapter = chapters.first(),
     positionInChapter: Long = 0,
@@ -355,6 +363,7 @@ internal abstract class VoicePlayerFixture {
           skipSilence = skipSilence,
         )
       }
+    player.prepareIntervals()
     player.applySettings(currentBook.content)
     val items = mediaItemProvider.mediaItemsWithStartPosition(currentBook)
     player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
