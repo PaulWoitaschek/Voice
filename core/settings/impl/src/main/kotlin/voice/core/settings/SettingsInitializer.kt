@@ -10,7 +10,6 @@ import voice.core.initializer.AppInitializer
 @ContributesIntoSet(AppScope::class)
 class SettingsInitializer(private val settings: Lazy<Set<Setting<*>>>) : AppInitializer {
   override fun onAppStart(application: Application) {
-    // perf: Start all preference reads in parallel before the first screen.
     val _ = settings.value
   }
 }

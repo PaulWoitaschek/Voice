@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.createGraphFactory
@@ -23,8 +24,15 @@ import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.featureflag.ExperimentUserProperties
 import voice.core.initializer.AppInitializer
 import voice.core.remoteconfig.api.LoadRemoteConfigOnAppStart
+import voice.core.settings.AnalyticsConsentSetting
+import voice.core.settings.AutoRewindSetting
+import voice.core.settings.CoverColorsSetting
+import voice.core.settings.LockScreenSliderSetting
+import voice.core.settings.PureBlackSetting
 import voice.core.settings.SeekTimeSetting
 import voice.core.settings.Setting
+import voice.core.settings.SleepTimerPreference
+import voice.core.settings.SleepTimerPreferenceSetting
 import voice.core.settings.ThemeMode
 import voice.core.settings.ThemeModeSetting
 
@@ -33,13 +41,18 @@ import voice.core.settings.ThemeModeSetting
   scope = AppScope::class,
   excludes = [ExperimentUserProperties::class, LoadRemoteConfigOnAppStart::class],
 )
-interface DataStoreTestGraph {
+abstract class DataStoreTestGraph {
 
-  val settings: Set<Setting<*>>
-  val initializers: Set<AppInitializer>
-  val seekTime: SeekTimeSetting
-  val theme: ThemeModeSetting
-  val preferences: PreferencesStore
+  abstract val settings: Set<Setting<*>>
+  abstract val initializers: Set<AppInitializer>
+  abstract val seekTime: SeekTimeSetting
+  abstract val theme: ThemeModeSetting
+  abstract val preferences: PreferencesStore
+  abstract val consent: AnalyticsConsentSetting
+
+  val probe = lazy { Setting(true) }
+
+  @Provides @IntoSet fun startupProbe(): Setting<*> = probe.value
 
   @Provides fun json(): Json = Json.Default
 
@@ -68,13 +81,26 @@ class DataStoreModuleTest {
     val graph = createGraphFactory<DataStoreTestGraph.Factory>().create(backgroundScope)
     graph.initializers.single().onAppStart(application)
 
+    assertTrue(graph.probe.isInitialized())
+    val settings = graph.settings - graph.probe.value
+    assertEquals(21, settings.size)
     assertEquals(15.seconds, graph.seekTime.await())
     assertEquals(ThemeMode.FollowSystem, graph.theme.await())
-    assertSame(graph.seekTime, graph.settings.single { it is SeekTimeSetting })
-    assertSame(graph.theme, graph.settings.single { it is ThemeModeSetting })
-    assertTrue(graph.preferences.downloadOverMobileData in graph.settings)
-    graph.settings.forEach {
+    assertSame(graph.seekTime, settings.single { it is SeekTimeSetting })
+    assertSame(graph.theme, settings.single { it is ThemeModeSetting })
+    assertSame(graph.consent, settings.single { it is AnalyticsConsentSetting })
+    assertTrue(graph.preferences.downloadOverMobileData in settings)
+    settings.forEach {
       val _ = it.await()
     }
+    assertEquals(false, graph.consent.value)
+    assertEquals(2.seconds, settings.filterIsInstance<AutoRewindSetting>().single().value)
+    assertEquals(true, settings.filterIsInstance<LockScreenSliderSetting>().single().value)
+    assertEquals(true, settings.filterIsInstance<CoverColorsSetting>().single().value)
+    assertEquals(false, settings.filterIsInstance<PureBlackSetting>().single().value)
+    assertEquals(
+      SleepTimerPreference.Default,
+      settings.filterIsInstance<SleepTimerPreferenceSetting>().single().value,
+    )
   }
 }
