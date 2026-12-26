@@ -85,8 +85,8 @@ import voice.core.store.Store
 @RunWith(AndroidJUnit4::class)
 internal abstract class VoicePlayerFixture {
 
-  protected val seekTimeStore = spyk(Store(2.seconds))
-  protected val autoRewindAmountStore = spyk(Store(2.seconds))
+  protected val seekTimeStore = spyk(SeekTimeStore(Store(2.seconds)))
+  protected val autoRewindAmountStore = spyk(AutoRewindAmountStore(Store(2.seconds)))
   protected val lastPlaybackSpeedStore = Store(1F)
 
   protected val internalPlayer =
@@ -196,8 +196,8 @@ internal abstract class VoicePlayerFixture {
       mediaItemProvider = mediaItemProvider,
       repo = repository,
       positionUpdater = updater,
-      seekTimeStore = SeekTimeStore(seekTimeStore),
-      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
+      seekTimeStore = seekTimeStore,
+      autoRewindAmountStore = autoRewindAmountStore,
       lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
       scope = scope,
       volumeGain = VolumeGain(VolumeGainSetter()),

@@ -11,8 +11,10 @@ import voice.core.store.Store
 import voice.core.store.StoreFactory
 import voice.core.store.secondsPrefsDataMigration
 
+private val defaultInterval = 20.seconds
+
 @SingleIn(AppScope::class)
-class SeekTimeStore(store: Store<Duration>) : Store<Duration> by store {
+class SeekTimeStore(store: Store<Duration>) : PlaybackIntervalStore(store, defaultInterval) {
 
   @Inject
   constructor(
@@ -22,7 +24,7 @@ class SeekTimeStore(store: Store<Duration>) : Store<Duration> by store {
     factory.create(
       serializer = DurationInSecondsSerializer,
       fileName = "seekTime",
-      defaultValue = 20.seconds,
+      defaultValue = defaultInterval,
       migrations = listOf(secondsPrefsDataMigration(sharedPreferences, "SEEK_TIME")),
     ),
   )

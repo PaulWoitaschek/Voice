@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import dev.zacsweers.metro.Inject
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalTime
 import java.time.YearMonth
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
 import voice.core.analytics.api.Analytics
 import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.audiobookshelf.ServerAccount
@@ -29,8 +31,10 @@ import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
+import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
+import voice.core.playback.PlaybackIntervalStore
 import voice.core.playback.SeekTimeStore
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.ui.CoverColorsStore
@@ -260,27 +264,31 @@ class SettingsViewModel(
   }
 
   override fun seekAmountChanged(amount: Duration) {
-    mainScope.launch {
-      seekTimeStore.updateData { amount.coerceIn(SEEK_TIME_RANGE) }
-    }
+    seekTimeStore.saveInterval { amount.coerceIn(SEEK_TIME_RANGE) }
   }
 
   override fun seekAmountStepped(step: Duration) {
-    mainScope.launch {
-      // guard: relative to the stored amount, so quick taps add up before the screen catches up
-      seekTimeStore.updateData { (it + step).coerceIn(SEEK_TIME_RANGE) }
-    }
+    // guard: relative to the stored amount, so quick taps add up before the screen catches up
+    seekTimeStore.saveInterval { (it + step).coerceIn(SEEK_TIME_RANGE) }
   }
 
   override fun autoRewindAmountChanged(amount: Duration) {
-    mainScope.launch {
-      autoRewindAmountStore.updateData { amount.coerceIn(AUTO_REWIND_RANGE) }
-    }
+    autoRewindAmountStore.saveInterval { amount.coerceIn(AUTO_REWIND_RANGE) }
   }
 
   override fun autoRewindAmountStepped(step: Duration) {
+    autoRewindAmountStore.saveInterval { (it + step).coerceIn(AUTO_REWIND_RANGE) }
+  }
+
+  private fun PlaybackIntervalStore.saveInterval(change: suspend (Duration) -> Duration) {
     mainScope.launch {
-      autoRewindAmountStore.updateData { (it + step).coerceIn(AUTO_REWIND_RANGE) }
+      try {
+        updateData(change)
+      } catch (e: IOException) {
+        Logger.w(e, "Could not save playback interval")
+      } catch (e: SerializationException) {
+        Logger.w(e, "Could not decode playback interval")
+      }
     }
   }
 
