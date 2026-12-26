@@ -640,9 +640,37 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     }
 
   @Test
+  fun `Previous before Play during a file change moves back from the end of the book`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        every { commandSourceResolver.current() } returns
+          CommandSource(ListeningEvent.Source.Headset)
+        val result =
+          coordinator.changeFiles(setOf(book.id)) {
+            player.seekToPrevious()
+            player.play()
+            currentBook = book.update {
+              it.copy(
+                status = BookCategory.FINISHED,
+                currentChapter = book.chapters.last().id,
+                positionInChapter = 60_000,
+              )
+            }
+            true
+          }
+        assertEquals(FileChangeResult.Saved, result)
+        awaitSkip()
+        assertTrue(player.playWhenReady)
+        assertEquals(1, player.currentMediaItemIndex)
+        assertEquals(57_999L, historyEvents.single { it.type == ListeningEvent.Type.Play }.time)
+      }
+    }
+
+  @Test
   fun `Pause while loading supersedes Play accepted after a skip during a file change`() =
     scope.runTest {
       withPausedBook { _, book ->
+        seekTimeStore.updateData { 10.seconds }
         val result =
           coordinator.changeFiles(setOf(book.id)) {
             player.seekToNext()
@@ -653,6 +681,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         player.pause()
         awaitSkip()
         assertFalse(player.playWhenReady)
+        player.shouldHavePosition(0, 8_000)
       }
     }
 
