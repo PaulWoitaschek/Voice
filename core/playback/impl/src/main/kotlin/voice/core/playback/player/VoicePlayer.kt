@@ -34,7 +34,6 @@ import voice.core.playback.CommandEffect
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlaybackAction
 import voice.core.playback.SeekTimeStore
-import voice.core.playback.awaitState
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.CommandSourceResolver
@@ -148,14 +147,21 @@ class VoicePlayer(
   // although the player may still want to play.
   private var stopped = false
 
-  private val stoppedListener =
+  private val playbackStateListener =
     object : Player.Listener {
       override fun onPlaybackStateChanged(playbackState: Int) {
         when (playbackState) {
           STATE_ENDED,
           STATE_IDLE -> stopped = true
           STATE_READY -> stopped = false
-          STATE_BUFFERING -> Unit
+          STATE_BUFFERING -> return
+        }
+        if (!canSkip || playbackState == STATE_IDLE) replacementSkips.clear()
+      }
+
+      override fun onAvailableCommandsChanged(availableCommands: Player.Commands) {
+        while (replacementSkips.isNotEmpty() && scope.isActive && canSkip) {
+          replacementSkips.removeFirst().invoke()
         }
       }
     }
@@ -163,7 +169,7 @@ class VoicePlayer(
   init {
     player.addListener(endOfChapterSleepTimerListener)
     player.addListener(autoRewindListener)
-    player.addListener(stoppedListener)
+    player.addListener(playbackStateListener)
     // platform: ExoPlayer adds skipped silence to the position as soon as it processes it, while
     // the audio before it still
     // plays. So the position would reach the end of the chapter, and the sleep timer would pause,
@@ -206,15 +212,11 @@ class VoicePlayer(
     if (!canSkip) return
     val source = commandSourceResolver.current()
     val amount = seekTimeStore.value
-    val pending = fileCommands
-    if (pending == null) {
-      skip(type, source, amount)
-    } else {
-      pending += {
-        if (!canSkip && playbackState == STATE_BUFFERING) {
-          val _ = player.awaitState { canSkip || playbackState != STATE_BUFFERING }
-        }
-        if (canSkip) skip(type, source, amount)
+    afterReplacement { replacement ->
+      if (canSkip) {
+        skip(type, source, amount)
+      } else if (replacement != null && playbackState == STATE_BUFFERING) {
+        replacementSkips += { skip(type, source, amount) }
       }
     }
   }
@@ -223,16 +225,15 @@ class VoicePlayer(
     skip(type, CommandSource(source), seekTimeStore.value)
 
   // order: Headset commands can reach Media3 while Room commits the replacement.
-  private var fileCommands: MutableList<suspend (Book?) -> Unit>? = null
-  private var fileCommandJob: Job? = null
+  private var fileCommands: MutableList<(Book?) -> Unit>? = null
 
   private fun afterReplacement(command: (Book?) -> Unit) {
     val pending = fileCommands
-    if (pending == null) command(null) else pending += { command(it) }
+    if (pending == null) command(null) else pending.add(command)
   }
 
   internal suspend fun replaceFiles(id: BookId, save: suspend () -> Boolean): Boolean {
-    val pending = mutableListOf<suspend (Book?) -> Unit>()
+    val pending = mutableListOf<(Book?) -> Unit>()
     fileCommands = pending
     var replacement: Book? = null
     try {
@@ -255,21 +256,17 @@ class VoicePlayer(
       return true
     } finally {
       fileCommands = null
-      if (pending.isNotEmpty() && scope.isActive && currentBookId() == id) {
-        fileCommandJob =
-          scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            pending.forEach { it(replacement) }
-          }
-      }
+      if (scope.isActive && currentBookId() == id) pending.forEach { it(replacement) }
     }
   }
 
+  private val replacementSkips = ArrayDeque<() -> Unit>()
   private var pendingRewind: Job? = null
   private var pendingRestart: Job? = null
 
   internal val hasPendingSeek: Boolean
     get() =
-      fileCommandJob?.isActive == true ||
+      replacementSkips.isNotEmpty() ||
         pendingRewind?.isActive == true ||
         pendingRestart?.isActive == true
 
@@ -280,7 +277,7 @@ class VoicePlayer(
   }
 
   internal fun cancelPendingSeeks() {
-    fileCommandJob?.cancel()
+    replacementSkips.clear()
     pendingRewind?.cancel()
     pendingRestart?.cancel()
   }
@@ -350,6 +347,7 @@ class VoicePlayer(
     if (
       player.playbackFacts().actionFor(ListeningEvent.Type.Play, stopped) != PlaybackAction.Restart
     ) {
+      replacementSkips.clear()
       pendingRewind?.cancel()
       if (fileCommands == null) super.seekToDefaultPosition() else seekTo(0L)
     }

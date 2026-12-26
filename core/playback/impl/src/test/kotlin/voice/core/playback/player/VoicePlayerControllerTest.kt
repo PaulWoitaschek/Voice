@@ -536,6 +536,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
           }
 
         assertEquals(FileChangeResult.Saved, result)
+        advanceTimeBy(6.seconds)
         awaitSkip()
         player.shouldHavePosition(0, 35_000)
         assertEquals(35_000L, currentBook.position)
@@ -618,6 +619,42 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     assertFalse(player.playWhenReady)
     assertFalse(player.hasPendingSeek)
   }
+
+  @Test
+  fun `a jump to the default position supersedes a skip accepted during a file change`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        val result =
+          coordinator.changeFiles(setOf(book.id)) {
+            player.seekToNext()
+            currentBook = book.update { it.copy(positionInChapter = 5_000) }
+            true
+          }
+        assertEquals(FileChangeResult.Saved, result)
+        assertTrue(player.hasPendingSeek)
+        player.seekToDefaultPosition()
+        awaitSkip()
+        player.shouldHavePosition(0, 0)
+        assertFalse(player.hasPendingSeek)
+      }
+    }
+
+  @Test
+  fun `Pause while loading supersedes Play accepted after a skip during a file change`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        val result =
+          coordinator.changeFiles(setOf(book.id)) {
+            player.seekToNext()
+            player.play()
+            true
+          }
+        assertEquals(FileChangeResult.Saved, result)
+        player.pause()
+        awaitSkip()
+        assertFalse(player.playWhenReady)
+      }
+    }
 
   @Test
   fun `a bookmark supersedes a headset skip before the new file allows seeking`() = scope.runTest {
