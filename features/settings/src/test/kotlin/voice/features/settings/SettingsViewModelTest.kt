@@ -400,19 +400,16 @@ class SettingsViewModelTest {
   }
 
   @Test
-  fun `a failed interval edit keeps the last saved value or the fallback`() = scope.runTest {
-    seekTimeStore.load()
+  fun `a failed interval edit keeps the last saved value`() = scope.runTest {
     coEvery { skipFile.updateData(any()) } throws IOException()
-    every { rewindFile.data } returns flow { throw SerializationException() }
     coEvery { rewindFile.updateData(any()) } throws SerializationException()
-    autoRewindAmountStore.load()
 
     viewModel.seekAmountChanged(15.seconds)
     viewModel.autoRewindAmountStepped(1.seconds)
     runCurrent()
 
     assertEquals(30.seconds, seekTimeStore.value)
-    assertEquals(2.seconds, autoRewindAmountStore.value)
+    assertEquals(10.seconds, autoRewindAmountStore.value)
   }
 
   @Test

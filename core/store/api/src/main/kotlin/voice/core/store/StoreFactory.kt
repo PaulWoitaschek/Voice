@@ -11,6 +11,7 @@ interface StoreFactory {
     defaultValue: T,
     fileName: String,
     migrations: List<StoreMigration<T>> = emptyList(),
+    useDefaultOnReadFailure: Boolean = false,
   ): Store<T>
 
   fun int(fileName: String, defaultValue: Int): Store<Int> =

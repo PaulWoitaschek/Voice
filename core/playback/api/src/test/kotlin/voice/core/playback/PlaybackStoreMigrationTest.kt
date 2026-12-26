@@ -26,7 +26,6 @@ class PlaybackStoreMigrationTest {
   @Test
   fun `a saved skip interval is ready before the next button press`() = runTest {
     val store = SeekTimeStore(factory, sharedPreferences)
-    store.load()
     store.updateData { 17.seconds }
     assertEquals(17.seconds, store.value)
     assertEquals("17", application.filesDir.resolve("datastore/seekTime").readText())
@@ -40,9 +39,9 @@ class PlaybackStoreMigrationTest {
       file.writeText("broken")
       val store = AutoRewindAmountStore(factory, sharedPreferences)
       assertEquals(2.seconds, store.data.first())
+      assertEquals(2.seconds, store.value)
       assertEquals("broken", file.readText())
       file.writeText("5")
-      store.load()
       assertEquals(5.seconds, store.value)
     }
 
@@ -52,7 +51,7 @@ class PlaybackStoreMigrationTest {
 
     assertEquals(
       expected = 15.seconds,
-      actual = SeekTimeStore(factory, sharedPreferences).data.first(),
+      actual = SeekTimeStore(factory, sharedPreferences).value,
     )
     assertEquals(expected = false, actual = sharedPreferences.contains("SEEK_TIME"))
   }

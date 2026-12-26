@@ -247,12 +247,6 @@ class VoicePlayer(
   }
 
   private val seeks = PendingSeeks(scope)
-
-  internal suspend fun prepareIntervals() {
-    seekTimeStore.load()
-    autoRewindAmountStore.load()
-  }
-
   internal val pendingSeeks
     get() = seeks.count
 

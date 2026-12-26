@@ -80,7 +80,6 @@ class PlaybackCoordinator(
     remoteWrite.withLock { loading += bookId }
     try {
       order.awaitPositionSave(bookId)
-      session?.player?.prepareIntervals()
       return load()
     } finally {
       loading -= bookId

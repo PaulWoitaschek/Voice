@@ -42,7 +42,6 @@ import voice.core.data.ListeningEvent
 import voice.core.data.MarkData
 import voice.core.playback.FileChangeResult
 import voice.core.playback.MediaControllerConnection
-import voice.core.playback.PlaybackIntervalStore
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
@@ -175,27 +174,18 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     }
   }
 
-  @Test fun `cold Play waits for the skip interval`() = playAfterRead(seekTimeStore)
-
   @Test
-  fun `cold Play waits for the automatic rewind interval`() = playAfterRead(autoRewindAmountStore)
-
-  private fun playAfterRead(interval: PlaybackIntervalStore) = scope.runTest {
+  fun `cold Play can start while both intervals are still loading`() = scope.runTest {
     currentBook = book(oneChapter(), bookId)
-    val read = CompletableDeferred<Unit>()
-    coEvery { interval.load() } coAnswers { read.await() }
+    val read = CompletableDeferred<Duration>()
+    every { seekTimeStore.data } returns flow { emit(read.await()) }
+    every { autoRewindAmountStore.data } returns flow { emit(read.await()) }
 
     withAppController { app ->
       app.playBook(bookId)
       runCurrent()
-      assertEquals(0, player.mediaItemCount)
-      assertFalse(player.playWhenReady)
-
-      read.complete(Unit)
-      runCurrent()
       awaitReady()
       runControllerCommands()
-      assertEquals(bookId, player.currentBookId())
       assertTrue(player.playWhenReady)
       assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
     }

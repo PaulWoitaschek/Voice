@@ -34,9 +34,9 @@ import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.LockScreenSliderStore
-import voice.core.playback.PlaybackIntervalStore
 import voice.core.playback.SeekTimeStore
 import voice.core.sleeptimer.SleepTimerPreferenceStore
+import voice.core.store.Store
 import voice.core.ui.CoverColorsStore
 import voice.core.ui.DynamicColorAvailability
 import voice.core.ui.GridCount
@@ -280,7 +280,7 @@ class SettingsViewModel(
     autoRewindAmountStore.saveInterval { (it + step).coerceIn(AUTO_REWIND_RANGE) }
   }
 
-  private fun PlaybackIntervalStore.saveInterval(change: suspend (Duration) -> Duration) {
+  private fun Store<Duration>.saveInterval(change: suspend (Duration) -> Duration) {
     mainScope.launch {
       try {
         updateData(change)
