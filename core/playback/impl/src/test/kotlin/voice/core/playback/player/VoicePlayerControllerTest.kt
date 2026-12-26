@@ -247,6 +247,28 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     skipAfterError(ListeningEvent.Source.Headset)
 
   @Test
+  fun `next on a headset skips from the saved position when the file failed to open`() =
+    scope.runTest {
+      val chapters = twoChaptersOfAMinute()
+      setMediaItems(chapters, currentChapter = chapters.last(), positionInChapter = 20_000)
+      seekTimeStore.updateData { 20.seconds }
+      internalPlayer.playWhenReady = true
+      failWithMissingFile()
+      assertTrue(player.duration > 40_000)
+      assertFalse(player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
+      assertTrue(player.isCommandAvailable(Player.COMMAND_SEEK_TO_MEDIA_ITEM))
+      withAppController {
+        every { commandSourceResolver.current() } returns
+          CommandSource(ListeningEvent.Source.Headset)
+        sessionController.seekToNext()
+        awaitPreparedSkip()
+        assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
+        player.shouldHavePosition(1, 40_000)
+        assertFalse(player.playWhenReady)
+      }
+    }
+
+  @Test
   fun `next after a playback error leaves the next chapter paused`() = scope.runTest {
     failAtTwentySeconds()
     withAppController { app ->
@@ -312,6 +334,12 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     seekTimeStore.updateData { 20.seconds }
     player.prepare()
     TestPlayerRunHelper.play(internalPlayer).untilPosition(0, 20_000)
+    failWithMissingFile()
+    assertEquals(20_000L, player.currentPosition)
+    assertEquals(12_000L, currentBook.position)
+  }
+
+  private fun failWithMissingFile() {
     val _ =
       internalPlayer
         .createMessage { _, _ ->
@@ -322,10 +350,8 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         }
         .send()
     val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
-    assertEquals(20_000L, player.currentPosition)
     assertEquals(Player.STATE_IDLE, player.playbackState)
     assertTrue(player.playWhenReady)
-    assertEquals(12_000L, currentBook.position)
   }
 
   private fun skipAfterError(source: ListeningEvent.Source) = scope.runTest {
