@@ -104,6 +104,8 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     player.prepare()
     awaitReady()
     assertFalse(player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
+    assertFalse(player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT))
+    assertFalse(player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS))
     withAppController {
       every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       sessionController.seekToNext()

@@ -6,7 +6,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.session.MediaController
-import androidx.media3.test.utils.FakeMediaSource
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -379,44 +378,21 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a skip cannot retry a stream that failed before it allowed seeking`() = scope.runTest {
-    setMediaItems(oneChapter(), positionInChapter = 5_000)
-    val item = requireNotNull(internalPlayer.currentMediaItem)
-    val source =
-      object : FakeMediaSource() {
-        override fun getMediaItem() = item
-
-        override fun maybeThrowSourceInfoRefreshError() {
-          throw FileNotFoundException()
-        }
-      }
-    source.setAllowPreparation(false)
-    internalPlayer.setMediaSource(source, 5_000)
+  fun `early headset skips do not move the book when seeking becomes available`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 55_000)
+    every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+    seekTimeStore.updateData { 10.seconds }
     player.prepare()
+    assertFalse(player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
     player.seekToNext()
-    player.seekToNext()
-    assertTrue(player.hasPendingSeek)
-    val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
-    runControllerCommands()
+    player.seekToPrevious()
     assertFalse(player.hasPendingSeek)
-    assertEquals(Player.STATE_IDLE, player.playbackState)
-    player.shouldHavePosition(0, 5_000)
-  }
-
-  @Test
-  fun `a skip while the file buffers cannot move a different book`() = scope.runTest {
-    setMediaItems(twoChaptersOfAMinute())
-    player.prepare()
-    player.seekToNext()
-    assertTrue(player.hasPendingSeek)
-
-    val other = BookId("other")
-    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = other)
-    player.prepare()
     awaitSkip()
-    assertFalse(player.hasPendingSeek)
-    assertEquals(other, player.currentBookId())
-    player.shouldHavePosition(0, 30_000)
+    player.shouldHavePosition(0, 55_000)
+    assertTrue(historyEvents.isEmpty())
+    verify(exactly = 0) {
+      val _ = seekTimeStore.value
+    }
   }
 
   @Test
@@ -569,7 +545,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     }
 
   @Test
-  fun `a second headset skip while the changed files buffer adds its own interval`() =
+  fun `only the headset skip accepted before the changed files start loading takes effect`() =
     scope.runTest {
       withPausedBook { _, book ->
         every { commandSourceResolver.current() } returns
@@ -586,9 +562,9 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         assertEquals(FileChangeResult.Saved, result)
         player.seekToNext()
         awaitSkip()
-        player.shouldHavePosition(0, 25_000)
-        assertEquals(25_000L, currentBook.position)
-        assertEquals(listOf(5_000L, 15_000L), historyEvents.map { it.time })
+        player.shouldHavePosition(0, 15_000)
+        assertEquals(15_000L, currentBook.position)
+        assertEquals(5_000L, historyEvents.single().time)
         assertFalse(player.hasPendingSeek)
       }
     }
@@ -628,55 +604,20 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `Next across chapters before Pause keeps the start of the new chapter during buffering`() =
-    skipToNewChapterBeforePause(position = 41_000, presses = 1)
-
-  @Test
-  fun `two Next presses across a chapter while loading take effect before Pause`() =
-    skipToNewChapterBeforePause(position = 21_000, presses = 2)
-
-  private fun skipToNewChapterBeforePause(position: Long, presses: Int) = scope.runTest {
-    setMediaItems(twoChaptersOfAMinute(), positionInChapter = position)
+  fun `two Next presses after loading take effect before Pause`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 21_000)
     seekTimeStore.updateData { 20.seconds }
     player.prepare()
+    awaitReady()
     player.play()
-    repeat(presses) { player.seekToNext() }
+    player.seekToNext()
+    player.seekToNext()
     player.pause()
-    runCurrent()
     awaitSkip()
     player.shouldHavePosition(1, 0)
     assertFalse(player.playWhenReady)
     assertFalse(player.hasPendingSeek)
   }
-
-  @Test
-  fun `Pause at zero while loading uses its own rewind interval after a skip`() = scope.runTest {
-    setMediaItems(twoChaptersOfAMinute())
-    seekTimeStore.updateData { 20.seconds }
-    autoRewindAmountStore.updateData { 3.seconds }
-    player.prepare()
-    player.play()
-    player.seekToNext()
-    player.pause()
-    runCurrent()
-    autoRewindAmountStore.updateData { 7.seconds }
-    awaitSkip()
-    player.shouldHavePosition(0, 17_000)
-    assertFalse(player.hasPendingSeek)
-  }
-
-  @Test
-  fun `Previous before Play at the end of a loading book starts within the last chapter`() =
-    scope.runTest {
-      val chapters = twoChaptersOfAMinute()
-      setMediaItems(chapters, currentChapter = chapters[1], positionInChapter = 60_000)
-      player.prepare()
-      player.seekToPrevious()
-      Util.handlePlayButtonAction(player)
-      player.shouldHavePosition(1, 57_999)
-      awaitReady()
-      assertTrue(player.playWhenReady)
-    }
 
   @Test
   fun `a bookmark supersedes a headset skip before the new file allows seeking`() = scope.runTest {
