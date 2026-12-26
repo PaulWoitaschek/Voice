@@ -14,4 +14,6 @@ dependencies {
   implementation(projects.core.initializer)
   implementation(projects.core.documentfile)
   implementation(projects.core.audiobookshelf.api)
+
+  testImplementation(projects.core.settings.impl)
 }

@@ -14,7 +14,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import java.io.IOException
 import java.util.concurrent.Executors
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -66,8 +65,8 @@ internal constructor(
   private var appVisible = false
 
   override val storage: SharedFlow<DownloadStorageState> =
-    combine(preferencesStore.downloadStorage, sdCard.present) { storage, present ->
-        DownloadStorageState(storage, present)
+    combine(preferencesStore.data, sdCard.present) { preferences, present ->
+        DownloadStorageState(preferences.downloadStorage, present)
       }
       .distinctUntilChanged()
       .shareIn(scope, SharingStarted.Eagerly, replay = 1)
@@ -161,7 +160,7 @@ internal constructor(
   internal fun start() {
     scope.launch {
       val manager = downloadManager
-      manager.requirements = requirements(preferencesStore.downloadOverMobileData.await())
+      manager.requirements = requirements(preferencesStore.data.first().downloadOverMobileData)
       notMetRequirements.value = manager.notMetRequirements
       // guard: downloads to a missing SD card would fail, they wait for the card instead
       storage
@@ -210,11 +209,11 @@ internal constructor(
       .distinctUntilChanged()
 
   override val downloadOverMobileData: Flow<Boolean> =
-    preferencesStore.downloadOverMobileData.flow.filterNotNull()
+    preferencesStore.data.map { it.downloadOverMobileData }.distinctUntilChanged()
 
   override suspend fun setDownloadOverMobileData(enabled: Boolean) {
+    preferencesStore.updateData { it.copy(downloadOverMobileData = enabled) }
     withContext(Dispatchers.Main) {
-      preferencesStore.downloadOverMobileData.value = enabled
       downloadManager.requirements = requirements(enabled)
     }
   }
@@ -223,20 +222,15 @@ internal constructor(
     removeAll()
     initialized.first { it }
     files.first { it.isEmpty() }
-    try {
-      preferencesStore.setDownloadStorage(storage)
-    } catch (e: IOException) {
-      Logger.w(e, "Could not switch download storage")
-      return
-    }
+    preferencesStore.updateData { it.copy(downloadStorage = storage) }
     withContext(Dispatchers.IO) { media.clearCache() }
   }
 
   override suspend fun shouldAskForNotifications(): Boolean =
-    preferencesStore.shouldAskForNotifications()
+    !preferencesStore.data.first().askedForNotifications
 
   override suspend fun onAskedForNotifications() {
-    preferencesStore.onAskedForNotifications()
+    preferencesStore.updateData { it.copy(askedForNotifications = true) }
   }
 
   override suspend fun download(bookId: BookId) {

@@ -3,7 +3,7 @@ package voice.features.onboarding.completion
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
-import voice.core.settings.OnboardingCompletedStore
+import voice.features.onboarding.OnboardingCompletedStore
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
@@ -17,7 +17,7 @@ class OnboardingCompletionViewModel(
 
   fun next() {
     scope.launch {
-      onboardingCompletedStore.markCompleted()
+      onboardingCompletedStore.updateData { true }
     }
     navigator.setRoot(Destination.BookOverview)
   }

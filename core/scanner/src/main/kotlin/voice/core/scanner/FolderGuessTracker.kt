@@ -1,21 +1,27 @@
 package voice.core.scanner
 
 import android.net.Uri
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.builtins.SetSerializer
 import voice.core.analytics.api.Analytics
+import voice.core.analytics.api.AnalyticsConsentStore
+import voice.core.common.serialization.UriSerializer
 import voice.core.data.folders.FolderType
-import voice.core.data.folders.ReportedFoldersStore
 import voice.core.data.isAudioFile
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.walk
 import voice.core.logging.api.Logger
-import voice.core.settings.AnalyticsConsentSetting
+import voice.core.settings.Setting
+import voice.core.settings.SettingFactory
 
 @Inject
 internal class FolderGuessTracker(
   private val analytics: Analytics,
-  private val analyticsConsent: AnalyticsConsentSetting,
+  private val analyticsConsent: AnalyticsConsentStore,
   private val reportedFolders: ReportedFoldersStore,
   private val bookFinder: BookFinder,
 ) {
@@ -24,7 +30,7 @@ internal class FolderGuessTracker(
     try {
       // product: a folder counts once Voice may send its result, also when the listener agrees
       // later
-      if (!analyticsConsent.await()) return
+      if (!analyticsConsent.data.first()) return
       folders.forEach { (type, files) ->
         if (type != FolderType.SingleFile) files.forEach { track(type, it) }
       }
@@ -38,7 +44,7 @@ internal class FolderGuessTracker(
     type: FolderType,
     folder: CachedDocumentFile,
   ) {
-    if (reportedFolders.wasReported(folder.uri)) return
+    if (folder.uri in reportedFolders.data.first()) return
     val books =
       bookFinder.books(type, folder).map { it.file.audioFiles() }.filter { it.isNotEmpty() }
     // guard: a folder that's empty for now, like on a card that's not in the phone, counts when its
@@ -46,7 +52,7 @@ internal class FolderGuessTracker(
     if (books.isEmpty()) return
     val guessed = folder.findBooks { it.guessContent() }.map { it.file.audioFiles() }
     // order: before the event, so that a scan that stops here can't send it a second time
-    reportedFolders.markReported(folder.uri)
+    reportedFolders.updateData { it + folder.uri }
     analytics.event(
       "folder_guess",
       mapOf(
@@ -58,6 +64,21 @@ internal class FolderGuessTracker(
       ),
     )
   }
+}
+
+@SingleIn(AppScope::class)
+internal class ReportedFoldersStore(store: Setting<Set<Uri>>) : Setting<Set<Uri>> by store {
+
+  @Inject
+  constructor(
+    factory: SettingFactory,
+  ) : this(
+    factory.create(
+      serializer = SetSerializer(UriSerializer),
+      defaultValue = emptySet(),
+      fileName = "guessReportedFolders",
+    ),
+  )
 }
 
 private fun CachedDocumentFile.audioFiles(): List<Uri> {

@@ -12,8 +12,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import voice.core.remoteconfig.api.RemoteConfig
-import voice.core.settings.FeatureFlagOverride
-import voice.core.settings.FeatureFlagOverridesStore
 
 @Inject
 @SingleIn(AppScope::class)
@@ -23,7 +21,9 @@ class FeatureFlagFactory(
   private val scope: CoroutineScope,
 ) {
 
-  // order: A collector on the main thread can hold the read lock while get() waits for it.
+  // platform: Read before anything collects the store on the main thread. A first read started
+  // there holds DataStore's lock until main is free again, so get() blocking main would wait for it
+  // forever.
   private var overrides: Map<String, FeatureFlagOverride> = runBlocking {
     overridesStore.data.first()
   }
@@ -142,13 +142,19 @@ class FeatureFlagFactory(
 
       override fun overwrite(value: T) {
         scope.launch {
-          overrides = overridesStore.put(key, createOverride(value))
+          overrides = overridesStore.updateData {
+            it + (key to createOverride(value))
+          }
         }
       }
 
       override fun clearOverwrite() {
         scope.launch {
-          overrides = overridesStore.remove(key)
+          overrides = overridesStore.updateData { overrides ->
+            overrides.toMutableMap().also {
+              it.remove(key)
+            }
+          }
         }
       }
 

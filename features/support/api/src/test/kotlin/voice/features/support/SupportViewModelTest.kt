@@ -29,6 +29,7 @@ import voice.core.data.supporter.SupporterBadge
 import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.settings.Setting
 import voice.features.support.SupportViewState.Action
 import voice.features.support.SupportViewState.Content
 import voice.navigation.BottomSheetNav
@@ -44,7 +45,7 @@ class SupportViewModelTest {
     mockk<Navigator> {
       every { goBack() } just Runs
     }
-  private val supporterStatusStore = MemoryStore(SupporterStatus())
+  private val supporterStatusStore = Setting(SupporterStatus())
   private val yearlySupportPickFeatureFlag = MemoryFeatureFlag(false)
   private val supporterCountFeatureFlag = MemoryFeatureFlag(0L)
   private val activity = mockk<Activity>()
@@ -52,8 +53,7 @@ class SupportViewModelTest {
     SupportViewModel(
       backend = backend,
       navigator = navigator,
-      supporterStatusStore =
-        SupporterStatusStore(supporterStatusStore.data, supporterStatusStore::updateData),
+      supporterStatusStore = SupporterStatusStore(supporterStatusStore),
       yearlySupportPickFeatureFlag = YearlySupportPickFeatureFlag(yearlySupportPickFeatureFlag),
       supporterCountFeatureFlag = SupporterCountFeatureFlag(supporterCountFeatureFlag),
       zone = { ZoneOffset.UTC },

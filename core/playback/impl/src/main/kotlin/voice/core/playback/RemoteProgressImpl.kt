@@ -6,12 +6,12 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.IOException
+import kotlinx.coroutines.flow.first
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
-import voice.core.settings.LastPlaybackSpeedSetting
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -20,7 +20,7 @@ class RemoteProgressImpl(
   private val bookRepository: BookRepository,
   private val coordinator: PlaybackCoordinator,
   private val loadedProgress: LoadedBookProgress,
-  private val lastPlaybackSpeedSetting: LastPlaybackSpeedSetting,
+  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
 ) : RemoteProgress {
 
   override suspend fun apply(positions: List<RemotePosition>): Map<BookId, RemotePositionResult> =
@@ -52,7 +52,7 @@ class RemoteProgressImpl(
       val _ = saveProgress {
         val defaultSpeed =
           if (unloaded.values.any { it.book.content.needsFolderSpeed })
-            lastPlaybackSpeedSetting.await()
+            lastPlaybackSpeedStore.data.first()
           else null
         bookRepository.updateBooks(unloaded.keys) { current ->
           val position = unloaded.getValue(current.id)

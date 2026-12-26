@@ -13,13 +13,10 @@ import dev.zacsweers.metro.createGraph
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertSame
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.MainScope
+import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import voice.core.analytics.api.Analytics
 import voice.core.initializer.AppInitializer
-import voice.core.settings.AnalyticsConsentSetting
-import voice.core.settings.Setting
 
 @SingleIn(AppScope::class)
 @DependencyGraph(scope = AppScope::class, excludes = [AnalyticsModule::class])
@@ -34,9 +31,7 @@ interface FirebaseAnalyticsTestGraph {
 
   @Provides fun context(application: Application): Context = application
 
-  @Provides fun scope(): CoroutineScope = MainScope()
-
-  @Provides fun consent(): AnalyticsConsentSetting = AnalyticsConsentSetting(Setting(false))
+  @Provides fun json(): Json = Json.Default
 
   @Provides fun firebaseAnalytics(): GmsFirebaseAnalytics = mockk(relaxUnitFun = true)
 }

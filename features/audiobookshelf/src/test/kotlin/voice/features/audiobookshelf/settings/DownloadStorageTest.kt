@@ -72,27 +72,6 @@ class DownloadStorageTest {
     )
 
   @Test
-  fun `the first visible download settings show the saved mobile data and storage choices`() =
-    scope.runTest {
-      val mobile = MutableStateFlow<Boolean?>(null)
-      val location = MutableStateFlow<DownloadStorageState?>(null)
-      every { downloads.downloadOverMobileData } returns mobile.filterNotNull()
-      every { downloads.storage } returns location.filterNotNull()
-
-      val states =
-        backgroundScope.launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
-      runCurrent()
-      assertNull(states.value)
-      location.value = DownloadStorageState(DownloadStorage.SdCard, sdCardPresent = true)
-      runCurrent()
-      assertNull(states.value)
-      mobile.value = true
-      runCurrent()
-      assertEquals(true, states.value?.downloadOverMobileData)
-      assertEquals(location.value, states.value?.storage)
-    }
-
-  @Test
   fun `a phone without an SD card offers no choice`() = scope.runTest {
     assertNull(viewState().storage)
   }

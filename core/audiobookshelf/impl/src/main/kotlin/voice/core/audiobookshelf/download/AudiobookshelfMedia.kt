@@ -52,7 +52,7 @@ internal class AudiobookshelfMedia(
   // would not come back with the SD card
   fun cache(): SimpleCache? {
     val folder =
-      when (runBlocking { preferencesStore.downloadStorage.first() }) {
+      when (runBlocking { preferencesStore.data.first() }.downloadStorage) {
         DownloadStorage.Phone -> phoneFolder
         DownloadStorage.SdCard -> sdCard.folder()
       } ?: return null

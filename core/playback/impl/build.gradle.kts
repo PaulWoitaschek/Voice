@@ -3,7 +3,6 @@ plugins {
 }
 
 dependencies {
-  implementation(projects.core.settings.api)
   implementation(projects.core.playback.api)
   implementation(projects.core.common)
   implementation(projects.core.strings)

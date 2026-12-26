@@ -3,7 +3,6 @@ package voice.features.playbackScreen.batteryOptimization
 import android.os.Build
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
-import voice.core.settings.AmountOfBatteryOptimizationRequestedStore
 
 @Inject
 class BatteryOptimization(
@@ -19,6 +18,6 @@ class BatteryOptimization(
     }
 
   suspend fun onBatteryOptimizationsRequested() {
-    amountOfBatteryOptimizationsRequested.recordRequest()
+    amountOfBatteryOptimizationsRequested.updateData { it + 1 }
   }
 }

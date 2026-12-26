@@ -12,6 +12,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -20,12 +21,17 @@ import voice.core.analytics.api.Analytics
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.CachedDocumentFileFactory
 import voice.core.logging.api.Logger
+import voice.core.settings.Setting
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 public class AudiobookFoldersImpl
 internal constructor(
-  private val folders: AudiobookFoldersStore,
+  private val rootAudioBookFoldersStore: RootAudiobookFoldersStore,
+  private val singleFolderAudiobookFoldersStore: SingleFolderAudiobookFoldersStore,
+  private val singleFileAudiobookFoldersStore: SingleFileAudiobookFoldersStore,
+  private val authorAudiobookFoldersStore: AuthorAudiobookFoldersStore,
+  private val autoAudiobookFoldersStore: AutoAudiobookFoldersStore,
   private val context: Context,
   private val cachedDocumentFileFactory: CachedDocumentFileFactory,
   private val analytics: Analytics,
@@ -39,7 +45,13 @@ internal constructor(
   private val grantsChanged = MutableStateFlow(0)
 
   private val storedFolders: Flow<StoredFolders> =
-    folders.all
+    combine(
+        FolderType.entries.map { folderType ->
+          dataStore(folderType).data.map { folderType to it }
+        },
+      ) {
+        it.toMap()
+      }
       .combine(grantsChanged) { stored, _ ->
         StoredFolders(stored = stored, withAccess = persistedUriPermissions.persistedUris())
       }
@@ -98,7 +110,17 @@ internal constructor(
     analytics.event("add_folder", mapOf("type" to type.name))
     takePermission(uri, type)
     grantsChanged.update { it + 1 }
-    scope.launch { folders.add(uri, type) }
+    scope.launch {
+      dataStore(type).updateData { it + uri }
+      // order: a folder has one type, so adding it again with another type moves it. It's added
+      // first so a scan in
+      // between never misses its books.
+      FolderType.entries
+        .filter { it != type }
+        .forEach { otherType ->
+          dataStore(otherType).updateData { it - uri }
+        }
+    }
   }
 
   // platform: one at a time, as taking both takes nothing when the picker only granted reading
@@ -133,12 +155,28 @@ internal constructor(
     } catch (_: SecurityException) {
       Logger.v("Could not release the uri permission for a $folderType folder")
     }
-    scope.launch { folders.remove(uri, folderType) }
+    scope.launch {
+      dataStore(folderType).updateData { folders ->
+        folders - uri
+      }
+    }
+  }
+
+  private fun dataStore(type: FolderType): Setting<Set<Uri>> {
+    return when (type) {
+      FolderType.SingleFile -> singleFileAudiobookFoldersStore
+      FolderType.SingleFolder -> singleFolderAudiobookFoldersStore
+      FolderType.Root -> rootAudioBookFoldersStore
+      FolderType.Author -> authorAudiobookFoldersStore
+      FolderType.Auto -> autoAudiobookFoldersStore
+    }
   }
 
   public override suspend fun hasAnyFolders(): Boolean {
     // product: folders without access count too, as the library asks to allow access to them again
-    return folders.hasAnyFolders()
+    return FolderType.entries.any {
+      dataStore(it).data.first().isNotEmpty()
+    }
   }
 }
 

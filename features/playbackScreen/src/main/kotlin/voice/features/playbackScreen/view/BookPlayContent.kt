@@ -41,12 +41,12 @@ import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import kotlin.time.Duration
 import voice.core.data.BookId
-import voice.core.settings.PlayerTimes
 import voice.core.ui.MaxContentWidth
 import voice.core.ui.bookText
 import voice.core.ui.entrance
 import voice.core.ui.rememberEntranceState
 import voice.features.playbackScreen.BookPlayViewState
+import voice.features.playbackScreen.PlayerTimes
 
 @Composable
 internal fun BookPlayContent(

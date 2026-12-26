@@ -30,12 +30,11 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
+import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.withDefaultSpeed
-import voice.core.settings.HistoryTabOpenSetting
-import voice.core.settings.LastPlaybackSpeedSetting
 import voice.core.sleeptimer.SleepTimer
 import voice.navigation.Navigator
 
@@ -52,8 +51,8 @@ class BookmarkViewModel(
   private val zone: () -> ZoneId,
   dispatcherProvider: DispatcherProvider,
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
-  private val lastPlaybackSpeedSetting: LastPlaybackSpeedSetting,
-  private val historyTabOpenSetting: HistoryTabOpenSetting,
+  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
+  private val historyTabOpenStore: HistoryTabOpenStore,
   private val analytics: Analytics,
   @Assisted private val bookId: BookId,
   @Assisted private val editBookmarkId: String?,
@@ -90,8 +89,9 @@ class BookmarkViewModel(
     // platform: saved, so that the editor does not open again once the screen comes back after
     // process death
     var openedEditorFromNavigation by rememberSaveable { mutableStateOf(false) }
-    val defaultSpeed = lastPlaybackSpeedSetting.flow.collectAsState().value
-    val historyTabOpen = historyTabOpenSetting.flow.collectAsState().value ?: return null
+    val defaultSpeed = remember { lastPlaybackSpeedStore.data }.collectAsState(initial = null).value
+    val historyTabOpen =
+      remember { historyTabOpenStore.data }.collectAsState(initial = null).value ?: return null
     val persistedBook =
       remember(bookId) { bookRepository.flow(bookId) }
         .collectAsState(initial = null)
@@ -195,7 +195,9 @@ class BookmarkViewModel(
 
   internal fun onTabChange(tab: BookmarkTab) {
     pickedTab = tab
-    historyTabOpenSetting.value = tab == BookmarkTab.History
+    scope.launch {
+      historyTabOpenStore.updateData { tab == BookmarkTab.History }
+    }
   }
 
   internal fun onSortChange(sort: BookmarkSort) {

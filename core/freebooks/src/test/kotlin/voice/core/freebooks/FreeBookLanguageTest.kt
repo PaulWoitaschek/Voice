@@ -3,9 +3,9 @@ package voice.core.freebooks
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import voice.core.settings.FreeBookLanguage
-import voice.core.settings.FreeBookLanguageSetting
 import voice.core.settings.Setting
 
 class FreeBookLanguageTest {
@@ -39,11 +39,11 @@ class FreeBookLanguageTest {
   }
 
   @Test
-  fun `the chosen language stays`() {
-    val store = FreeBookLanguageSetting(Setting(FreeBookLanguage.German))
+  fun `the chosen language stays`() = runTest {
+    val store = FreeBookLanguageStore(Setting(FreeBookLanguage.German))
 
-    store.value = FreeBookLanguage.English
+    store.updateData { FreeBookLanguage.English }
 
-    assertEquals(FreeBookLanguage.English, store.value)
+    assertEquals(FreeBookLanguage.English, store.data.first())
   }
 }

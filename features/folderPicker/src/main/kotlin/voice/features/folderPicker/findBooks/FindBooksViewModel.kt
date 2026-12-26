@@ -189,7 +189,7 @@ class FindBooksViewModel(
         }
         confirmSave = false
         if (answers.isNotEmpty()) {
-          folderContents.saveChoices(answers)
+          val _ = folderContents.updateData { it + answers }
           mediaScanTrigger.scan(restartIfScanning = true)
         }
         navigator.goBack()
@@ -198,7 +198,7 @@ class FindBooksViewModel(
       val findsOtherBooks = withContext(dispatcherProvider.io) { folder.findsOtherBooks() }
       findBooksExperiment.settle(findsOtherBooks, preview = true)
       // product: also what is below a joined folder, so a later split brings it back as it was
-      folderContents.saveChoices(found.contents + answers)
+      val _ = folderContents.updateData { it + found.contents + answers }
       audiobookFolders.add(uri, FolderType.Auto)
       when (origin) {
         Origin.Default -> navigator.setRoot(Destination.BookOverview)

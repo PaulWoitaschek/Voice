@@ -8,6 +8,7 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -15,6 +16,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
@@ -180,13 +182,24 @@ internal class ListeningSessionReporter(
           manufacturer = Build.MANUFACTURER,
           model = Build.MODEL,
           sdkVersion = Build.VERSION.SDK_INT,
-          deviceId = preferencesStore.getOrCreateDeviceId(),
+          deviceId = deviceId(),
         ),
       mediaPlayer = "Voice",
       forceDirectPlay = true,
       forceTranscode = false,
       supportedMimeTypes = SUPPORTED_MIME_TYPES,
     )
+  }
+
+  private suspend fun deviceId(): String {
+    val stored = preferencesStore.data.first().deviceId
+    if (stored != null) return stored
+    return preferencesStore
+      .updateData { preferences ->
+        if (preferences.deviceId != null) preferences
+        else preferences.copy(deviceId = Uuid.random().toString())
+      }
+      .deviceId!!
   }
 }
 

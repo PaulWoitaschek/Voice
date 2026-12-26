@@ -50,10 +50,10 @@ import org.robolectric.annotation.GraphicsMode
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.playback.history.PlaybackPosition
-import voice.core.settings.PlayerTimes
 import voice.core.strings.R
 import voice.core.ui.VoiceTheme
 import voice.features.playbackScreen.BookPlayViewState
+import voice.features.playbackScreen.PlayerTimes
 
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w1400dp-h1400dp")

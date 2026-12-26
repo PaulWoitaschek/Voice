@@ -12,8 +12,8 @@ import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.category
 import voice.core.data.displayName
-import voice.core.settings.ThemeColorScheme
 import voice.core.sleeptimer.SleepTimerState
+import voice.core.ui.ThemeColorScheme
 
 internal data class WidgetTheme(
   val seed: Int?,

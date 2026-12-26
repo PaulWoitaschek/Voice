@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -30,13 +29,13 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.CustomMetadataRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.CurrentBookResolver
+import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.withDefaultSpeed
-import voice.core.settings.CoverColorsSetting
-import voice.core.settings.LastPlaybackSpeedSetting
-import voice.core.settings.ThemeColorSchemeSetting
 import voice.core.sleeptimer.SleepTimer
+import voice.core.ui.CoverColorsStore
 import voice.core.ui.CoverSeedColors
+import voice.core.ui.ThemeColorSchemeStore
 
 /**
  * perf: What the widgets show. The models are cheap and only change when what the widgets show
@@ -51,11 +50,11 @@ class WidgetData(
   private val customMetadataRepo: CustomMetadataRepo,
   private val currentBookResolver: Lazy<CurrentBookResolver>,
   private val currentBookStore: CurrentBookStore,
-  private val lastPlaybackSpeedSetting: LastPlaybackSpeedSetting,
+  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val playStateManager: PlayStateManager,
   private val sleepTimer: SleepTimer,
-  private val themeColorSchemeSetting: ThemeColorSchemeSetting,
-  private val coverColorsSetting: CoverColorsSetting,
+  private val themeColorSchemeStore: ThemeColorSchemeStore,
+  private val coverColorsStore: CoverColorsStore,
   private val coverSeedColors: CoverSeedColors,
   private val images: WidgetImages,
   scope: CoroutineScope,
@@ -72,8 +71,8 @@ class WidgetData(
 
   private val colorSettings: Flow<WidgetColorSettings> =
     combine(
-      themeColorSchemeSetting.flow.filterNotNull(),
-      coverColorsSetting.flow.filterNotNull(),
+      themeColorSchemeStore.data,
+      coverColorsStore.data,
       ::WidgetColorSettings,
     )
 
@@ -89,7 +88,7 @@ class WidgetData(
             },
             playing,
             refreshWhilePlaying(),
-            lastPlaybackSpeedSetting.flow.filterNotNull(),
+            lastPlaybackSpeedStore.data,
           ) { book, playing, _, defaultSpeed ->
             if (book != null && playing) {
                 // product: the stored position lags behind while playing

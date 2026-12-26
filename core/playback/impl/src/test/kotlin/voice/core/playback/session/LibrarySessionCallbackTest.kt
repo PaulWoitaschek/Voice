@@ -51,7 +51,7 @@ import voice.core.data.MarkData
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
-import voice.core.playback.MemoryStore
+import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.playstate.PlayStateManager
@@ -61,7 +61,6 @@ import voice.core.playback.session.search.BookSearchParser
 import voice.core.playback.session.search.book
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchResult
-import voice.core.settings.LockScreenSliderSetting
 import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
@@ -71,16 +70,9 @@ class LibrarySessionCallbackTest {
   private val player = TestExoPlayerBuilder(context).build()
   private val session = MediaSession.Builder(context, player).build()
   private val scope = TestScope()
-  private val savedSlider = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
-  private val lockScreenSliderSetting =
-    mockk<Setting<Boolean>> {
-      every { flow } returns savedSlider
-      every { value = any() } answers { savedSlider.value = firstArg() }
-    }
+  private val lockScreenSliderStore = Setting(true)
   private val currentBookStore =
-    MemoryStore<BookId?>(null).let {
-      CurrentBookStore(it.data, it::updateData) { books[it]?.content?.isActive == true }
-    }
+    CurrentBookStore(Setting<BookId?>(null)) { books[it]?.content?.isActive == true }
   private val books = mutableMapOf<BookId, Book>()
   private val bookRepository =
     mockk<BookRepository> {
@@ -127,19 +119,8 @@ class LibrarySessionCallbackTest {
   }
 
   @Test
-  fun `the notification cannot seek until the slider setting loads`() = scope.runTest {
-    val result = callback.onConnect(notificationSession, notification)
-    assertFalse(result.availablePlayerCommands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
-    callback.onPostConnect(notificationSession, notification)
-    runCurrent()
-    savedSlider.value = true
-    runCurrent()
-    assertTrue(notificationCommands().last().contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
-  }
-
-  @Test
   fun `turning the lock screen slider off stops seeking from the notification`() = scope.runTest {
-    lockScreenSliderSetting.value = false
+    lockScreenSliderStore.updateData { false }
 
     callback.onPostConnect(notificationSession, notification)
     runCurrent()
@@ -152,11 +133,11 @@ class LibrarySessionCallbackTest {
 
   @Test
   fun `turning the lock screen slider back on lets the notification seek again`() = scope.runTest {
-    lockScreenSliderSetting.value = false
+    lockScreenSliderStore.updateData { false }
     callback.onPostConnect(notificationSession, notification)
     runCurrent()
 
-    lockScreenSliderSetting.value = true
+    lockScreenSliderStore.updateData { true }
     runCurrent()
 
     assertTrue(notificationCommands().last().contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
@@ -164,7 +145,7 @@ class LibrarySessionCallbackTest {
 
   @Test
   fun `the app's own player can still seek with the lock screen slider off`() = scope.runTest {
-    lockScreenSliderSetting.value = false
+    lockScreenSliderStore.updateData { false }
 
     val result =
       callback.onConnect(session, controller(context.packageName, context.applicationInfo.uid))
@@ -236,7 +217,7 @@ class LibrarySessionCallbackTest {
     val book = book(selected.chapters, BookId("abs://item/example"))
     books[book.id] = book
     currentBookStore.selectPlaying(selected.id)
-    coEvery { voicePlayer.prepareSettings(book) } answers { books.remove(book.id) }
+    coEvery { voicePlayer.saveDefaultSpeed(book) } answers { books.remove(book.id) }
 
     val result =
       callback(serviceLikeScope())
@@ -258,7 +239,7 @@ class LibrarySessionCallbackTest {
   fun `a reset during resumption starts the book at its new position`() = scope.runTest {
     val book = addBook { it.copy(status = BookCategory.CURRENT, positionInChapter = 12_000) }
     currentBookStore.selectPlaying(book.id)
-    coEvery { voicePlayer.prepareSettings(book) } answers
+    coEvery { voicePlayer.saveDefaultSpeed(book) } answers
       {
         books[book.id] = book.update { it.copy(positionInChapter = 0) }
       }
@@ -314,7 +295,7 @@ class LibrarySessionCallbackTest {
     val book = addBook { it.copy(status = BookCategory.FINISHED) }
     val marks = mediaItemProvider.playbackItems(book)
     val settings = book.content.copy(playbackSpeed = 1.5F)
-    coEvery { voicePlayer.prepareSettings(book) } answers
+    coEvery { voicePlayer.saveDefaultSpeed(book) } answers
       {
         books[book.id] = book.copy(content = settings)
       }
@@ -334,7 +315,7 @@ class LibrarySessionCallbackTest {
     assertEquals(1, items.startIndex)
     assertEquals(0, items.startPositionMs)
     assertEquals(book.id, currentBookStore.data.first())
-    coVerify(exactly = 1) { voicePlayer.prepareSettings(book) }
+    coVerify(exactly = 1) { voicePlayer.saveDefaultSpeed(book) }
     verify { voicePlayer.applySettings(settings.copy(status = BookCategory.CURRENT)) }
   }
 
@@ -372,7 +353,7 @@ class LibrarySessionCallbackTest {
     val book = addBook()
     val other = addBook()
     currentBookStore.selectPlaying(book.id)
-    coEvery { voicePlayer.prepareSettings(book) } coAnswers
+    coEvery { voicePlayer.saveDefaultSpeed(book) } coAnswers
       {
         currentBookStore.selectPlaying(other.id)
       }
@@ -392,7 +373,7 @@ class LibrarySessionCallbackTest {
     val book = addBook()
     currentBookStore.selectPlaying(book.id)
     every { voicePlayer.playbackState } returns Player.STATE_IDLE
-    coEvery { voicePlayer.prepareSettings(book) } coAnswers
+    coEvery { voicePlayer.saveDefaultSpeed(book) } coAnswers
       {
         coordinator.session = null
       }
@@ -531,7 +512,7 @@ class LibrarySessionCallbackTest {
 
     assertEquals(MediaId.Book(book.id), result.get().mediaItems.single().mediaId.toMediaIdOrNull())
     coVerify(exactly = 0) {
-      voicePlayer.prepareSettings(any())
+      voicePlayer.saveDefaultSpeed(any())
     }
     assertFalse(coordinator.loadedOrBusy(book.content))
   }
@@ -610,7 +591,7 @@ class LibrarySessionCallbackTest {
       bookRepository = bookRepository,
       commandSourceResolver = mockk(relaxed = true),
       context = context,
-      lockScreenSliderSetting = LockScreenSliderSetting(lockScreenSliderSetting),
+      lockScreenSliderStore = LockScreenSliderStore(lockScreenSliderStore),
       bookSearch = bookSearch,
       positionUpdater = positionUpdater,
       coordinator = coordinator,

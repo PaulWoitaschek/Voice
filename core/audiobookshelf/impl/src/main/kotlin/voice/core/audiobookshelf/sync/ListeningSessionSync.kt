@@ -3,6 +3,7 @@ package voice.core.audiobookshelf.sync
 import dev.zacsweers.metro.Inject
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.flow.first
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.audiobookshelf.api.AbsMediaProgress
@@ -27,7 +28,7 @@ internal class ListeningSessionSync(
     var page = 0
     do {
       val response = api.listeningSessions(page, itemsPerPage = 500)
-      val deviceId = preferencesStore.deviceId()
+      val deviceId = preferencesStore.data.first().deviceId
       for (session in response.sessions) {
         if (session.mediaType != "book" || session.episodeId != null) continue
         if (deviceId != null && session.deviceInfo?.deviceId == deviceId) continue

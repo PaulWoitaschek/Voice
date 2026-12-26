@@ -17,10 +17,10 @@ import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.FakePlayer
-import voice.core.playback.MemoryStore
 import voice.core.playback.playstate.PlayStateManager.PlayState
 import voice.core.playback.session.MediaId
 import voice.core.playback.session.encode
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class PlayStateDelegatingListenerTest {
@@ -28,17 +28,13 @@ class PlayStateDelegatingListenerTest {
   private val scope = TestScope()
   private val source = PlayStateSource()
   private val playStateManager = PlayStateModule.playStateManager(source)
-  private val currentBookStore = MemoryStore<BookId?>(BookId("opened"))
+  private val currentBookStore = Setting<BookId?>(BookId("opened"))
   private val dune = BookId("dune")
   private val player = FakePlayer(dune)
   private val hidden = mutableSetOf<BookId>()
 
   init {
-    PlayStateDelegatingListener(
-        source,
-        CurrentBookStore(currentBookStore.data, currentBookStore::updateData) { it !in hidden },
-        scope,
-      )
+    PlayStateDelegatingListener(source, CurrentBookStore(currentBookStore) { it !in hidden }, scope)
       .attachTo(player)
   }
 

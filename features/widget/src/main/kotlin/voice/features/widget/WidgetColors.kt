@@ -17,7 +17,7 @@ import androidx.glance.color.ColorProviders
 import androidx.glance.color.DynamicThemeColorProviders
 import androidx.glance.material3.ColorProviders as Material3ColorProviders
 import androidx.glance.unit.ColorProvider
-import voice.core.settings.ThemeColorScheme
+import voice.core.ui.ThemeColorScheme
 import voice.core.ui.coverColorScheme
 import voice.core.ui.themeColorScheme
 

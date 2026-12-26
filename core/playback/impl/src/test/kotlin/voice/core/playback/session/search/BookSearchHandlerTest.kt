@@ -19,14 +19,14 @@ import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
-import voice.core.playback.MemoryStore
+import voice.core.settings.Setting
 
 class BookSearchHandlerTest {
 
   private val searchHandler: BookSearchHandler
 
   private val repo = mockk<BookRepository>()
-  private val currentBookId = MemoryStore<BookId?>(null)
+  private val currentBookId = Setting<BookId?>(null)
 
   private val anotherBook = book(listOf(chapter(), chapter()))
   private val bookToFind = book(listOf(chapter(), chapter()))
@@ -34,11 +34,7 @@ class BookSearchHandlerTest {
   init {
     coEvery { repo.all() } coAnswers { listOf(anotherBook, bookToFind) }
 
-    searchHandler =
-      BookSearchHandler(
-        repo,
-        CurrentBookStore(currentBookId.data, currentBookId::updateData) { true },
-      )
+    searchHandler = BookSearchHandler(repo, CurrentBookStore(currentBookId) { true })
   }
 
   @Test

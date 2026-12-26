@@ -14,7 +14,6 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
-import voice.core.settings.FreeBookLanguage
 
 @RunWith(AndroidJUnit4::class)
 class AudioSeriesCatalogTest {

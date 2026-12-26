@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.combine
 import voice.core.analytics.api.Analytics
 import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.supporter.SupporterStatusStore
-import voice.core.settings.SupportCardAnsweredStore
 
 sealed interface SupportCardOffer {
   data object NotNow : SupportCardOffer
@@ -49,12 +48,12 @@ class SupportCard(
   }
 
   suspend fun open() {
-    answeredStore.markAnswered()
+    answeredStore.updateData { true }
     analytics.event("support_open", mapOf("from" to "library_card"))
   }
 
   suspend fun dismiss() {
-    answeredStore.markAnswered()
+    answeredStore.updateData { true }
     report("dismiss")
   }
 

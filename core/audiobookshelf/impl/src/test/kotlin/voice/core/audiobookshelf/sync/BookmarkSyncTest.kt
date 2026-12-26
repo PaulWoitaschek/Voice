@@ -23,7 +23,6 @@ import org.junit.After
 import org.junit.Before
 import retrofit2.Response
 import voice.core.audiobookshelf.MemoryBookRepository
-import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.account.SyncedBookmarksStore
@@ -36,6 +35,7 @@ import voice.core.data.Book
 import voice.core.data.Bookmark
 import voice.core.data.CustomMetadata
 import voice.core.data.repo.BookmarkRepo
+import voice.core.settings.Setting
 
 class BookmarkSyncTest {
 
@@ -54,8 +54,8 @@ class BookmarkSyncTest {
       Book(it, chapters, CustomMetadata(it.id))
     }
   }
-  private val accounts by lazy { AccountStore(MemoryStore<Account?>(account)) }
-  private val synced = MemoryStore<Map<String, String>>(emptyMap())
+  private val accounts by lazy { AccountStore(Setting<Account?>(account)) }
+  private val synced = Setting<Map<String, String>>(emptyMap())
   private val bookmarkRepo =
     mockk<BookmarkRepo>(relaxUnitFun = true) {
       coEvery { bookmarks(any()) } returns emptyList()

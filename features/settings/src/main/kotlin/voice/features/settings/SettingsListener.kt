@@ -2,8 +2,8 @@ package voice.features.settings
 
 import java.time.LocalTime
 import kotlin.time.Duration
-import voice.core.settings.ThemeColorScheme
-import voice.core.settings.ThemeMode
+import voice.core.ui.ThemeColorScheme
+import voice.core.ui.ThemeMode
 
 interface SettingsListener {
   fun close()

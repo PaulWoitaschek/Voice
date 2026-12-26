@@ -40,9 +40,7 @@ import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
-import voice.core.settings.AudioSeriesStore
-import voice.core.settings.FreeBookLanguage
-import voice.core.settings.StoredAudioSeries
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class AudioSeriesRefreshTest {
@@ -106,8 +104,7 @@ class AudioSeriesRefreshTest {
     mockk<PlayerController>(relaxUnitFun = true) {
       every { livePlaybackStateFlow(any()) } returns live
     }
-  private val series = MemoryStore(emptyMap<String, StoredAudioSeries>())
-  private val store = AudioSeriesStore(series.data, series::updateData)
+  private val store = AudioSeriesStore(Setting(emptyMap<String, StoredAudioSeries>()))
   private var now = Instant.fromEpochMilliseconds(1_000_000_000)
   private val clock =
     object : Clock {
@@ -130,8 +127,7 @@ class AudioSeriesRefreshTest {
         fileChanges = fileChanges,
         bookRepository = bookRepository,
         downloads = downloads,
-        currentBookStore =
-          MemoryStore<BookId?>(null).let { CurrentBookStore(it.data, it::updateData) { true } },
+        currentBookStore = CurrentBookStore(Setting<BookId?>(null)) { true },
         playerController = playerController,
         playback = playback,
         seriesStore = store,

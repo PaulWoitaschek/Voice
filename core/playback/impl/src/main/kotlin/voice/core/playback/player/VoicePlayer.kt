@@ -26,9 +26,12 @@ import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
+import voice.core.playback.AutoRewindAmountStore
 import voice.core.playback.CommandEffect
+import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PendingSeeks
 import voice.core.playback.PlaybackAction
+import voice.core.playback.SeekTimeStore
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.CommandSourceResolver
@@ -50,9 +53,6 @@ import voice.core.playback.session.positionInMediaItem
 import voice.core.playback.session.startForPlay
 import voice.core.playback.session.toMediaIdOrNull
 import voice.core.playback.stats.ListeningSessionRecorder
-import voice.core.settings.AutoRewindSetting
-import voice.core.settings.LastPlaybackSpeedSetting
-import voice.core.settings.SeekTimeSetting
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerState
 
@@ -63,9 +63,9 @@ class VoicePlayer(
   private val repo: BookRepository,
   private val mediaItemProvider: MediaItemProvider,
   private val positionUpdater: PositionUpdater,
-  private val seekTimeSetting: SeekTimeSetting,
-  private val autoRewindSetting: AutoRewindSetting,
-  private val lastPlaybackSpeedSetting: LastPlaybackSpeedSetting,
+  private val seekTimeStore: SeekTimeStore,
+  private val autoRewindAmountStore: AutoRewindAmountStore,
+  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val scope: CoroutineScope,
   private val volumeGain: VolumeGain,
   private val sleepTimer: SleepTimer,
@@ -261,7 +261,7 @@ class VoicePlayer(
   @IgnorableReturnValue
   private fun skip(type: ListeningEvent.Type, source: CommandSource?): Job {
     positionUpdater.localCommand()
-    return seeks.launchSkip({ seekTimeSetting.await() }) { skipAmount ->
+    return seeks.launchSkip({ seekTimeStore.data.first() }) { skipAmount ->
       restartOnPlay = null
       recordCommand(source, type, player.playbackPosition())
       val facts = player.playbackFacts()
@@ -503,7 +503,7 @@ class VoicePlayer(
     val currentPosition =
       player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: ZERO
     if (currentPosition > ZERO) {
-      seeks.autoRewind({ autoRewindSetting.await() }) { rewind ->
+      seeks.autoRewind({ autoRewindAmountStore.data.first() }) { rewind ->
         player.seekBackBy(rewind, crossMediaItems = false)
       }
     }
@@ -520,11 +520,9 @@ class VoicePlayer(
     positionUpdater.updateBook(bookId, effect, update)
   }
 
-  internal suspend fun prepareSettings(book: Book) {
-    val _ = seekTimeSetting.await()
-    val _ = autoRewindSetting.await()
+  internal suspend fun saveDefaultSpeed(book: Book) {
     if (!book.content.needsDefaultSpeed) return
-    val speed = lastPlaybackSpeedSetting.await()
+    val speed = lastPlaybackSpeedStore.data.first()
     if (speed == book.content.playbackSpeed) return
     // order: After Play, [needsDefaultSpeed] is false even if we did not save the speed.
     repo.updateBook(book.id) { current ->
@@ -549,7 +547,9 @@ class VoicePlayer(
 
   /** mirror: Books that were never played start at this speed, see [withDefaultSpeed]. */
   private fun rememberSpeed(speed: Float) {
-    lastPlaybackSpeedSetting.value = speed
+    scope.launch {
+      lastPlaybackSpeedStore.updateData { speed }
+    }
   }
 
   fun setSkipSilenceEnabled(enabled: Boolean) {

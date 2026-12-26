@@ -14,4 +14,6 @@ dependencies {
   implementation(libs.coil)
   implementation(libs.coil.network)
   implementation(libs.navigation3.ui)
+
+  testImplementation(projects.core.settings.impl)
 }

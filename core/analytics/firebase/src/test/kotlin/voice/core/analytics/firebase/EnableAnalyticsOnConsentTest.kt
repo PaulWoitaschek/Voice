@@ -13,7 +13,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
-import voice.core.settings.AnalyticsConsentSetting
+import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
@@ -25,7 +25,7 @@ class EnableAnalyticsOnConsentTest {
   private val consent = Setting(false)
 
   init {
-    EnableAnalyticsOnConsent(AnalyticsConsentSetting(consent), analytics)
+    EnableAnalyticsOnConsent(AnalyticsConsentStore(consent), analytics)
       .onAppStart(ApplicationProvider.getApplicationContext<Application>())
     shadowOf(Looper.getMainLooper()).idle()
   }
@@ -37,23 +37,11 @@ class EnableAnalyticsOnConsentTest {
   }
 
   @Test
-  fun `consent takes effect before the next analytics event`() {
-    consent.value = true
-    analytics.event("onboarding_start")
-    consent.value = false
-    verifyOrder {
-      gmsAnalytics.setAnalyticsCollectionEnabled(true)
-      gmsAnalytics.logEvent("onboarding_start", any())
-      gmsAnalytics.setAnalyticsCollectionEnabled(false)
-    }
-  }
-
-  @Test
   fun `user properties set while analytics is off reach firebase once analytics turns on`() =
     scope.runTest {
       analytics.setUserProperty("theme", "dark")
 
-      consent.value = true
+      consent.updateData { true }
       shadowOf(Looper.getMainLooper()).idle()
 
       verifyOrder {

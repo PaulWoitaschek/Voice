@@ -13,7 +13,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.xmlpull.v1.XmlPullParserException
 import voice.core.logging.api.Logger
-import voice.core.settings.FreeBookLanguage
 
 private const val LIST_FILE = "audio_series.tsv"
 

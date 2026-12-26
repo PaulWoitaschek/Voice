@@ -53,11 +53,10 @@ Convention plugins live in `plugins/src/main/kotlin`. Don't declare in a module 
   share. `:core:featureflag` holds no flags.
 - A new A/B test that Voice assigns itself uses a boolean flag in `Experiment` (e.g. `FreeBooksExperiment`). It stores
   the group once, only from a remote answer, and `ExperimentUserProperties` reports it as `<key>_group`.
-- Inject a typed preference from `:core:settings:api`, such as `SeekTimeSetting`. See `docs/architecture.md`.
-  In `:core:settings:impl`, contribute each singleton to `Set<Setting<*>>` for preloading at startup.
-- For atomic updates, expose a dedicated store with methods such as `CurrentBookStore.clearIf`.
-  Keep the generic store, factory, migrations and AndroidX DataStore in `:core:settings:impl`.
-  Preserve file names and formats. Only `:app` and tests depend on the implementation.
+- Inject a typed setting such as `SeekTimeStore`. Keep it in the module that owns the data.
+  Delegate to `Setting<T>` from `SettingFactory` and use `@SingleIn(AppScope::class)`.
+  Read `data` and use `updateData` for atomic writes. Preserve file names and formats.
+  Use `:core:settings:api` in consumers. Only `:core:settings:impl` uses AndroidX DataStore directly.
 - The graph is assembled in `app/src/main/kotlin/voice/app/di`.
 
 ## Navigation

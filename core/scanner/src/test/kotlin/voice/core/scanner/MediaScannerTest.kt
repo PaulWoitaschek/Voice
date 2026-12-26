@@ -55,6 +55,7 @@ import voice.core.documentfile.FileBasedDocumentFactory
 import voice.core.documentfile.FileBasedDocumentFile
 import voice.core.playback.FileChangePlayback
 import voice.core.playback.FileChangeResult
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class MediaScannerTest {
@@ -1447,7 +1448,7 @@ class MediaScannerTest {
     scan(FolderType.Auto, library)
     assertEquals(expected = 2, actual = bookRepo.all().size)
 
-    folderContents.saveChoices(mapOf(swarm.toUri() to FolderContent.Book))
+    folderContents.updateData { it + (swarm.toUri() to FolderContent.Book) }
     scan(FolderType.Auto, library)
 
     assertEquals(expected = listOf(BookId(swarm.toUri())), actual = bookRepo.all().map { it.id })
@@ -1466,7 +1467,7 @@ class MediaScannerTest {
       actual = bookRepo.all().map { it.id },
     )
 
-    folderContents.saveChoices(mapOf(episodes.toUri() to FolderContent.Books))
+    folderContents.updateData { it + (episodes.toUri() to FolderContent.Books) }
     scan(FolderType.Auto, library)
 
     val books = bookRepo.all()
@@ -1492,7 +1493,7 @@ class MediaScannerTest {
       currentBookStore.updateData { BookId(episodes.toUri()) }
       customMetadataRepo.put(CustomMetadata(BookId(episodes.toUri()), name = "My name"))
 
-      folderContents.saveChoices(mapOf(episodes.toUri() to FolderContent.Books))
+      folderContents.updateData { it + (episodes.toUri() to FolderContent.Books) }
       scan(FolderType.Auto, library)
 
       val playing = BookId(second.toUri())
@@ -1580,10 +1581,10 @@ class MediaScannerTest {
     val id = BookId(book.toUri())
     play(id, second, position = 500, playedAt = Instant.parse("2026-01-01T10:00:00Z"))
 
-    folderContents.saveChoices(mapOf(book.toUri() to FolderContent.Books))
+    folderContents.updateData { it + (book.toUri() to FolderContent.Books) }
     scan(FolderType.Auto, library)
     assertEquals(expected = 2, actual = bookRepo.all().size)
-    folderContents.saveChoices(mapOf(book.toUri() to FolderContent.Book))
+    folderContents.updateData { it + (book.toUri() to FolderContent.Book) }
     scan(FolderType.Auto, library)
 
     val content = bookRepo.all().single().content
@@ -1617,7 +1618,7 @@ class MediaScannerTest {
       )
       currentBookStore.updateData { BookId(escape.toUri()) }
 
-      folderContents.saveChoices(mapOf(swarm.toUri() to FolderContent.Book))
+      folderContents.updateData { it + (swarm.toUri() to FolderContent.Book) }
       scan(FolderType.Auto, library)
 
       val book = bookRepo.all().single()
@@ -1657,7 +1658,7 @@ class MediaScannerTest {
       titles["Folge 064.mp3"] = "Folge 64: Geisterstadt"
       series = null
       part = null
-      folderContents.saveChoices(mapOf(episodes.toUri() to FolderContent.Books))
+      folderContents.updateData { mapOf(episodes.toUri() to FolderContent.Books) }
 
       scan(FolderType.Auto, library)
 
@@ -1674,7 +1675,7 @@ class MediaScannerTest {
       audioFile(library, "Persuasion.mp3")
       album = "Jane Austen Collection"
       titles["Emma.mp3"] = "Emma"
-      folderContents.saveChoices(mapOf(library.toUri() to FolderContent.Books))
+      folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
       scan(FolderType.Auto, library)
       val id = BookId(file.toUri())
       val content = bookContentRepo.get(id)!!
@@ -1740,7 +1741,7 @@ class MediaScannerTest {
       titles["Persuasion.mp3"] = "Persuasion"
       series = null
       part = null
-      folderContents.saveChoices(mapOf(library.toUri() to FolderContent.Books))
+      folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
 
       scan(FolderType.Auto, library)
 
@@ -1756,7 +1757,7 @@ class MediaScannerTest {
     val file = audioFile(library, "Emma.mp3")
     audioFile(library, "Persuasion.mp3")
     titles["Emma.mp3"] = "Emma"
-    folderContents.saveChoices(mapOf(library.toUri() to FolderContent.Books))
+    folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
     scan(FolderType.Auto, library)
     customMetadataRepo.put(CustomMetadata(BookId(file.toUri()), name = "Mein Buch"))
 
@@ -1852,10 +1853,7 @@ class MediaScannerTest {
     val albums = mutableMapOf<String, String?>()
     val titles = mutableMapOf<String, String?>()
     var part: String? = "Part"
-    val folderContents =
-      MemoryStore(emptyMap<Uri, FolderContent>()).let {
-        FolderContentStore(it.data, it::updateData)
-      }
+    val folderContents = FolderContentStore(Setting(emptyMap<Uri, FolderContent>()))
     var filesReadable = true
     var beforeRead: suspend (File) -> Unit = {}
     var beforeSave: suspend () -> Unit = {}
@@ -1863,7 +1861,7 @@ class MediaScannerTest {
     var rejectSave = false
     private val scannedBooksRepo =
       ScannedBookRepoImpl(db, bookContentRepo, customMetadataRepo, chapterRepo)
-    val currentBookStore = MemoryStore<BookId?>(null)
+    val currentBookStore = Setting<BookId?>(null)
     private val scannedRepo = ScannedBooksRecordingRepo(bookContentRepo)
     val bookRepo = BookRepositoryImpl(chapterRepo, bookContentRepo, customMetadataRepo)
     val scannedBooks: List<BookId>
@@ -1891,8 +1889,7 @@ class MediaScannerTest {
                 beforeSave()
                 scannedBooksRepo.save(previous, scanned, move, replacements)
               },
-            currentBookStore =
-              CurrentBookStore(currentBookStore.data, currentBookStore::updateData) { true },
+            currentBookStore = CurrentBookStore(currentBookStore) { true },
             playback =
               FileChangePlayback { ids, save ->
                 when {
@@ -1986,7 +1983,7 @@ class MediaScannerTest {
       audioFile(library, "Persuasion.mp3")
       albums["Emma.mp3"] = album
       titles["Emma.mp3"] = title
-      folderContents.saveChoices(mapOf(library.toUri() to FolderContent.Books))
+      folderContents.updateData { mapOf(library.toUri() to FolderContent.Books) }
       scan(FolderType.Auto, library)
       return bookRepo.get(BookId(file.toUri()))!!.name
     }

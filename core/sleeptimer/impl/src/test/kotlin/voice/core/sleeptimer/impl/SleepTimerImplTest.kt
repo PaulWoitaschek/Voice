@@ -29,15 +29,15 @@ import voice.core.data.ListeningEvent
 import voice.core.playback.ListeningTime
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
-import voice.core.settings.FadeOutSetting
 import voice.core.settings.Setting
-import voice.core.settings.SleepTimerPreference
-import voice.core.settings.SleepTimerPreferenceSetting
+import voice.core.sleeptimer.FadeOutStore
 import voice.core.sleeptimer.RestartTrigger
 import voice.core.sleeptimer.ShakeDetector
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerImpl
 import voice.core.sleeptimer.SleepTimerMode
+import voice.core.sleeptimer.SleepTimerPreference
+import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.sleeptimer.SleepTimerState
 import voice.core.sleeptimer.SleepTimerTracker
 
@@ -69,8 +69,7 @@ class SleepTimerImplTest {
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Playing(bookId))
   private val shakeDetector = TestShakeDetector()
-  private val sleepTimerPreferenceSetting =
-    SleepTimerPreferenceSetting(Setting(SleepTimerPreference.Default))
+  private val sleepTimerPreferenceStore = Setting(SleepTimerPreference.Default)
   private val setVolumeSlots = mutableListOf<Float>()
   private val playerController =
     mockk<PlayerController> {
@@ -90,6 +89,7 @@ class SleepTimerImplTest {
         }
     }
 
+  private val fadeOutStore = Setting(2.seconds)
   private val tracker = mockk<SleepTimerTracker>(relaxed = true)
 
   private val sleepTimer: SleepTimer
@@ -102,9 +102,9 @@ class SleepTimerImplTest {
         PlayStateManager(playState),
         listeningTime,
         shakeDetector,
-        sleepTimerPreferenceSetting,
+        SleepTimerPreferenceStore(sleepTimerPreferenceStore),
         playerController,
-        FadeOutSetting(Setting(2.seconds)),
+        FadeOutStore(fadeOutStore),
         dispatcherProvider,
         tracker,
       )
@@ -222,8 +222,7 @@ class SleepTimerImplTest {
 
   @Test
   fun `the automatic timer uses the automatic minutes`() = testScope.runTest {
-    sleepTimerPreferenceSetting.value =
-      SleepTimerPreference.Default.copy(autoSleepDuration = 30.minutes)
+    sleepTimerPreferenceStore.updateData { it.copy(autoSleepDuration = 30.minutes) }
 
     sleepTimer.enable(SleepTimerMode.TimedWithDefault)
     runCurrent()

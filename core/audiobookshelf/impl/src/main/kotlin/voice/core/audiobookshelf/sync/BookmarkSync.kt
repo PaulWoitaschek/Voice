@@ -60,7 +60,7 @@ internal class BookmarkSync(
       }
     } catch (_: IOException) {} finally {
       accountStore.withLoginLock {
-        if (accountStore.isCurrent(account)) syncedBookmarksStore.replace(synced.toMap())
+        if (accountStore.isCurrent(account)) syncedBookmarksStore.updateData { synced.toMap() }
       }
     }
   }

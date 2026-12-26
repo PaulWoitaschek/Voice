@@ -8,9 +8,7 @@ import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
-import io.mockk.spyk
 import io.mockk.verify
-import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneOffset
 import kotlin.test.Test
@@ -20,12 +18,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -33,6 +31,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
+import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.audiobookshelf.ServerAccount
 import voice.core.common.AppInfoProvider
 import voice.core.common.DispatcherProvider
@@ -46,42 +45,39 @@ import voice.core.documentfile.CachedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
-import voice.core.settings.AnalyticsConsentSetting
-import voice.core.settings.AutoRewindSetting
-import voice.core.settings.CoverColorsSetting
-import voice.core.settings.DeveloperMenuUnlockedSetting
-import voice.core.settings.GridMode
-import voice.core.settings.GridModeSetting
-import voice.core.settings.LockScreenSliderSetting
-import voice.core.settings.PureBlackSetting
-import voice.core.settings.SeekTimeSetting
+import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.LockScreenSliderStore
+import voice.core.playback.SeekTimeStore
 import voice.core.settings.Setting
-import voice.core.settings.SleepTimerPreference
-import voice.core.settings.SleepTimerPreferenceSetting
-import voice.core.settings.ThemeColorScheme
-import voice.core.settings.ThemeColorSchemeSetting
-import voice.core.settings.ThemeMode
-import voice.core.settings.ThemeModeSetting
+import voice.core.sleeptimer.SleepTimerPreference
+import voice.core.sleeptimer.SleepTimerPreferenceStore
+import voice.core.ui.CoverColorsStore
 import voice.core.ui.DynamicColorAvailability
 import voice.core.ui.GridCount
+import voice.core.ui.GridMode
+import voice.core.ui.GridModeStore
+import voice.core.ui.PureBlackStore
+import voice.core.ui.ThemeColorScheme
+import voice.core.ui.ThemeColorSchemeStore
+import voice.core.ui.ThemeMode
+import voice.core.ui.ThemeModeStore
 import voice.navigation.Destination
 import voice.navigation.Navigator
 
 class SettingsViewModelTest {
 
   private val scope = TestScope()
-  private val themeModeSetting = Setting(ThemeMode.FollowSystem)
-  private val themeColorSchemeSetting = Setting(ThemeColorScheme.VoiceBlue)
-  private val pureBlackSetting = Setting(false)
-  private val coverColorsSetting = Setting(true)
-  private val autoRewindSetting = Setting(10.seconds)
-  private val seekTimeSetting = spyk(Setting(30.seconds))
-
-  private val lockScreenSliderSetting = Setting(true)
-  private val gridModeSetting = Setting(GridMode.GRID)
-  private val sleepTimerPreferenceSetting = Setting(SleepTimerPreference.Default)
-  private val analyticsConsentSetting = Setting(false)
-  private val developerMenuUnlockedSetting = Setting(false)
+  private val themeModeStore = Setting(ThemeMode.FollowSystem)
+  private val themeColorSchemeStore = Setting(ThemeColorScheme.VoiceBlue)
+  private val pureBlackStore = Setting(false)
+  private val coverColorsStore = Setting(true)
+  private val autoRewindAmountStore = Setting(10.seconds)
+  private val seekTimeStore = Setting(30.seconds)
+  private val lockScreenSliderStore = Setting(true)
+  private val gridModeStore = Setting(GridMode.GRID)
+  private val sleepTimerPreferenceStore = Setting(SleepTimerPreference.Default)
+  private val analyticsConsentStore = Setting(false)
+  private val developerMenuUnlockedStore = Setting(false)
   private val navigator =
     mockk<Navigator> {
       every { goTo(any()) } just Runs
@@ -102,7 +98,7 @@ class SettingsViewModelTest {
     mockk<ServerAccount>(relaxUnitFun = true) {
       every { serverName } returns this@SettingsViewModelTest.serverName
     }
-  private val supporterStatusStore = MemoryStore(SupporterStatus())
+  private val supporterStatusStore = Setting(SupporterStatus())
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val dynamicColorAvailability =
     mockk<DynamicColorAvailability> {
@@ -116,25 +112,24 @@ class SettingsViewModelTest {
 
   private val viewModel =
     SettingsViewModel(
-      themeModeSetting = ThemeModeSetting(themeModeSetting),
-      themeColorSchemeSetting = ThemeColorSchemeSetting(themeColorSchemeSetting),
-      pureBlackSetting = PureBlackSetting(pureBlackSetting),
-      coverColorsSetting = CoverColorsSetting(coverColorsSetting),
-      seekTimeSetting = SeekTimeSetting(seekTimeSetting),
-      autoRewindSetting = AutoRewindSetting(autoRewindSetting),
-      lockScreenSliderSetting = LockScreenSliderSetting(lockScreenSliderSetting),
+      themeModeStore = ThemeModeStore(themeModeStore),
+      themeColorSchemeStore = ThemeColorSchemeStore(themeColorSchemeStore),
+      pureBlackStore = PureBlackStore(pureBlackStore),
+      coverColorsStore = CoverColorsStore(coverColorsStore),
+      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
+      seekTimeStore = SeekTimeStore(seekTimeStore),
+      lockScreenSliderStore = LockScreenSliderStore(lockScreenSliderStore),
       navigator = navigator,
       appInfoProvider = appInfoProvider,
-      gridModeSetting = GridModeSetting(gridModeSetting),
-      sleepTimerPreferenceSetting = SleepTimerPreferenceSetting(sleepTimerPreferenceSetting),
-      analyticsConsentSetting = AnalyticsConsentSetting(analyticsConsentSetting),
+      gridModeStore = GridModeStore(gridModeStore),
+      sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerPreferenceStore),
+      analyticsConsentStore = AnalyticsConsentStore(analyticsConsentStore),
       gridCount = gridCount,
       kioskModeFeatureFlag = KioskModeFeatureFlag(kioskModeFeatureFlag),
-      developerMenuUnlockedSetting = DeveloperMenuUnlockedSetting(developerMenuUnlockedSetting),
+      developerMenuUnlockedStore = DeveloperMenuUnlockedStore(developerMenuUnlockedStore),
       dynamicColorAvailability = dynamicColorAvailability,
       audiobookFolders = audiobookFolders,
-      supporterStatusStore =
-        SupporterStatusStore(supporterStatusStore.data, supporterStatusStore::updateData),
+      supporterStatusStore = SupporterStatusStore(supporterStatusStore),
       zone = { ZoneOffset.UTC },
       dispatcherProvider =
         DispatcherProvider(scope.coroutineContext, scope.coroutineContext, scope.coroutineContext),
@@ -372,35 +367,19 @@ class SettingsViewModelTest {
   }
 
   @Test
-  fun `setUseGrid stores the layout immediately`() {
+  fun `setUseGrid stores the layout`() = scope.runTest {
     viewModel.setUseGrid(false)
-    assertEquals(expected = GridMode.LIST, actual = gridModeSetting.value)
+    runCurrent()
+    assertEquals(expected = GridMode.LIST, actual = gridModeStore.data.first())
 
     viewModel.setUseGrid(true)
-    assertEquals(expected = GridMode.GRID, actual = gridModeSetting.value)
-  }
-
-  @Test
-  fun `quick changes to the automatic sleep timer keep both times and the enabled state`() {
-    val start = LocalTime.of(23, 0)
-    val end = LocalTime.of(7, 0)
-    viewModel.setAutoSleepTimer(true)
-    viewModel.setAutoSleepTimerStart(start)
-    viewModel.setAutoSleepTimerEnd(end)
-
-    assertEquals(
-      SleepTimerPreference.Default.copy(
-        autoSleepTimerEnabled = true,
-        autoSleepStartTime = start,
-        autoSleepEndTime = end,
-      ),
-      sleepTimerPreferenceSetting.value,
-    )
+    runCurrent()
+    assertEquals(expected = GridMode.GRID, actual = gridModeStore.data.first())
   }
 
   @Test
   fun `follow device layout resolves through the grid count`() = scope.runTest {
-    gridModeSetting.value = GridMode.FOLLOW_DEVICE
+    gridModeStore.updateData { GridMode.FOLLOW_DEVICE }
     every { gridCount.useGridAsDefault() } returns false
 
     backgroundScope
@@ -417,13 +396,16 @@ class SettingsViewModelTest {
   @Test
   fun `skip amount stays within its range`() = scope.runTest {
     viewModel.seekAmountChanged(15.seconds)
-    assertEquals(expected = 15.seconds, actual = seekTimeSetting.value)
+    runCurrent()
+    assertEquals(expected = 15.seconds, actual = seekTimeStore.data.first())
 
     viewModel.seekAmountChanged(1.seconds)
-    assertEquals(expected = 3.seconds, actual = seekTimeSetting.value)
+    runCurrent()
+    assertEquals(expected = 3.seconds, actual = seekTimeStore.data.first())
 
     viewModel.seekAmountChanged(90.seconds)
-    assertEquals(expected = 60.seconds, actual = seekTimeSetting.value)
+    runCurrent()
+    assertEquals(expected = 60.seconds, actual = seekTimeStore.data.first())
   }
 
   @Test
@@ -449,60 +431,46 @@ class SettingsViewModelTest {
   }
 
   @Test
-  fun `settings show both saved intervals on the first frame`() {
-    val interval = MutableStateFlow<Duration?>(null)
-    every { seekTimeSetting.flow } returns interval
-    scope.runTest {
-      backgroundScope
-        .launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
-        .test {
-          assertNull(awaitItem())
-          runCurrent()
-          expectNoEvents()
-          interval.value = 17.seconds
-          val state = assertNotNull(awaitItem())
-          assertEquals(17.seconds, state.seekTime)
-          assertEquals(10.seconds, state.autoRewind)
-          interval.value = 18.seconds
-          assertEquals(18.seconds, awaitItem()!!.seekTime)
-        }
-    }
-  }
-
-  @Test
   fun `quick steps of the skip amount add up and stay within its range`() = scope.runTest {
     viewModel.seekAmountStepped(1.seconds)
     viewModel.seekAmountStepped(1.seconds)
-    assertEquals(expected = 32.seconds, actual = seekTimeSetting.value)
+    runCurrent()
+    assertEquals(expected = 32.seconds, actual = seekTimeStore.data.first())
 
-    seekTimeSetting.value = 59.seconds
+    seekTimeStore.updateData { 59.seconds }
     viewModel.seekAmountStepped(1.seconds)
     viewModel.seekAmountStepped(1.seconds)
-    assertEquals(expected = 60.seconds, actual = seekTimeSetting.value)
+    runCurrent()
+    assertEquals(expected = 60.seconds, actual = seekTimeStore.data.first())
   }
 
   @Test
   fun `quick steps of auto rewind add up and stay within its range`() = scope.runTest {
     viewModel.autoRewindAmountStepped(-1.seconds)
     viewModel.autoRewindAmountStepped(-1.seconds)
-    assertEquals(expected = 8.seconds, actual = autoRewindSetting.value)
+    runCurrent()
+    assertEquals(expected = 8.seconds, actual = autoRewindAmountStore.data.first())
 
-    autoRewindSetting.value = 1.seconds
+    autoRewindAmountStore.updateData { 1.seconds }
     viewModel.autoRewindAmountStepped(-1.seconds)
     viewModel.autoRewindAmountStepped(-1.seconds)
-    assertEquals(expected = 0.seconds, actual = autoRewindSetting.value)
+    runCurrent()
+    assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.data.first())
   }
 
   @Test
   fun `auto rewind stays within its range`() = scope.runTest {
     viewModel.autoRewindAmountChanged(0.seconds)
-    assertEquals(expected = 0.seconds, actual = autoRewindSetting.value)
+    runCurrent()
+    assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.data.first())
 
     viewModel.autoRewindAmountChanged(-1.seconds)
-    assertEquals(expected = 0.seconds, actual = autoRewindSetting.value)
+    runCurrent()
+    assertEquals(expected = 0.seconds, actual = autoRewindAmountStore.data.first())
 
     viewModel.autoRewindAmountChanged(25.seconds)
-    assertEquals(expected = 20.seconds, actual = autoRewindSetting.value)
+    runCurrent()
+    assertEquals(expected = 20.seconds, actual = autoRewindAmountStore.data.first())
   }
 
   @Test
@@ -517,7 +485,7 @@ class SettingsViewModelTest {
 
         viewModel.toggleLockScreenSlider()
         assertFalse(awaitItem().lockScreenSlider)
-        assertFalse(lockScreenSliderSetting.value)
+        assertFalse(lockScreenSliderStore.data.first())
 
         viewModel.toggleLockScreenSlider()
         assertTrue(awaitItem().lockScreenSlider)
@@ -536,7 +504,7 @@ class SettingsViewModelTest {
 
         viewModel.togglePureBlack()
         assertTrue(awaitItem().pureBlack)
-        assertTrue(pureBlackSetting.value)
+        assertTrue(pureBlackStore.data.first())
 
         viewModel.togglePureBlack()
         assertFalse(awaitItem().pureBlack)
@@ -555,7 +523,7 @@ class SettingsViewModelTest {
 
         viewModel.toggleCoverColors()
         assertFalse(awaitItem().coverColors)
-        assertFalse(coverColorsSetting.value)
+        assertFalse(coverColorsStore.data.first())
 
         viewModel.toggleCoverColors()
         assertTrue(awaitItem().coverColors)

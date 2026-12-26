@@ -63,10 +63,6 @@ Pass the source to history and statistics together. A second command can change 
 
 ### Loads and jumps
 
-Voice loads both [interval settings](architecture.md#user-settings) at startup.
-The first book waits for both values without blocking the main thread.
-Skips and automatic rewinds use the current values in memory. Voice saves changes in the background.
-
 Wait for any active import, register the load and wait for earlier writes to this book.
 Save the default speed if necessary. Read the active book again and build the playlist once with its settings.
 Use [`PlaybackFacts`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackFacts.kt)
@@ -199,7 +195,7 @@ Audiobookshelf leaves the speed alone.
 
 ### Accounts and upgrades
 
-[`AccountStore`](../core/audiobookshelf/api/src/main/kotlin/voice/core/audiobookshelf/account/AccountStore.kt)
+[`AccountStore`](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/account/AccountStore.kt)
 identifies an owner by server URL and user ID.
 [Book and track IDs](../core/audiobookshelf/impl/src/main/kotlin/voice/core/audiobookshelf/AudiobookshelfIds.kt)
 include that owner. A download keeps the same owner.
@@ -314,7 +310,7 @@ Resolve delayed headset commands against the replacement.
 [`ScannedBookRepoImpl`](../core/data/impl/src/main/kotlin/voice/core/data/repo/ScannedBookRepoImpl.kt)
 and [`FileChangeRepoImpl`](../core/data/impl/src/main/kotlin/voice/core/data/repo/FileChangeRepoImpl.kt)
 check the original files and commit related changes together in Room. Publish cached values after the commit.
-Voice saves the selection separately in the current book store. If the process stops between writes, the next scan checks the selection.
+The selection follows separately in DataStore. If the process stops between writes, the next scan checks the selection.
 It restores a unique match by file fingerprints and addition time or clears the stale selection.
 
 ## Tests

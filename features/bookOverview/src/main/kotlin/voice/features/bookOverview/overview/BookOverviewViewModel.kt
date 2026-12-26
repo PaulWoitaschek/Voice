@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -56,15 +55,9 @@ import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.DeviceHasStoragePermissionBug
 import voice.core.scanner.MediaScanTrigger
-import voice.core.settings.GridMode
-import voice.core.settings.GridModeSetting
-import voice.core.settings.HiddenSourcesSetting
-import voice.core.settings.LibraryGrouping
-import voice.core.settings.LibraryGroupingSetting
-import voice.core.settings.LibrarySource
-import voice.core.settings.ShowHiddenBooksSetting
-import voice.core.settings.ShowNotDownloadedBooksSetting
 import voice.core.ui.GridCount
+import voice.core.ui.GridMode
+import voice.core.ui.GridModeStore
 import voice.features.bookOverview.di.BookOverviewScope
 import voice.features.bookOverview.editBook.nameSuggestions
 import voice.features.bookOverview.freeBooks.LibraryFreeBooks
@@ -93,8 +86,8 @@ class BookOverviewViewModel(
   private val mediaScanner: MediaScanTrigger,
   private val playStateManager: PlayStateManager,
   private val playerController: PlayerController,
-  private val currentBookStore: CurrentBookStore,
-  private val gridModeSetting: GridModeSetting,
+  private val currentBookStoreDataStore: CurrentBookStore,
+  private val gridModeStore: GridModeStore,
   private val gridCount: GridCount,
   private val navigator: Navigator,
   private val deviceHasStoragePermissionBug: DeviceHasStoragePermissionBug,
@@ -106,10 +99,10 @@ class BookOverviewViewModel(
   private val audiobookFolders: AudiobookFolders,
   private val emptyLibraryTracker: EmptyLibraryTracker,
   private val survey: Survey,
-  private val showHiddenBooksSetting: ShowHiddenBooksSetting,
-  private val libraryGroupingSetting: LibraryGroupingSetting,
-  private val showNotDownloadedBooksSetting: ShowNotDownloadedBooksSetting,
-  private val hiddenSourcesSetting: HiddenSourcesSetting,
+  private val showHiddenBooksStore: ShowHiddenBooksStore,
+  private val libraryGroupingStore: LibraryGroupingStore,
+  private val showNotDownloadedBooksStore: ShowNotDownloadedBooksStore,
+  private val hiddenSourcesStore: HiddenSourcesStore,
   private val bookHider: BookHider,
   private val bookSelectionRequests: BookSelectionRequests,
   private val selectedBooksEditor: SelectedBooksEditor,
@@ -162,7 +155,7 @@ class BookOverviewViewModel(
     // a half loaded state (e.g. no hero card, or top bar icons that disappear again).
     val library = remember { library() }.collectAsStateWithLifecycle(initialValue = null).value
     val currentBook = remember {
-      currentBookStore.data.map(::CurrentBook)
+      currentBookStoreDataStore.data.map(::CurrentBook)
     }
       .collectAsState(initial = null)
       .value
@@ -172,7 +165,7 @@ class BookOverviewViewModel(
     val scannerActive = scanning || syncing
     val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
     val downloadStates = serverStates.downloads
-    val gridMode = gridModeSetting.flow.collectAsState().value
+    val gridMode = remember { gridModeStore.data }.collectAsState(initial = null).value
     val hasFoldersWithoutAccess = remember {
       audiobookFolders.withoutAccess().map { folders -> folders.values.any { it.isNotEmpty() } }
     }
@@ -199,9 +192,17 @@ class BookOverviewViewModel(
     }
       .collectAsState(initial = null)
       .value
-    val showHiddenBooks = showHiddenBooksSetting.flow.collectAsState().value
-    val showNotDownloadedBooks = showNotDownloadedBooksSetting.flow.collectAsState().value
-    val grouping = libraryGroupingSetting.flow.collectAsState().value
+    val showHiddenBooks = remember {
+      showHiddenBooksStore.data
+    }
+      .collectAsState(initial = null)
+      .value
+    val showNotDownloadedBooks = remember {
+      showNotDownloadedBooksStore.data
+    }
+      .collectAsState(initial = null)
+      .value
+    val grouping = remember { libraryGroupingStore.data }.collectAsState(initial = null).value
     // ux: not loaded yet shows like no time, so the library doesn't wait for it
     val listenedThisWeek = remember {
       weekListening.listened()
@@ -392,10 +393,8 @@ class BookOverviewViewModel(
   }
 
   private fun library(): Flow<SourcedLibrary> {
-    return combine(repo.flow(), sources(), hiddenSourcesSetting.flow.filterNotNull()) {
-        books,
-        sources,
-        storedHidden ->
+    return combine(repo.flow(), sources(), hiddenSourcesStore.data) { books, sources, storedHidden
+        ->
         if (sources.size < 2) return@combine SourcedLibrary(books, books, emptyList())
         val folders = sources.mapNotNull { (source) ->
           (source as? LibrarySource.Folder)?.uri?.toUri()
@@ -498,23 +497,30 @@ class BookOverviewViewModel(
   }
 
   fun onGroupingChange(grouping: LibraryGrouping) {
-    libraryGroupingSetting.value = grouping
+    scope.launch {
+      libraryGroupingStore.updateData { grouping }
+    }
   }
 
   fun onShowHiddenBooksChange(show: Boolean) {
-    showHiddenBooksSetting.value = show
+    scope.launch {
+      showHiddenBooksStore.updateData { show }
+    }
   }
 
   fun onShowNotDownloadedBooksChange(show: Boolean) {
-    showNotDownloadedBooksSetting.value = show
+    scope.launch {
+      showNotDownloadedBooksStore.updateData { show }
+    }
   }
 
   fun onSourceChange(
     source: LibrarySource,
     show: Boolean,
   ) {
-    val hidden = hiddenSourcesSetting.value
-    hiddenSourcesSetting.value = if (show) hidden - source else hidden + source
+    scope.launch {
+      hiddenSourcesStore.updateData { hidden -> if (show) hidden - source else hidden + source }
+    }
   }
 
   internal fun onUndoHide(ids: List<BookId>) {

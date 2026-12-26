@@ -5,8 +5,8 @@ import java.time.YearMonth
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import voice.core.data.supporter.SupporterBadge
-import voice.core.settings.ThemeColorScheme
-import voice.core.settings.ThemeMode
+import voice.core.ui.ThemeColorScheme
+import voice.core.ui.ThemeMode
 
 data class SettingsViewState(
   val themeMode: ThemeMode,

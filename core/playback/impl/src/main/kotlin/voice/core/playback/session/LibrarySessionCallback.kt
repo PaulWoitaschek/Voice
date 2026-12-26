@@ -20,7 +20,7 @@ import dev.zacsweers.metro.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
@@ -29,6 +29,7 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
+import voice.core.playback.LockScreenSliderStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.player.VoicePlayer
@@ -37,7 +38,6 @@ import voice.core.playback.saveProgress
 import voice.core.playback.session.search.BookSearchHandler
 import voice.core.playback.session.search.BookSearchParser
 import voice.core.search.BookSearch
-import voice.core.settings.LockScreenSliderSetting
 
 @Inject
 class LibrarySessionCallback(
@@ -50,7 +50,7 @@ class LibrarySessionCallback(
   private val bookRepository: BookRepository,
   private val commandSourceResolver: CommandSourceResolver,
   private val context: Context,
-  private val lockScreenSliderSetting: LockScreenSliderSetting,
+  private val lockScreenSliderStore: LockScreenSliderStore,
   private val bookSearch: BookSearch,
   private val positionUpdater: PositionUpdater,
   private val coordinator: PlaybackCoordinator,
@@ -109,7 +109,7 @@ class LibrarySessionCallback(
     coordinator.loadBook(bookId) {
       val initial = bookRepository.get(bookId) ?: return@loadBook null
       if (!initial.content.isActive || !isCurrent(expectedSelection)) return@loadBook null
-      if (saveProgress { player.prepareSettings(initial) } == null) return@loadBook null
+      if (saveProgress { player.saveDefaultSpeed(initial) } == null) return@loadBook null
       if (expectedSelection != bookId) {
         currentBookStoreId.replaceIfCurrent(expectedSelection, bookId) {
           coordinator.session?.player === player
@@ -253,22 +253,9 @@ class LibrarySessionCallback(
 
     return ConnectionResult.accept(
       ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
-      if (session.isMediaNotificationController(controller)) {
-        notificationCommands(lockScreenSliderSetting.flow.value == true)
-      } else {
-        ConnectionResult.DEFAULT_PLAYER_COMMANDS
-      },
+      ConnectionResult.DEFAULT_PLAYER_COMMANDS,
     )
   }
-
-  private fun notificationCommands(sliderEnabled: Boolean): Player.Commands =
-    if (sliderEnabled) {
-      ConnectionResult.DEFAULT_PLAYER_COMMANDS
-    } else {
-      ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
-        .remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
-        .build()
-    }
 
   override fun onPostConnect(
     session: MediaSession,
@@ -279,11 +266,19 @@ class LibrarySessionCallback(
     // the lock screen reads.
     notificationCommandsJob?.cancel()
     notificationCommandsJob = scope.launch {
-      lockScreenSliderSetting.flow.filterNotNull().collect { lockScreenSlider ->
+      lockScreenSliderStore.data.distinctUntilChanged().collect { lockScreenSlider ->
+        val playerCommands =
+          if (lockScreenSlider) {
+            ConnectionResult.DEFAULT_PLAYER_COMMANDS
+          } else {
+            ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+              .remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+              .build()
+          }
         session.setAvailableCommands(
           controller,
           ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS,
-          notificationCommands(lockScreenSlider),
+          playerCommands,
         )
       }
     }

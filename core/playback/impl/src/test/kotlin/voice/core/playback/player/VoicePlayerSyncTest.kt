@@ -19,6 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -26,6 +27,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -232,8 +234,8 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
-    seekTimeSetting.value = 20.seconds
-    val ready = delaySeekSettings()
+    val delay = CompletableDeferred<Duration>()
+    every { seekTimeStore.data } returns flow { emit(delay.await()) }
     every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
     player.seekToNext()
     runCurrent()
@@ -244,7 +246,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
     player.shouldHavePosition(0, 30_000)
     withAppController {
       val result = loadedProgress.applyIfLoaded(currentBook.remoteJump())
-      ready.complete(Unit)
+      delay.complete(20.seconds)
       runCurrent()
       assertEquals(RemotePositionResult.Applied, result)
       assertEquals(0, player.pendingSeeks)
@@ -539,7 +541,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
       assertFalse(player.playWhenReady)
       assertEquals(1.5F, player.playbackParameters.speed)
       assertEquals(1.5F, currentBook.content.playbackSpeed)
-      assertEquals(1F, lastPlaybackSpeedSetting.value)
+      assertEquals(1F, lastPlaybackSpeedStore.data.first())
       assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
     }
   }
@@ -637,8 +639,8 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   @Test
   fun `a pending headset skip protects a paused book after the app disconnects`() = scope.runTest {
     withPausedBook { _, book ->
-      seekTimeSetting.value = 20.seconds
-      val ready = delaySeekSettings()
+      val delay = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(delay.await()) }
       every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       player.seekToNext()
       runCurrent()
@@ -646,7 +648,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
         RemotePositionResult.LocalChange,
         loadedProgress.applyIfLoaded(book.remoteJump()),
       )
-      ready.complete(Unit)
+      delay.complete(20.seconds)
       runCurrent()
       player.shouldHavePosition(0, 20_000)
       assertEquals(1F, player.playbackParameters.speed)
@@ -660,8 +662,8 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
     player.prepare()
     awaitReady()
     withAppController { _ ->
-      autoRewindSetting.value = 5.seconds
-      val ready = delaySeekSettings()
+      val delay = CompletableDeferred<Duration>()
+      every { autoRewindAmountStore.data } returns flow { emit(delay.await()) }
       player.play()
       player.pause()
       runCurrent()
@@ -669,7 +671,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
         RemotePositionResult.LocalChange,
         loadedProgress.applyIfLoaded(currentBook.remoteJump()),
       )
-      ready.complete(Unit)
+      delay.complete(5.seconds)
       runCurrent()
       player.shouldHavePosition(0, 10_000)
       assertEquals(
@@ -846,7 +848,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   @Test
   fun `a local skip starts at the original position while the write waits`() = scope.runTest {
     withPausedBook { _, book ->
-      seekTimeSetting.value = 20.seconds
+      seekTimeStore.updateData { 20.seconds }
       beforePositionWrite(book) { player.seekForward() }
       val result = remoteProgress.apply(book.remoteJump())
       assertEquals(RemotePositionResult.LocalChange, result)
@@ -883,7 +885,7 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
       assertEquals(1.25F, currentBook.content.playbackSpeed)
       player.shouldHavePosition(1, 20_000)
       assertEquals(1.25F, player.playbackParameters.speed)
-      assertEquals(1.25F, lastPlaybackSpeedSetting.value)
+      assertEquals(1.25F, lastPlaybackSpeedStore.data.first())
     }
   }
 

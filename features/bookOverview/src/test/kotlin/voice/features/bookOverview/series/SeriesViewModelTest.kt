@@ -31,7 +31,7 @@ import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
-import voice.features.bookOverview.MemoryStore
+import voice.core.settings.Setting
 import voice.features.bookOverview.book
 import voice.features.bookOverview.launchStartedMolecule
 import voice.features.bookOverview.overview.DownloadBadge
@@ -56,7 +56,7 @@ class SeriesViewModelTest {
     mockk<PlayerController>(relaxUnitFun = true) {
       every { livePlaybackStateFlow(any()) } returns flowOf(null)
     }
-  private val currentBookStore = MemoryStore<BookId?>(null)
+  private val currentBookStore = Setting<BookId?>(null)
   private val books = MutableStateFlow<List<Book>>(emptyList())
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
@@ -323,8 +323,7 @@ class SeriesViewModelTest {
         },
       navigator = navigator,
       playerController = playerController,
-      currentBookStore =
-        CurrentBookStore(currentBookStore.data, currentBookStore::updateData) { true },
+      currentBookStore = CurrentBookStore(currentBookStore) { true },
       playStateManager = PlayStateManager(playState),
       serverLibrary =
         mockk {

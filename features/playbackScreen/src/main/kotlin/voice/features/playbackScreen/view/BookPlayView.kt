@@ -22,13 +22,13 @@ import kotlin.time.Duration.Companion.seconds
 import voice.core.data.BookId
 import voice.core.data.ChapterId
 import voice.core.playback.history.PlaybackPosition
-import voice.core.settings.PlayerTimes
 import voice.core.ui.AuroraBackground
 import voice.core.ui.CoverTheme
 import voice.core.ui.LocalSharedTransitionScope
 import voice.core.ui.VoiceTheme
 import voice.core.ui.rememberAnimationClock
 import voice.features.playbackScreen.BookPlayViewState
+import voice.features.playbackScreen.PlayerTimes
 
 @Composable
 internal fun BookPlayView(

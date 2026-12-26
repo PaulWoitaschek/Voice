@@ -19,14 +19,11 @@ import kotlinx.coroutines.yield
 import voice.core.data.BookId
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.settings.Setting
-import voice.core.settings.SleepTimerPreference
-import voice.core.settings.SleepTimerPreferenceSetting
 
 class AutoEnableSleepTimerMinimalTest {
   private val testDispatcher = StandardTestDispatcher()
   private val testScope = TestScope(testDispatcher)
-  private val sleepTimerPreferenceSetting =
-    SleepTimerPreferenceSetting(Setting(SleepTimerPreference.Default))
+  private val sleepTimerPreferenceStore = Setting(SleepTimerPreference.Default)
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val sleepTimer =
@@ -49,7 +46,7 @@ class AutoEnableSleepTimerMinimalTest {
 
   private val sut =
     AutoEnableSleepTimer(
-      sleepTimerPreferenceSetting = sleepTimerPreferenceSetting,
+      sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerPreferenceStore),
       playStateManager = PlayStateManager(playState),
       sleepTimer = sleepTimer,
       clock =
@@ -62,7 +59,7 @@ class AutoEnableSleepTimerMinimalTest {
 
   @Test
   fun `enables when playing and in time window`() = testScope.runTest {
-    sleepTimerPreferenceSetting.value = prefs(enabled = true)
+    sleepTimerPreferenceStore.updateData { prefs(enabled = true) }
 
     sut.onAppStart(mockk())
     playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
@@ -74,7 +71,7 @@ class AutoEnableSleepTimerMinimalTest {
 
   @Test
   fun `another book that plays right away doesn't enable it again`() = testScope.runTest {
-    sleepTimerPreferenceSetting.value = prefs(enabled = true)
+    sleepTimerPreferenceStore.updateData { prefs(enabled = true) }
 
     sut.onAppStart(mockk())
     playState.value = PlayStateManager.PlayState.Playing(BookId("book"))
@@ -89,7 +86,7 @@ class AutoEnableSleepTimerMinimalTest {
 
   @Test
   fun `does nothing when sleeptimer is disabled`() = testScope.runTest {
-    sleepTimerPreferenceSetting.value = prefs(enabled = false)
+    sleepTimerPreferenceStore.updateData { prefs(enabled = false) }
 
     sut.onAppStart(mockk())
     playState.value = PlayStateManager.PlayState.Playing(BookId("book"))

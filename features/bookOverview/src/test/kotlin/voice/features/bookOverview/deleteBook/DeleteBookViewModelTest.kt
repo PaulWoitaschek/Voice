@@ -27,7 +27,7 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.PlayerController
-import voice.features.bookOverview.MemoryStore
+import voice.core.settings.Setting
 import voice.features.bookOverview.book
 import voice.features.bookOverview.bottomSheet.BottomSheetItem
 import voice.features.bookOverview.chapter
@@ -46,8 +46,7 @@ class DeleteBookViewModelTest {
     )
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val playerController = mockk<PlayerController>(relaxUnitFun = true)
-  private val currentBookStore =
-    MemoryStore<BookId?>(book.id).let { CurrentBookStore(it.data, it::updateData) { true } }
+  private val currentBookStore = CurrentBookStore(Setting(book.id)) { true }
 
   private val viewModel =
     DeleteBookViewModel(

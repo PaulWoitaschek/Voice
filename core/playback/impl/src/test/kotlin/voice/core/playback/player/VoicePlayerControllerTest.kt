@@ -9,7 +9,6 @@ import androidx.media3.session.MediaController
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import io.mockk.Runs
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.verify
@@ -27,6 +26,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.TestScope
@@ -58,7 +58,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       book(oneChapter(), bookId).update {
         it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(0), playbackSpeed = 1F)
       }
-    lastPlaybackSpeedSetting.value = 1.5F
+    lastPlaybackSpeedStore.updateData { 1.5F }
     var fail = true
     coEvery { repository.updateBook(bookId, any()) } answers
       {
@@ -80,56 +80,15 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `the first skip waits for both settings and uses the saved interval`() {
-    val skip = CompletableDeferred<Duration>()
-    val rewind = CompletableDeferred<Duration>()
-    coEvery { seekTimeSetting.await() } coAnswers
-      {
-        skip.await().also { seekTimeSetting.value = it }
-      }
-    coEvery { autoRewindSetting.await() } coAnswers
-      {
-        rewind.await().also { autoRewindSetting.value = it }
-      }
-
-    scope.runTest {
-      currentBook = book(twoChaptersOfAMinute(), bookId)
-      withAppController { app ->
-        app.fastForward(bookId)
-        runControllerCommands()
-        assertEquals(0, player.mediaItemCount)
-        coVerify {
-          val _ = seekTimeSetting.await()
-        }
-        skip.complete(17.seconds)
-        runControllerCommands()
-        coVerify {
-          val _ = autoRewindSetting.await()
-        }
-        assertEquals(0, player.mediaItemCount)
-        rewind.complete(4.seconds)
-        runControllerCommands()
-        TestPlayerRunHelper.advance(player).untilState(Player.STATE_READY)
-        runControllerCommands()
-        assertEquals(ListeningEvent.Type.SkipForward, historyEvents.single().type)
-        assertEquals(17_000L, player.currentPosition)
-        player.play()
-        player.pause()
-        runCurrent()
-        assertEquals(13_000L, player.currentPosition)
-      }
-    }
-  }
-
-  @Test
   fun `a widget can retry a skip that lost the service`() = scope.runTest {
     withPausedBook { app, book ->
-      val ready = delaySeekSettings()
+      val wait = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(wait.await()) }
       val command = async { app.withBook(book.id) { fastForward(ListeningEvent.Source.Widget) } }
       runCurrent()
       assertFalse(command.isCompleted)
       activePlayback.detach()
-      ready.complete(Unit)
+      wait.complete(2.seconds)
       command.await()
       activePlayback.attach()
       app.withBook(book.id) { fastForward(ListeningEvent.Source.Widget) }
@@ -173,7 +132,8 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     player.prepare()
     awaitReady()
     withAppController { app ->
-      val ready = delaySeekSettings()
+      val delay = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(delay.await()) }
       every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       player.seekToNext()
       runCurrent()
@@ -182,7 +142,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       coEvery { repository.get(id) } answers { currentBook }
       app.refreshSeries(id)
       runCurrent()
-      ready.complete(Unit)
+      delay.complete(2.seconds)
       awaitSkip()
       player.shouldHavePosition(0, 7_000)
     }
@@ -220,7 +180,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       book(oneChapter(), bookId).update {
         it.copy(lastPlayedAt = Instant.fromEpochMilliseconds(0), positionInChapter = 0)
       }
-    lastPlaybackSpeedSetting.value = 1.75F
+    lastPlaybackSpeedStore.updateData { 1.75F }
     withAppController { app ->
       app.playBook(bookId)
       runCurrent()
@@ -246,7 +206,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
           playbackSpeed = 1.25F,
         )
       }
-    lastPlaybackSpeedSetting.value = 1.75F
+    lastPlaybackSpeedStore.updateData { 1.75F }
     withAppController { app ->
       app.playBook(bookId)
       runCurrent()
@@ -349,7 +309,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
 
   private suspend fun TestScope.failAtTwentySeconds() {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 12_000)
-    seekTimeSetting.value = 20.seconds
+    seekTimeStore.updateData { 20.seconds }
     player.prepare()
     TestPlayerRunHelper.play(internalPlayer).untilPosition(0, 20_000)
     val _ =

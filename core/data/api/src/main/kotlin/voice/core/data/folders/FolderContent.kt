@@ -1,9 +1,14 @@
 package voice.core.data.folders
 
 import android.net.Uri
-import kotlinx.coroutines.flow.Flow
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.serialization.Serializable
-import voice.core.data.store.Update
+import kotlinx.serialization.builtins.MapSerializer
+import voice.core.common.serialization.UriSerializer
+import voice.core.settings.Setting
+import voice.core.settings.SettingFactory
 
 @Serializable
 public enum class FolderContent {
@@ -11,19 +16,19 @@ public enum class FolderContent {
   Books,
 }
 
-public class FolderContentStore(
-  public val data: Flow<Map<Uri, FolderContent>>,
-  private val update: Update<Map<Uri, FolderContent>>,
-) {
+// product: Stays as first guessed, so new files never split or join books.
+@SingleIn(AppScope::class)
+public class FolderContentStore(store: Setting<Map<Uri, FolderContent>>) :
+  Setting<Map<Uri, FolderContent>> by store {
 
-  // product: Stays as first guessed, so new files never split or join books.
-  public suspend fun saveGuesses(guesses: Map<Uri, FolderContent>) {
-    if (guesses.isNotEmpty()) {
-      val _ = update { guesses + it }
-    }
-  }
-
-  public suspend fun saveChoices(choices: Map<Uri, FolderContent>) {
-    val _ = update { it + choices }
-  }
+  @Inject
+  public constructor(
+    factory: SettingFactory,
+  ) : this(
+    factory.create(
+      serializer = MapSerializer(UriSerializer, FolderContent.serializer()),
+      defaultValue = emptyMap(),
+      fileName = "folderContents",
+    ),
+  )
 }

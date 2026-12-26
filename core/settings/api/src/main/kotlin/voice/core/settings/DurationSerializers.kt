@@ -27,7 +27,6 @@ abstract class WholeDurationSerializer(private val unit: DurationUnit) : KSerial
 
 object DurationInSecondsSerializer : WholeDurationSerializer(DurationUnit.SECONDS)
 
-internal object DurationInMillisecondsSerializer :
-  WholeDurationSerializer(DurationUnit.MILLISECONDS)
+object DurationInMillisecondsSerializer : WholeDurationSerializer(DurationUnit.MILLISECONDS)
 
-internal object DurationInHoursSerializer : WholeDurationSerializer(DurationUnit.HOURS)
+object DurationInHoursSerializer : WholeDurationSerializer(DurationUnit.HOURS)

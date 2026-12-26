@@ -29,9 +29,9 @@ import voice.core.data.BookId
 import voice.core.freebooks.AudioSeriesCatalog
 import voice.core.freebooks.FreeBook
 import voice.core.freebooks.FreeBookDetail
+import voice.core.freebooks.FreeBookLanguage
+import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
-import voice.core.settings.FreeBookLanguage
-import voice.core.settings.FreeBookLanguageSetting
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -40,7 +40,7 @@ import voice.navigation.Origin
 class FreeBooksViewModel(
   private val seriesCatalog: AudioSeriesCatalog,
   private val library: FreeBookLibrary,
-  private val languageStore: FreeBookLanguageSetting,
+  private val languageStore: FreeBookLanguageStore,
   private val navigator: Navigator,
   private val analytics: Analytics,
   private val samplePlayer: SamplePlayer,
@@ -63,7 +63,7 @@ class FreeBooksViewModel(
 
   @Composable
   internal fun viewState(): FreeBooksViewState {
-    val language = languageStore.flow.collectAsState().value
+    val language = remember { languageStore.data }.collectAsState(initial = null).value
     val inLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
     val sample = remember { samplePlayer.state }.collectAsState().value
     val search = search()
@@ -142,9 +142,11 @@ class FreeBooksViewModel(
   }
 
   internal fun onLanguageSelect(language: FreeBookLanguage) {
-    if (languageStore.value == language) return
-    languageStore.value = language
-    analytics.event("free_books_language", mapOf("language" to language.code))
+    scope.launch {
+      if (languageStore.data.first() == language) return@launch
+      val _ = languageStore.updateData { language }
+      analytics.event("free_books_language", mapOf("language" to language.code))
+    }
   }
 
   internal fun onBookClick(identifier: String) {

@@ -17,10 +17,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -94,7 +96,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
         }
       beforePositionWrite(book) { currentBook = replacement }
 
-      lastPlaybackSpeedSetting.value = 1.25F
+      lastPlaybackSpeedStore.updateData { 1.25F }
       app.markBook(book.id, BookCategory.NOT_STARTED)
       awaitReady()
 
@@ -221,7 +223,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   fun `a rewind after marking finished moves from the end and reopens the book`() = scope.runTest {
     withPausedBook { app, book ->
       app.markBook(book.id, BookCategory.FINISHED)
-      seekTimeSetting.value = 20.seconds
+      seekTimeStore.updateData { 20.seconds }
       app.rewind(bookId)
       awaitPreparedSkip()
       player.shouldHavePosition(1, player.duration - 20_000)
@@ -284,7 +286,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   @Test
   fun `a manual finish while playing pauses at the end`() = scope.runTest {
     withPausedBook { app, book ->
-      autoRewindSetting.value = 2.seconds
+      autoRewindAmountStore.updateData { 2.seconds }
       seekToChapterTwo()
       player.play()
       runCurrent()
@@ -458,7 +460,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
     scope.runTest {
       withPausedBook { app, book ->
         activePlayback.detach()
-        lastPlaybackSpeedSetting.value = 1.5F
+        lastPlaybackSpeedStore.updateData { 1.5F }
         val beforeFinish = Clock.System.now()
         app.markBook(book.id, BookCategory.FINISHED)
         assertTrue(currentBook.content.lastPlayedAt in beforeFinish..Clock.System.now())
@@ -502,7 +504,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   fun `a reset does not connect to a stopped service`() = scope.runTest {
     withPausedBook { app, book ->
       activePlayback.detach()
-      lastPlaybackSpeedSetting.value = 1.25F
+      lastPlaybackSpeedStore.updateData { 1.25F }
       app.markBook(book.id, BookCategory.NOT_STARTED)
       assertEquals(1.25F, currentBook.content.playbackSpeed)
       verify(exactly = 0) {
@@ -693,14 +695,14 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   @Test
   fun `a reset cancels a headset skip that still waits for the skip interval`() = scope.runTest {
     withPausedBook { app, book ->
-      seekTimeSetting.value = 20.seconds
-      val ready = delaySeekSettings()
+      val interval = CompletableDeferred<Duration>()
+      every { seekTimeStore.data } returns flow { emit(interval.await()) }
       player.seekToNext()
       runCurrent()
       assertEquals(1, player.pendingSeeks)
 
       app.markBook(book.id, BookCategory.NOT_STARTED)
-      ready.complete(Unit)
+      interval.complete(20.seconds)
       runCurrent()
       awaitReady()
       player.shouldHavePosition(0, 0)
@@ -886,7 +888,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   private fun rewindFinishedBook(source: ListeningEvent.Source) = scope.runTest {
     finishBook()
     withAppController { app ->
-      seekTimeSetting.value = 20.seconds
+      seekTimeStore.updateData { 20.seconds }
       if (source == ListeningEvent.Source.App) {
         app.rewind(bookId)
       } else {
@@ -1070,7 +1072,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   @Test
   fun `pausing a finished book keeps it at its end`() = scope.runTest {
     setMediaItems(listOf(chapter(ChapterMark(startMs = 0, endMs = 10_000, name = null))))
-    autoRewindSetting.value = 5.seconds
+    autoRewindAmountStore.updateData { 5.seconds }
 
     player.seekTo(0, 9_000)
     player.prepare()

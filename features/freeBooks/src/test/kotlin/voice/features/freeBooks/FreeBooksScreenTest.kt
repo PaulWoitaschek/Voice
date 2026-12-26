@@ -22,7 +22,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import org.junit.Rule
 import org.junit.runner.RunWith
-import voice.core.settings.FreeBookLanguage
+import voice.core.freebooks.FreeBookLanguage
 import voice.core.ui.VoiceTheme
 
 @RunWith(AndroidJUnit4::class)

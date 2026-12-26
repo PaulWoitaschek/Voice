@@ -53,7 +53,6 @@ import voice.core.playback.session.playbackItemForPosition
 import voice.core.playback.session.positionInMediaItem
 import voice.core.playback.session.startForPlay
 import voice.core.playback.session.toMediaIdOrNull
-import voice.core.settings.LastPlaybackSpeedSetting
 import voice.core.sleeptimer.SleepTimer
 
 @SingleIn(AppScope::class)
@@ -66,7 +65,7 @@ class PlayerControllerImpl(
   private val mediaItemProvider: MediaItemProvider,
   private val historyRecorder: ListeningHistoryRecorder,
   private val coordinator: PlaybackCoordinator,
-  private val lastPlaybackSpeedSetting: LastPlaybackSpeedSetting,
+  private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
   private val sleepTimer: Lazy<SleepTimer>,
 ) : PlayerController {
 
@@ -142,7 +141,7 @@ class PlayerControllerImpl(
     }
 
   private suspend fun saveMark(bookId: BookId, category: BookCategory) = saveProgress {
-    val defaultSpeed = lastPlaybackSpeedSetting.await()
+    val defaultSpeed = lastPlaybackSpeedStore.data.first()
     var applied = false
     val live =
       coordinator.session
@@ -310,7 +309,7 @@ class PlayerControllerImpl(
       val initial = bookRepository.get(bookId) ?: return@loadBook false
       if (!initial.content.isActive || currentBookStoreId.data.first() != bookId)
         return@loadBook false
-      if (saveProgress { player.prepareSettings(initial) } == null) return@loadBook false
+      if (saveProgress { player.saveDefaultSpeed(initial) } == null) return@loadBook false
       val book = bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return@loadBook false
       if (currentBookStoreId.data.first() != bookId || coordinator.session?.player !== player)
         return@loadBook false

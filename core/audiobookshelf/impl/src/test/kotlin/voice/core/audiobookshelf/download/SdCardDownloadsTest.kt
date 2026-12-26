@@ -29,7 +29,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import mockwebserver3.MockResponse
@@ -41,16 +40,17 @@ import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import voice.core.audiobookshelf.MemoryBookRepository
-import voice.core.audiobookshelf.MemoryStore
 import voice.core.audiobookshelf.account.Account
 import voice.core.audiobookshelf.account.AccountStore
+import voice.core.audiobookshelf.account.Preferences
+import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.audiobookshelf.chapterId
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.serverBook
 import voice.core.audiobookshelf.streamedBook
 import voice.core.audiobookshelf.testAccount
 import voice.core.data.Book
-import voice.core.settings.impl.FilePreferencesStore
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class SdCardDownloadsTest {
@@ -65,8 +65,7 @@ class SdCardDownloadsTest {
       every { folder() } answers { cardFolder.takeIf { cardPresent.value } }
       every { present } returns cardPresent
     }
-  private val scope = CoroutineScope(Dispatchers.IO)
-  private val preferencesStore = FilePreferencesStore(context, scope)
+  private val preferences = Setting(Preferences())
   private lateinit var account: Account
   private lateinit var books: List<Book>
   private lateinit var accountStore: AccountStore
@@ -77,8 +76,9 @@ class SdCardDownloadsTest {
   fun setUp() {
     server.start()
     account = testAccount.copy(serverUrl = server.url("/").toString())
-    accountStore = AccountStore(MemoryStore(account))
+    accountStore = AccountStore(Setting(account))
     books = List(3) { serverBook("item$it", account) }
+    val preferencesStore = PreferencesStore(preferences)
     media =
       AudiobookshelfMedia(
         context = context,
@@ -100,7 +100,6 @@ class SdCardDownloadsTest {
 
   @After
   fun tearDown() {
-    scope.cancel()
     server.close()
     cardFolder.parentFile!!.parentFile!!.deleteRecursively()
     phoneFolder.deleteRecursively()
@@ -245,7 +244,7 @@ class SdCardDownloadsTest {
     await { downloads.setStorage(DownloadStorage.SdCard) }
 
     assertEquals(emptyMap(), await { downloads.states.first() })
-    assertEquals(DownloadStorage.SdCard, await { preferencesStore.downloadStorage.first() })
+    assertEquals(DownloadStorage.SdCard, preferences.value().downloadStorage)
     assertTrue(media.cache()!!.keys.isEmpty())
     assertFalse(phoneFolder.walk().any { it.name.endsWith(".exo") })
   }
@@ -367,7 +366,7 @@ class SdCardDownloadsTest {
   }
 
   private fun chooseSdCard() {
-    await { preferencesStore.setDownloadStorage(DownloadStorage.SdCard) }
+    val _ = await { preferences.updateData { it.copy(downloadStorage = DownloadStorage.SdCard) } }
   }
 
   private fun downloaded(book: Book) {
@@ -435,6 +434,8 @@ class SdCardDownloadsTest {
       check(System.currentTimeMillis() < deadline)
     }
   }
+
+  private fun <T> Setting<T>.value(): T = await { data.first() }
 
   private companion object {
     val AUDIO = ByteArray(4096) { it.toByte() }

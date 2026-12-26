@@ -13,13 +13,12 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import voice.core.analytics.api.Analytics
+import voice.core.analytics.api.AnalyticsConsentStore
 import voice.core.data.folders.FolderContent
 import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
-import voice.core.data.folders.ReportedFoldersStore
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.FileBasedDocumentFile
-import voice.core.settings.AnalyticsConsentSetting
 import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
@@ -28,28 +27,24 @@ class FolderGuessTrackerTest {
   @get:Rule val temporaryFolder = TemporaryFolder()
 
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
-  private val consent = AnalyticsConsentSetting(Setting(true))
+  private val consent = AnalyticsConsentStore(Setting(true))
   private val tracker =
     FolderGuessTracker(
       analytics,
       consent,
-      MemoryStore(emptySet<Uri>()).let { ReportedFoldersStore(it.data, it::updateData) },
-      BookFinder(
-        MemoryStore(emptyMap<Uri, FolderContent>()).let {
-          FolderContentStore(it.data, it::updateData)
-        },
-      ),
+      ReportedFoldersStore(Setting(emptySet<Uri>())),
+      BookFinder(FolderContentStore(Setting(emptyMap<Uri, FolderContent>()))),
     )
 
   @Test
   fun `a listener who agrees to analytics later sends the result then`() = runTest {
-    consent.value = false
+    consent.updateData { false }
     val library = folder("Hobbit.m4b", "Dune.m4b")
 
     track(FolderType.Root, library)
     verify(exactly = 0) { analytics.event(any(), any()) }
 
-    consent.value = true
+    consent.updateData { true }
     track(FolderType.Root, library)
     verifyEvent(type = "Root", books = 2, guessed = 2)
   }

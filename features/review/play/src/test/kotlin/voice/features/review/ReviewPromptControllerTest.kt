@@ -34,13 +34,12 @@ import voice.core.data.repo.ListeningStatsRepo
 import voice.core.data.repo.ListeningSummary
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.playback.playstate.PlayStateManager
-import voice.core.settings.ReviewPromptState
-import voice.core.settings.ReviewPromptStateStore
+import voice.core.settings.Setting
 
 class ReviewPromptControllerTest {
 
   private val now = Instant.parse("2026-10-07T18:00:00Z")
-  private val store = MemoryStore(ReviewPromptState())
+  private val store = Setting(ReviewPromptState())
   private val playState =
     MutableStateFlow<PlayStateManager.PlayState>(PlayStateManager.PlayState.Paused)
   private val enabled = MemoryFeatureFlag(true)
@@ -85,7 +84,7 @@ class ReviewPromptControllerTest {
 
   private fun TestScope.controller() =
     ReviewPromptController(
-      store = ReviewPromptStateStore(store.data, store::updateData),
+      store = ReviewPromptStateStore(store),
       listeningStatsRepo = statsRepo,
       bookRepository = bookRepository,
       playStateManager = PlayStateManager(playState),

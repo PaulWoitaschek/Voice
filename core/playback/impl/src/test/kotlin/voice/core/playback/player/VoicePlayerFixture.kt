@@ -53,14 +53,16 @@ import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
+import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
-import voice.core.playback.MemoryStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.RemotePosition
 import voice.core.playback.RemoteProgress
 import voice.core.playback.RemoteProgressImpl
+import voice.core.playback.SeekTimeStore
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.CommandSourceResolver
 import voice.core.playback.history.ListeningHistoryRecorder
@@ -78,17 +80,14 @@ import voice.core.playback.session.toMediaIdOrNull
 import voice.core.playback.stats.ListeningSessionRecorder
 import voice.core.playback.stats.ListeningTallyRecorder
 import voice.core.playback.stats.MemoryListeningStatsRepo
-import voice.core.settings.AutoRewindSetting
-import voice.core.settings.LastPlaybackSpeedSetting
-import voice.core.settings.SeekTimeSetting
 import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 internal abstract class VoicePlayerFixture {
 
-  protected val seekTimeSetting = spyk(Setting(2.seconds))
-  protected val autoRewindSetting = spyk(Setting(2.seconds))
-  protected val lastPlaybackSpeedSetting = Setting(1F)
+  protected val seekTimeStore = spyk(Setting(2.seconds))
+  protected val autoRewindAmountStore = spyk(Setting(2.seconds))
+  protected val lastPlaybackSpeedStore = Setting(1F)
 
   protected val internalPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -119,7 +118,6 @@ internal abstract class VoicePlayerFixture {
       .build()
 
   protected val scope = TestScope()
-
   protected val mediaItemProvider =
     spyk(
       MediaItemProvider(
@@ -130,7 +128,7 @@ internal abstract class VoicePlayerFixture {
       ),
     )
   protected val bookId = BookId(Uuid.random().toString())
-  protected val currentBookStore = MemoryStore<BookId?>(bookId)
+  protected val currentBookStore = Setting<BookId?>(bookId)
   protected var beforeSelection: () -> Unit = {}
   protected lateinit var currentBook: Book
   protected val sleepTimer = FakeSleepTimer()
@@ -186,7 +184,7 @@ internal abstract class VoicePlayerFixture {
       repository,
       coordinator,
       loadedProgress,
-      LastPlaybackSpeedSetting(lastPlaybackSpeedSetting),
+      LastPlaybackSpeedStore(lastPlaybackSpeedStore),
     )
   protected val updater = PositionUpdater(repository, scope.backgroundScope, playState, coordinator)
   protected lateinit var session: MediaSession
@@ -198,34 +196,18 @@ internal abstract class VoicePlayerFixture {
       mediaItemProvider = mediaItemProvider,
       repo = repository,
       positionUpdater = updater,
-      seekTimeSetting = SeekTimeSetting(seekTimeSetting),
-      autoRewindSetting = AutoRewindSetting(autoRewindSetting),
-      lastPlaybackSpeedSetting = LastPlaybackSpeedSetting(lastPlaybackSpeedSetting),
+      seekTimeStore = SeekTimeStore(seekTimeStore),
+      autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmountStore),
+      lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
       scope = scope,
       volumeGain = VolumeGain(VolumeGainSetter()),
       sleepTimer = sleepTimer,
-      currentBookStore =
-        CurrentBookStore(currentBookStore.data, currentBookStore::updateData) { true },
+      currentBookStore = CurrentBookStore(currentBookStore) { true },
       analytics = analytics,
       historyRecorder = historyRecorder,
       commandSourceResolver = commandSourceResolver,
       listeningSessionRecorder = listeningSessionRecorder,
     )
-
-  protected fun delaySeekSettings(): CompletableDeferred<Unit> {
-    val ready = CompletableDeferred<Unit>()
-    coEvery { seekTimeSetting.await() } coAnswers
-      {
-        ready.await()
-        seekTimeSetting.value
-      }
-    coEvery { autoRewindSetting.await() } coAnswers
-      {
-        ready.await()
-        autoRewindSetting.value
-      }
-    return ready
-  }
 
   protected fun TestScope.delayConnection(
     app: PlayerControllerImpl,
@@ -309,11 +291,11 @@ internal abstract class VoicePlayerFixture {
           PlayerControllerImpl(
             context = context,
             currentBookStoreId =
-              CurrentBookStore(currentBookStore.data, currentBookStore::updateData) {
+              CurrentBookStore(currentBookStore) {
                 beforeSelection()
                 repository.get(it)?.content?.isActive == true
               },
-            lastPlaybackSpeedSetting = LastPlaybackSpeedSetting(lastPlaybackSpeedSetting),
+            lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
             sleepTimer = lazyOf(sleepTimer),
             bookRepository = repository,
             coordinator = coordinator,

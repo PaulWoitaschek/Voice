@@ -13,7 +13,6 @@ import java.io.IOException
 import kotlinx.coroutines.flow.first
 import voice.core.data.BookId
 import voice.core.data.audioSeriesIdentifier
-import voice.core.settings.AudioSeriesStore
 
 // mirror: [voice.core.data.Book.serverCoverUrl] gives the id of a series as its cover
 @ContributesIntoSet(AppScope::class, binding = binding<Fetcher.Factory<Uri>>())

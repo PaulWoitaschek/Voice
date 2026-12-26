@@ -6,7 +6,6 @@ import voice.core.data.BookId
 import voice.core.playback.PlaybackFailure
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
-import voice.core.settings.PlayerTimes
 
 @Immutable
 data class BookPlayViewState(

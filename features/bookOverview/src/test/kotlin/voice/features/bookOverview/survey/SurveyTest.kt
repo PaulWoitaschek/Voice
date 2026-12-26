@@ -16,8 +16,7 @@ import kotlinx.coroutines.test.runTest
 import voice.core.analytics.api.Analytics
 import voice.core.common.AppInfoProvider
 import voice.core.featureflag.MemoryFeatureFlag
-import voice.core.settings.HandledSurveysStore
-import voice.features.bookOverview.MemoryStore
+import voice.core.settings.Setting
 
 class SurveyTest {
 
@@ -68,7 +67,7 @@ class SurveyTest {
   @Test
   fun `opening a survey adds the app version, installer and days installed and marks it handled today`() =
     runTest {
-      val store = MemoryStore<Map<String, Long>>(emptyMap())
+      val store = Setting<Map<String, Long>>(emptyMap())
       val survey = survey(remoteUrl = REMOTE, store = store)
 
       assertEquals(
@@ -98,7 +97,7 @@ class SurveyTest {
 
   @Test
   fun `dismissing a survey marks it handled today`() = runTest {
-    val store = MemoryStore<Map<String, Long>>(emptyMap())
+    val store = Setting<Map<String, Long>>(emptyMap())
     val survey = survey(localUrl = LOCAL, store = store)
 
     survey.dismiss(LOCAL)
@@ -112,12 +111,12 @@ class SurveyTest {
     remoteUrl: String = "",
     localUrl: String? = null,
     handled: Map<String, Long> = emptyMap(),
-    store: MemoryStore<Map<String, Long>> = MemoryStore(handled),
+    store: Setting<Map<String, Long>> = Setting(handled),
     installer: String? = "com.android.vending",
   ): Survey {
     return Survey(
       surveyUrlFeatureFlag = SurveyUrlFeatureFlag(MemoryFeatureFlag(remoteUrl)),
-      handledSurveysStore = HandledSurveysStore(store.data, store::updateData),
+      handledSurveysStore = HandledSurveysStore(store),
       localSurvey =
         mockk {
           coEvery { url() } returns localUrl

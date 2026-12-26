@@ -8,7 +8,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 // compat: stores written before instants kept plain numbers, so the files stay readable
-internal object EpochMillisecondsSerializer : KSerializer<Instant> {
+object EpochMillisecondsSerializer : KSerializer<Instant> {
 
   override val descriptor =
     PrimitiveSerialDescriptor("voice.Instant.EpochMilliseconds", PrimitiveKind.LONG)

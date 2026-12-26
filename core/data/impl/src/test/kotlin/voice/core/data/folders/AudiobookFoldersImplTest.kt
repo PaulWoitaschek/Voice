@@ -19,11 +19,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
 class AudiobookFoldersImplTest {
 
-  private val stores = FolderType.entries.associateWith { MemoryStore(emptySet<Uri>()) }
+  private val stores = FolderType.entries.associateWith { Setting(emptySet<Uri>()) }
   private val withAccess = mutableSetOf<Uri>()
   private val uri =
     DocumentsContract.buildTreeDocumentUri(
@@ -33,11 +34,13 @@ class AudiobookFoldersImplTest {
 
   private fun folders(context: Context = ApplicationProvider.getApplicationContext()) =
     AudiobookFoldersImpl(
-      folders =
-        AudiobookFoldersStore(
-          data = { stores.getValue(it).data },
-          update = { type, transform -> stores.getValue(type).updateData(transform) },
-        ),
+      rootAudioBookFoldersStore = RootAudiobookFoldersStore(stores.getValue(FolderType.Root)),
+      singleFolderAudiobookFoldersStore =
+        SingleFolderAudiobookFoldersStore(stores.getValue(FolderType.SingleFolder)),
+      singleFileAudiobookFoldersStore =
+        SingleFileAudiobookFoldersStore(stores.getValue(FolderType.SingleFile)),
+      authorAudiobookFoldersStore = AuthorAudiobookFoldersStore(stores.getValue(FolderType.Author)),
+      autoAudiobookFoldersStore = AutoAudiobookFoldersStore(stores.getValue(FolderType.Auto)),
       context = context,
       cachedDocumentFileFactory =
         mockk {

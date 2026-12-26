@@ -12,8 +12,8 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import voice.core.settings.ThemeColorScheme
-import voice.core.settings.ThemeMode
+import voice.core.ui.ThemeColorScheme
+import voice.core.ui.ThemeMode
 import voice.core.ui.VoiceTheme
 
 @RunWith(AndroidJUnit4::class)

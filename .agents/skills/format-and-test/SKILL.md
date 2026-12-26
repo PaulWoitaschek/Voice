@@ -45,9 +45,8 @@ CI also runs `npm run typecheck`. If you can't run something, say why and give t
     calls. The return value checker rejects verifying a call that returns a value, so discard it:
     `coVerify { val _ = billing.consume(token) }`.
 - Use the real class when it's cheap: pure classes, NoOp implementations, `MemoryFeatureFlag(value)` from
-  `:core:featureflag`, `Setting(initial)` and `MemoryStore(initial)`. Keep one copy of `MemoryStore` in each module that needs it.
-  See `core/playback/impl/src/test/kotlin/voice/core/playback/MemoryStore.kt`.
-  Do not create a shared module.
+  `:core:featureflag`, and `Setting(initial)` from `:core:settings:api`.
+  Tests of files and migrations can use `DataStoreSettingFactory` from `:core:settings:impl`.
 - Write a fake only when the test needs real state, such as writes that later reads observe or flows that must re-emit
   after a change. Reuse one the module's tests already have; otherwise keep one fake per type per module, in its own
   file. A fake that only returns canned values, records calls, or copies production logic should be a mock.

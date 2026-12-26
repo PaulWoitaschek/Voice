@@ -65,7 +65,7 @@ internal class VoicePlayerHistoryTest : VoicePlayerFixture() {
     player.play()
     runCurrent()
 
-    assertEquals(expected = 1.75F, actual = lastPlaybackSpeedSetting.value)
+    assertEquals(expected = 1.75F, actual = lastPlaybackSpeedStore.data.first())
   }
 
   @Test
@@ -75,7 +75,7 @@ internal class VoicePlayerHistoryTest : VoicePlayerFixture() {
     player.setPlaybackSpeed(1.25F)
     runCurrent()
 
-    assertEquals(expected = 1.25F, actual = lastPlaybackSpeedSetting.value)
+    assertEquals(expected = 1.25F, actual = lastPlaybackSpeedStore.data.first())
   }
 
   @Test
@@ -86,7 +86,7 @@ internal class VoicePlayerHistoryTest : VoicePlayerFixture() {
       lastPlayedAt = Instant.fromEpochSeconds(1),
     )
 
-    assertEquals(expected = 1F, actual = lastPlaybackSpeedSetting.value)
+    assertEquals(expected = 1F, actual = lastPlaybackSpeedStore.data.first())
   }
 
   @Test

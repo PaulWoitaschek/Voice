@@ -1,25 +1,24 @@
 package voice.core.settings
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-interface Setting<T : Any> {
-  var value: T
-  val flow: StateFlow<T?>
+interface Setting<T> {
+  val data: Flow<T>
 
-  suspend fun await(): T = flow.value ?: flow.filterNotNull().first()
+  @IgnorableReturnValue suspend fun updateData(transform: suspend (T) -> T): T
 }
 
-fun <T : Any> Setting(initial: T): Setting<T> =
+fun <T> Setting(initial: T): Setting<T> =
   object : Setting<T> {
     private val state = MutableStateFlow(initial)
-    override val flow = state.asStateFlow()
-    override var value: T
-      get() = state.value
-      set(value) {
-        state.value = value
-      }
+    private val mutex = Mutex()
+    override val data = state.asStateFlow()
+
+    override suspend fun updateData(transform: suspend (T) -> T): T = mutex.withLock {
+      transform(state.value).also { state.value = it }
+    }
   }

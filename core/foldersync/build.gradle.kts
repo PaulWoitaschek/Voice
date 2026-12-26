@@ -3,7 +3,6 @@ plugins {
 }
 
 dependencies {
-  testImplementation(projects.core.settings.api)
   implementation(projects.core.common)
   implementation(projects.core.data.api)
   implementation(projects.core.initializer)

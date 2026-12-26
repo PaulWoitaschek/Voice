@@ -1,8 +1,9 @@
 package voice.features.settings
 
+import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.Test
@@ -10,100 +11,106 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.runner.RunWith
 import voice.core.analytics.api.Analytics
-import voice.core.settings.AutoRewindSetting
-import voice.core.settings.CoverColorsSetting
-import voice.core.settings.GridMode
-import voice.core.settings.GridModeSetting
-import voice.core.settings.LockScreenSliderSetting
-import voice.core.settings.PureBlackSetting
-import voice.core.settings.SeekTimeSetting
+import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.LockScreenSliderStore
+import voice.core.playback.SeekTimeStore
 import voice.core.settings.Setting
-import voice.core.settings.SleepTimerPreference
-import voice.core.settings.SleepTimerPreferenceSetting
-import voice.core.settings.ThemeColorScheme
-import voice.core.settings.ThemeColorSchemeSetting
-import voice.core.settings.ThemeMode
-import voice.core.settings.ThemeModeSetting
+import voice.core.settings.impl.DataStoreSettingFactory
+import voice.core.sleeptimer.SleepTimerPreference
+import voice.core.sleeptimer.SleepTimerPreferenceStore
+import voice.core.ui.CoverColorsStore
+import voice.core.ui.GridMode
+import voice.core.ui.GridModeStore
+import voice.core.ui.PureBlackStore
+import voice.core.ui.ThemeColorScheme
+import voice.core.ui.ThemeColorSchemeStore
+import voice.core.ui.ThemeMode
+import voice.core.ui.ThemeModeStore
 
 @RunWith(AndroidJUnit4::class)
 class SettingsUserPropertiesTest {
 
   private val scope = TestScope()
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
-  private val pureBlackSetting = Setting(false)
-  private val sleepTimerPreferenceSetting = Setting(SleepTimerPreference.Default)
-
-  private val autoRewind = Setting(2.seconds)
+  private val pureBlackStore = Setting(false)
+  private val autoRewindAmountStore = Setting(2.seconds)
+  private val sleepTimerPreferenceStore = Setting(SleepTimerPreference.Default)
 
   private fun TestScope.startTheApp(
     themeMode: Setting<ThemeMode> = Setting(ThemeMode.FollowSystem),
-    pureBlack: Setting<Boolean> = pureBlackSetting,
+    pureBlack: Setting<Boolean> = pureBlackStore,
     themeColorScheme: Setting<ThemeColorScheme> = Setting(ThemeColorScheme.VoiceBlue),
     coverColors: Setting<Boolean> = Setting(true),
-    seekTimeSetting: Setting<Duration> = Setting(20.seconds),
-    autoRewindSetting: Setting<Duration> = autoRewind,
+    seekTime: Setting<Duration> = Setting(20.seconds),
+    autoRewindAmount: Setting<Duration> = autoRewindAmountStore,
     lockScreenSlider: Setting<Boolean> = Setting(true),
-    sleepTimerPreference: Setting<SleepTimerPreference> = sleepTimerPreferenceSetting,
+    sleepTimerPreference: Setting<SleepTimerPreference> = sleepTimerPreferenceStore,
     gridMode: Setting<GridMode> = Setting(GridMode.FOLLOW_DEVICE),
   ) {
     SettingsUserProperties(
         analytics = analytics,
         scope = backgroundScope,
-        themeModeSetting = ThemeModeSetting(themeMode),
-        pureBlackSetting = PureBlackSetting(pureBlack),
-        themeColorSchemeSetting = ThemeColorSchemeSetting(themeColorScheme),
-        coverColorsSetting = CoverColorsSetting(coverColors),
-        seekTimeSetting = SeekTimeSetting(seekTimeSetting),
-        autoRewindSetting = AutoRewindSetting(autoRewindSetting),
-        lockScreenSliderSetting = LockScreenSliderSetting(lockScreenSlider),
-        sleepTimerPreferenceSetting = SleepTimerPreferenceSetting(sleepTimerPreference),
-        gridModeSetting = GridModeSetting(gridMode),
+        themeModeStore = ThemeModeStore(themeMode),
+        pureBlackStore = PureBlackStore(pureBlack),
+        themeColorSchemeStore = ThemeColorSchemeStore(themeColorScheme),
+        coverColorsStore = CoverColorsStore(coverColors),
+        seekTimeStore = SeekTimeStore(seekTime),
+        autoRewindAmountStore = AutoRewindAmountStore(autoRewindAmount),
+        lockScreenSliderStore = LockScreenSliderStore(lockScreenSlider),
+        sleepTimerPreferenceStore = SleepTimerPreferenceStore(sleepTimerPreference),
+        gridModeStore = GridModeStore(gridMode),
       )
       .onAppStart(ApplicationProvider.getApplicationContext())
     runCurrent()
   }
 
-  @Test
-  fun `the app reports the initial settings once`() = scope.runTest {
-    startTheApp()
+  private suspend fun <T> defaultOf(store: Setting<T>): Setting<T> = Setting(store.data.first())
 
-    verify(exactly = 1) {
-      analytics.setUserProperty("theme", "follow_system")
-      analytics.setUserProperty("pure_black", "off")
-      analytics.setUserProperty("color_scheme", "voice_blue")
-      analytics.setUserProperty("cover_colors", "on")
-      analytics.setUserProperty("skip_amount", "20")
-      analytics.setUserProperty("auto_rewind", "2")
-      analytics.setUserProperty("lock_screen_slider", "on")
-      analytics.setUserProperty("auto_sleep_timer", "off")
-      analytics.setUserProperty("library_layout", "follow_device")
+  @Test
+  fun `never opened settings, start the app, settings reported with their defaults`() =
+    scope.runTest {
+      val application: Application = ApplicationProvider.getApplicationContext()
+      val sharedPreferences = application.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+      val factory = DataStoreSettingFactory(Json.Default, application)
+
+      startTheApp(
+        themeMode = defaultOf(ThemeModeStore(factory, application, sharedPreferences)),
+        pureBlack = defaultOf(PureBlackStore(factory)),
+        themeColorScheme = defaultOf(ThemeColorSchemeStore(factory)),
+        coverColors = defaultOf(CoverColorsStore(factory)),
+        seekTime = defaultOf(SeekTimeStore(factory, sharedPreferences)),
+        autoRewindAmount = defaultOf(AutoRewindAmountStore(factory, sharedPreferences)),
+        lockScreenSlider = defaultOf(LockScreenSliderStore(factory)),
+        sleepTimerPreference = defaultOf(SleepTimerPreferenceStore(factory)),
+        gridMode = defaultOf(GridModeStore(factory, sharedPreferences)),
+      )
+
+      verify(exactly = 1) {
+        analytics.setUserProperty("theme", "follow_system")
+        analytics.setUserProperty("pure_black", "off")
+        analytics.setUserProperty("color_scheme", "voice_blue")
+        analytics.setUserProperty("cover_colors", "on")
+        analytics.setUserProperty("skip_amount", "20")
+        analytics.setUserProperty("auto_rewind", "2")
+        analytics.setUserProperty("lock_screen_slider", "on")
+        analytics.setUserProperty("auto_sleep_timer", "off")
+        analytics.setUserProperty("library_layout", "follow_device")
+      }
+      verify(exactly = 9) { analytics.setUserProperty(any(), any()) }
     }
-    verify(exactly = 9) { analytics.setUserProperty(any(), any()) }
-  }
-
-  @Test
-  fun `the app waits for the saved theme before reporting it`() = scope.runTest {
-    val theme = MutableStateFlow<ThemeMode?>(null)
-    startTheApp(themeMode = mockk { every { flow } returns theme })
-    verify(exactly = 0) { analytics.setUserProperty("theme", any()) }
-
-    theme.value = ThemeMode.Dark
-    runCurrent()
-
-    assertEquals(listOf("dark"), reported("theme"))
-  }
 
   @Test
   fun `settings, turn on pure black, pure black reported as on`() = scope.runTest {
     startTheApp()
 
-    pureBlackSetting.value = true
+    pureBlackStore.updateData { true }
     runCurrent()
 
     verify(exactly = 1) { analytics.setUserProperty("pure_black", "on") }
@@ -113,7 +120,7 @@ class SettingsUserPropertiesTest {
   fun `settings, change auto rewind to off, auto rewind reported as off`() = scope.runTest {
     startTheApp()
 
-    autoRewind.value = 0.seconds
+    autoRewindAmountStore.updateData { 0.seconds }
     runCurrent()
 
     verify(exactly = 1) { analytics.setUserProperty("auto_rewind", "0") }
@@ -124,15 +131,14 @@ class SettingsUserPropertiesTest {
     scope.runTest {
       startTheApp()
 
-      sleepTimerPreferenceSetting.value =
-        sleepTimerPreferenceSetting.value.copy(autoSleepTimerEnabled = true)
+      sleepTimerPreferenceStore.updateData { it.copy(autoSleepTimerEnabled = true) }
       runCurrent()
-      val current = sleepTimerPreferenceSetting.value
-      sleepTimerPreferenceSetting.value =
-        current.copy(
-          autoSleepStartTime = current.autoSleepStartTime.plusHours(1),
+      sleepTimerPreferenceStore.updateData {
+        it.copy(
+          autoSleepStartTime = it.autoSleepStartTime.plusHours(1),
           autoSleepDuration = 30.minutes,
         )
+      }
       runCurrent()
 
       verify(exactly = 1) { analytics.setUserProperty("auto_sleep_timer", "on") }
@@ -150,9 +156,9 @@ class SettingsUserPropertiesTest {
     val themeMode = Setting(ThemeMode.FollowSystem)
     startTheApp(themeMode = themeMode)
 
-    themeMode.value = ThemeMode.Light
+    themeMode.updateData { ThemeMode.Light }
     runCurrent()
-    themeMode.value = ThemeMode.Dark
+    themeMode.updateData { ThemeMode.Dark }
     runCurrent()
 
     assertEquals(expected = listOf("follow_system", "light", "dark"), actual = reported("theme"))
@@ -172,7 +178,7 @@ class SettingsUserPropertiesTest {
         ThemeColorScheme.Sunset,
       )
       .forEach { scheme ->
-        themeColorScheme.value = scheme
+        themeColorScheme.updateData { scheme }
         runCurrent()
       }
 
@@ -187,9 +193,9 @@ class SettingsUserPropertiesTest {
     val gridMode = Setting(GridMode.FOLLOW_DEVICE)
     startTheApp(gridMode = gridMode)
 
-    gridMode.value = GridMode.LIST
+    gridMode.updateData { GridMode.LIST }
     runCurrent()
-    gridMode.value = GridMode.GRID
+    gridMode.updateData { GridMode.GRID }
     runCurrent()
 
     assertEquals(
@@ -205,11 +211,10 @@ class SettingsUserPropertiesTest {
       val lockScreenSlider = Setting(false)
       startTheApp(coverColors = coverColors, lockScreenSlider = lockScreenSlider)
 
-      pureBlackSetting.value = true
-      coverColors.value = true
-      lockScreenSlider.value = true
-      sleepTimerPreferenceSetting.value =
-        sleepTimerPreferenceSetting.value.copy(autoSleepTimerEnabled = true)
+      pureBlackStore.updateData { true }
+      coverColors.updateData { true }
+      lockScreenSlider.updateData { true }
+      sleepTimerPreferenceStore.updateData { it.copy(autoSleepTimerEnabled = true) }
       runCurrent()
 
       listOf("pure_black", "cover_colors", "lock_screen_slider", "auto_sleep_timer").forEach {

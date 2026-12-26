@@ -35,6 +35,7 @@ import voice.core.data.folders.FolderType
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.data.syncKey
+import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.RemotePosition
@@ -42,7 +43,6 @@ import voice.core.playback.RemotePositionResult
 import voice.core.playback.RemoteProgressImpl
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.scanner.MediaScanTrigger
-import voice.core.settings.LastPlaybackSpeedSetting
 import voice.core.settings.Setting
 
 @RunWith(AndroidJUnit4::class)
@@ -57,7 +57,7 @@ class FolderSyncTest {
     mockk<LoadedBookProgress> {
       coEvery { applyIfLoaded(any()) } returns null
     }
-  private val currentBookStore = MemoryStore<BookId?>(null)
+  private val currentBookStore = Setting<BookId?>(null)
   private val scannerActive = MutableStateFlow(false)
   private val mediaScanTrigger =
     mockk<MediaScanTrigger> {
@@ -1222,13 +1222,11 @@ class FolderSyncTest {
           repo,
           coordinator,
           loadedProgress,
-          LastPlaybackSpeedSetting(Setting(1.25F)),
+          LastPlaybackSpeedStore(Setting(1.25F)),
         ),
       mediaScanTrigger = mediaScanTrigger,
       currentBookStore =
-        CurrentBookStore(currentBookStore.data, currentBookStore::updateData) {
-          repo.get(it)?.content?.isActive == true
-        },
+        CurrentBookStore(currentBookStore) { repo.get(it)?.content?.isActive == true },
       clock =
         object : Clock {
           override fun now(): Instant = Instant.fromEpochMilliseconds(NOW)
