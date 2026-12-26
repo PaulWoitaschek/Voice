@@ -222,6 +222,20 @@ class ChapterMarkPlayerTest {
   }
 
   @Test
+  fun `next and previous follow seeking even with files before and after the current file`() {
+    book = book(List(3) { chapter(20_000) })
+    player.setMediaItems(mediaItemProvider.playbackItems(book), 1, 5_000)
+    player.prepare()
+    assertTrue(exoPlayer.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM))
+    assertTrue(exoPlayer.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM))
+    assertFalse(player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
+    assertTrue(nextAndPrevious.none(player::isCommandAvailable))
+
+    TestPlayerRunHelper.runUntilPlaybackState(exoPlayer, Player.STATE_READY)
+    assertTrue(nextAndPrevious.all(player::isCommandAvailable))
+  }
+
+  @Test
   fun `keeps next and previous available in the first and the last chapter`() {
     setBook(listOf(singleFileWithThreeMarks()))
 

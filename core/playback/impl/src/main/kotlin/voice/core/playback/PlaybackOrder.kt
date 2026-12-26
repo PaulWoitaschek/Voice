@@ -7,7 +7,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import voice.core.data.Book
@@ -136,61 +135,5 @@ internal class PlaybackOrder(private val scope: CoroutineScope) {
     } finally {
       operations -= operation
     }
-  }
-}
-
-internal class PendingSeeks(private val scope: CoroutineScope) {
-  private var rewind: Job? = null
-  private var restart: Job? = null
-  private var generation = 0
-
-  var count = 0
-    private set
-
-  fun clear() {
-    generation++
-    count = 0
-    jump()
-  }
-
-  fun playOrPause() {
-    restart?.cancel()
-  }
-
-  fun defaultPosition() {
-    rewind?.cancel()
-  }
-
-  fun jump() {
-    rewind?.cancel()
-    restart?.cancel()
-  }
-
-  fun <T> autoRewind(read: suspend () -> T, seek: (T) -> Unit) {
-    rewind?.cancel()
-    rewind = launchSeek(CoroutineStart.DEFAULT, read, seek)
-  }
-
-  fun <T> restart(read: suspend () -> T, seek: (T) -> Unit) {
-    restart = launchSeek(CoroutineStart.UNDISPATCHED, read, seek)
-  }
-
-  @IgnorableReturnValue
-  fun <T> launchSkip(read: suspend () -> T, seek: (T) -> Unit): Job {
-    jump()
-    return launchSeek(CoroutineStart.UNDISPATCHED, read, seek)
-  }
-
-  private fun <T> launchSeek(start: CoroutineStart, read: suspend () -> T, seek: (T) -> Unit): Job {
-    val playlist = generation
-    count++
-    val job =
-      scope.launch(start = start) {
-        val value = read()
-        if (isActive && playlist == generation) seek(value)
-      }
-    // order: A jump can cancel the rewind before its coroutine starts.
-    job.invokeOnCompletion { if (playlist == generation) count-- }
-    return job
   }
 }

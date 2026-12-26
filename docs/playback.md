@@ -42,7 +42,8 @@ Commands that only need the loaded player can use it without connecting.
 
 [`PlaybackOrder`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackOrder.kt)
 orders commands and writes by book. The app owns the writes across service restarts.
-Each player owns its pending seeks. Replacing the playlist invalidates them even for the same book.
+The player can still have a scheduled rewind or wait for the latest book before restarting playback.
+Replacing the playlist cancels both, even for the same book.
 
 | When this happens | What happens to earlier work |
 | --- | --- |
@@ -55,6 +56,8 @@ Commands that need a connection run in order for the same book.
 Check the selection, service and target again after waiting. A lost connection can require another tap.
 
 Headsets, cars and notifications send standard commands through the media session.
+Offer Next and Previous only when Media3 allows seeking in the current file.
+Ignore earlier presses. Keep both commands available in the first and last chapters when seeking works.
 [`LibrarySessionCallback`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/LibrarySessionCallback.kt)
 handles requests for books, chapter marks, search results and resumption.
 [`VoicePlayer`](../core/playback/impl/src/main/kotlin/voice/core/playback/player/VoicePlayer.kt)
@@ -63,10 +66,16 @@ Pass the source to history and statistics together. A second command can change 
 
 ### Loads and jumps
 
+Voice starts loading all stores in parallel at startup. Play can start before the intervals load.
+A skip reads the interval when the command arrives. A first read can block until the setting loads.
+If the read fails, Voice uses the default and retries on the next access.
+After a successful read, commands use the value in memory. Each successful save updates it immediately.
+A skip cannot move the player after a later bookmark jump.
+
 Wait for any active import, register the load and wait for earlier writes to this book.
 Save the default speed if necessary. Read the active book again and build the playlist once with its settings.
 Use [`PlaybackFacts`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackFacts.kt)
-to decide whether the player needs preparation. A skip can wait for the command to become available.
+to decide whether the player needs preparation. App and widget skips can wait for the command to become available.
 
 Voice stores a book ID, a file ID (`ChapterId`) and milliseconds in that file.
 [`PlaybackItems`](../core/playback/impl/src/main/kotlin/voice/core/playback/session/PlaybackItems.kt)
@@ -287,7 +296,8 @@ Use [`FileChangePlayback`](../core/playback/api/src/main/kotlin/voice/core/playb
 when files move or change. Discover files outside the lock. Defer changes during playback, loads or pending seeks.
 Retry after pause. Save the paused position before replacing files. A failed save keeps the old playlist.
 After success, discard old readings, clear stale undo targets and reload or unload the affected player.
-Resolve delayed headset commands against the replacement.
+Apply headset commands accepted during the save to the replacement in order.
+Each accepted skip keeps its interval. A later jump or playlist change cancels pending skips.
 
 - The [scanner](../core/scanner/src/main/kotlin/voice/core/scanner/ProgressCarryOver.kt)
   matches documents or ordered file names and sizes. Only one copy can claim a file.

@@ -246,19 +246,15 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
    * platform: Repeat and shuffle would be applied to the files of the wrapped player, so they would
    * act on whole files instead of on the chapters we present.
    *
-   * Next and previous stay available in the first and the last chapter, because [VoicePlayer] turns
-   * them into skips, and headsets and cars only send them while they are available.
+   * Headsets use Next and Previous to skip, even in the last and first chapters.
    */
   private fun State.withPresentedCommands(): State {
     val commands =
       availableCommands.buildUpon().removeAll(COMMAND_SET_REPEAT_MODE, COMMAND_SET_SHUFFLE_MODE)
-    if (!timeline.isEmpty) {
-      commands.addAll(
-        COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-        COMMAND_SEEK_TO_PREVIOUS,
-        COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-        COMMAND_SEEK_TO_NEXT,
-      )
+    if (availableCommands.contains(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) {
+      commands.addAll(*skipCommands)
+    } else {
+      commands.removeAll(*skipCommands)
     }
     return buildUpon().setAvailableCommands(commands.build()).build()
   }
@@ -364,6 +360,14 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     return super.handleRelease()
   }
 }
+
+private val skipCommands =
+  intArrayOf(
+    Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+    Player.COMMAND_SEEK_TO_PREVIOUS,
+    Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+    Player.COMMAND_SEEK_TO_NEXT,
+  )
 
 // platform: More than the audio ExoPlayer processes ahead of what plays, even at the highest speed.
 private const val CHAPTER_ENDING_MS = 5_000L

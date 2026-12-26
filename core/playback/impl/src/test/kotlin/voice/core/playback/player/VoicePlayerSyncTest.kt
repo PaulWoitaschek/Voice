@@ -19,7 +19,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -27,18 +26,19 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.robolectric.Shadows.shadowOf
+import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.ListeningEvent
 import voice.core.data.MarkData
+import voice.core.playback.FileChangeResult
 import voice.core.playback.MediaControllerConnection
 import voice.core.playback.RemotePositionResult
 import voice.core.playback.history.CommandSource
@@ -230,27 +230,33 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a delayed skip does not block sync or move the next book`() = scope.runTest {
-    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
-    player.prepare()
-    awaitReady()
-    val delay = CompletableDeferred<Duration>()
-    every { seekTimeStore.data } returns flow { emit(delay.await()) }
-    every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
-    player.seekToNext()
-    runCurrent()
-    assertEquals(1, player.pendingSeeks)
-    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = BookId("second"))
-    player.prepare()
-    awaitReady()
-    player.shouldHavePosition(0, 30_000)
-    withAppController {
-      val result = loadedProgress.applyIfLoaded(currentBook.remoteJump())
-      delay.complete(20.seconds)
-      runCurrent()
-      assertEquals(RemotePositionResult.Applied, result)
-      assertEquals(0, player.pendingSeeks)
+  fun `a headset skip blocks a stale import and lets the next book sync`() = scope.runTest {
+    withPausedBook { _, book ->
+      seekTimeStore.updateData { 20.seconds }
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      player.seekToNext()
+      assertEquals(20_000L, player.currentPosition)
+      every { commandSourceResolver.current() } returns null
+      assertEquals(
+        RemotePositionResult.LocalChange,
+        loadedProgress.applyIfLoaded(book.remoteJump()),
+      )
+      player.shouldHavePosition(0, 20_000)
+      assertEquals(20_000L, currentBook.position)
+      assertEquals(ListeningEvent.Source.Headset, historyEvents.single().source)
+
+      setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = BookId("second"))
+      player.prepare()
+      awaitReady()
+      player.shouldHavePosition(0, 30_000)
+      assertEquals(
+        RemotePositionResult.Applied,
+        loadedProgress.applyIfLoaded(currentBook.remoteJump()),
+      )
       player.shouldHavePosition(1, 20_000)
+      assertEquals(80_000L, currentBook.position)
+      assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.last().source)
     }
   }
 
@@ -637,49 +643,69 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a pending headset skip protects a paused book after the app disconnects`() = scope.runTest {
-    withPausedBook { _, book ->
-      val delay = CompletableDeferred<Duration>()
-      every { seekTimeStore.data } returns flow { emit(delay.await()) }
-      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
-      player.seekToNext()
+  fun `sync and file changes wait for a headset restart of a finished book`() = scope.runTest {
+    withAppController {
+      finishBook()
       runCurrent()
-      assertEquals(
-        RemotePositionResult.LocalChange,
-        loadedProgress.applyIfLoaded(book.remoteJump()),
-      )
-      delay.complete(20.seconds)
+      val finished = currentBook
+      assertEquals(BookCategory.FINISHED, finished.content.status)
+      val read = CompletableDeferred<Book>()
+      coEvery { repository.get(bookId) } coAnswers { read.await() } andThen finished
+      playFromOutside(ListeningEvent.Source.Headset)
+      try {
+        assertPendingSeekBlocksChanges()
+        assertEquals(finished, currentBook)
+        assertTrue(historyEvents.isEmpty())
+      } finally {
+        read.complete(finished)
+      }
       runCurrent()
-      player.shouldHavePosition(0, 20_000)
-      assertEquals(1F, player.playbackParameters.speed)
+      assertFalse(player.hasPendingSeek)
+      assertTrue(player.playWhenReady)
+      assertEquals(0, player.currentMediaItemIndex)
+      assertEquals(0L, currentBook.position)
+      assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
       assertEquals(ListeningEvent.Source.Headset, historyEvents.single().source)
     }
   }
 
   @Test
-  fun `a pause blocks sync only until automatic rewind finishes`() = scope.runTest {
+  fun `sync and file changes wait for the automatic rewind after pause`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
     player.prepare()
     awaitReady()
-    withAppController { _ ->
-      val delay = CompletableDeferred<Duration>()
-      every { autoRewindAmountStore.data } returns flow { emit(delay.await()) }
-      player.play()
-      player.pause()
+    withAppController {
+      autoRewindAmountStore.updateData { 5.seconds }
+      withContext(Dispatchers.Main.immediate) {
+        player.play()
+        player.pause()
+        assertPendingSeekBlocksChanges()
+        assertEquals(15_000L, player.currentPosition)
+      }
       runCurrent()
-      assertEquals(
-        RemotePositionResult.LocalChange,
-        loadedProgress.applyIfLoaded(currentBook.remoteJump()),
-      )
-      delay.complete(5.seconds)
-      runCurrent()
+      assertFalse(player.hasPendingSeek)
       player.shouldHavePosition(0, 10_000)
+      assertEquals(10_000L, currentBook.position)
       assertEquals(
         RemotePositionResult.Applied,
         loadedProgress.applyIfLoaded(currentBook.remoteJump()),
       )
       player.shouldHavePosition(1, 20_000)
+      assertFalse(player.playWhenReady)
+      assertEquals(ListeningEvent.Source.OtherDevice, historyEvents.single().source)
     }
+  }
+
+  private suspend fun assertPendingSeekBlocksChanges() {
+    assertTrue(player.hasPendingSeek)
+    assertEquals(
+      RemotePositionResult.LocalChange,
+      loadedProgress.applyIfLoaded(currentBook.remoteJump()),
+    )
+    assertEquals(
+      FileChangeResult.Deferred,
+      coordinator.changeFiles(setOf(bookId)) { fail("Unexpected file change") },
+    )
   }
 
   @Test
