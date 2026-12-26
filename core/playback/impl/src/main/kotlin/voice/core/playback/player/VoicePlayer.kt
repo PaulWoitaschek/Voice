@@ -147,7 +147,7 @@ class VoicePlayer(
   // although the player may still want to play.
   private var stopped = false
 
-  private val stoppedListener =
+  private val playbackStateListener =
     object : Player.Listener {
       override fun onPlaybackStateChanged(playbackState: Int) {
         when (playbackState) {
@@ -157,12 +157,18 @@ class VoicePlayer(
           STATE_BUFFERING -> Unit
         }
       }
+
+      override fun onEvents(player: Player, events: Player.Events) {
+        while (bufferedSkips.isNotEmpty() && scope.isActive && !waitingForSeekCommand()) {
+          bufferedSkips.removeFirst().invoke()
+        }
+      }
     }
 
   init {
     player.addListener(endOfChapterSleepTimerListener)
     player.addListener(autoRewindListener)
-    player.addListener(stoppedListener)
+    player.addListener(playbackStateListener)
     // platform: ExoPlayer adds skipped silence to the position as soon as it processes it, while
     // the audio before it still
     // plays. So the position would reach the end of the chapter, and the sleep timer would pause,
@@ -201,13 +207,11 @@ class VoicePlayer(
   private fun externalSkip(type: ListeningEvent.Type) {
     val source = commandSourceResolver.current()
     val skipAmount = seekTimeStore.value
-    val seekable =
-      fileCommands != null && player.isCommandAvailable(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
-    afterReplacement { skip(type, source, skipAmount, useIndex = it != null && seekable) }
+    afterReplacement { skip(type, source, skipAmount) }
   }
 
   internal fun skipFrom(type: ListeningEvent.Type, source: ListeningEvent.Source) =
-    skip(type, CommandSource(source), seekTimeStore.value, useIndex = false)
+    skip(type, CommandSource(source), seekTimeStore.value)
 
   // order: Headset commands can reach Media3 while Room commits the replacement.
   private var fileCommands: MutableList<(Book?) -> Unit>? = null
@@ -245,11 +249,15 @@ class VoicePlayer(
     }
   }
 
+  private val bufferedSkips = ArrayDeque<() -> Unit>()
   private var pendingRewind: Job? = null
   private var pendingRestart: Job? = null
 
   internal val hasPendingSeek: Boolean
-    get() = pendingRewind?.isActive == true || pendingRestart?.isActive == true
+    get() =
+      bufferedSkips.isNotEmpty() ||
+        pendingRewind?.isActive == true ||
+        pendingRestart?.isActive == true
 
   private var restartOnPlay: BookId? = null
 
@@ -258,19 +266,37 @@ class VoicePlayer(
   }
 
   internal fun cancelPendingSeeks() {
+    bufferedSkips.clear()
     pendingRewind?.cancel()
     pendingRestart?.cancel()
   }
+
+  // platform: Media3 can expose Next before it knows whether the file allows seeking.
+  private fun waitingForSeekCommand() =
+    playbackState == STATE_BUFFERING &&
+      !player.isCommandAvailable(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
 
   private fun skip(
     type: ListeningEvent.Type,
     source: CommandSource?,
     skipAmount: Duration,
-    useIndex: Boolean,
   ) {
-    cancelPendingSeeks()
+    pendingRewind?.cancel()
+    pendingRestart?.cancel()
     positionUpdater.localCommand()
     restartOnPlay = null
+    if (bufferedSkips.isNotEmpty() || waitingForSeekCommand()) {
+      bufferedSkips += { applySkip(type, source, skipAmount) }
+    } else {
+      applySkip(type, source, skipAmount)
+    }
+  }
+
+  private fun applySkip(
+    type: ListeningEvent.Type,
+    source: CommandSource?,
+    skipAmount: Duration,
+  ) {
     recordCommand(source, type, player.playbackPosition())
     val facts = player.playbackFacts()
     if (facts.actionFor(type) == PlaybackAction.Pause) player.pause()
@@ -288,9 +314,6 @@ class VoicePlayer(
     if (newPosition >= duration) {
       val (index, time) = player.nextChapterTarget() ?: return
       player.seekTo(index, time)
-    } else if (useIndex) {
-      // platform: Media3 disables the current-item seek while the replacement playlist buffers.
-      player.seekTo(player.currentMediaItemIndex, newPosition.inWholeMilliseconds)
     } else {
       player.seekTo(newPosition.inWholeMilliseconds)
     }
@@ -331,6 +354,7 @@ class VoicePlayer(
       player.playbackFacts().actionFor(ListeningEvent.Type.Play, stopped) != PlaybackAction.Restart
     ) {
       pendingRewind?.cancel()
+      bufferedSkips.clear()
       if (fileCommands == null) super.seekToDefaultPosition() else seekTo(0L)
     }
   }

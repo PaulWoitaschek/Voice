@@ -19,14 +19,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.test.TestScope
@@ -170,11 +168,8 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `cold Play can start while both intervals are still loading`() = scope.runTest {
+  fun `cold Play starts without reading either interval`() = scope.runTest {
     currentBook = book(oneChapter(), bookId)
-    val read = CompletableDeferred<Duration>()
-    every { seekTimeStore.data } returns flow { emit(read.await()) }
-    every { autoRewindAmountStore.data } returns flow { emit(read.await()) }
 
     withAppController { app ->
       app.playBook(bookId)
@@ -183,6 +178,12 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       runControllerCommands()
       assertTrue(player.playWhenReady)
       assertEquals(ListeningEvent.Type.Play, historyEvents.single().type)
+      verify(exactly = 0) {
+        val _ = seekTimeStore.value
+        val _ = autoRewindAmountStore.value
+        val _ = seekTimeStore.data
+        val _ = autoRewindAmountStore.data
+      }
     }
   }
 
@@ -377,6 +378,22 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `a skip while the file buffers cannot move a different book`() = scope.runTest {
+    setMediaItems(twoChaptersOfAMinute())
+    player.prepare()
+    player.seekToNext()
+    assertTrue(player.hasPendingSeek)
+
+    val other = BookId("other")
+    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 30_000, bookId = other)
+    player.prepare()
+    awaitSkip()
+    assertFalse(player.hasPendingSeek)
+    assertEquals(other, player.currentBookId())
+    player.shouldHavePosition(0, 30_000)
+  }
+
+  @Test
   fun `a new playlist for the same book cancels a headset restart`() = replaceDuringRestart(bookId)
 
   @Test fun `switching books cancels a headset restart`() = replaceDuringRestart(BookId("other"))
@@ -524,6 +541,75 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         assertFalse(player.playWhenReady)
       }
     }
+
+  @Test
+  fun `a second headset skip while the changed files buffer adds its own interval`() =
+    scope.runTest {
+      withPausedBook { _, book ->
+        every { commandSourceResolver.current() } returns
+          CommandSource(ListeningEvent.Source.Headset)
+        seekTimeStore.updateData { 10.seconds }
+        val result =
+          coordinator.changeFiles(setOf(book.id)) {
+            player.seekToNext()
+            currentBook = book.update {
+              it.copy(status = BookCategory.CURRENT, positionInChapter = 5_000)
+            }
+            true
+          }
+        assertEquals(FileChangeResult.Saved, result)
+        player.seekToNext()
+        awaitSkip()
+        player.shouldHavePosition(0, 25_000)
+        assertEquals(25_000L, currentBook.position)
+        assertEquals(listOf(5_000L, 15_000L), historyEvents.map { it.time })
+        assertFalse(player.hasPendingSeek)
+      }
+    }
+
+  @Test
+  fun `a headset skip while saving respects an unseekable replacement`() = scope.runTest {
+    withPausedBook { _, book ->
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      seekTimeStore.updateData { 10.seconds }
+      val result =
+        coordinator.changeFiles(setOf(book.id)) {
+          player.seekToNext()
+          seekable = false
+          currentBook = book.update {
+            it.copy(status = BookCategory.CURRENT, positionInChapter = 5_000)
+          }
+          true
+        }
+      assertEquals(FileChangeResult.Saved, result)
+      awaitSkip()
+      assertFalse(player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
+      player.shouldHavePosition(0, 5_000)
+      assertEquals(5_000L, currentBook.position)
+    }
+  }
+
+  @Test
+  fun `a bookmark supersedes a headset skip before the new file allows seeking`() = scope.runTest {
+    withPausedBook { app, book ->
+      every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
+      val result =
+        coordinator.changeFiles(setOf(book.id)) {
+          player.seekToNext()
+          true
+        }
+      assertEquals(FileChangeResult.Saved, result)
+      assertTrue(player.hasPendingSeek)
+      every { commandSourceResolver.current() } returns null
+      app.jumpToBookmark(book.id, 15_000, book.chapters.last().id)
+      runCurrent()
+      assertFalse(player.hasPendingSeek)
+      awaitSkip()
+      player.shouldHavePosition(1, 15_000)
+      assertEquals(75_000L, currentBook.position)
+      assertFalse(player.playWhenReady)
+    }
+  }
 
   @Test
   fun `a direct seek during replacement follows the chapter through new marks`() = scope.runTest {
