@@ -150,6 +150,7 @@ class VoicePlayer(
   private val playbackStateListener =
     object : Player.Listener {
       override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == STATE_IDLE) bufferedSkips.clear()
         when (playbackState) {
           STATE_ENDED,
           STATE_IDLE -> stopped = true
@@ -285,7 +286,7 @@ class VoicePlayer(
     pendingRestart?.cancel()
     positionUpdater.localCommand()
     restartOnPlay = null
-    if (bufferedSkips.isNotEmpty() || waitingForSeekCommand()) {
+    if (bufferedSkips.isNotEmpty()) {
       bufferedSkips += { applySkip(type, source, skipAmount) }
     } else {
       applySkip(type, source, skipAmount)
@@ -303,19 +304,24 @@ class VoicePlayer(
     if (facts.failed) player.prepare()
     if (type == ListeningEvent.Type.SkipBack) {
       player.seekBackBy(skipAmount, crossMediaItems = true)
-      return
+    } else {
+      skipForwardBy(skipAmount)
     }
+  }
 
+  private fun skipForwardBy(skipAmount: Duration) {
     val currentPosition =
       player.currentPosition.takeUnless { it == C.TIME_UNSET }?.milliseconds?.coerceAtLeast(ZERO)
         ?: return
     val newPosition = currentPosition + skipAmount
     val duration = player.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: return
-    if (newPosition >= duration) {
-      val (index, time) = player.nextChapterTarget() ?: return
-      player.seekTo(index, time)
-    } else {
-      player.seekTo(newPosition.inWholeMilliseconds)
+    val (index, time) =
+      if (newPosition >= duration) player.nextChapterTarget() ?: return
+      else player.currentMediaItemIndex to newPosition.inWholeMilliseconds
+    when {
+      index != player.currentMediaItemIndex -> player.seekTo(index, time)
+      waitingForSeekCommand() -> bufferedSkips += { skipForwardBy(skipAmount) }
+      else -> player.seekTo(time)
     }
   }
 

@@ -6,6 +6,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.session.MediaController
+import androidx.media3.test.utils.FakeMediaSource
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -378,6 +379,31 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `a skip cannot retry a stream that failed before it allowed seeking`() = scope.runTest {
+    setMediaItems(oneChapter(), positionInChapter = 5_000)
+    val item = requireNotNull(internalPlayer.currentMediaItem)
+    val source =
+      object : FakeMediaSource() {
+        override fun getMediaItem() = item
+
+        override fun maybeThrowSourceInfoRefreshError() {
+          throw FileNotFoundException()
+        }
+      }
+    source.setAllowPreparation(false)
+    internalPlayer.setMediaSource(source, 5_000)
+    player.prepare()
+    player.seekToNext()
+    player.seekToNext()
+    assertTrue(player.hasPendingSeek)
+    val _ = TestPlayerRunHelper.advance(player).untilPlayerError()
+    runControllerCommands()
+    assertFalse(player.hasPendingSeek)
+    assertEquals(Player.STATE_IDLE, player.playbackState)
+    player.shouldHavePosition(0, 5_000)
+  }
+
+  @Test
   fun `a skip while the file buffers cannot move a different book`() = scope.runTest {
     setMediaItems(twoChaptersOfAMinute())
     player.prepare()
@@ -568,26 +594,66 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     }
 
   @Test
-  fun `a headset skip while saving respects an unseekable replacement`() = scope.runTest {
+  fun `a headset skip while saving respects an unseekable replacement`() =
+    skipOnUnseekableReplacement(chapter = 0, position = 5_000)
+
+  @Test
+  fun `Next cannot finish an unseekable replacement`() =
+    skipOnUnseekableReplacement(chapter = 1, position = 55_000)
+
+  private fun skipOnUnseekableReplacement(chapter: Int, position: Long) = scope.runTest {
     withPausedBook { _, book ->
       every { commandSourceResolver.current() } returns CommandSource(ListeningEvent.Source.Headset)
       seekTimeStore.updateData { 10.seconds }
+      val replacement = book.update {
+        it.copy(
+          status = BookCategory.CURRENT,
+          currentChapter = book.chapters[chapter].id,
+          positionInChapter = position,
+        )
+      }
       val result =
         coordinator.changeFiles(setOf(book.id)) {
           player.seekToNext()
           seekable = false
-          currentBook = book.update {
-            it.copy(status = BookCategory.CURRENT, positionInChapter = 5_000)
-          }
+          currentBook = replacement
           true
         }
       assertEquals(FileChangeResult.Saved, result)
       awaitSkip()
       assertFalse(player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))
-      player.shouldHavePosition(0, 5_000)
-      assertEquals(5_000L, currentBook.position)
+      player.shouldHavePosition(chapter, position)
+      assertEquals(replacement.position, currentBook.position)
     }
   }
+
+  @Test
+  fun `Next across chapters before Pause keeps the start of the new chapter during buffering`() =
+    scope.runTest {
+      setMediaItems(twoChaptersOfAMinute(), positionInChapter = 41_000)
+      seekTimeStore.updateData { 20.seconds }
+      player.prepare()
+      player.play()
+      player.seekToNext()
+      player.pause()
+      runCurrent()
+      awaitSkip()
+      player.shouldHavePosition(1, 0)
+      assertFalse(player.playWhenReady)
+    }
+
+  @Test
+  fun `Previous before Play at the end of a loading book starts within the last chapter`() =
+    scope.runTest {
+      val chapters = twoChaptersOfAMinute()
+      setMediaItems(chapters, currentChapter = chapters[1], positionInChapter = 60_000)
+      player.prepare()
+      player.seekToPrevious()
+      Util.handlePlayButtonAction(player)
+      player.shouldHavePosition(1, 57_999)
+      awaitReady()
+      assertTrue(player.playWhenReady)
+    }
 
   @Test
   fun `a bookmark supersedes a headset skip before the new file allows seeking`() = scope.runTest {
