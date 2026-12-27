@@ -80,6 +80,8 @@ private fun Context.open(intent: Intent) {
     startActivity(intent)
   } catch (e: ActivityNotFoundException) {
     Logger.w(e, "Nothing can open ${intent.action}")
+  } catch (_: SecurityException) {
+    Logger.w("Android denied opening a review or feedback link")
   }
 }
 
