@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,7 +45,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.uuid.Uuid
 import voice.core.data.BookId
 import voice.core.freebooks.FreeBookChapter
 import voice.core.freebooks.RssCatalog
@@ -78,18 +77,28 @@ import voice.features.folderPicker.selectType.BookInitial
 import voice.features.folderPicker.selectType.ReviewItemModifier
 import voice.features.folderPicker.selectType.formatDuration
 
-private sealed class Page {
-  val key = Uuid.random().toString()
+internal sealed class RssPage {
+  val listState = LazyListState()
 
-  class Search(val picking: Boolean) : Page() {
+  class Search(val picking: Boolean) : RssPage() {
     var query by mutableStateOf("")
   }
 
-  class Story(val books: List<RssStory>, val fromPicker: Boolean = false) : Page()
+  class Story(val books: List<RssStory>, val fromPicker: Boolean = false) : RssPage() {
+    var season by mutableStateOf(books.singleOrNull()?.takeIf { fromPicker })
+      private set
 
-  class Destination : Page()
+    var follow by mutableStateOf<Boolean?>(null)
 
-  class Edit(val target: BookId?) : Page()
+    fun select(story: RssStory?) {
+      if (season != story) follow = null
+      season = story
+    }
+  }
+
+  class Destination : RssPage()
+
+  class Edit(val target: BookId?) : RssPage()
 }
 
 @Composable
@@ -106,38 +115,25 @@ internal fun RssReview(
   val feed = catalog.feed
   val stories = remember(catalog) { feed.stories(catalog.owners.keys) }
   val groups = remember(stories) { stories.groupBy { it.series ?: it }.values.toList() }
-  var path by
-    retain(catalog, appendTo) {
-      val first =
-        when {
-          appendTo != null -> Page.Search(picking = true)
-          groups.size == 1 -> Page.Story(groups.single())
-          else -> Page.Search(picking = false)
-        }
-      mutableStateOf(listOf<Page>(first))
-    }
+  val first =
+    if (appendTo == null && groups.size == 1) retain(catalog) { RssPage.Story(groups.single()) }
+    else retain(feed.url, appendTo) { RssPage.Search(picking = appendTo != null) }
+  var path by retain(catalog, appendTo) { mutableStateOf(listOf<RssPage>(first)) }
   var selected by retain(catalog, appendTo) { mutableStateOf(emptyList<FreeBookChapter>()) }
-  val states = key(catalog, appendTo) { rememberSaveableStateHolder() }
   fun back() {
     if (busy) return
-    if (path.size == 1) return onBack()
-    states.removeState(path.last().key)
-    path = path.dropLast(1)
+    if (path.size > 1) path = path.dropLast(1) else onBack()
   }
-  fun pick() {
-    if (busy) return
-    selected = emptyList()
-    path = path + Page.Search(picking = true)
-  }
-  fun create() {
+  fun preview(): RssPage {
+    if (appendTo != null) return RssPage.Edit(appendTo)
     val urls = selected.mapTo(mutableSetOf()) { it.url }
     val season = stories.find {
       it.season != null &&
         it.episodes.size == urls.size &&
         it.episodes.all { part -> part.url in urls }
     }
-    path =
-      path + if (season != null) Page.Story(listOf(season), fromPicker = true) else Page.Edit(null)
+    return if (season != null) RssPage.Story(listOf(season), fromPicker = true)
+    else RssPage.Edit(null)
   }
 
   BackHandler(onBack = ::back)
@@ -148,15 +144,15 @@ internal fun RssReview(
         title = {
           val title =
             when (val page = path.last()) {
-              is Page.Search ->
+              is RssPage.Search ->
                 if (page.picking) stringResource(StringsR.string.rss_choose) else feed.title
-              is Page.Destination -> stringResource(StringsR.string.rss_add_existing)
-              is Page.Edit ->
+              is RssPage.Destination -> stringResource(StringsR.string.rss_add_existing)
+              is RssPage.Edit ->
                 stringResource(
                   if (page.target == null) StringsR.string.rss_create
                   else StringsR.string.rss_add_chapters,
                 )
-              is Page.Story -> feed.title
+              is RssPage.Story -> feed.title
             }
           Text(
             title,
@@ -183,7 +179,7 @@ internal fun RssReview(
     BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
       val pinActions = maxHeight >= 440.dp * LocalDensity.current.fontScale
       val motion = MaterialTheme.motionScheme
-      key(states) {
+      key(first) {
         AnimatedContent(
           targetState = path,
           transitionSpec = {
@@ -196,52 +192,54 @@ internal fun RssReview(
           },
         ) { pages ->
           val page = pages.last()
-          states.SaveableStateProvider(page.key) {
-            when (page) {
-              is Page.Story ->
-                StoryPreview(
-                  catalog,
-                  page.books,
-                  page.fromPicker,
-                  pinActions,
-                  busy,
-                  ::pick,
-                  onOpenBook,
-                  onSave,
+          fun open(next: RssPage) {
+            if (busy || path.last() != page) return
+            if (next is RssPage.Search) selected = emptyList()
+            path = path + next
+          }
+          fun pick() = open(RssPage.Search(picking = true))
+          when (page) {
+            is RssPage.Story ->
+              StoryPreview(
+                catalog,
+                page,
+                pinActions,
+                busy,
+                ::pick,
+                onOpenBook,
+                onSave,
+              )
+            is RssPage.Search -> {
+              if (page.picking) {
+                EpisodePicker(
+                  catalog = catalog,
+                  page = page,
+                  selected = selected,
+                  onSelection = { selected = it },
+                  appendTo = appendTo,
+                  onCreate = { open(preview()) },
+                  onAppend = { open(RssPage.Destination()) },
                 )
-              is Page.Search -> {
-                if (page.picking) {
-                  EpisodePicker(
-                    catalog = catalog,
-                    query = page.query,
-                    onQuery = { page.query = it },
-                    selected = selected,
-                    onSelection = { selected = it },
-                    appendTo = appendTo,
-                    onCreate = {
-                      if (appendTo != null) path = path + Page.Edit(appendTo) else create()
-                    },
-                    onAppend = { path = path + Page.Destination() },
-                  )
-                } else {
-                  Stories(catalog, groups, page.query, { page.query = it }, ::pick) {
-                    if (!busy) path = path + Page.Story(it)
-                  }
+              } else {
+                Stories(catalog, groups, page, ::pick) {
+                  open(RssPage.Story(it))
                 }
               }
-              is Page.Destination -> BookPicker(catalog.books) { path = path + Page.Edit(it) }
-              is Page.Edit ->
-                EditBook(
-                  episodes = selected,
-                  defaultTitle =
-                    page.target?.let { catalog.books.getValue(it) }
-                      ?: selected.firstOrNull()?.name.orEmpty().ifBlank { feed.title },
-                  appendTo = page.target,
-                  busy = busy,
-                  onReorder = { selected = it },
-                  onSave = onSave,
-                )
             }
+            is RssPage.Destination ->
+              BookPicker(catalog.books, page.listState) { open(RssPage.Edit(it)) }
+            is RssPage.Edit ->
+              EditBook(
+                listState = page.listState,
+                episodes = selected,
+                defaultTitle =
+                  page.target?.let { catalog.books.getValue(it) }
+                    ?: selected.firstOrNull()?.name.orEmpty().ifBlank { feed.title },
+                appendTo = page.target,
+                busy = busy,
+                onReorder = { selected = it },
+                onSave = onSave,
+              )
           }
         }
       }
@@ -278,6 +276,7 @@ private fun SourceActions(onRefresh: () -> Unit, onReplace: () -> Unit) {
 
 @Composable
 internal fun ReviewList(
+  listState: LazyListState,
   pinActions: Boolean = true,
   actions: @Composable () -> Unit = {},
   content: LazyListScope.() -> Unit,
@@ -293,6 +292,7 @@ internal fun ReviewList(
     }
   Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
     LazyColumn(
+      state = listState,
       modifier = ReviewItemModifier.weight(1F).imePadding(),
       contentPadding = PaddingValues(vertical = 8.dp),
       verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -308,11 +308,11 @@ internal fun ReviewList(
 private fun Stories(
   catalog: RssCatalog,
   groups: List<List<RssStory>>,
-  query: String,
-  onQuery: (String) -> Unit,
+  page: RssPage.Search,
   onPick: () -> Unit,
   onStory: (List<RssStory>) -> Unit,
 ) {
+  val query = page.query
   val matches =
     remember(groups, query) {
       val term = query.trim()
@@ -325,12 +325,13 @@ private fun Stories(
       }
     }
   ReviewList(
+    listState = page.listState,
     actions = {
       OnboardingButton(stringResource(StringsR.string.rss_choose), onPick, primary = false)
     },
   ) {
     item { FeedHeader(catalog.feed) }
-    item { FeedSearch(query, onQuery, matches.isEmpty()) }
+    item { FeedSearch(query, { page.query = it }, matches.isEmpty()) }
     itemsIndexed(matches) { index, books ->
       val title = books.first().series ?: books.first().title
       val episodes = remember(books) { books.flatMap { it.episodes } }

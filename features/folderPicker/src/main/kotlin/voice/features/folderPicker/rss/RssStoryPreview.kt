@@ -19,11 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -42,19 +38,17 @@ import voice.core.ui.segmentedShape
 @Composable
 internal fun StoryPreview(
   catalog: RssCatalog,
-  books: List<RssStory>,
-  fromPicker: Boolean,
+  page: RssPage.Story,
   pinActions: Boolean,
   busy: Boolean,
   onChoose: () -> Unit,
   onOpenBook: (BookId) -> Unit,
   onSave: (RssChoice) -> Unit,
 ) {
+  val books = page.books
+  val fromPicker = page.fromPicker
   val series = books.first().series
-  var seasonNumber by rememberSaveable {
-    mutableStateOf(books.singleOrNull()?.season?.takeIf { fromPicker })
-  }
-  val season = seasonNumber?.let { number -> books.first { it.season == number } }
+  val season = page.season
   val scope = series?.let { RssFollow(it, season?.season) }
   val chosen = season?.let { listOf(it) } ?: books
   val episodes = remember(chosen) { chosen.flatMap { it.episodes } }
@@ -64,15 +58,13 @@ internal fun StoryPreview(
   val follows = scope in catalog.follows || inherited
   fun seasonBook(story: RssStory) = series?.let { catalog.seasons[RssFollow(it, story.season)] }
   val hasSeason = chosen.any { seasonBook(it) != null }
-  var follow by
-    rememberSaveable(scope) {
-      mutableStateOf(scope != null && (follows || !hasSeason && owners.isEmpty()))
-    }
+  val follow = page.follow ?: (scope != null && (follows || !hasSeason && owners.isEmpty()))
   val owner = season?.let(::seasonBook) ?: owners.singleOrNull()
   val title = series ?: books.first().title
   val canSave = if (scope == null) hasNew && owners.isEmpty() else hasNew || follows != follow
 
   ReviewList(
+    listState = page.listState,
     pinActions = pinActions || scope == null,
     actions = {
       if (!fromPicker && catalog.feed.episodes.size > 1) {
@@ -86,7 +78,7 @@ internal fun StoryPreview(
         }
       }
       if (scope != null && (hasNew || hasSeason || follows)) {
-        FollowSelection(scope, follow, inherited) { follow = it }
+        FollowSelection(scope, follow, inherited) { page.follow = it }
       }
       when {
         canSave -> {
@@ -123,7 +115,7 @@ internal fun StoryPreview(
       }
     }
     if (scope != null && !fromPicker) {
-      item { SeriesOptions(books, season) { seasonNumber = it?.season } }
+      item { SeriesOptions(books, season, page::select) }
     }
     if (scope == null || season != null) {
       itemsIndexed(episodes) { index, episode ->

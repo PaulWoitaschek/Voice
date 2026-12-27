@@ -1,9 +1,12 @@
 package voice.features.folderPicker.rss
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.mockk
 import io.mockk.verify
@@ -119,6 +123,46 @@ class RssReviewTest {
     compose.onNodeWithText("Include new episodes in this season").assertIsOff()
     tap("Add 1 book")
     verify { save(RssChoice(second, scope = season, follow = false)) }
+  }
+
+  @Test
+  fun `saving a season returns to the same position in the saved feed`() {
+    val stories = List(25) { episode(100 + it, "Show $it (S01F01): Pilot") }
+    val feed = RssFeed("https://example.org", "Maus", "WDR", null, stories + second, serial = false)
+    val source = mutableStateOf(saved.copy(feed = feed))
+    compose.setContent {
+      VoiceTheme {
+        RssReview(source.value, false, {}, {}, open, save, null, onReplace = {})
+      }
+    }
+    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(series))
+    val top = compose.onNodeWithText(series).fetchSemanticsNode().boundsInRoot.top
+    tap(series)
+    tap("Season 2")
+    tap("Include new episodes in this season")
+    tap("Save")
+    verify { save(RssChoice(second, scope = season, follow = false)) }
+
+    compose.runOnIdle { source.value = source.value.copy(follows = emptySet()) }
+
+    val restored = compose.onNodeWithText(series).assertIsDisplayed()
+    assertEquals(top, restored.fetchSemanticsNode().boundsInRoot.top)
+  }
+
+  @Test
+  fun `two taps during the transition open the story only once`() {
+    show()
+    val story = compose.onNode(hasText(series) and hasClickAction())
+    compose.mainClock.autoAdvance = false
+    story.performClick()
+    compose.mainClock.advanceTimeBy(32)
+    story.performTouchInput { click(centerLeft.copy(x = 12f)) }
+    compose.mainClock.autoAdvance = true
+    compose.onNodeWithText("Entire series").assertIsDisplayed()
+
+    compose.onNodeWithContentDescription("Back").performClick()
+
+    compose.onNodeWithText("Trolle nach Island").assertIsDisplayed()
   }
 
   @Test

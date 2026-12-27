@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
@@ -47,19 +48,20 @@ import voice.core.ui.segmentedShape
 @Composable
 internal fun EpisodePicker(
   catalog: RssCatalog,
-  query: String,
-  onQuery: (String) -> Unit,
+  page: RssPage.Search,
   selected: List<FreeBookChapter>,
   onSelection: (List<FreeBookChapter>) -> Unit,
   appendTo: BookId?,
   onCreate: () -> Unit,
   onAppend: () -> Unit,
 ) {
+  val query = page.query
   val matches =
     remember(catalog, query) {
       catalog.feed.episodes.withIndex().filter { it.value.name.contains(query.trim(), true) }
     }
   ReviewList(
+    listState = page.listState,
     actions = {
       Detail(
         pluralStringResource(
@@ -84,7 +86,7 @@ internal fun EpisodePicker(
     },
   ) {
     if (appendTo != null) item { BookHeading(catalog.books.getValue(appendTo)) }
-    item { FeedSearch(query, onQuery, matches.isEmpty()) }
+    item { FeedSearch(query, { page.query = it }, matches.isEmpty()) }
     itemsIndexed(matches) { index, (position, episode) ->
       val owner = catalog.owners[episode.url]
       val checked = episode in selected
@@ -114,8 +116,12 @@ internal fun EpisodePicker(
 }
 
 @Composable
-internal fun BookPicker(books: Map<BookId, String>, onClick: (BookId) -> Unit) {
-  ReviewList {
+internal fun BookPicker(
+  books: Map<BookId, String>,
+  listState: LazyListState,
+  onClick: (BookId) -> Unit,
+) {
+  ReviewList(listState) {
     itemsIndexed(books.entries.toList()) { index, (id, name) ->
       Surface(
         onClick = { onClick(id) },
@@ -134,6 +140,7 @@ internal fun BookPicker(books: Map<BookId, String>, onClick: (BookId) -> Unit) {
 
 @Composable
 internal fun EditBook(
+  listState: LazyListState,
   episodes: List<FreeBookChapter>,
   defaultTitle: String,
   appendTo: BookId?,
@@ -143,6 +150,7 @@ internal fun EditBook(
 ) {
   var title by retain { mutableStateOf(defaultTitle) }
   ReviewList(
+    listState = listState,
     actions = {
       OnboardingButton(
         text =
