@@ -3,6 +3,11 @@
 package voice.features.folderPicker.rss
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +44,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.uuid.Uuid
 import voice.core.data.BookId
 import voice.core.freebooks.FreeBookChapter
 import voice.core.freebooks.RssCatalog
@@ -71,16 +78,18 @@ import voice.features.folderPicker.selectType.BookInitial
 import voice.features.folderPicker.selectType.ReviewItemModifier
 import voice.features.folderPicker.selectType.formatDuration
 
-private sealed interface Page {
-  class Search(val picking: Boolean) : Page {
+private sealed class Page {
+  val key = Uuid.random().toString()
+
+  class Search(val picking: Boolean) : Page() {
     var query by mutableStateOf("")
   }
 
-  class Story(val books: List<RssStory>, val fromPicker: Boolean = false) : Page
+  class Story(val books: List<RssStory>, val fromPicker: Boolean = false) : Page()
 
-  data object Destination : Page
+  class Destination : Page()
 
-  class Edit(val target: BookId?) : Page
+  class Edit(val target: BookId?) : Page()
 }
 
 @Composable
@@ -108,9 +117,12 @@ internal fun RssReview(
       mutableStateOf(listOf<Page>(first))
     }
   var selected by retain(catalog, appendTo) { mutableStateOf(emptyList<FreeBookChapter>()) }
+  val states = key(catalog, appendTo) { rememberSaveableStateHolder() }
   fun back() {
     if (busy) return
-    if (path.size > 1) path = path.dropLast(1) else onBack()
+    if (path.size == 1) return onBack()
+    states.removeState(path.last().key)
+    path = path.dropLast(1)
   }
   fun pick() {
     if (busy) return
@@ -129,17 +141,16 @@ internal fun RssReview(
   }
 
   BackHandler(onBack = ::back)
-  val page = path.last()
   val source = path.size == 1 && appendTo == null && catalog.sourceId != null
   Scaffold(
     topBar = {
       TopAppBar(
         title = {
           val title =
-            when (page) {
+            when (val page = path.last()) {
               is Page.Search ->
                 if (page.picking) stringResource(StringsR.string.rss_choose) else feed.title
-              Page.Destination -> stringResource(StringsR.string.rss_add_existing)
+              is Page.Destination -> stringResource(StringsR.string.rss_add_existing)
               is Page.Edit ->
                 stringResource(
                   if (page.target == null) StringsR.string.rss_create
@@ -171,51 +182,67 @@ internal fun RssReview(
   ) { padding ->
     BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
       val pinActions = maxHeight >= 440.dp * LocalDensity.current.fontScale
-      key(page) {
-        when (page) {
-          is Page.Story ->
-            StoryPreview(
-              catalog,
-              page.books,
-              page.fromPicker,
-              pinActions,
-              busy,
-              ::pick,
-              onOpenBook,
-              onSave,
-            )
-          is Page.Search -> {
-            if (page.picking) {
-              EpisodePicker(
-                catalog = catalog,
-                query = page.query,
-                onQuery = { page.query = it },
-                selected = selected,
-                onSelection = { selected = it },
-                appendTo = appendTo,
-                onCreate = {
-                  if (appendTo != null) path = path + Page.Edit(appendTo) else create()
-                },
-                onAppend = { path = path + Page.Destination },
-              )
-            } else {
-              Stories(catalog, groups, page.query, { page.query = it }, ::pick) {
-                if (!busy) path = path + Page.Story(it)
+      val motion = MaterialTheme.motionScheme
+      key(states) {
+        AnimatedContent(
+          targetState = path,
+          transitionSpec = {
+            val direction =
+              if (targetState.size > initialState.size) SlideDirection.Start else SlideDirection.End
+            val enter = slideIntoContainer(direction, motion.defaultSpatialSpec()) { it / 4 }
+            val exit = slideOutOfContainer(direction, motion.defaultSpatialSpec()) { it / 4 }
+            (enter + fadeIn(motion.defaultEffectsSpec())) togetherWith
+              (exit + fadeOut(motion.fastEffectsSpec()))
+          },
+        ) { pages ->
+          val page = pages.last()
+          states.SaveableStateProvider(page.key) {
+            when (page) {
+              is Page.Story ->
+                StoryPreview(
+                  catalog,
+                  page.books,
+                  page.fromPicker,
+                  pinActions,
+                  busy,
+                  ::pick,
+                  onOpenBook,
+                  onSave,
+                )
+              is Page.Search -> {
+                if (page.picking) {
+                  EpisodePicker(
+                    catalog = catalog,
+                    query = page.query,
+                    onQuery = { page.query = it },
+                    selected = selected,
+                    onSelection = { selected = it },
+                    appendTo = appendTo,
+                    onCreate = {
+                      if (appendTo != null) path = path + Page.Edit(appendTo) else create()
+                    },
+                    onAppend = { path = path + Page.Destination() },
+                  )
+                } else {
+                  Stories(catalog, groups, page.query, { page.query = it }, ::pick) {
+                    if (!busy) path = path + Page.Story(it)
+                  }
+                }
               }
+              is Page.Destination -> BookPicker(catalog.books) { path = path + Page.Edit(it) }
+              is Page.Edit ->
+                EditBook(
+                  episodes = selected,
+                  defaultTitle =
+                    page.target?.let { catalog.books.getValue(it) }
+                      ?: selected.firstOrNull()?.name.orEmpty().ifBlank { feed.title },
+                  appendTo = page.target,
+                  busy = busy,
+                  onReorder = { selected = it },
+                  onSave = onSave,
+                )
             }
           }
-          Page.Destination -> BookPicker(catalog.books) { path = path + Page.Edit(it) }
-          is Page.Edit ->
-            EditBook(
-              episodes = selected,
-              defaultTitle =
-                page.target?.let { catalog.books.getValue(it) }
-                  ?: selected.first().name.ifBlank { feed.title },
-              appendTo = page.target,
-              busy = busy,
-              onReorder = { selected = it },
-              onSave = onSave,
-            )
         }
       }
     }

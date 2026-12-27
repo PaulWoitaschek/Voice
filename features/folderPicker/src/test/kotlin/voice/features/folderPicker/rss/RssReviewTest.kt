@@ -2,6 +2,7 @@ package voice.features.folderPicker.rss
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Rule
@@ -70,6 +72,54 @@ class RssReviewTest {
       follows = setOf(season),
       seasons = mapOf(season to book),
     )
+
+  @Test
+  fun `back from story details returns to the same position in the catalog`() {
+    show(longCatalog())
+    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Story 25"))
+    val story = compose.onNodeWithText("Story 25")
+    val top = story.fetchSemanticsNode().boundsInRoot.top
+    story.performClick()
+    compose.onNodeWithText("Add 1 book").assertIsDisplayed()
+
+    compose.onNodeWithContentDescription("Back").performClick()
+
+    val restored = compose.onNodeWithText("Story 25").assertIsDisplayed()
+    assertEquals(top, restored.fetchSemanticsNode().boundsInRoot.top)
+  }
+
+  @Test
+  fun `back from a book preview keeps the episode selection and scroll position`() {
+    show(longCatalog())
+    tap("Choose episodes")
+    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Story 25"))
+    val episode = compose.onNodeWithText("Story 25")
+    episode.performClick()
+    val top = episode.fetchSemanticsNode().boundsInRoot.top
+    tap("Create book")
+    compose.onNodeWithText("Add 1 book").assertIsDisplayed()
+
+    compose.onNodeWithContentDescription("Back").performClick()
+
+    val restored = compose.onNodeWithText("Story 25").assertIsOn()
+    assertEquals(top, restored.fetchSemanticsNode().boundsInRoot.top)
+  }
+
+  @Test
+  fun `back from choosing episodes keeps the season and its follow setting`() {
+    show()
+    tap(series)
+    tap("Season 2")
+    tap("Include new episodes in this season")
+    tap("Choose episodes")
+    compose.onNodeWithText("Create book").assertIsDisplayed()
+
+    compose.onNodeWithContentDescription("Back").performClick()
+
+    compose.onNodeWithText("Include new episodes in this season").assertIsOff()
+    tap("Add 1 book")
+    verify { save(RssChoice(second, scope = season, follow = false)) }
+  }
 
   @Test
   fun `search finds the story by a chapter name and adds only that story`() {
@@ -263,6 +313,11 @@ class RssReviewTest {
         RssReview(source, false, {}, {}, open, save, appendTo, onReplace = {})
       }
     }
+  }
+
+  private fun longCatalog(): RssCatalog {
+    val episodes = List(40) { episode(it, "Story $it") }
+    return RssCatalog(RssFeed("https://example.org", "Maus", "WDR", null, episodes, serial = false))
   }
 
   private fun episode(index: Int, name: String) =

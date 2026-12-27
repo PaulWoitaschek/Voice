@@ -22,7 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +51,10 @@ internal fun StoryPreview(
   onSave: (RssChoice) -> Unit,
 ) {
   val series = books.first().series
-  var season by retain { mutableStateOf(books.singleOrNull()?.takeIf { fromPicker }) }
+  var seasonNumber by rememberSaveable {
+    mutableStateOf(books.singleOrNull()?.season?.takeIf { fromPicker })
+  }
+  val season = seasonNumber?.let { number -> books.first { it.season == number } }
   val scope = series?.let { RssFollow(it, season?.season) }
   val chosen = season?.let { listOf(it) } ?: books
   val episodes = remember(chosen) { chosen.flatMap { it.episodes } }
@@ -62,7 +65,7 @@ internal fun StoryPreview(
   fun seasonBook(story: RssStory) = series?.let { catalog.seasons[RssFollow(it, story.season)] }
   val hasSeason = chosen.any { seasonBook(it) != null }
   var follow by
-    retain(scope) {
+    rememberSaveable(scope) {
       mutableStateOf(scope != null && (follows || !hasSeason && owners.isEmpty()))
     }
   val owner = season?.let(::seasonBook) ?: owners.singleOrNull()
@@ -120,7 +123,7 @@ internal fun StoryPreview(
       }
     }
     if (scope != null && !fromPicker) {
-      item { SeriesOptions(books, season) { season = it } }
+      item { SeriesOptions(books, season) { seasonNumber = it?.season } }
     }
     if (scope == null || season != null) {
       itemsIndexed(episodes) { index, episode ->
