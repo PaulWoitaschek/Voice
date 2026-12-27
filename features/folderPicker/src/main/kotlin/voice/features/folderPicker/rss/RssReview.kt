@@ -192,8 +192,10 @@ internal fun RssReview(
           },
         ) { pages ->
           val page = pages.last()
-          fun open(next: RssPage) {
-            if (busy || path.last() != page) return
+          fun <T> onCurrentPage(action: (T) -> Unit): (T) -> Unit = {
+            if (!busy && path.last() == page) action(it)
+          }
+          val open = onCurrentPage { next: RssPage ->
             if (next is RssPage.Search) selected = emptyList()
             path = path + next
           }
@@ -206,8 +208,8 @@ internal fun RssReview(
                 pinActions,
                 busy,
                 ::pick,
-                onOpenBook,
-                onSave,
+                onCurrentPage(onOpenBook),
+                onCurrentPage(onSave),
               )
             is RssPage.Search -> {
               if (page.picking) {
@@ -215,7 +217,7 @@ internal fun RssReview(
                   catalog = catalog,
                   page = page,
                   selected = selected,
-                  onSelection = { selected = it },
+                  onSelection = onCurrentPage { selected = it },
                   appendTo = appendTo,
                   onCreate = { open(preview()) },
                   onAppend = { open(RssPage.Destination()) },
@@ -237,8 +239,8 @@ internal fun RssReview(
                     ?: selected.firstOrNull()?.name.orEmpty().ifBlank { feed.title },
                 appendTo = page.target,
                 busy = busy,
-                onReorder = { selected = it },
-                onSave = onSave,
+                onReorder = onCurrentPage { selected = it },
+                onSave = onCurrentPage(onSave),
               )
           }
         }

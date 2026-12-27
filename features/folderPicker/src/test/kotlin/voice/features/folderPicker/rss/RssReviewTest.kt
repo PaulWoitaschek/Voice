@@ -166,6 +166,23 @@ class RssReviewTest {
   }
 
   @Test
+  fun `a tap on the outgoing preview after back cannot add a book`() {
+    show()
+    tap("Trolle nach Island")
+    compose.onNodeWithText("Add 1 book").assertIsDisplayed()
+    compose.mainClock.autoAdvance = false
+    compose.onNodeWithContentDescription("Back").performClick()
+    compose.mainClock.advanceTimeBy(32)
+    compose.onNodeWithText("Add 1 book").performTouchInput {
+      click(centerRight.copy(x = width - 12f))
+    }
+    compose.mainClock.autoAdvance = true
+
+    compose.onNodeWithText("Trolle nach Island").assertIsDisplayed()
+    verify(exactly = 0) { save(any()) }
+  }
+
+  @Test
   fun `search finds the story by a chapter name and adds only that story`() {
     show()
     type("drache")
