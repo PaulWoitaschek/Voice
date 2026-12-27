@@ -97,7 +97,7 @@ internal fun AddRssFeed(model: AddRssFeedViewModel) {
           onOpenBook = model::openBook,
           onSave = model::save,
           appendTo = model.appendTo,
-          onReplace = model::replaceLink.takeIf { catalog.sourceId != null },
+          onReplace = model::replaceLink,
         )
         val snackbars = remember { SnackbarHostState() }
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())

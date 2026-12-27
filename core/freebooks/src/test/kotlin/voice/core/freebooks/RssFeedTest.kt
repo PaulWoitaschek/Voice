@@ -31,7 +31,7 @@ class RssFeedTest {
 
   @Test
   fun `Babylon Berlin gives three books of eight, six and four chapters`() {
-    val books = babylon.stories()
+    val books = babylon.stories(emptySet())
     assertEquals(listOf(8, 6, 4), books.map { it.episodes.size })
     assertEquals(listOf("Der nasse Fisch", "Der stumme Tod", "Goldstein"), books.map { it.title })
     assertEquals(listOf(1, 2, 3), books.map { it.season })
@@ -50,7 +50,7 @@ class RssFeedTest {
         "Trolle nach Irland (1/2): Per Anhalter",
         "Hörtipp: Ein anderes Hörspiel",
       )
-    val stories = collection(episodes).stories()
+    val stories = collection(episodes).stories(emptySet())
     assertEquals(3, stories.size)
     val island = stories.single { it.title == "Trolle nach Island" }
     assertEquals(listOf(3, 1, 2, 0).map { episodes[it] }, island.episodes)
@@ -69,7 +69,7 @@ class RssFeedTest {
       )
     assertEquals(
       setOf("Schwarze Häuser", "Florentine Blix. Geheimakte Flaschenpost"),
-      collection(episodes).stories().map { it.title }.toSet(),
+      collection(episodes).stories(emptySet()).map { it.title }.toSet(),
     )
   }
 
@@ -82,7 +82,7 @@ class RssFeedTest {
     val episodes = chapters(*mia)
     val stories =
       collection(episodes.reversed() + chapters("Other series (S01E01): Chapter 1", "Other story"))
-        .stories()
+        .stories(emptySet())
     assertEquals(4, stories.size)
     assertEquals(
       listOf(
@@ -96,7 +96,7 @@ class RssFeedTest {
   @Test
   fun `two recordings of part one stay available for the listener to choose`() {
     val episodes = chapters("Dracula (1/2)", "Dracula (1/2)", "Dracula (2/2)")
-    val stories = collection(episodes).stories()
+    val stories = collection(episodes).stories(emptySet())
     assertEquals(episodes.toSet(), stories.map { it.episodes.single() }.toSet())
   }
 
@@ -114,7 +114,7 @@ class RssFeedTest {
           listOf(second, first, episodes[2]),
           serial = true,
         )
-        .stories()
+        .stories(emptySet())
     assertEquals(RssStory("Erdsee", listOf(first, second), "Erdsee", 1), stories.first())
     assertEquals(RssStory("Introduction", episodes.takeLast(1)), stories.last())
   }
@@ -126,7 +126,7 @@ class RssFeedTest {
         FreeBookChapter(url("$it"), "Jane Eyre, Folge $it", 20.minutes, 0, number = it)
       }
     val feed = RssFeed(babylon.url, "Jane Eyre", null, null, chapters.reversed(), serial = true)
-    assertEquals(RssStory("Jane Eyre", chapters), feed.stories().single())
+    assertEquals(RssStory("Jane Eyre", chapters), feed.stories(emptySet()).single())
   }
 
   private fun collection(episodes: List<FreeBookChapter>) =

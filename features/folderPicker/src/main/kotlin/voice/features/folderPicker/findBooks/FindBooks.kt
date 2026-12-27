@@ -610,8 +610,8 @@ private fun FindBooksViewState.Content.label(): String =
   }
 
 @Composable
-internal fun SplitOrJoinSheet(
-  sheet: BookChange<*>,
+private fun SplitOrJoinSheet(
+  sheet: BookChange,
   onConfirm: () -> Unit,
   onDismiss: () -> Unit,
 ) {

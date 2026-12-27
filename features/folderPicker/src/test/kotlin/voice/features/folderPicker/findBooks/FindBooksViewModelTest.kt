@@ -1248,6 +1248,6 @@ class FindBooksViewModelTest {
     uri: Uri,
   ): FindBooksViewState.Entry = awaitUntil { it.entry(uri)?.preview != null }.entry(uri)!!
 
-  private suspend fun ReceiveTurbine<FindBooksViewState>.awaitSheet(): BookChange<Uri> =
+  private suspend fun ReceiveTurbine<FindBooksViewState>.awaitSheet(): BookChange =
     awaitUntil { it.sheet != null }.sheet!!
 }

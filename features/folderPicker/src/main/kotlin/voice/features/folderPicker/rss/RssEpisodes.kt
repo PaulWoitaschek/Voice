@@ -197,7 +197,7 @@ internal fun ChapterRow(
   index: Int,
   count: Int,
   owner: String? = null,
-  trailing: @Composable () -> Unit = {},
+  trailing: @Composable () -> Unit,
 ) {
   Surface(
     shape = segmentedShape(index, count),

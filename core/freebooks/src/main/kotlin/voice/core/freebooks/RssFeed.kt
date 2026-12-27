@@ -30,7 +30,7 @@ data class RssStory(
   val season: Int? = null,
 )
 
-fun RssFeed.stories(owned: Set<String> = emptySet()): List<RssStory> {
+fun RssFeed.stories(owned: Set<String>): List<RssStory> {
   val novel = serial && episodes.none { it.season != null || seasonNumber.containsMatchIn(it.name) }
   return episodes
     .map { part(it, novel) }

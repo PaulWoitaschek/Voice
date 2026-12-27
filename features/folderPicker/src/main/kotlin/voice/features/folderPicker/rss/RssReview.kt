@@ -92,7 +92,7 @@ internal fun RssReview(
   onOpenBook: (BookId) -> Unit,
   onSave: (RssChoice) -> Unit,
   appendTo: BookId?,
-  onReplace: (() -> Unit)?,
+  onReplace: () -> Unit,
 ) {
   val feed = catalog.feed
   val stories = remember(catalog) { feed.stories(catalog.owners.keys) }
@@ -223,11 +223,11 @@ internal fun RssReview(
 }
 
 @Composable
-private fun SourceActions(onRefresh: () -> Unit, onReplace: (() -> Unit)?) {
-  IconButton(onClick = onRefresh) {
-    Icon(painterResource(UiR.drawable.ic_sync), stringResource(StringsR.string.rss_refresh))
-  }
-  if (onReplace != null) {
+private fun SourceActions(onRefresh: () -> Unit, onReplace: () -> Unit) {
+  Row {
+    IconButton(onClick = onRefresh) {
+      Icon(painterResource(UiR.drawable.ic_sync), stringResource(StringsR.string.rss_refresh))
+    }
     var menu by remember { mutableStateOf(false) }
     Box {
       IconButton(onClick = { menu = true }) {
@@ -425,7 +425,7 @@ private fun RssReviewPreview() {
       {},
       {},
       appendTo = null,
-      onReplace = null,
+      onReplace = {},
     )
   }
 }

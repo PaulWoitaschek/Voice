@@ -234,7 +234,7 @@ class FindBooksViewModel(
         value = loaded
       }
     val sheet by
-      produceState<BookChange<Uri>?>(initialValue = null, sheetFolder, found) {
+      produceState<BookChange?>(initialValue = null, sheetFolder, found) {
         val sheetFolder = sheetFolder
         val loaded = found
         value =
@@ -371,7 +371,7 @@ class FindBooksViewModel(
     )
   }
 
-  private fun Found.sheet(uri: Uri): BookChange<Uri>? {
+  private fun Found.sheet(uri: Uri): BookChange? {
     val folder = folders[uri] ?: return null
     val name = folder.nameWithoutExtension()
     return if (contents[uri] == FolderContent.Book) {

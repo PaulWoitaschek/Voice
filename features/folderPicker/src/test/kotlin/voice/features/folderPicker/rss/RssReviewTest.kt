@@ -260,7 +260,7 @@ class RssReviewTest {
   private fun show(source: RssCatalog = catalog, appendTo: BookId? = null) {
     compose.setContent {
       VoiceTheme {
-        RssReview(source, false, {}, {}, open, save, appendTo, onReplace = null)
+        RssReview(source, false, {}, {}, open, save, appendTo, onReplace = {})
       }
     }
   }

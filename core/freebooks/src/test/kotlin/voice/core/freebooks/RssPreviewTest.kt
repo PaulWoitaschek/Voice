@@ -62,7 +62,7 @@ class RssPreviewTest {
         FeedEpisode("Extra (Bonus-Folge)", season = 1, number = 4, type = "full"),
       )
     val feed = assertIs<RssPreview.Ready>(catalog(xml).preview(url)).feed
-    val stories = feed.stories()
+    val stories = feed.stories(emptySet())
     assertEquals(3, stories.size)
     assertEquals(listOf(1, 2), stories.single { it.season == 1 }.episodes.map { it.number })
     assertEquals("2026-12-01", feed.episodes.first().published)
@@ -75,8 +75,8 @@ class RssPreviewTest {
       val serial = assertIs<RssPreview.Ready>(catalog(xml).preview(url)).feed
       val episodic =
         assertIs<RssPreview.Ready>(catalog(xml.replace("serial", "episodic")).preview(url)).feed
-      assertEquals(RssStory("Wolf 359", serial.episodes), serial.stories().single())
-      assertEquals(3, episodic.stories().size)
+      assertEquals(RssStory("Wolf 359", serial.episodes), serial.stories(emptySet()).single())
+      assertEquals(3, episodic.stories(emptySet()).size)
     }
 
   @Test
