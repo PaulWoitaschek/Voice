@@ -23,7 +23,7 @@ run `npm install -g simlock agent-device`.
 .agents/skills/emulator/scripts/emulator.ts start
 ```
 
-It prints one `export ANDROID_SERIAL=… ANDROID_ADB_SERVER_PORT=… AGENT_DEVICE_…` line. Start every Bash command that
+It prints one `export ANDROID_SERIAL=… VOICE_EMULATOR_LEASE_ID=… ANDROID_ADB_SERVER_PORT=… AGENT_DEVICE_…` line. Start every Bash command that
 uses adb, Gradle, agent-device, or `emulator.ts` with it. Shell state doesn't carry over between commands. The line
 points adb and Gradle at simlock's adb server, and agent-device at your emulator and your session. Without it, adb sees
 no emulator and agent-device may pick another agent's.
@@ -33,9 +33,9 @@ no emulator and agent-device may pick another agent's.
   embedded chapters, and Opus with a `cover.jpg` next to it. The books are silent, so no emulator plays sound. Break
   what you like: `stop`, then `start` gives you a fresh copy.
 - Voice is open in your agent-device session when `start` returns.
-- `start` again returns the emulator you already have and renews the lease for 4 hours. simlock takes the emulator
-  back when the lease runs out, so run `start` again in a long task.
-- simlock gives each agent session one emulator and queues a request while the machine is full. Never run
+- Use your full export line with `start` to renew the lease for 4 hours. Use it with `stop` to release the emulator.
+  Without a lease ID, `start` requests a new emulator and `stop` releases none. After expiry, use the new export from `start`.
+- simlock queues requests while the machine is full. Never run
   `simlock release --all` or `simlock nuke`, and never stop an emulator with adb.
 - Run `emulator.ts stop` when you're done with the task. `simlock status` shows all emulators and leases.
 

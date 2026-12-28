@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
@@ -76,12 +77,23 @@ function adbServerPort(): string {
 }
 
 function ownLease(): Lease | undefined {
+  const id = process.env.VOICE_EMULATOR_LEASE_ID;
+  if (!id) {
+    return;
+  }
   const principal = simlockJson("whoami").principal;
-  const status = simlockJson("status");
+  const leases: { id: string; ownerId: string; deviceId: string }[] = simlockJson("status").leases;
+  const lease = leases.find((entry) => entry.id === id && entry.ownerId === principal);
+  if (!lease) {
+    return;
+  }
   // platform: status leaves out the serials, list has them
-  const addresses = new Map<string, string>(JSON.parse(simlock("list")).map((device: { id: string; address: string }) => [device.id, device.address]));
-  const lease = status.leases.find((lease: { ownerId?: string }) => lease.ownerId === principal);
-  return lease && { id: lease.id, serial: addresses.get(lease.deviceId) ?? "" };
+  const devices: { id: string; address: string }[] = JSON.parse(simlock("list"));
+  const serial = devices.find((device) => device.id === lease.deviceId)?.address;
+  if (!serial || serial !== process.env.ANDROID_SERIAL) {
+    fail("The emulator does not match the lease. Use the complete export line from start.");
+  }
+  return { id, serial };
 }
 
 function sessionName(lease: Lease): string {
@@ -92,6 +104,7 @@ function sessionName(lease: Lease): string {
 function deviceEnv(lease: Lease): Record<string, string> {
   return {
     ANDROID_SERIAL: lease.serial,
+    VOICE_EMULATOR_LEASE_ID: lease.id,
     ANDROID_ADB_SERVER_PORT: adbServerPort(),
     AGENT_DEVICE_ANDROID_DEVICE_ALLOWLIST: lease.serial,
     AGENT_DEVICE_SESSION: sessionName(lease),
@@ -103,11 +116,12 @@ function leaseFromGrant(grant: { lease: { id: string }; device: { address: strin
   return { id: grant.lease.id, serial: grant.device.address };
 }
 
-function leaseDevice(baseline?: string): Lease {
-  const args = ["lease", "--platform", "android", "--device", DEVICE, "--os", API_LEVEL, "--detach", "--ttl", TTL];
-  if (baseline) {
-    args.push("--baseline", baseline);
-  }
+function leaseArgs(ttl: string): string[] {
+  return ["lease", "--platform", "android", "--device", DEVICE, "--os", API_LEVEL, "--detach", "--ttl", ttl, "--agent-id", randomUUID()];
+}
+
+function leaseDevice(): Lease {
+  const args = [...leaseArgs(TTL), "--baseline", BASELINE];
   return leaseFromGrant(JSON.parse(simlock(...args)));
 }
 
@@ -214,7 +228,7 @@ function installLibrary(root: string) {
 }
 
 function leaseInBackground() {
-  const lease = spawn("simlock", ["lease", "--platform", "android", "--device", DEVICE, "--os", API_LEVEL, "--detach", "--ttl", "1h"]);
+  const lease = spawn("simlock", leaseArgs("1h"));
   let stdout = "";
   let stderr = "";
   lease.stdout.on("data", (data) => (stdout += data));
@@ -300,7 +314,7 @@ async function start() {
     return;
   }
   try {
-    lease = leaseDevice(BASELINE);
+    lease = leaseDevice();
   } catch (error) {
     if (!(error instanceof SimlockError)) {
       throw error;
@@ -310,17 +324,22 @@ async function start() {
     }
     console.log(`The ${BASELINE} baseline is missing or stale, preparing it first. That takes about 5 minutes.`);
     await prepare();
-    lease = leaseDevice(BASELINE);
+    lease = leaseDevice();
   }
-  Object.assign(process.env, deviceEnv(lease));
-  agent(["open", PACKAGE, "--platform", "android"]);
+  try {
+    Object.assign(process.env, deviceEnv(lease));
+    agent(["open", PACKAGE, "--platform", "android"]);
+  } catch (error) {
+    simlock("release", lease.id);
+    throw error;
+  }
   printEnv(lease);
 }
 
 function stop() {
   const lease = ownLease();
   if (!lease) {
-    console.log("You hold no emulator.");
+    console.log("No active lease for this export. Use the export line from start.");
     return;
   }
   Object.assign(process.env, deviceEnv(lease));
