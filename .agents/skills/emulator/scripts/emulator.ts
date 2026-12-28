@@ -147,25 +147,37 @@ function requireTrailblaze() {
   }
 }
 
-function trailblazeReady(work: string): boolean {
+function trailblazeStatus(work: string) {
   const devices = run("trailblaze", ["device", "list"], { cwd: work }).stdout;
   const voiceTools = run("trailblaze", ["toolbox", "-n", "voice_tapWithAdb"], { cwd: work }).status === 0;
-  return devices.includes(`android/${serial()}`) && voiceTools;
+  const status = JSON.parse(run("trailblaze", ["status", "--json"], { cwd: work, check: true }).stdout);
+  // platform: The daemon can still list a tool after Git removes its worktree.
+  const voice = status.servedTrailmaps?.voice?.voice;
+  const hasSource = voice && existsSync(join(voice, "tools", "voice_tapWithAdb.ts"));
+  return {
+    ready: devices.includes(`android/${serial()}`) && voiceTools && hasSource,
+    running: status.running,
+    activeRuns: status.activeRuns,
+  };
 }
 
 function trailblazeWorkDir(root: string): string {
   // platform: Trailblaze writes its settings into the working directory.
   const work = join(root, "build", "smoke");
   mkdirSync(work, { recursive: true });
-  // platform: The one Trailblaze daemon per machine keeps the adb server and the workspace with Voice's tools that it
-  // started with.
-  if (!trailblazeReady(work)) {
-    console.log("Trailblaze doesn't see your emulator or Voice's tools. Starting its daemon again.");
-    run("trailblaze", ["app", "--stop"], { cwd: work });
-    run("trailblaze", ["app", "--headless"], { cwd: join(root, "smoke-tests") });
-    if (!trailblazeReady(work)) {
-      fail(`Trailblaze still doesn't see ${serial()} or voice_tapWithAdb. Check trailblaze device list and toolbox.`);
+  const status = trailblazeStatus(work);
+  if (status.ready) {
+    return work;
+  }
+  if (status.running) {
+    if (status.activeRuns !== 0) {
+      fail("Trailblaze needs a restart. Wait for active runs to finish, then try again.");
     }
+    run("trailblaze", ["app", "--stop"], { cwd: work, check: true });
+  }
+  run("trailblaze", ["app", "--headless"], { cwd: join(root, "smoke-tests"), check: true });
+  if (!trailblazeStatus(work).ready) {
+    fail(`Trailblaze still can't use ${serial()} or voice_tapWithAdb. Check trailblaze device list and trailblaze status --json.`);
   }
   return work;
 }
