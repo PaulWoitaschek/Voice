@@ -322,7 +322,7 @@ class VoicePlayer(
     val duration = player.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: return
     if (newPosition >= duration) {
       val (index, time) = player.nextChapterTarget() ?: return
-      player.seekTo(index, time)
+      seekTo(index, time, nextChapter = true)
     } else {
       player.seekTo(newPosition.inWholeMilliseconds)
     }
@@ -335,17 +335,26 @@ class VoicePlayer(
   override fun seekTo(
     mediaItemIndex: Int,
     positionMs: Long,
+  ) = seekTo(mediaItemIndex, positionMs, nextChapter = false)
+
+  internal fun seekTo(
+    mediaItemIndex: Int,
+    positionMs: Long,
+    nextChapter: Boolean,
   ) {
     if (fileChange?.saving == false) {
       fileChange?.hasSkip = false
       applyFileCommands()
     }
     cancelPendingSeeks()
-    val source = commandSourceResolver.current()
+    val source = if (nextChapter) null else commandSourceResolver.current()
+    // platform: A paused skip can reach the end without ExoPlayer reporting STATE_ENDED.
+    val skipToEnd = nextChapter && !playWhenReady && mediaItemIndex == currentMediaItemIndex
     val target =
-      if (fileChange != null) player.playbackPosition(mediaItemIndex, positionMs) else null
+      if (fileChange != null || skipToEnd) player.playbackPosition(mediaItemIndex, positionMs)
+      else null
     afterReplacement { book ->
-      positionUpdater.localCommand()
+      positionUpdater.localSeek(skipEnd = if (skipToEnd) target else null)
       restartOnPlay = null
       if (book != null) {
         if (target == null) return@afterReplacement

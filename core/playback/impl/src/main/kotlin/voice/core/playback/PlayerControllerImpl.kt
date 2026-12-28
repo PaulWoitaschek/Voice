@@ -234,7 +234,7 @@ class PlayerControllerImpl(
         ListeningEvent.Type.ChapterChange,
         to = player.playbackPosition(index, positionMs),
       )
-      player.seekTo(index, positionMs)
+      player.seekTo(index, positionMs, nextChapter = true)
     }
 
   override fun playSelected(bookId: BookId, source: ListeningEvent.Source) {
