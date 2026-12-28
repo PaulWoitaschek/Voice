@@ -317,7 +317,7 @@ private class Changes {
         BookCategory.FINISHED -> ReadingProgress.Finished
         BookCategory.NOT_STARTED -> ReadingProgress.NotStarted
         BookCategory.CURRENT ->
-          if (book.movedAwayFrom(progress))
+          if (book.position == 0L || book.movedAwayFrom(progress))
             ReadingProgress.InProgress(book.positionAt(progress.positionMs))
           else book.content.progress
       }
