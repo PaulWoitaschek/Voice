@@ -24,9 +24,11 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.robolectric.Shadows.shadowOf
+import voice.core.data.BookCategory
 import voice.core.data.ChapterMark
 import voice.core.data.ListeningEvent
 import voice.core.playback.FileChangeResult
+import voice.core.playback.PlayerController
 import voice.core.playback.history.AutomaticPauseRecorder
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.PlaybackPosition
@@ -38,6 +40,43 @@ import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerState
 
 internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
+
+  @Test
+  fun `after the book ends, fast forward in the app keeps it completed`() =
+    assertBookStaysCompleted {
+      it.fastForward(bookId)
+    }
+
+  @Test
+  fun `after the book ends, next in the app keeps it completed`() = assertBookStaysCompleted {
+    it.next(bookId)
+  }
+
+  @Test
+  fun `after the book ends, next through the media session keeps it completed`() =
+    assertBookStaysCompleted {
+      assertTrue(sessionController.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT))
+      sessionController.seekToNext()
+    }
+
+  private fun assertBookStaysCompleted(command: (PlayerController) -> Unit) = scope.runTest {
+    withAppController { app ->
+      finishBook()
+      runControllerCommands()
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+
+      command(app)
+      runControllerCommands()
+      TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+      runControllerCommands()
+
+      assertTrue(app.savePositionForSync(bookId))
+      assertFalse(player.isPlaying)
+      assertEquals(Player.STATE_ENDED, player.playbackState)
+      player.shouldHavePosition(1, 59_999)
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+    }
+  }
 
   @Test
   fun `a headset skip cannot move a later bookmark while the interval flow is still loading`() =
