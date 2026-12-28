@@ -41,6 +41,7 @@ class PositionUpdater(
   private var updateJob: Job? = null
   private var applying = false
   private var ignoredPosition: PlaybackPosition? = null
+  private var skipEnd: PlaybackPosition? = null
   private var unsaved: PositionWrite? = null
 
   internal class PositionWrite(
@@ -58,6 +59,11 @@ class PositionUpdater(
     ignoredPosition = null
   }
 
+  internal fun localSeek(skipEnd: PlaybackPosition?) {
+    localCommand()
+    this.skipEnd = skipEnd
+  }
+
   internal fun trackPositionChanges() {
     ignoredPosition = player?.playbackPosition()
     positionChanged = false
@@ -73,6 +79,7 @@ class PositionUpdater(
     try {
       seek()
       unsaved = null
+      skipEnd = null
       ignoredPosition = player?.playbackPosition()
     } finally {
       applying = false
@@ -135,14 +142,18 @@ class PositionUpdater(
     )
   }
 
+  private fun finishedAt(position: PlaybackPosition): Boolean =
+    player?.playbackState == Player.STATE_ENDED || position == skipEnd
+
   @IgnorableReturnValue
   private fun flushPosition(explicitPosition: Boolean = false): Job? {
     if (applying) return null
     val player = player ?: return null
     val position = player.playbackPosition() ?: return null
-    val ended = player.playbackState == Player.STATE_ENDED
     if (position == ignoredPosition) return null
     localCommand()
+    if (position != skipEnd) skipEnd = null
+    val ended = finishedAt(position)
     val (_, chapterId, positionInChapter) = position
     val at = Clock.System.now()
     val write =
@@ -214,8 +225,7 @@ class PositionUpdater(
     suspend fun saved(): Boolean {
       val current = bookRepo.get(position.bookId) ?: return false
       if (current.currentChapter.id != position.chapterId) return false
-      if (player?.playbackState == Player.STATE_ENDED)
-        return current.content.status == BookCategory.FINISHED
+      if (finishedAt(position)) return current.content.status == BookCategory.FINISHED
       return current.positionInChapter == position.time
     }
     if (position == ignoredPosition || saved()) return true

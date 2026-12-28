@@ -87,7 +87,9 @@ class ActivePlayback(
     val to = position.target
     val time = to.time
     if (from == to) {
-      player.setBookStatus(to.bookId, position.progress.status)
+      positionUpdater.applySavedPosition {
+        player.setBookStatus(to.bookId, position.progress.status)
+      }
       return
     }
     val offset = target.positionInMediaItem(time)
