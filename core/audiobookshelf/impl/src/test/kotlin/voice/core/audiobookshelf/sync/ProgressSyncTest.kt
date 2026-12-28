@@ -344,6 +344,27 @@ class ProgressSyncTest {
   }
 
   @Test
+  fun `after a rewind to zero Voice imports the first 1500 ms played on another device`() =
+    runTest {
+      val book = book(positionMs = 0, status = BookCategory.CURRENT, lastPlayedAt = 10)
+      val repo = MemoryBookRepository(book)
+      val sync = progressSync(repo, pausedPlayer(book, 0))
+      server.enqueue(MockResponse(code = 200))
+      sync.syncAll(account, listOf(serverProgress(currentTime = 10.0, lastUpdate = 5)))
+      sync.syncAll(account, listOf(serverProgress(currentTime = 0.0, lastUpdate = 15)))
+      assertTrue(syncedProgress.data.first().getValue(bookId.value).currentAtStart)
+
+      val update = listOf(serverProgress(currentTime = 1.5, lastUpdate = 20))
+      sync.syncAll(account, update)
+
+      assertEquals(1_500L, repo.get(bookId)!!.position)
+      assertEquals(SyncedProgress(1_500, false, 20), syncedProgress.data.first()[bookId.value])
+      progressSync(repo).syncAll(account, update)
+      assertEquals(1_500L, repo.get(bookId)!!.position)
+      assertEquals(1, server.requestCount)
+    }
+
+  @Test
   fun `a local start at zero survives a server echo and a restart`() = runTest {
     val repo = MemoryBookRepository(book(positionMs = 0, status = BookCategory.CURRENT))
     syncedProgress.updateData {
