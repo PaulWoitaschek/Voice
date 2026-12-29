@@ -3,6 +3,7 @@ package voice.core.playback.player
 import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import dev.zacsweers.metro.Inject
@@ -44,6 +45,7 @@ import voice.core.playback.loadForCommand
 import voice.core.playback.misc.Decibel
 import voice.core.playback.misc.VolumeGain
 import voice.core.playback.needsDefaultSpeed
+import voice.core.playback.needsFolderSpeed
 import voice.core.playback.nextChapterTarget
 import voice.core.playback.playbackFacts
 import voice.core.playback.playstate.PositionUpdater
@@ -527,7 +529,7 @@ class VoicePlayer(
         it.copy(
           status = BookCategory.CURRENT,
           lastPlayedAt = Clock.System.now(),
-          playbackSpeed = if (it.needsDefaultSpeed) speed else it.playbackSpeed,
+          playbackSpeed = if (it.needsFolderSpeed) speed else it.playbackSpeed,
         )
       }
       rememberSpeed(speed)
@@ -608,6 +610,11 @@ class VoicePlayer(
     if (positionUpdater.pendingDefaultSpeed == null || speed == null) return
     positionUpdater.pendingDefaultSpeed = null
     player.setPlaybackSpeed(speed)
+  }
+
+  override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {
+    positionUpdater.pendingDefaultSpeed = null
+    super.setPlaybackParameters(playbackParameters)
   }
 
   override fun setPlaybackSpeed(speed: Float) {

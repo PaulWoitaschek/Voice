@@ -297,14 +297,14 @@ class PlayerControllerImpl(
     return PlaybackPosition(bookId, book.currentChapter.id, book.positionInChapter)
   }
 
-  private suspend fun prepareBook(
-    player: VoicePlayer,
+  private suspend fun BookCommands.prepareBook(
     type: ListeningEvent.Type?,
-    bookId: BookId,
     forwardOnly: Boolean = false,
-    effect: CommandEffect = CommandEffect.Position,
   ): Boolean {
-    if (player.currentBookId() == bookId && !player.playbackFacts().needsPreparation) {
+    if (
+      player.currentBookId() == bookId &&
+        (effect == CommandEffect.Settings || !player.playbackFacts().needsPreparation)
+    ) {
       return true
     }
     return coordinator.loadBook(bookId) {
@@ -383,9 +383,7 @@ class PlayerControllerImpl(
     action: suspend (VoicePlayer) -> Unit,
   ) {
     withTargetBook(bookId, effect) {
-      val settingsOnly = effect != CommandEffect.Position && player.currentBookId() == bookId
-      if (!settingsOnly && !prepareBook(player, null, bookId, forwardOnly, effect))
-        return@withTargetBook
+      if (!prepareBook(null, forwardOnly)) return@withTargetBook
       if (isCurrent()) action(player)
     }
   }
@@ -407,7 +405,8 @@ class PlayerControllerImpl(
       connection.withController {
         val current = currentBookStoreId.data.first()
         val player = coordinator.session?.player ?: return@withController
-        if (current == selected || current == bookId) BookCommands(player, bookId).action(selected)
+        if (current == selected || current == bookId)
+          BookCommands(player, bookId, effect).action(selected)
       }
     }
 
@@ -426,7 +425,11 @@ class PlayerControllerImpl(
     }
   }
 
-  internal inner class BookCommands(val player: VoicePlayer, val bookId: BookId) {
+  internal inner class BookCommands(
+    val player: VoicePlayer,
+    val bookId: BookId,
+    val effect: CommandEffect,
+  ) {
     suspend fun isCurrent() =
       currentBookStoreId.data.first() == bookId &&
         coordinator.session?.player === player &&
@@ -438,7 +441,7 @@ class PlayerControllerImpl(
       type: ListeningEvent.Type?,
       source: ListeningEvent.Source,
     ) {
-      if (!prepareBook(player, type, bookId)) return
+      if (!prepareBook(type)) return
       val book = bookRepository.get(bookId) ?: return
       if (!isCurrent()) return
       val target = book.playbackItemForPosition(id, time) ?: return
@@ -469,7 +472,7 @@ class PlayerControllerImpl(
     ) {
       val forwardOnly =
         source == ListeningEvent.Source.App && type == ListeningEvent.Type.SkipForward
-      if (!prepareBook(player, type, bookId, forwardOnly)) return
+      if (!prepareBook(type, forwardOnly)) return
       if (!player.isCommandAvailable(command) && !player.awaitReady(command)) return
       if (isCurrent()) player.skipFrom(type, source)
     }
@@ -490,7 +493,7 @@ class PlayerControllerImpl(
       val type =
         if (toggle && !player.showsPlayButton()) ListeningEvent.Type.Pause
         else ListeningEvent.Type.Play
-      if (!prepareBook(player, type, bookId)) return
+      if (!prepareBook(type)) return
       if (!isCurrent()) return
       if (type == ListeningEvent.Type.Play) player.playFrom(source) else player.pauseFrom(source)
     }

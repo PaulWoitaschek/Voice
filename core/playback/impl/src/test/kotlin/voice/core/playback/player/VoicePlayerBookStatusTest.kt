@@ -85,6 +85,27 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `marking a new book current after changing gain sets the speed for Play`() = scope.runTest {
+    currentBook = book(oneChapter(), bookId)
+    lastPlaybackSpeedStore.updateData { 1.25F }
+    withAppController { app ->
+      app.setGain(bookId, Decibel(2F))
+      runCurrent()
+      awaitReady()
+      lastPlaybackSpeedStore.updateData { 1.5F }
+      app.markBook(bookId, BookCategory.CURRENT)
+      awaitReady()
+      assertEquals(1.5F, currentBook.content.playbackSpeed)
+      assertEquals(1.5F, player.playbackParameters.speed)
+
+      lastPlaybackSpeedStore.updateData { 1.75F }
+      app.playBook(bookId)
+      runCurrent()
+      assertEquals(1.5F, player.playbackParameters.speed)
+    }
+  }
+
+  @Test
   fun `a reset uses the chapters and speed at the time of the write`() = scope.runTest {
     withPausedBook { app, book ->
       val replacement =

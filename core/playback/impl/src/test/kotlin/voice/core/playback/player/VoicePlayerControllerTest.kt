@@ -2,6 +2,7 @@ package voice.core.playback.player
 
 import android.os.Looper
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlaybackException
@@ -213,12 +214,33 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `first Play keeps the speed set through the media session after Skip Silence`() =
+    scope.runTest {
+      currentBook = book(oneChapter(), bookId)
+      lastPlaybackSpeedStore.updateData { 1.25F }
+      withAppController { app ->
+        app.skipSilence(bookId, true)
+        runCurrent()
+        awaitReady()
+        sessionController.playbackParameters = PlaybackParameters(1.75F)
+        runControllerCommands()
+        assertEquals(1.75F, player.playbackParameters.speed)
+        sessionController.play()
+        runControllerCommands()
+        assertTrue(player.playWhenReady)
+        assertEquals(1.75F, player.playbackParameters.speed)
+      }
+    }
+
+  @Test
   fun `Play keeps a change to normal speed while the last speed still updates`() = scope.runTest {
     currentBook = book(oneChapter(), bookId)
+    lastPlaybackSpeedStore.updateData { 1.75F }
     withAppController { app ->
-      app.setSpeed(bookId, 1.75F)
+      app.skipSilence(bookId, true)
       runCurrent()
       awaitReady()
+      assertEquals(1.75F, player.playbackParameters.speed)
       player.setPlaybackSpeed(1F)
       player.play()
       runCurrent()
@@ -229,21 +251,26 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `a skip after changing gain saves the speed with the first position`() = scope.runTest {
-    currentBook = book(oneChapter(), bookId)
-    lastPlaybackSpeedStore.updateData { 1.5F }
-    withAppController { app ->
-      app.setGain(bookId, Decibel(2F))
-      runCurrent()
-      awaitReady()
-      assertEquals(1F, currentBook.content.playbackSpeed)
-      app.fastForward(bookId)
-      awaitPreparedSkip()
-      assertFalse(player.playWhenReady)
-      assertEquals(2_000L, currentBook.position)
-      assertEquals(1.5F, currentBook.content.playbackSpeed)
+  fun `a skip after changing gain saves the speed even if the first write failed`() =
+    scope.runTest {
+      currentBook = book(oneChapter(), bookId)
+      lastPlaybackSpeedStore.updateData { 1.5F }
+      withAppController { app ->
+        app.setGain(bookId, Decibel(2F))
+        runCurrent()
+        awaitReady()
+        assertEquals(1F, currentBook.content.playbackSpeed)
+        beforePositionWrite(currentBook) { throw FileNotFoundException() }
+        app.fastForward(bookId)
+        awaitPreparedSkip()
+        assertEquals(0L, currentBook.position)
+        app.fastForward(bookId)
+        awaitPreparedSkip()
+        assertFalse(player.playWhenReady)
+        assertEquals(4_000L, currentBook.position)
+        assertEquals(1.5F, currentBook.content.playbackSpeed)
+      }
     }
-  }
 
   @Test
   fun `cold Play saves the default speed and builds the playlist only once`() = scope.runTest {
