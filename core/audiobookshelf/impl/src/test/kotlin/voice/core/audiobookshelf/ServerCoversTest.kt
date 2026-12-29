@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -37,6 +38,7 @@ import org.junit.runner.RunWith
 import voice.core.audiobookshelf.account.AccountStore
 import voice.core.audiobookshelf.http.AudiobookshelfHttp
 import voice.core.audiobookshelf.login.LibrariesPreviews
+import voice.core.data.Book
 import voice.core.store.Store
 
 @RunWith(AndroidJUnit4::class)
@@ -46,7 +48,10 @@ class ServerCoversTest {
   private val context = ApplicationProvider.getApplicationContext<Context>()
   private val cacheDir = createTempDirectory().toFile()
   private lateinit var accountStore: AccountStore
-  private lateinit var bookId: String
+  private lateinit var book: Book
+  private val coverUrl
+    get() = book.coverUrl!!
+
   private lateinit var covers: ServerCovers
   private lateinit var imageLoader: ImageLoader
 
@@ -55,7 +60,7 @@ class ServerCoversTest {
     server.start()
     val account = testAccount.copy(serverUrl = server.url("/").toString())
     accountStore = AccountStore(Store(account))
-    bookId = account.bookId("item").value
+    book = serverBook("item", account)
     covers = ServerCovers(accountStore)
     imageLoader =
       ImageLoader.Builder(context)
@@ -74,13 +79,52 @@ class ServerCoversTest {
   }
 
   @Test
-  fun `the cover of a server book loads from the server when it shows`() = runTest {
+  fun `a server book requests a cover that keeps transparent pixels`() = runTest {
     server.enqueue(cover())
 
     assertEquals(DataSource.NETWORK, fetch().dataSource)
     val request = server.takeRequest()
     assertEquals("/api/items/item/cover", request.url.encodedPath)
-    assertEquals("width=800&format=jpeg", request.url.encodedQuery)
+    assertEquals("width=800&format=webp", request.url.encodedQuery)
+  }
+
+  @Test
+  fun `a cached JPEG gives way to WebP and the new cover loads offline`() = runTest {
+    val oldKey = "${book.id.value}/cover?ts=0"
+    server.enqueue(MockResponse(headers = headersOf("Content-Type", "image/jpeg"), body = "jpeg"))
+    assertEquals("image/jpeg", fetch(oldKey).mimeType)
+
+    assertNotNull(imageLoader.diskCache!!.openSnapshot(oldKey)).close()
+    server.enqueue(cover())
+
+    assertEquals(DataSource.NETWORK, fetch().dataSource)
+    server.close()
+    val offline = fetch()
+    assertEquals(DataSource.DISK, offline.dataSource)
+    assertEquals("image/webp", offline.mimeType)
+  }
+
+  @Test
+  fun `the sign-in preview requests covers that keep transparent pixels`() = runTest {
+    val account = accountStore.data.first()!!
+    val previews = LibrariesPreviews(AudiobookshelfHttp(accountStore, OkHttpClient()), context)
+    server.enqueue(
+      MockResponse(body = """{"libraries":[{"id":"lib","name":"Books","mediaType":"book"}]}"""),
+    )
+    server.enqueue(
+      MockResponse(
+        body =
+          """{"results":[{"id":"item","libraryId":"lib","mediaType":"book","media":{"metadata":{},"coverPath":"cover.png"}}]}""",
+      ),
+    )
+    server.enqueue(cover())
+
+    val file = previews.load(account, stored = false)!!.covers.single()
+
+    assertEquals("webp", file.extension)
+    server.takeRequest()
+    server.takeRequest()
+    assertEquals("width=400&format=webp", server.takeRequest().url.encodedQuery)
   }
 
   @Test
@@ -159,22 +203,24 @@ class ServerCoversTest {
   fun `a change of the book on the server loads its cover again`() = runTest {
     server.enqueue(cover())
     server.enqueue(cover())
-    assertEquals(DataSource.NETWORK, fetch(updatedAt = 2_000).dataSource)
+    assertEquals(DataSource.NETWORK, fetch().dataSource)
 
-    assertEquals(DataSource.NETWORK, fetch(updatedAt = 3_000).dataSource)
+    val chapter =
+      book.chapters.single().copy(fileLastModified = Instant.fromEpochMilliseconds(3_000))
+    val updated = book.copy(chapters = listOf(chapter))
+    assertEquals(DataSource.NETWORK, fetch(updated.coverUrl!!).dataSource)
     assertEquals(2, server.requestCount)
   }
 
   @Test
   fun `a cover shown in the app is kept where the car reads it`() = runTest {
     server.enqueue(cover())
-    val cover = "$bookId/cover?ts=2000"
 
     withContext(Dispatchers.IO) {
-      imageLoader.execute(ImageRequest.Builder(context).data(cover).build())
+      imageLoader.execute(ImageRequest.Builder(context).data(coverUrl).build())
     }
 
-    assertNotNull(imageLoader.diskCache!!.openSnapshot(cover)).close()
+    assertNotNull(imageLoader.diskCache!!.openSnapshot(coverUrl)).close()
   }
 
   @Test
@@ -182,19 +228,18 @@ class ServerCoversTest {
     server.enqueue(
       MockResponse(code = 200, headers = headersOf("Content-Type", "text/html"), body = "Sign in"),
     )
-    val fetcher = covers.create("$bookId/cover?ts=2000".toUri(), Options(context), imageLoader)!!
+    val fetcher = covers.create(coverUrl.toUri(), Options(context), imageLoader)!!
 
     assertFailsWith<IOException> { withContext(Dispatchers.IO) { fetcher.fetch() } }
 
-    assertNull(imageLoader.diskCache!!.openSnapshot("$bookId/cover?ts=2000"))
+    assertNull(imageLoader.diskCache!!.openSnapshot(coverUrl))
   }
 
   private fun cover() =
-    MockResponse(code = 200, headers = headersOf("Content-Type", "image/jpeg"), body = "cover")
+    MockResponse(code = 200, headers = headersOf("Content-Type", "image/webp"), body = "cover")
 
-  private suspend fun fetch(updatedAt: Long = 2_000): SourceFetchResult {
-    val fetcher =
-      covers.create("$bookId/cover?ts=$updatedAt".toUri(), Options(context), imageLoader)!!
+  private suspend fun fetch(url: String = coverUrl): SourceFetchResult {
+    val fetcher = covers.create(url.toUri(), Options(context), imageLoader)!!
     // platform: the image loader fetches on a background thread
     val result = withContext(Dispatchers.IO) { fetcher.fetch() }
     return (result as SourceFetchResult).also { it.source.close() }

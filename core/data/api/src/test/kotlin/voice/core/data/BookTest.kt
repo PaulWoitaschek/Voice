@@ -232,7 +232,7 @@ class BookTest {
   @Test
   fun `a server book loads its cover from the server, and a new one after a change there`() {
     assertEquals(
-      expected = "abs://item/item/cover?ts=1000",
+      expected = "abs://item/item/cover?ts=1000&format=webp",
       actual = serverBook(updatedAt = 1000).coverUrl,
     )
     assertNotEquals(serverBook(updatedAt = 1000).coverUrl, serverBook(updatedAt = 2000).coverUrl)

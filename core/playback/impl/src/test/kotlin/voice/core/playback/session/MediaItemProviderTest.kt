@@ -347,7 +347,7 @@ class MediaItemProviderTest {
       "content://${application.packageName}.coverprovider",
       "${cover.scheme}://${cover.authority}",
     )
-    assertEquals(listOf("cache", "abs://item/item/cover?ts=2000"), cover.pathSegments)
+    assertEquals(listOf("cache", "abs://item/item/cover?ts=2000&format=webp"), cover.pathSegments)
   }
 
   @Test

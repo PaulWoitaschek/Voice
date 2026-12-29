@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -37,16 +38,19 @@ class CoverProvider : FileProvider() {
     val cover = uri.cachedCover() ?: return super.openFile(uri, mode)
     val context = requireNotNull(context)
     // perf: a pipe frees the binder thread while the cover loads from the server
-    return openPipeHelper(uri, "image/jpeg", null, cover) { output, _, _, _, _ ->
+    return openPipeHelper(uri, coverMimeType(cover), null, cover) { output, _, _, _, _ ->
       appStarted.value
       FileOutputStream(output.fileDescriptor).use { runBlocking { writeCover(context, cover, it) } }
     }
   }
 
   override fun getType(uri: Uri): String? {
-    return if (uri.cachedCover() != null) "image/jpeg" else super.getType(uri)
+    return uri.cachedCover()?.let(::coverMimeType) ?: super.getType(uri)
   }
 }
+
+private fun coverMimeType(cover: String): String =
+  if (cover.toUri().getQueryParameter("format") == "webp") "image/webp" else "image/jpeg"
 
 internal suspend fun writeCover(
   context: Context,
