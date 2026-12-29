@@ -73,6 +73,7 @@ import java.text.DecimalFormat
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.nextDown
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.time.Duration
@@ -88,6 +89,8 @@ import voice.features.playbackScreen.BookPlayViewState
 
 private val HorizontalInset = 12.dp
 private val AccessibilitySeekStep = 30.seconds
+// a11y: Compose sends swipes to setProgress, so use the smallest distinct step to limit overlap.
+private const val AccessibilityIntervals = 1 shl 24
 
 @Composable
 internal fun SeekSection(
@@ -107,24 +110,24 @@ internal fun SeekSection(
   onShowLengthChange: (Boolean) -> Unit = {},
 ) {
   var dragFraction by remember { mutableStateOf<Float?>(null) }
-  var pendingFraction by remember { mutableStateOf<Float?>(null) }
+  var pendingTime by remember(duration) { mutableStateOf<Duration?>(null) }
   val progress = (playedTime / duration).toFloat().coerceIn(0F, 1F)
-  LaunchedEffect(pendingFraction) {
-    if (pendingFraction != null) {
+  LaunchedEffect(pendingTime) {
+    if (pendingTime != null) {
       delay(1500.milliseconds)
-      pendingFraction = null
+      pendingTime = null
     }
   }
+  val pendingFraction = pendingTime?.let { (it / duration).toFloat() }
   LaunchedEffect(progress) {
-    val pending = pendingFraction
-    if (pending != null && abs(pending - progress) < 0.01F) {
-      pendingFraction = null
+    if (pendingFraction != null && abs(pendingFraction - progress) < 0.01F) {
+      pendingTime = null
     }
   }
-  val previewFraction = dragFraction ?: pendingFraction
-  val shownFraction = previewFraction ?: progress
+  val shownFraction = dragFraction ?: pendingFraction ?: progress
   val shownTime =
-    previewFraction?.let { duration * it.toDouble() }
+    dragFraction?.let { duration * it.toDouble() }
+      ?: pendingTime
       ?: playedTime.coerceIn(Duration.ZERO, duration)
   val dragging = dragFraction != null
   val speedFormat = remember { DecimalFormat("0.0#") }
@@ -140,6 +143,14 @@ internal fun SeekSection(
       else -> null
     }
   val spokenMinutes = shownTime.inWholeMinutes
+  val accessibilityFraction = ((spokenTime ?: spokenMinutes.minutes) / duration).toFloat()
+
+  fun seekTo(target: Duration) {
+    dragFraction = null
+    pendingTime = target
+    seekedTime = target
+    onSeek(target)
+  }
 
   Column(modifier = modifier) {
     WavySeekBar(
@@ -148,13 +159,10 @@ internal fun SeekSection(
       dragging = dragging,
       clock = clock,
       bubbleText = shownTimeText,
+      // a11y: TalkBack hides one swipe if the spoken position stays at a chapter boundary.
       accessibilityFraction =
-        if (spokenTime != null) {
-          (spokenTime / duration).toFloat()
-        } else {
-          // a11y: above 0, as TalkBack only offers a swipe down above the start
-          (spokenMinutes.minutes / duration).toFloat().coerceAtLeast(Float.MIN_VALUE)
-        },
+        if (playing) accessibilityFraction.coerceIn(Float.MIN_VALUE, 1F.nextDown())
+        else accessibilityFraction,
       stateDescription =
         if (spokenTime != null) {
           stringResource(
@@ -170,15 +178,9 @@ internal fun SeekSection(
             durationText,
           )
         },
-      accessibilitySteps = ((duration / AccessibilitySeekStep).roundToInt() - 1).coerceAtLeast(0),
       onDrag = { dragFraction = it },
-      onSeek = { fraction ->
-        dragFraction = null
-        pendingFraction = fraction
-        val target = duration * fraction.toDouble()
-        seekedTime = target
-        onSeek(target)
-      },
+      onSeek = { seekTo(duration * it.toDouble()) },
+      onSeekBy = { offset -> seekTo((shownTime + offset).coerceIn(Duration.ZERO, duration)) },
       modifier = Modifier.fillMaxWidth(),
     )
     val elapsedColor by
@@ -310,9 +312,9 @@ private fun WavySeekBar(
   bubbleText: String,
   accessibilityFraction: Float,
   stateDescription: String,
-  accessibilitySteps: Int,
   onDrag: (Float) -> Unit,
   onSeek: (Float) -> Unit,
+  onSeekBy: (Duration) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val colors = MaterialTheme.colorScheme
@@ -360,11 +362,18 @@ private fun WavySeekBar(
                 ProgressBarRangeInfo(
                   current = accessibilityFraction,
                   range = 0F..1F,
-                  steps = accessibilitySteps,
+                  steps = AccessibilityIntervals - 1,
                 )
-              // a11y: a step moves from the real position, not from the whole minute
               setProgress { target ->
-                currentOnSeek((currentFraction + target - accessibilityFraction).coerceIn(0F, 1F))
+                val step = 1F / AccessibilityIntervals
+                when (target) {
+                  accessibilityFraction + step -> onSeekBy(AccessibilitySeekStep)
+                  accessibilityFraction - step -> onSeekBy(-AccessibilitySeekStep)
+                  else ->
+                    currentOnSeek(
+                      (currentFraction + target - accessibilityFraction).coerceIn(0F, 1F),
+                    )
+                }
                 true
               }
             }
