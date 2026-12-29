@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -49,7 +50,7 @@ class CoverProvider : FileProvider() {
 }
 
 private fun coverMimeType(cover: String): String =
-  if (Uri.parse(cover).getQueryParameter("format") == "webp") "image/webp" else "image/jpeg"
+  if (cover.toUri().getQueryParameter("format") == "webp") "image/webp" else "image/jpeg"
 
 internal suspend fun writeCover(
   context: Context,
