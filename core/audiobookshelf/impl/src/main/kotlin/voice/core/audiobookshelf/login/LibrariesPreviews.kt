@@ -74,9 +74,9 @@ internal class LibrariesPreviews(
       File(context.cacheDir, "audiobookshelfPreview/${account.ownerKey}/${account.loginId}").apply {
         mkdirs()
       }
-    val file = File(folder, "$itemId.jpg")
+    val file = File(folder, "$itemId.webp")
     if (file.exists()) return file
-    val url = "${account.serverUrl}api/items/$itemId/cover?width=400&format=jpeg"
+    val url = "${account.serverUrl}api/items/$itemId/cover?width=400&format=webp"
     val request =
       if (stored) {
         Request.Builder().url(url).build()

@@ -44,7 +44,7 @@ public data class Book(
   val serverCoverUrl: String?
     get() =
       if (id.isRemote) {
-        "${id.value}/cover?ts=${chapters.first().fileLastModified.toEpochMilliseconds()}"
+        "${id.value}/cover?ts=${chapters.first().fileLastModified.toEpochMilliseconds()}&format=webp"
       } else {
         // mirror: [voice.core.freebooks.AudioSeriesCovers] turns the id of a series into its cover
         id.value.takeIf { id.isAudioSeries }

@@ -34,7 +34,7 @@ public class ServerCovers internal constructor(private val accountStore: Account
       val account = accountStore.data.first() ?: throw IOException("Signed out")
       val itemId =
         account.itemId(bookId) ?: throw IOException("The cover belongs to another account")
-      val url = "${account.serverUrl}api/items/$itemId/cover?width=800&format=jpeg".toUri()
+      val url = "${account.serverUrl}api/items/$itemId/cover?width=800&format=webp".toUri()
       val result = imageLoader.components.newFetcher(url, cacheOptions, imageLoader)?.first?.fetch()
       // guard: a captive portal answers with a page, which must not stay in the cache as the cover
       if (result is SourceFetchResult && result.mimeType?.startsWith("image/") != true) {

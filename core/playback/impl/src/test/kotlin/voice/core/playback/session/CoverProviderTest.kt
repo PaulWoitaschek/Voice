@@ -56,6 +56,13 @@ class CoverProviderTest {
   }
 
   @Test
+  fun `the car gets the WebP type for a server cover`() {
+    val uri = cachedCoverUri("voice", "abs://item/item/cover?ts=2000&format=webp")
+
+    assertEquals("image/webp", CoverProvider().getType(uri))
+  }
+
+  @Test
   fun `a cover that isn't cached loads, and then comes from the cache`() = runTest {
     server.enqueue(MockResponse.Builder().code(200).body(Buffer().write(image)).build())
     val cover = server.url("/cover").toString()

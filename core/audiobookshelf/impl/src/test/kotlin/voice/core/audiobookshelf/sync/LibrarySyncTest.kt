@@ -394,7 +394,7 @@ class LibrarySyncTest {
     val files = slot<List<Chapter>>()
     coVerify { chapters.put(capture(files)) }
     val updated = Book(written.flatten().single(), files.captured, CustomMetadata(stored.id))
-    assertEquals("${stored.id.value}/cover?ts=2000", updated.coverUrl)
+    assertEquals("${stored.id.value}/cover?ts=2000&format=webp", updated.coverUrl)
   }
 
   @Test
