@@ -91,6 +91,11 @@ class BookRepositoryImplTest {
   }
 
   @Test
+  fun `undo follows the file when local files change order`() = runTest {
+    checkUndo(listOf(ending, opening), BookPosition(ending.id, 45_000), bookId = BookId("local"))
+  }
+
+  @Test
   fun `undo restores a bookmark when one file replaces both files`() = runTest {
     val whole = chapter().copy(id = ChapterId("whole"), duration = 90_000)
     checkUndo(listOf(whole), BookPosition(whole.id, 75_000))
@@ -117,10 +122,11 @@ class BookRepositoryImplTest {
     files: List<Chapter>,
     expected: BookPosition,
     original: BookPosition = BookPosition(ending.id, 45_000),
+    bookId: BookId = BookId("abs://item/owner/item"),
   ) {
     val before =
       content(name = "Opening", author = "Author")
-        .copy(id = BookId("abs://item/owner/item"), chapters = listOf(opening.id, ending.id))
+        .copy(id = bookId, chapters = listOf(opening.id, ending.id))
     chapterRepo.put(listOf(opening, ending))
     contentRepo.put(before)
     val notes = BookmarkRepoImpl(db.bookmarkDao(), db, Clock.System, contentRepo, chapterRepo)
