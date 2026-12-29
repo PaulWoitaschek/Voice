@@ -73,7 +73,9 @@ After a successful read, commands use the value in memory. Each successful save 
 A skip cannot move the player after a later bookmark jump.
 
 Wait for any active import, register the load and wait for earlier writes to this book.
-Save the default speed if necessary. Read the active book again and build the playlist once with its settings.
+Loading a new local book for a setting shows the current default speed without saving it.
+The first Play or saved position uses the latest speed on this device unless the book has its own speed.
+Read the active book again and build the playlist once with its settings.
 Use [`PlaybackFacts`](../core/playback/impl/src/main/kotlin/voice/core/playback/PlaybackFacts.kt)
 to decide whether the player needs preparation. App and widget skips can wait for the command to become available.
 

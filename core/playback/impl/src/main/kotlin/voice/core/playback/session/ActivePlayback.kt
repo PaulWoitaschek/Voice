@@ -54,6 +54,7 @@ class ActivePlayback(
         historyRecorder.record(ListeningEvent.Type.Seek, ListeningEvent.Source.App, from, target)
       }
     player.setBookStatus(book.id, book.category)
+    player.applyDefaultSpeed(book.content.playbackSpeed)
     positionUpdater.localCommand()
     positionUpdater.applySavedPosition {
       player.pause()

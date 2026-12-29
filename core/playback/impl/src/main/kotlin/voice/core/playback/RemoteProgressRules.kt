@@ -3,6 +3,7 @@ package voice.core.playback
 import kotlin.math.abs
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
+import voice.core.data.isStreamed
 import voice.core.data.positionIn
 import voice.core.data.progress
 import voice.core.data.withProgress
@@ -27,5 +28,15 @@ internal fun RemotePosition.canApplyTo(current: BookContent, blocked: Boolean): 
     current.progress == book.content.progress &&
     current.lastPlayedAt == book.content.lastPlayedAt
 
-internal fun RemotePosition.applyTo(current: BookContent): BookContent =
-  current.withProgress(progress).copy(lastPlayedAt = playedAt)
+internal val BookContent.needsFolderSpeed: Boolean
+  get() = !id.isStreamed && needsDefaultSpeed
+
+internal fun RemotePosition.applyTo(current: BookContent, defaultSpeed: Float?): BookContent =
+  current
+    .withProgress(progress)
+    .copy(
+      lastPlayedAt = playedAt,
+      playbackSpeed =
+        if (defaultSpeed != null && current.needsFolderSpeed) defaultSpeed
+        else current.playbackSpeed,
+    )

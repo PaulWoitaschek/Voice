@@ -22,10 +22,12 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.withProgress
 import voice.core.logging.api.Logger
 import voice.core.playback.CommandEffect
+import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlaybackCoordinator
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.history.playbackPosition
+import voice.core.playback.needsDefaultSpeed
 import voice.core.playback.saveProgress
 
 @Inject
@@ -43,6 +45,7 @@ class PositionUpdater(
   private var ignoredPosition: PlaybackPosition? = null
   private var skipEnd: PlaybackPosition? = null
   private var unsaved: PositionWrite? = null
+  internal var pendingDefaultSpeed: LastPlaybackSpeedStore? = null
 
   internal class PositionWrite(
     val position: PlaybackPosition,
@@ -156,6 +159,11 @@ class PositionUpdater(
     val ended = finishedAt(position)
     val (_, chapterId, positionInChapter) = position
     val at = Clock.System.now()
+    val speed = pendingDefaultSpeed?.value
+    if (speed != null) {
+      pendingDefaultSpeed = null
+      player.setPlaybackSpeed(speed)
+    }
     val write =
       PositionWrite(position) { content ->
         val index = content.chapters.indexOf(chapterId)
@@ -175,7 +183,11 @@ class PositionUpdater(
                 )
               else -> content
             }
-          saved.copy(lastPlayedAt = at)
+          saved.copy(
+            lastPlayedAt = at,
+            playbackSpeed =
+              if (speed != null && content.needsDefaultSpeed) speed else content.playbackSpeed,
+          )
         } else {
           Logger.v("Media item not in the current book")
           content

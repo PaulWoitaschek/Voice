@@ -509,6 +509,7 @@ class VoicePlayer(
     source: CommandSource?,
   ) {
     val playWhenReady = type == ListeningEvent.Type.Play
+    if (playWhenReady) applyDefaultSpeed()
     if (action != PlaybackAction.Keep) {
       // mirror: [SleepTimerImpl] already records the shake that resumes playback.
       if (!playWhenReady || source?.source != ListeningEvent.Source.SleepTimer) {
@@ -521,10 +522,15 @@ class VoicePlayer(
     }
 
     if (playWhenReady) {
+      val speed = playbackParameters.speed
       updateLoadedBook(CommandEffect.Position) {
-        it.copy(status = BookCategory.CURRENT, lastPlayedAt = Clock.System.now())
+        it.copy(
+          status = BookCategory.CURRENT,
+          lastPlayedAt = Clock.System.now(),
+          playbackSpeed = if (it.needsDefaultSpeed) speed else it.playbackSpeed,
+        )
       }
-      rememberSpeed(playbackParameters.speed)
+      rememberSpeed(speed)
     } else {
       analytics.event("pause")
     }
@@ -588,15 +594,24 @@ class VoicePlayer(
     }
   }
 
-  fun applySettings(content: BookContent) {
+  fun applySettings(content: BookContent, previewSpeed: Float? = null) {
     setBookStatus(content.id, content.status)
-    player.setPlaybackSpeed(content.playbackSpeed)
+    val preview = previewSpeed?.takeIf { content.needsDefaultSpeed }
+    positionUpdater.pendingDefaultSpeed = if (preview != null) lastPlaybackSpeedStore else null
+    player.setPlaybackSpeed(preview ?: content.playbackSpeed)
     skipSilence = content.skipSilence
     player.setSkipSilenceEnabled(content.skipSilence)
     volumeGain.gain = Decibel(content.gain)
   }
 
+  internal fun applyDefaultSpeed(speed: Float? = positionUpdater.pendingDefaultSpeed?.value) {
+    if (positionUpdater.pendingDefaultSpeed == null || speed == null) return
+    positionUpdater.pendingDefaultSpeed = null
+    player.setPlaybackSpeed(speed)
+  }
+
   override fun setPlaybackSpeed(speed: Float) {
+    positionUpdater.pendingDefaultSpeed = null
     super.setPlaybackSpeed(speed)
     updateLoadedBook(CommandEffect.Settings) { it.copy(playbackSpeed = speed) }
     rememberSpeed(speed)

@@ -7,9 +7,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import java.io.IOException
 import kotlinx.coroutines.flow.first
-import voice.core.data.BookContent
 import voice.core.data.BookId
-import voice.core.data.isStreamed
 import voice.core.data.progress
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
@@ -60,12 +58,7 @@ class RemoteProgressImpl(
           if (!position.canApplyTo(current, blocked = coordinator.loadedOrBusy(current)))
             return@updateBooks current
           saved += current.id
-          // order: Once sync sets lastPlayedAt, Play can no longer choose the default speed.
-          val local =
-            if (defaultSpeed != null && current.needsFolderSpeed)
-              current.copy(playbackSpeed = defaultSpeed)
-            else current
-          position.applyTo(local)
+          position.applyTo(current, defaultSpeed)
         }
         confirmable += saved
       }
@@ -73,9 +66,6 @@ class RemoteProgressImpl(
     return confirmable
   }
 }
-
-private val BookContent.needsFolderSpeed: Boolean
-  get() = !id.isStreamed && needsDefaultSpeed
 
 internal suspend fun <T> saveProgress(write: suspend () -> T): T? =
   try {

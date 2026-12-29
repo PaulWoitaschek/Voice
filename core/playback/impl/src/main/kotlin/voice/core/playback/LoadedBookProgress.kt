@@ -50,11 +50,14 @@ class LoadedBookProgress(
 
     val updater = session.positionUpdater
     updater.trackPositionChanges()
-    if (saveProgress { saveLoaded(position, updater) } != true) return LoadedProgressResult.Rejected
+    val defaultSpeed = updater.pendingDefaultSpeed?.value
+    if (saveProgress { saveLoaded(position, updater, defaultSpeed) } != true)
+      return LoadedProgressResult.Rejected
 
     if (coordinator.session !== session || session.position()?.bookId != book.id)
       return LoadedProgressResult.Saved
     if (!updater.blocksImport(book.id) && session.readyAt(from, target)) {
+      session.player.applyDefaultSpeed(defaultSpeed)
       session.seek(position, from, target)
     } else if (session.position() == from) {
       updater.saveCurrentPosition()
@@ -65,6 +68,7 @@ class LoadedBookProgress(
   private suspend fun saveLoaded(
     position: RemotePosition,
     updater: PositionUpdater,
+    defaultSpeed: Float?,
   ): Boolean {
     val request = currentCoroutineContext()
     var saved = false
@@ -73,7 +77,7 @@ class LoadedBookProgress(
       bookRepository.updateBook(position.book.id) { current ->
         request.ensureActive()
         saved = position.canApplyTo(current, blocked = updater.blocksImport(current.id))
-        if (saved) position.applyTo(current) else current
+        if (saved) position.applyTo(current, defaultSpeed) else current
       }
     }
     return saved

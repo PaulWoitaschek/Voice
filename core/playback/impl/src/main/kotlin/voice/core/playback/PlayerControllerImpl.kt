@@ -302,6 +302,7 @@ class PlayerControllerImpl(
     type: ListeningEvent.Type?,
     bookId: BookId,
     forwardOnly: Boolean = false,
+    effect: CommandEffect = CommandEffect.Position,
   ): Boolean {
     if (player.currentBookId() == bookId && !player.playbackFacts().needsPreparation) {
       return true
@@ -310,7 +311,13 @@ class PlayerControllerImpl(
       val initial = bookRepository.get(bookId) ?: return@loadBook false
       if (!initial.content.isActive || currentBookStoreId.data.first() != bookId)
         return@loadBook false
-      if (saveProgress { player.saveDefaultSpeed(initial) } == null) return@loadBook false
+      val previewSpeed =
+        if (effect == CommandEffect.Settings && initial.content.needsFolderSpeed) {
+          saveProgress { lastPlaybackSpeedStore.data.first() } ?: return@loadBook false
+        } else {
+          if (saveProgress { player.saveDefaultSpeed(initial) } == null) return@loadBook false
+          null
+        }
       val book = bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return@loadBook false
       if (currentBookStoreId.data.first() != bookId || coordinator.session?.player !== player)
         return@loadBook false
@@ -323,7 +330,7 @@ class PlayerControllerImpl(
       if (action == PlaybackAction.Pause) player.pause()
       val start = if (!sameBook && action == PlaybackAction.Play) book.startForPlay() else book
       val items = mediaItemProvider.mediaItemsWithStartPosition(start)
-      player.applySettings(start.content)
+      player.applySettings(start.content, previewSpeed)
       player.loadForCommand(items, action, facts.useLivePosition(type))
       coordinator.onMediaItemChanged(player.currentMediaItem)
       true
@@ -377,7 +384,8 @@ class PlayerControllerImpl(
   ) {
     withTargetBook(bookId, effect) {
       val settingsOnly = effect != CommandEffect.Position && player.currentBookId() == bookId
-      if (!settingsOnly && !prepareBook(player, null, bookId, forwardOnly)) return@withTargetBook
+      if (!settingsOnly && !prepareBook(player, null, bookId, forwardOnly, effect))
+        return@withTargetBook
       if (isCurrent()) action(player)
     }
   }

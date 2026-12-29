@@ -189,6 +189,63 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `first Play uses the latest speed after changing Skip Silence`() = scope.runTest {
+    currentBook = book(oneChapter(), bookId)
+    lastPlaybackSpeedStore.updateData { 1.25F }
+    withAppController { app ->
+      app.skipSilence(bookId, true)
+      runCurrent()
+      awaitReady()
+      runCurrent()
+      assertTrue(currentBook.content.skipSilence)
+      assertEquals(0L, currentBook.position)
+      assertEquals(Instant.fromEpochMilliseconds(0), currentBook.content.lastPlayedAt)
+      assertEquals(1F, currentBook.content.playbackSpeed)
+      assertEquals(1.25F, app.livePlaybackState(bookId)?.playbackSpeed)
+
+      lastPlaybackSpeedStore.updateData { 1.5F }
+      app.playBook(bookId)
+      runCurrent()
+      assertTrue(player.playWhenReady)
+      assertEquals(1.5F, player.playbackParameters.speed)
+      assertEquals(1.5F, currentBook.content.playbackSpeed)
+    }
+  }
+
+  @Test
+  fun `Play keeps a change to normal speed while the last speed still updates`() = scope.runTest {
+    currentBook = book(oneChapter(), bookId)
+    withAppController { app ->
+      app.setSpeed(bookId, 1.75F)
+      runCurrent()
+      awaitReady()
+      player.setPlaybackSpeed(1F)
+      player.play()
+      runCurrent()
+      assertEquals(1F, player.playbackParameters.speed)
+      assertEquals(1F, currentBook.content.playbackSpeed)
+      assertEquals(1F, lastPlaybackSpeedStore.value)
+    }
+  }
+
+  @Test
+  fun `a skip after changing gain saves the speed with the first position`() = scope.runTest {
+    currentBook = book(oneChapter(), bookId)
+    lastPlaybackSpeedStore.updateData { 1.5F }
+    withAppController { app ->
+      app.setGain(bookId, Decibel(2F))
+      runCurrent()
+      awaitReady()
+      assertEquals(1F, currentBook.content.playbackSpeed)
+      app.fastForward(bookId)
+      awaitPreparedSkip()
+      assertFalse(player.playWhenReady)
+      assertEquals(2_000L, currentBook.position)
+      assertEquals(1.5F, currentBook.content.playbackSpeed)
+    }
+  }
+
+  @Test
   fun `cold Play saves the default speed and builds the playlist only once`() = scope.runTest {
     currentBook =
       book(oneChapter(), bookId).update {

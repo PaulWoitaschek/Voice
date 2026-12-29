@@ -443,6 +443,32 @@ internal class VoicePlayerSyncTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `first folder sync after changing gain saves the latest local speed for Play`() =
+    scope.runTest {
+      currentBook = book(twoChaptersOfAMinute(), bookId)
+      lastPlaybackSpeedStore.updateData { 1.25F }
+      withAppController { app ->
+        app.setGain(bookId, Decibel(2F))
+        runCurrent()
+        awaitReady()
+        val jump = currentBook.remoteJump()
+        lastPlaybackSpeedStore.updateData { 1.5F }
+        assertTrue(remoteProgress.apply(jump))
+        awaitReady()
+        assertEquals(80_000L, currentBook.position)
+        assertEquals(jump.playedAt, currentBook.content.lastPlayedAt)
+        assertEquals(1.5F, currentBook.content.playbackSpeed)
+        assertEquals(1.5F, player.playbackParameters.speed)
+
+        lastPlaybackSpeedStore.updateData { 1.75F }
+        app.playBook(bookId)
+        runCurrent()
+        assertTrue(player.playWhenReady)
+        assertEquals(1.5F, player.playbackParameters.speed)
+      }
+    }
+
+  @Test
   fun `changing speed in the app before sync keeps the new speed and takes the remote position`() =
     scope.runTest {
       withPausedBook { app, book ->
