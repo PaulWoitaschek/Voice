@@ -1,5 +1,6 @@
 package voice.features.playbackScreen.view
 
+import android.os.Bundle
 import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +9,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -104,6 +106,100 @@ class SeekSectionTest {
   }
 
   @Test
+  fun `swipes in a paused 40-second chapter jump between 5 and 35 seconds`() {
+    setContent(playedTime = 5.seconds, duration = 40.seconds)
+    swipeUpTo(35.seconds)
+    swipeDownTo(5.seconds)
+  }
+
+  @Test
+  fun `swipe up at 5 seconds while a 40-second chapter plays jumps to 35 seconds`() {
+    setContent(playedTime = 5.seconds, duration = 40.seconds, playing = true)
+    swipeUpTo(35.seconds)
+  }
+
+  @Test
+  fun `swipe down at 35 seconds while a 40-second chapter plays jumps to 5 seconds`() {
+    setContent(playedTime = 35.seconds, duration = 40.seconds, playing = true)
+    swipeDownTo(5.seconds)
+  }
+
+  @Test
+  fun `swipes stay available as playback moves on from either end of a short chapter`() {
+    setContent(playedTime = 5.seconds, duration = 40.seconds, playing = true)
+    swipeDownTo(Duration.ZERO)
+
+    playedTime = 35.seconds
+    swipeDownTo(5.seconds)
+    swipeUpTo(35.seconds)
+    swipeUpTo(40.seconds)
+
+    playedTime = 5.seconds
+    swipeUpTo(35.seconds)
+  }
+
+  @Test
+  fun `swipes in a paused 60-second chapter jump 30 seconds each way`() {
+    setContent(playedTime = 5.seconds, duration = 60.seconds)
+    swipeUpTo(35.seconds)
+    swipeDownTo(5.seconds)
+  }
+
+  @Test
+  fun `swipes while a 60-second chapter plays jump 30 seconds each way`() {
+    setContent(playedTime = 35.seconds, duration = 60.seconds, playing = true)
+    swipeDownTo(5.seconds)
+    swipeUpTo(35.seconds)
+  }
+
+  @Test
+  fun `swipes in a 45-second chapter jump 30 seconds and stop at the ends`() {
+    setContent(playedTime = 5.seconds, duration = 45.seconds)
+    swipeUpTo(35.seconds)
+    swipeUpTo(45.seconds)
+    swipeDownTo(15.seconds)
+    swipeDownTo(Duration.ZERO)
+  }
+
+  @Test
+  fun `a second swipe uses the exact target until playback catches up`() {
+    setContent(playedTime = 13.seconds, duration = 60.seconds)
+
+    assertTrue(
+      provider()
+        .performAction(seekBarId(), AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD, null),
+    )
+    playedTime = 13.seconds
+    compose.waitForIdle()
+    assertEquals(43.seconds, seekedTo)
+
+    swipeDownTo(13.seconds)
+  }
+
+  @Test
+  fun `tapping the middle of a 40-second chapter jumps to 20 seconds`() {
+    setContent(playedTime = 5.seconds, duration = 40.seconds)
+    compose.onNodeWithContentDescription("Position").performTouchInput { click() }
+    assertEquals(20.seconds, seekedTo)
+  }
+
+  @Test
+  fun `setting progress to half of a paused 40-second chapter jumps to 20 seconds`() {
+    setContent(playedTime = 5.seconds, duration = 40.seconds)
+
+    provider()
+      .performAction(
+        seekBarId(),
+        android.R.id.accessibilityActionSetProgress,
+        Bundle().apply {
+          putFloat(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_PROGRESS_VALUE, 0.5F)
+        },
+      )
+
+    assertEquals(20.seconds, seekedTo)
+  }
+
+  @Test
   fun `TalkBack on the seek bar while the book plays at 5_56 of 9_56 says nothing new until the next minute`() {
     setContent(
       playedTime = 5.minutes + 56.seconds,
@@ -156,6 +252,20 @@ class SeekSectionTest {
     playedTime = 6.minutes + 400.milliseconds
     compose.waitForIdle()
     assertEquals("6 minutes of 9:56", seekBarState().first)
+  }
+
+  private fun swipeUpTo(time: Duration) =
+    swipeTo(AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD, time)
+
+  private fun swipeDownTo(time: Duration) =
+    swipeTo(AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD, time)
+
+  private fun swipeTo(action: Int, time: Duration) {
+    val id = seekBarId()
+    assertTrue(provider().createAccessibilityNodeInfo(id)!!.actionList.any { it.id == action })
+    assertTrue(provider().performAction(id, action, null))
+    compose.waitForIdle()
+    assertEquals(time, seekedTo)
   }
 
   private fun seekBarState(): Pair<CharSequence?, Float> {
