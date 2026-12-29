@@ -7,7 +7,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeProviderCompat
@@ -34,6 +38,48 @@ class SeekSectionTest {
   private lateinit var view: View
   private var seekedTo: Duration? = null
   private var playedTime by mutableStateOf(Duration.ZERO)
+
+  @Test
+  fun `elapsed time and TalkBack show the correct second after a skip while paused`() {
+    setContent(playedTime = Duration.ZERO, duration = 833_279.milliseconds)
+
+    fun assertPosition(position: Duration, expected: String) {
+      playedTime = position
+      compose.onNodeWithTag("elapsed").assertTextEquals(expected)
+      assertEquals("$expected of 13:53", seekBarState().first)
+    }
+
+    assertPosition(19_999.milliseconds, "00:19")
+    assertPosition(20.seconds, "00:20")
+    assertPosition(20_001.milliseconds, "00:20")
+    assertPosition(40.seconds, "00:40")
+    assertPosition(20.seconds, "00:20")
+  }
+
+  @Test
+  fun `the seek bar previews the time while dragging and until playback catches up`() {
+    setContent(playedTime = 20.seconds, duration = 80.seconds)
+    val bar = compose.onNodeWithContentDescription("Position")
+    val elapsed = compose.onNodeWithTag("elapsed")
+
+    bar.performTouchInput {
+      down(centerLeft)
+      moveTo(center)
+    }
+    elapsed.assertTextEquals("0:40")
+    assertEquals("0:40 of 1:20", seekBarState().first)
+
+    bar.performTouchInput { up() }
+    assertEquals(40.seconds, seekedTo)
+    playedTime = 21.seconds
+    elapsed.assertTextEquals("0:40")
+    assertEquals("0:40 of 1:20", seekBarState().first)
+
+    playedTime = 40.seconds
+    compose.waitForIdle()
+    playedTime = 41.seconds
+    elapsed.assertTextEquals("0:41")
+  }
 
   @Test
   fun `TalkBack on the seek bar at 2_10 of 9_56 says Position, 2_10 of 9_56`() {
