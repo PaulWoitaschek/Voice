@@ -214,7 +214,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
   }
 
   @Test
-  fun `first Play keeps the speed set through the media session after Skip Silence`() =
+  fun `first sync and Play keep the speed set through the media session after Skip Silence`() =
     scope.runTest {
       currentBook = book(oneChapter(), bookId)
       lastPlaybackSpeedStore.updateData { 1.25F }
@@ -225,6 +225,9 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         sessionController.playbackParameters = PlaybackParameters(1.75F)
         runControllerCommands()
         assertEquals(1.75F, player.playbackParameters.speed)
+        assertTrue(remoteProgress.apply(currentBook.remoteJump(10_000)))
+        awaitReady()
+        assertEquals(1.75F, currentBook.content.playbackSpeed)
         sessionController.play()
         runControllerCommands()
         assertTrue(player.playWhenReady)

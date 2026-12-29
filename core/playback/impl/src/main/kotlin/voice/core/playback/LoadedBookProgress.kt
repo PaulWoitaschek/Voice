@@ -50,7 +50,7 @@ class LoadedBookProgress(
 
     val updater = session.positionUpdater
     updater.trackPositionChanges()
-    val defaultSpeed = updater.pendingDefaultSpeed?.value
+    val defaultSpeed = updater.pendingDefaultSpeed?.value ?: session.player.playbackParameters.speed
     if (saveProgress { saveLoaded(position, updater, defaultSpeed) } != true)
       return LoadedProgressResult.Rejected
 
@@ -68,7 +68,7 @@ class LoadedBookProgress(
   private suspend fun saveLoaded(
     position: RemotePosition,
     updater: PositionUpdater,
-    defaultSpeed: Float?,
+    defaultSpeed: Float,
   ): Boolean {
     val request = currentCoroutineContext()
     var saved = false
