@@ -8,8 +8,36 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import voice.core.data.BookId
+import voice.core.data.ListeningEvent
 
 internal class VoicePlayerPauseTest : VoicePlayerFixture(Dispatchers.Main.immediate) {
+
+  @Test
+  fun `the timer stop comes before an immediate play from a headset and timer restart`() =
+    scope.runTest {
+      setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
+      player.prepare()
+      awaitReady()
+      player.play()
+
+      withAppController { app ->
+        app.pauseForSleepTimer(10.seconds)
+        playFromOutside(ListeningEvent.Source.Headset)
+        app.record(ListeningEvent.Type.SleepTimerStarted, ListeningEvent.Source.SleepTimer)
+        runControllerCommands()
+      }
+
+      assertTrue(player.playWhenReady)
+      assertEquals(
+        listOf(
+          ListeningEvent.Type.SleepTimerEnded,
+          ListeningEvent.Type.Play,
+          ListeningEvent.Type.SleepTimerStarted,
+        ),
+        historyEvents.map { it.type },
+      )
+      assertEquals(3_000L, historyEvents.first().time)
+    }
 
   @Test
   fun `with automatic rewind off the timer records where the fade rewind stops`() = scope.runTest {

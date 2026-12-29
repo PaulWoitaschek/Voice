@@ -117,7 +117,7 @@ class VoicePlayer(
         if (sleepTimer.state.value !is SleepTimerState.Enabled.WithEndOfChapter) return
         sleepTimer.disable()
         player.pause()
-        player.playbackPosition()?.let(::recordSleepTimerEnded)
+        historyRecorder.recordSleepTimerEnded(rewind = null) { player.playbackPosition() }
       }
     }
 
@@ -568,24 +568,7 @@ class VoicePlayer(
     // order: The automatic rewind starts where the fade rewind ends.
     seekBackBy(rewind, crossMediaItems = true)
     pause()
-    val paused = playbackPosition() ?: return
-    val pending = pendingRewind
-    if (pending?.isActive == true) {
-      pending.invokeOnCompletion { cause ->
-        // guard: A jump cancels the rewind. Keep the position before the jump.
-        recordSleepTimerEnded(if (cause == null) playbackPosition() ?: paused else paused)
-      }
-    } else {
-      recordSleepTimerEnded(paused)
-    }
-  }
-
-  private fun recordSleepTimerEnded(position: PlaybackPosition) {
-    historyRecorder.record(
-      type = ListeningEvent.Type.SleepTimerEnded,
-      source = ListeningEvent.Source.SleepTimer,
-      position = position,
-    )
+    historyRecorder.recordSleepTimerEnded(pendingRewind) { playbackPosition() }
   }
 
   private fun updateLoadedBook(effect: CommandEffect, update: (BookContent) -> BookContent) {

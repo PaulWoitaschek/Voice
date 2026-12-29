@@ -6,6 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -44,12 +45,39 @@ class ListeningHistoryRecorder(
   // product: a shake starts the timer again, and its next stop is still the same night
   private var sleepTimerStopped = false
 
+  // order: Play and the next timer can start before the automatic rewind finishes.
+  private var afterTimerStop: MutableList<() -> Unit>? = null
+
+  fun recordSleepTimerEnded(rewind: Job?, position: () -> PlaybackPosition?) {
+    val paused = position() ?: return
+    fun stop(at: PlaybackPosition) =
+      record(ListeningEvent.Type.SleepTimerEnded, ListeningEvent.Source.SleepTimer, at)
+
+    if (rewind?.isActive != true) {
+      stop(paused)
+      return
+    }
+
+    val waiting = mutableListOf<() -> Unit>()
+    afterTimerStop = waiting
+    rewind.invokeOnCompletion { cause ->
+      afterTimerStop = null
+      // guard: A jump cancels the rewind and changes the live position.
+      stop(if (cause == null) position() ?: paused else paused)
+      waiting.forEach { it() }
+    }
+  }
+
   fun record(
     type: ListeningEvent.Type,
     source: ListeningEvent.Source,
     position: PlaybackPosition,
     to: PlaybackPosition? = null,
   ) {
+    afterTimerStop?.let {
+      it += { record(type, source, position, to) }
+      return
+    }
     val event =
       ListeningEvent(
         bookId = position.bookId,
