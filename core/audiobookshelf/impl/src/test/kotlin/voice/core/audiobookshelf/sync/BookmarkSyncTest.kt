@@ -217,6 +217,75 @@ class BookmarkSyncTest {
   }
 
   @Test
+  fun `a chapter rename preserves the new server note`() =
+    checkServerChange("New chapter", "My only note")
+
+  @Test
+  fun `a server note that matches the new chapter name becomes the local note`() =
+    checkServerChange("New chapter", "New chapter")
+
+  @Test fun `a chapter rename respects a server deletion`() = checkServerChange("New chapter", null)
+
+  @Test
+  fun `an untitled bookmark receives the new server note`() =
+    checkServerChange("One", "My only note")
+
+  @Test fun `an untitled bookmark respects a server deletion`() = checkServerChange("One", null)
+
+  @Test
+  fun `a server edit replaces a note cleared here`() =
+    checkServerChange("One", "New note", originalNote = "My note")
+
+  @Test
+  fun `a server deletion removes a bookmark after its note was cleared here`() =
+    checkServerChange("One", null, originalNote = "My note")
+
+  private fun checkServerChange(
+    chapterTitle: String,
+    note: String?,
+    originalNote: String? = null,
+  ) = runTest {
+    val local = bookmark(0, 30_000, null)
+    hasBookmarks(local.copy(title = originalNote))
+    server.enqueue(MockResponse(code = 200))
+    bookmarkSync().sync(account, emptyList(), books)
+    val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+    assertEquals("POST", request.method)
+    val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+    assertEquals(originalNote ?: "One", body.getValue("title").jsonPrimitive.content)
+
+    hasBookmarks(local)
+    val chapters = listOf(AbsChapter(0.0, 60.0, chapterTitle), AbsChapter(60.0, 120.0, "Two"))
+    val changed = item.copy(media = item.media.copy(chapters = chapters))
+    val updated = Book(book.content, changed.chapters(account)!!, book.custom)
+    val remote = note?.let { listOf(AbsBookmark("item", it, 30.0)) }.orEmpty()
+    server.enqueue(MockResponse(code = 200))
+    bookmarkSync().sync(account, remote, listOf(updated))
+
+    assertNull(server.takeRequest(0, TimeUnit.SECONDS)?.method)
+    coVerify(exactly = 1) {
+      val _ = bookmarkRepo.replaceBookmark(local, note?.let { local.copy(title = it) })
+    }
+    assertEquals(note, synced.data.first()["${book.id.value}@30"])
+  }
+
+  @Test
+  fun `a chapter rename updates an unchanged title on the server`() = runTest {
+    val key = "${book.id.value}@30"
+    synced.updateData { mapOf(key to "Old chapter") }
+    hasBookmarks(bookmark(0, 30_000, null))
+    server.enqueue(MockResponse(code = 200))
+
+    bookmarkSync().sync(account, listOf(AbsBookmark("item", "Old chapter", 30.0)), books)
+
+    val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+    assertEquals("PATCH", request.method)
+    val body = Json.parseToJsonElement(request.body!!.utf8()).jsonObject
+    assertEquals("One", body.getValue("title").jsonPrimitive.content)
+    assertEquals("One", synced.data.first()[key])
+  }
+
+  @Test
   fun `a bookmark from the server shows up here`() = runTest {
     bookmarkSync()
       .sync(account, listOf(AbsBookmark("item", "From the server", 30.0, createdAt = 1_000)), books)
@@ -354,6 +423,9 @@ class BookmarkSyncTest {
     sync.sync(account, remote, books)
     assertEquals(0, server.requestCount)
     assertEquals(mapOf("${book.id.value}@30" to ""), synced.data.first())
+    coVerify(exactly = 1) {
+      val _ = bookmarkRepo.replaceBookmark(any(), any())
+    }
 
     sync.sync(account, emptyList(), books)
     coVerify(exactly = 1) {
