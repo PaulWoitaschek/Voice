@@ -27,6 +27,7 @@ import voice.core.data.BookId
 import voice.core.data.Bookmark
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
+import voice.core.data.repo.DeletedBookmark
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
 import voice.core.playback.LastPlaybackSpeedStore
@@ -61,8 +62,8 @@ class BookmarkViewModel(
 
   // guard: buffered, so that no undo gets lost while the screen still shows the snackbar of an
   // earlier one
-  private val viewEffectChannel = Channel<BookmarkViewEffect>(Channel.UNLIMITED)
-  internal val viewEffects: Flow<BookmarkViewEffect> = viewEffectChannel.receiveAsFlow()
+  private val deletions = Channel<DeletedBookmark>(Channel.UNLIMITED)
+  internal val deletedBookmarks: Flow<DeletedBookmark> = deletions.receiveAsFlow()
 
   private var sort by mutableStateOf(BookmarkSort.Recent)
   private var selectedCategory by mutableStateOf<Bookmark.Kind?>(null)
@@ -307,24 +308,20 @@ class BookmarkViewModel(
   internal fun onEditorDelete() {
     val draft = draft ?: return
     this.draft = null
-    delete(draft.bookmark)
+    onDelete(draft.bookmark.id)
   }
 
   fun onDelete(id: Bookmark.Id) {
-    val bookmark = bookmarks.find { it.id == id } ?: return
-    delete(bookmark)
-  }
-
-  private fun delete(bookmark: Bookmark) {
+    if (bookmarks.none { it.id == id }) return
     scope.launch {
-      bookmarkRepo.deleteBookmark(bookmark.id)
-      viewEffectChannel.send(BookmarkViewEffect.Deleted(bookmark))
+      val deleted = bookmarkRepo.deleteBookmark(id) ?: return@launch
+      deletions.send(deleted)
     }
   }
 
-  internal fun onUndoDelete(bookmark: Bookmark) {
+  internal fun onUndoDelete(deleted: DeletedBookmark) {
     scope.launch {
-      bookmarkRepo.addBookmark(bookmark)
+      bookmarkRepo.restoreBookmark(deleted)
     }
   }
 

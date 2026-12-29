@@ -317,14 +317,33 @@ class BookmarkViewModelTest {
     val viewModel = viewModel()
     viewModel.test {
       awaitState { it.totalCount == 1 }
-      viewModel.viewEffects.test {
-        viewModel.onDelete(bookmark.id)
-        assertEquals(expected = BookmarkViewEffect.Deleted(bookmark), actual = awaitItem())
-      }
+      viewModel.onDelete(bookmark.id)
+      val deleted = viewModel.deletedBookmarks.first()
+      assertEquals(bookmark, deleted.bookmark)
       awaitState { it.totalCount == 0 }
-      viewModel.onUndoDelete(bookmark)
+      viewModel.onUndoDelete(deleted)
       awaitState { it.totalCount == 1 }
       assertEquals(expected = listOf(bookmark), actual = bookmarkRepo.bookmarks.value)
+    }
+  }
+
+  @Test
+  fun `undo from the editor restores the position at deletion`() {
+    val note = testBookmark(signal, 45.seconds, title = "Signal")
+    val moved = note.copy(chapterId = arrival.id, time = 15_000)
+    bookmarkRepo.bookmarks.value = listOf(note)
+    val viewModel = viewModel(editBookmarkId = note.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      bookmarkRepo.bookmarks.value = listOf(moved)
+      viewModel.onEditorDelete()
+      val deleted = viewModel.deletedBookmarks.first()
+      awaitState { it.totalCount == 0 }
+
+      viewModel.onUndoDelete(deleted)
+      awaitState { it.totalCount == 1 }
+      viewModel.onBookmarkClick(note.id)
+      verify { playerController.jumpToBookmark(book.id, moved.time, moved.chapterId) }
     }
   }
 
@@ -335,10 +354,10 @@ class BookmarkViewModelTest {
     val viewModel = viewModel()
     viewModel.test {
       awaitState { it.totalCount == 3 }
-      val shown = mutableListOf<BookmarkViewEffect>()
+      val shown = mutableListOf<Bookmark>()
       scope.backgroundScope.launch {
-        viewModel.viewEffects.collect { effect ->
-          shown += effect
+        viewModel.deletedBookmarks.collect { deleted ->
+          shown += deleted.bookmark
           delay(4.seconds)
         }
       }
@@ -346,10 +365,7 @@ class BookmarkViewModelTest {
       awaitState { it.totalCount == 0 }
       // platform: advanceUntilIdle doesn't run the background collector
       scope.testScheduler.advanceTimeBy(1.minutes)
-      assertEquals<List<BookmarkViewEffect>>(
-        expected = bookmarks.map { BookmarkViewEffect.Deleted(it) },
-        actual = shown,
-      )
+      assertEquals(expected = bookmarks, actual = shown)
     }
   }
 

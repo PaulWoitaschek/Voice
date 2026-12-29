@@ -14,9 +14,10 @@ import voice.core.data.BookContent
 import voice.core.data.BookMetadata
 import voice.core.data.BookPosition
 import voice.core.data.Chapter
-import voice.core.data.ChapterId
 import voice.core.data.MarkData
 import voice.core.data.ReadingProgress
+import voice.core.data.entryAt
+import voice.core.data.positionInBook
 import voice.core.data.progress
 import voice.core.data.status
 
@@ -153,23 +154,3 @@ internal fun List<AbsSeries>.shown(current: String?): AbsSeries? {
 
 internal fun Book.positionAt(positionMs: Long): BookPosition =
   chapters.entryAt(positionMs.coerceIn(0, duration))
-
-// guard: A temporary shorter edition must preserve entry times until the original files return.
-internal fun List<Chapter>.entryAt(positionMs: Long): BookPosition {
-  var remaining = positionMs
-  forEachIndexed { index, chapter ->
-    if (remaining < chapter.duration || index == lastIndex) {
-      return BookPosition(chapter.id, remaining)
-    }
-    remaining -= chapter.duration
-  }
-  error("A book always has chapters")
-}
-
-internal fun List<Chapter>.positionInBook(
-  chapterId: ChapterId,
-  positionInChapter: Long,
-): Long? {
-  if (none { it.id == chapterId }) return null
-  return takeWhile { it.id != chapterId }.sumOf { it.duration } + positionInChapter
-}

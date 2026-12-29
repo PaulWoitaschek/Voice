@@ -12,6 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -79,6 +80,74 @@ class BookRepositoryImplTest {
     testScheduler.runCurrent()
     assertEquals(listOf(1000L, 2000L), single)
     assertEquals(single, library)
+  }
+
+  private val opening = chapter().copy(duration = 30_000)
+  private val ending = chapter().copy(id = ChapterId("ending"), duration = 60_000)
+
+  @Test
+  fun `undo keeps the book time when the server reverses the files`() = runTest {
+    checkUndo(listOf(ending, opening), BookPosition(opening.id, 15_000))
+  }
+
+  @Test
+  fun `undo restores a bookmark when one file replaces both files`() = runTest {
+    val whole = chapter().copy(id = ChapterId("whole"), duration = 90_000)
+    checkUndo(listOf(whole), BookPosition(whole.id, 75_000))
+  }
+
+  @Test
+  fun `undo keeps the book time when only file lengths change`() = runTest {
+    val files = listOf(opening.copy(duration = 20_000), ending.copy(duration = 70_000))
+    checkUndo(files, BookPosition(ending.id, 55_000))
+  }
+
+  @Test
+  fun `undo keeps the original file at a boundary when the files stay the same`() = runTest {
+    val end = BookPosition(opening.id, opening.duration)
+    checkUndo(listOf(opening, ending), expected = end, original = end)
+  }
+
+  @Test
+  fun `undo preserves the time beyond a temporary shorter edition`() = runTest {
+    checkUndo(listOf(opening), BookPosition(opening.id, 75_000))
+  }
+
+  private suspend fun checkUndo(
+    files: List<Chapter>,
+    expected: BookPosition,
+    original: BookPosition = BookPosition(ending.id, 45_000),
+  ) {
+    val before =
+      content(name = "Opening", author = "Author")
+        .copy(id = BookId("abs://item/owner/item"), chapters = listOf(opening.id, ending.id))
+    chapterRepo.put(listOf(opening, ending))
+    contentRepo.put(before)
+    val notes = BookmarkRepoImpl(db.bookmarkDao(), db, Clock.System, contentRepo, chapterRepo)
+    val note =
+      Bookmark(
+        before.id,
+        original.chapterId,
+        "Signal",
+        original.positionInChapter,
+        before.addedAt,
+        Bookmark.Id.random(),
+      )
+    db.bookmarkDao().addBookmark(note)
+    val deleted = checkNotNull(notes.deleteBookmark(note.id))
+
+    val changes = FileChangeRepoImpl(db, contentRepo, chapterRepo)
+    assertTrue(
+      changes.replace(before, files, { _, _ -> error("The bookmark was deleted") }) {
+        it.copy(chapters = files.map { file -> file.id }, currentChapter = files.first().id)
+      },
+    )
+
+    notes.restoreBookmark(deleted)
+    assertEquals(
+      note.copy(chapterId = expected.chapterId, time = expected.positionInChapter),
+      notes.bookmarks(repo.get(before.id)!!.content).single(),
+    )
   }
 
   @Test

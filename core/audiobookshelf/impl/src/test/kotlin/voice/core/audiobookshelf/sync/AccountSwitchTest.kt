@@ -107,15 +107,6 @@ class AccountSwitchTest {
           if (replacement == null) notes.remove(id) else notes[id] = replacement
           true
         }
-      coEvery { addBookmark(any()) } coAnswers
-        {
-          val note = firstArg<Bookmark>()
-          notes[note.id] = note
-        }
-      coEvery { deleteBookmark(any()) } coAnswers
-        {
-          val _ = notes.remove(firstArg<Bookmark.Id>())
-        }
     }
   private val player =
     mockk<PlayerController>(relaxUnitFun = true) {

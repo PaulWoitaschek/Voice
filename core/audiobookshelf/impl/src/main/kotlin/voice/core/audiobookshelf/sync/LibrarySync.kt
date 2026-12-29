@@ -21,7 +21,9 @@ import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.CustomMetadata
+import voice.core.data.entryAt
 import voice.core.data.fitIntoOneBook
+import voice.core.data.positionInBook
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ChapterRepo
