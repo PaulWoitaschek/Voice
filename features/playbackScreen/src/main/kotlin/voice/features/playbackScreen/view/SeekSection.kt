@@ -121,8 +121,11 @@ internal fun SeekSection(
       pendingFraction = null
     }
   }
-  val shownFraction = dragFraction ?: pendingFraction ?: progress
-  val shownTime = duration * shownFraction.toDouble()
+  val previewFraction = dragFraction ?: pendingFraction
+  val shownFraction = previewFraction ?: progress
+  val shownTime =
+    previewFraction?.let { duration * it.toDouble() }
+      ?: playedTime.coerceIn(Duration.ZERO, duration)
   val dragging = dragFraction != null
   val speedFormat = remember { DecimalFormat("0.0#") }
   val shownTimeText = formatTime(shownTime.inWholeMilliseconds, duration.inWholeMilliseconds)
