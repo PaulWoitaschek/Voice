@@ -25,6 +25,57 @@ import voice.core.data.CustomMetadata
 class BookMappingTest {
 
   @Test
+  fun `short opening clips do not take chapters from the main file`() {
+    val item =
+      item(
+        tracks =
+          listOf(
+            track(1, 0.0, 1.0, "a.mp3"),
+            track(2, 1.0, 1.0, "b.mp3"),
+            track(3, 2.0, 600.0, "c.mp3"),
+          ),
+        chapters =
+          listOf(
+            AbsChapter(0.0, 3.5, "Intro"),
+            AbsChapter(3.5, 6.0, "First"),
+            AbsChapter(6.0, 602.0, "Second"),
+          ),
+      )
+
+    assertEquals(
+      listOf(0L, 1_500L, 4_000L),
+      item.chapters(testAccount)!!.last().chapterMarks.map { it.startMs },
+    )
+  }
+
+  @Test
+  fun `small differences in file length do not split chapters as they add up`() {
+    val tracks = List(507) { track(it + 1, it * 179.963, 179.963, "$it.mp3") }
+    val chapters = List(507) { AbsChapter(it * 180.0, (it + 1) * 180.0, "Chapter $it") }
+
+    val files = item(tracks = tracks, chapters = chapters).chapters(testAccount)!!
+
+    assertEquals(507, files.sumOf { it.chapterMarks.size })
+    files.forEachIndexed { index, file ->
+      assertEquals(listOf(ChapterMark("Chapter $index", 0, 179_962)), file.chapterMarks)
+    }
+  }
+
+  @Test
+  fun `a chapter that starts a few seconds late still starts with its file`() {
+    val item =
+      item(
+        tracks = listOf(track(1, 0.0, 60.0, "a.mp3"), track(2, 60.0, 60.0, "b.mp3")),
+        chapters = listOf(AbsChapter(0.0, 62.5, "First"), AbsChapter(62.5, 120.0, "Second")),
+      )
+
+    assertEquals(
+      listOf(ChapterMark("Second", 0, 59_999)),
+      item.chapters(testAccount)!![1].chapterMarks,
+    )
+  }
+
+  @Test
   fun `a chapter per file names each file after its chapter`() {
     val item =
       item(
