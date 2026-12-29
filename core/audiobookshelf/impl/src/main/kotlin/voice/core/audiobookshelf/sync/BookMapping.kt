@@ -1,5 +1,6 @@
 package voice.core.audiobookshelf.sync
 
+import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.time.Instant
 import voice.core.audiobookshelf.account.Account
@@ -22,30 +23,46 @@ import voice.core.data.status
 
 // format: the durations of the tracks and the chapters don't line up to the millisecond
 private const val BOUNDARY_TOLERANCE_SECONDS = 0.5
+private const val LENGTH_TOLERANCE_SECONDS = 3.0
 
 // guard: null when the server couldn't read a file of the book, Voice can't play it then
 internal fun AbsLibraryItem.chapters(account: Account): List<Chapter>? {
   val bookChapters = media.chapters.orEmpty().sortedBy { it.start }
   // compat: only the audio files carry the file id on every server, like the official app reads it
   val inoByPath = media.audioFiles.orEmpty().associate { it.metadata?.path to it.ino }
-  return media.tracks
-    .orEmpty()
-    .sortedBy { it.index }
-    .map { track ->
-      val path = track.metadata?.path ?: return null
-      val ino = inoByPath[path] ?: return null
-      val duration = track.duration ?: return null
-      val marks = track.marks(duration, bookChapters)
-      Chapter(
-        id = account.chapterId(itemId = id, trackIndex = track.index, ino = ino),
-        name = marks.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: track.name(),
-        duration = (duration * 1000).roundToLong().coerceAtLeast(1),
-        // mirror: [LibrarySync.sync] compares it with updatedAt to find the changed items
-        fileLastModified = Instant.fromEpochMilliseconds(updatedAt),
-        fileSize = track.metadata.size,
-        markData = marks,
-      )
-    }
+  val tracks = media.tracks.orEmpty().sortedBy { it.index }
+  val oneChapterPerFile = tracks.matchChapters(bookChapters)
+  return tracks.mapIndexed { index, track ->
+    val path = track.metadata?.path ?: return null
+    val ino = inoByPath[path] ?: return null
+    val duration = track.duration ?: return null
+    val marks =
+      if (oneChapterPerFile) {
+        listOf(MarkData(startMs = 0, name = bookChapters[index].title.orEmpty()))
+      } else {
+        track.marks(duration, bookChapters)
+      }
+    Chapter(
+      id = account.chapterId(itemId = id, trackIndex = track.index, ino = ino),
+      name = marks.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: track.name(),
+      duration = (duration * 1000).roundToLong().coerceAtLeast(1),
+      // mirror: [LibrarySync.sync] compares it with updatedAt to find the changed items
+      fileLastModified = Instant.fromEpochMilliseconds(updatedAt),
+      fileSize = track.metadata.size,
+      markData = marks,
+    )
+  }
+}
+
+// format: small differences in file length can add up across the book.
+private fun List<AbsTrack>.matchChapters(chapters: List<AbsChapter>): Boolean {
+  if (size < 2 || size != chapters.size || abs(chapters.first().start) > BOUNDARY_TOLERANCE_SECONDS)
+    return false
+  return (0 until lastIndex).all { index ->
+    val duration = this[index].duration ?: return false
+    val length = chapters[index + 1].start - chapters[index].start
+    abs(length - duration) <= minOf(LENGTH_TOLERANCE_SECONDS, duration * 0.1)
+  }
 }
 
 private fun AbsTrack.marks(
