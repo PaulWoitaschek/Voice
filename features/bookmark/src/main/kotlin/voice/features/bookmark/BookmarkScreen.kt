@@ -116,20 +116,14 @@ fun BookmarkScreen(
   val deletedMessage = stringResource(R.string.bookmark_deleted)
   val undoLabel = stringResource(R.string.common_action_undo)
   LaunchedEffect(viewModel) {
-    viewModel.viewEffects.collect { effect ->
-      when (effect) {
-        is BookmarkViewEffect.Deleted -> {
-          val result =
-            snackbarHostState.showSnackbar(
-              message = deletedMessage,
-              actionLabel = undoLabel,
-              duration = SnackbarDuration.Short,
-            )
-          if (result == SnackbarResult.ActionPerformed) {
-            viewModel.onUndoDelete(effect.bookmark)
-          }
-        }
-      }
+    viewModel.deletedBookmarks.collect { deleted ->
+      val result =
+        snackbarHostState.showSnackbar(
+          message = deletedMessage,
+          actionLabel = undoLabel,
+          duration = SnackbarDuration.Short,
+        )
+      if (result == SnackbarResult.ActionPerformed) viewModel.onUndoDelete(deleted)
     }
   }
   if (viewState == null) return

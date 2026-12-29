@@ -5,10 +5,12 @@ import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.Bookmark
 
-public interface BookmarkRepo {
-  public suspend fun deleteBookmark(id: Bookmark.Id)
+public data class DeletedBookmark(val bookmark: Bookmark, val positionInBook: Long?)
 
-  public suspend fun addBookmark(bookmark: Bookmark)
+public interface BookmarkRepo {
+  @IgnorableReturnValue public suspend fun deleteBookmark(id: Bookmark.Id): DeletedBookmark?
+
+  public suspend fun restoreBookmark(deleted: DeletedBookmark)
 
   public suspend fun updateBookmark(
     id: Bookmark.Id,

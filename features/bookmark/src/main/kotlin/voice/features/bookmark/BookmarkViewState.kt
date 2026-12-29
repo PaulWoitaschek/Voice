@@ -112,7 +112,3 @@ internal data class BookmarkEditorViewState(
   val canMoveEarlier: Boolean,
   val canMoveLater: Boolean,
 )
-
-internal sealed interface BookmarkViewEffect {
-  data class Deleted(val bookmark: Bookmark) : BookmarkViewEffect
-}

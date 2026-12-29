@@ -26,7 +26,14 @@ class BookmarkRepoImplTest {
     Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDb::class.java)
       .allowMainThreadQueries()
       .build()
-  private val repo = BookmarkRepoImpl(db.bookmarkDao(), db, Clock.System)
+  private val repo =
+    BookmarkRepoImpl(
+      db.bookmarkDao(),
+      db,
+      Clock.System,
+      BookContentRepoImpl(db.bookContentDao()),
+      ChapterRepoImpl(db.chapterDao()),
+    )
   private val note =
     Bookmark(
       bookId = BookId("book"),
@@ -44,9 +51,9 @@ class BookmarkRepoImplTest {
 
   @Test
   fun `a local edit uses the latest bookmark in the transaction`() = runTest {
-    repo.addBookmark(note)
+    db.bookmarkDao().addBookmark(note)
     val moved = note.copy(bookId = BookId("other"), chapterId = ChapterId("new"), time = 3000)
-    repo.addBookmark(moved)
+    db.bookmarkDao().addBookmark(moved)
 
     repo.updateBookmark(note.id) {
       assertTrue(db.inTransaction())
@@ -58,7 +65,7 @@ class BookmarkRepoImplTest {
 
   @Test
   fun `a local edit skips a deleted bookmark`() = runTest {
-    repo.addBookmark(note)
+    db.bookmarkDao().addBookmark(note)
     repo.deleteBookmark(note.id)
 
     repo.updateBookmark(note.id) { error("The bookmark was deleted") }
@@ -69,8 +76,8 @@ class BookmarkRepoImplTest {
   @Test
   fun `a local edit cannot replace another bookmark`() = runTest {
     val other = note.copy(id = Bookmark.Id.random(), title = "Other")
-    repo.addBookmark(note)
-    repo.addBookmark(other)
+    db.bookmarkDao().addBookmark(note)
+    db.bookmarkDao().addBookmark(other)
 
     assertFailsWith<IllegalArgumentException> {
       repo.updateBookmark(note.id) { it.copy(id = other.id) }

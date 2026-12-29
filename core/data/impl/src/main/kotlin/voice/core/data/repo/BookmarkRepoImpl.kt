@@ -10,7 +10,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import voice.core.data.Book
 import voice.core.data.BookContent
+import voice.core.data.BookId
 import voice.core.data.Bookmark
+import voice.core.data.Chapter
+import voice.core.data.entryAt
+import voice.core.data.isRemote
+import voice.core.data.positionInBook
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.repo.internals.dao.BookmarkDao
 import voice.core.data.runForMaxSqlVariableNumber
@@ -21,14 +26,38 @@ internal constructor(
   private val dao: BookmarkDao,
   private val appDb: AppDb,
   private val clock: Clock,
+  private val contentRepo: BookContentRepoImpl,
+  private val chapterRepo: ChapterRepo,
 ) : BookmarkRepo {
 
-  override suspend fun deleteBookmark(id: Bookmark.Id) {
-    dao.deleteBookmark(id)
+  override suspend fun deleteBookmark(id: Bookmark.Id): DeletedBookmark? =
+    contentRepo.withBooksLocked { books ->
+      appDb.withTransaction {
+        val note = dao.get(id) ?: return@withTransaction null
+        val time = books.serverFiles(note.bookId)?.positionInBook(note.chapterId, note.time)
+        dao.deleteBookmark(id)
+        DeletedBookmark(note, time)
+      }
+    }
+
+  override suspend fun restoreBookmark(deleted: DeletedBookmark) {
+    val note = deleted.bookmark
+    contentRepo.withBooksLocked { books ->
+      val position =
+        deleted.positionInBook?.let {
+          books.serverFiles(note.bookId)?.entryAt(it, preferEndOf = note.chapterId)
+        }
+      dao.addBookmark(
+        if (position == null) note
+        else note.copy(chapterId = position.chapterId, time = position.positionInChapter),
+      )
+    }
   }
 
-  override suspend fun addBookmark(bookmark: Bookmark) {
-    dao.addBookmark(bookmark)
+  private suspend fun List<BookContent>.serverFiles(id: BookId): List<Chapter>? {
+    if (!id.isRemote) return null
+    val ids = find { it.id == id }?.chapters ?: return null
+    return chapterRepo.get(ids).takeIf { it.size == ids.size }
   }
 
   override suspend fun updateBookmark(
@@ -70,7 +99,7 @@ internal constructor(
           chapterId = book.currentChapter.id,
           bookId = book.id,
         )
-      addBookmark(bookMark)
+      dao.addBookmark(bookMark)
       bookMark
     }
   }
