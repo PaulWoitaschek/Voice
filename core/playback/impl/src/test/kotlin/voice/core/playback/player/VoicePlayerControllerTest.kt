@@ -1018,7 +1018,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       currentBookStore.updateData { other }
       shadowOf(Looper.getMainLooper()).idle()
       app.setVolume(0.5F)
-      app.pauseWithRewind(2.seconds)
+      app.pauseForSleepTimer(2.seconds)
       runControllerCommands()
       awaitSkip()
       assertEquals(first.id, player.currentBookId())

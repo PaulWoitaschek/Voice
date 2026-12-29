@@ -98,11 +98,7 @@ internal constructor(
           ?: run {
             playerController.setVolume(1F)
             state.value = SleepTimerState.Disabled
-            playerController.record(
-              ListeningEvent.Type.SleepTimerEnded,
-              ListeningEvent.Source.SleepTimer,
-            )
-            playerController.pauseWithRewind(fadeOutDuration)
+            playerController.pauseForSleepTimer(fadeOutDuration)
             awaitRestart(shake)
           }
       shake.cancel()
@@ -165,8 +161,7 @@ internal constructor(
             shake.await()
             emit(RestartTrigger.ShakeAfterPause)
           },
-          // guard: pauseWithRewind takes effect asynchronously, so the player can still be playing
-          // at this point
+          // guard: Playback can continue until the player handles the pause.
           playStateManager.playStateFlow
             .dropWhile { it is Playing }
             .filter { it is Playing }

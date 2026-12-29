@@ -20,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -363,6 +364,28 @@ internal class VoicePlayerHistoryTest : VoicePlayerFixture() {
     }
 
   @Test
+  fun `the timed sleep timer records once after both rewinds into the previous chapter`() =
+    scope.runTest {
+      withPausedBook { app, book ->
+        player.seekTo(1, 4_000)
+        awaitReady()
+        player.play()
+
+        app.pauseForSleepTimer(10.seconds)
+        runControllerCommands()
+
+        assertFalse(player.playWhenReady)
+        player.shouldHavePosition(0, 51_999)
+        val event = historyEvents.single()
+        assertEquals(ListeningEvent.Type.SleepTimerEnded, event.type)
+        assertEquals(ListeningEvent.Source.SleepTimer, event.source)
+        assertEquals(book.id, event.bookId)
+        assertEquals(book.chapters.first().id, event.chapterId)
+        assertEquals(player.currentPosition, event.time)
+      }
+    }
+
+  @Test
   fun `sleep timer history uses live or saved progress without a controller`() = scope.runTest {
     withPausedBook { app, book ->
       player.seekTo(0, 25_000)
@@ -372,7 +395,7 @@ internal class VoicePlayerHistoryTest : VoicePlayerFixture() {
       app.record(ListeningEvent.Type.SleepTimerStarted, ListeningEvent.Source.App)
       runCurrent()
       activePlayback.detach()
-      app.record(ListeningEvent.Type.SleepTimerEnded, ListeningEvent.Source.SleepTimer)
+      app.pauseForSleepTimer(10.seconds)
       runCurrent()
       assertEquals(listOf(25_000L, 0L), historyEvents.map { it.time })
       verify(exactly = 0) {
