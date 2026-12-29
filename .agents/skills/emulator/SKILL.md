@@ -113,9 +113,9 @@ run stops early, it still loads the snapshot. Only a hard kill stops it before t
 
 Before the first trail, `smoke` saves an emulator snapshot. It loads that snapshot before each trail and at the end.
 So each trail starts from your emulator as it was, and your library and places are the same after the run. A
-failed trail doesn't stop the others: at the end, the run names each failed trail. There is one Trailblaze daemon per
-machine. When it doesn't list your emulator or Voice's tools, `smoke` starts it again on simlock's adb server, in
-`smoke-tests`.
+failed trail doesn't stop the others: at the end, the run names each failed trail. Agents share the Trailblaze daemon.
+If the daemon can't find your emulator, Voice's tool or its source file, it needs a restart.
+`smoke` restarts an idle daemon in `smoke-tests`. If a run blocks the restart, `smoke` asks you to retry later.
 
 When a step fails, the output names the trail, the step and what it looked for. Then decide:
 
