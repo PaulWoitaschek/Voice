@@ -29,6 +29,7 @@ import voice.core.data.ChapterMark
 import voice.core.data.ListeningEvent
 import voice.core.playback.FileChangeResult
 import voice.core.playback.PlayerController
+import voice.core.playback.PlayerControllerImpl
 import voice.core.playback.history.AutomaticPauseRecorder
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.PlaybackPosition
@@ -48,6 +49,12 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     }
 
   @Test
+  fun `after the book ends, fast forward from automation keeps it completed`() =
+    assertBookStaysCompleted {
+      it.withBook(bookId) { fastForward(ListeningEvent.Source.Widget) }
+    }
+
+  @Test
   fun `after the book ends, next in the app keeps it completed`() = assertBookStaysCompleted {
     it.next(bookId)
   }
@@ -59,24 +66,26 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
       sessionController.seekToNext()
     }
 
-  private fun assertBookStaysCompleted(command: (PlayerController) -> Unit) = scope.runTest {
-    withAppController { app ->
-      finishBook()
-      runControllerCommands()
-      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+  private fun assertBookStaysCompleted(command: suspend (PlayerControllerImpl) -> Unit) =
+    scope.runTest {
+      withAppController { app ->
+        finishBook()
+        runControllerCommands()
+        assertTrue(app.savePositionForSync(bookId))
+        assertEquals(BookCategory.FINISHED, currentBook.content.status)
 
-      command(app)
-      runControllerCommands()
-      TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
-      runControllerCommands()
+        command(app)
+        runControllerCommands()
+        TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
+        runControllerCommands()
 
-      assertTrue(app.savePositionForSync(bookId))
-      assertFalse(player.isPlaying)
-      assertEquals(Player.STATE_ENDED, player.playbackState)
-      player.shouldHavePosition(1, 59_999)
-      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+        assertTrue(app.savePositionForSync(bookId))
+        assertEquals(BookCategory.FINISHED, currentBook.content.status)
+        assertFalse(player.isPlaying)
+        assertEquals(Player.STATE_ENDED, player.playbackState)
+        player.shouldHavePosition(1, 59_999)
+      }
     }
-  }
 
   @Test
   fun `a headset skip cannot move a later bookmark while the interval flow is still loading`() =

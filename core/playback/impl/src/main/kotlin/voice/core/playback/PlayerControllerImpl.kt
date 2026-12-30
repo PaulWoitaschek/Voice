@@ -454,8 +454,7 @@ class PlayerControllerImpl(
       type: ListeningEvent.Type,
       source: ListeningEvent.Source,
     ) {
-      val forwardOnly =
-        source == ListeningEvent.Source.App && type == ListeningEvent.Type.SkipForward
+      val forwardOnly = type == ListeningEvent.Type.SkipForward
       if (!prepareBook(player, type, bookId, forwardOnly)) return
       if (!player.isCommandAvailable(command) && !player.awaitReady(command)) return
       if (isCurrent()) player.skipFrom(type, source)

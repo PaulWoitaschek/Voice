@@ -18,9 +18,9 @@ internal class VoicePlayerPauseTest : VoicePlayerFixture(Dispatchers.Main.immedi
       setMediaItems(twoChaptersOfAMinute(), positionInChapter = 15_000)
       player.prepare()
       awaitReady()
-      player.play()
 
       withAppController { app ->
+        player.play()
         app.pauseForSleepTimer(10.seconds)
         playFromOutside(ListeningEvent.Source.Headset)
         app.record(ListeningEvent.Type.SleepTimerStarted, ListeningEvent.Source.SleepTimer)
