@@ -601,6 +601,82 @@ class MediaScannerTest {
   }
 
   @Test
+  fun `progress, bookmarks and history follow files that leave an empty folder behind`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "Old")
+    val first = audioFile(old, "01.mp3")
+    val second = audioFile(old, "02.mp3")
+    scan(FolderType.Root, library)
+    val oldId = BookId(old.toUri())
+    val at = Instant.parse("2026-01-01T10:00:00Z")
+    play(oldId, second, 500, at)
+    currentBookStore.updateData { oldId }
+    val note = Bookmark(oldId, ChapterId(second.toUri()), null, 200, at, Bookmark.Id.random())
+    val jump =
+      ListeningEvent(
+        bookId = oldId,
+        type = ListeningEvent.Type.Seek,
+        source = ListeningEvent.Source.App,
+        atMillis = at.toEpochMilliseconds(),
+        chapterId = note.chapterId,
+        time = 200,
+        toChapterId = note.chapterId,
+        toTime = 500,
+        id = 1,
+      )
+    db.bookmarkDao().addBookmark(note)
+    db.listeningEventDao().insert(jump)
+
+    val moved = File(library, "New")
+    check(moved.mkdir())
+    check(first.renameTo(File(moved, first.name)))
+    check(second.renameTo(File(moved, second.name)))
+
+    val id = BookId(moved.toUri())
+    val chapter = ChapterId(File(moved, second.name).toUri())
+    repeat(2) {
+      scan(FolderType.Root, library)
+      val book = bookRepo.all().single()
+      assertEquals(id, book.id)
+      assertEquals(chapter, book.content.currentChapter)
+      assertEquals(500, book.content.positionInChapter)
+      assertEquals(id, currentBookStore.data.first())
+      assertEquals(listOf(note.copy(bookId = id, chapterId = chapter)), db.bookmarkDao().all())
+      assertEquals(
+        listOf(jump.copy(bookId = id, chapterId = chapter, toChapterId = chapter)),
+        db.listeningEventDao().forBook(id),
+      )
+    }
+  }
+
+  @Test
+  fun `a book in an author folder keeps its place when only the cover stays behind`() = test {
+    val library = folder("audiobooks")
+    val old = File(library, "Writer/Old")
+    val single = audioFile(old, "01.mp3")
+    File(old, "cover.jpg").writeText("cover")
+    scan(FolderType.Author, library)
+    val oldId = BookId(old.toUri())
+    val at = Instant.parse("2026-01-01T10:00:00Z")
+    play(oldId, single, 700, at)
+    val note = Bookmark(oldId, ChapterId(single.toUri()), null, 600, at, Bookmark.Id.random())
+    db.bookmarkDao().addBookmark(note)
+
+    val moved = File(library, "Writer/New")
+    check(moved.mkdir())
+    val chapter = File(moved, single.name)
+    check(single.renameTo(chapter))
+    scan(FolderType.Author, library)
+
+    val id = BookId(moved.toUri())
+    assertEquals(700, bookRepo.all().single().content.positionInChapter)
+    assertEquals(
+      listOf(note.copy(bookId = id, chapterId = ChapterId(chapter.toUri()))),
+      db.bookmarkDao().all(),
+    )
+  }
+
+  @Test
   fun `a book keeps its progress and bookmarks when its folder is renamed`() = test {
     val audiobookFolder = folder("audiobooks")
     val book = File(audiobookFolder, "book")

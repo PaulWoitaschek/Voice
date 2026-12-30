@@ -10,6 +10,7 @@ import voice.core.data.folders.FolderType
 import voice.core.data.isAudioFile
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.documentfile.nameWithoutExtension
+import voice.core.documentfile.walk
 
 public data class FoundBook(
   val file: CachedDocumentFile,
@@ -26,16 +27,18 @@ public class BookFinder(private val contents: FolderContentStore) {
     type: FolderType,
     folder: CachedDocumentFile,
   ): List<FoundBook> {
-    return when (type) {
-      FolderType.SingleFile,
-      FolderType.SingleFolder -> listOf(FoundBook(folder))
-      FolderType.Root -> folder.children.map { FoundBook(it) }
-      FolderType.Author ->
-        folder.children.flatMap { author ->
-          if (author.isFile) listOf(FoundBook(author)) else author.children.map { FoundBook(it) }
-        }
-      FolderType.Auto -> find(folder)
-    }
+    val candidates =
+      when (type) {
+        FolderType.SingleFile,
+        FolderType.SingleFolder -> return listOf(FoundBook(folder))
+        FolderType.Root -> folder.children
+        FolderType.Author ->
+          folder.children.flatMap { author ->
+            if (author.isFile) listOf(author) else author.children
+          }
+        FolderType.Auto -> return find(folder)
+      }
+    return candidates.filter { it.walk().any { file -> file.isAudioFile() } }.map { FoundBook(it) }
   }
 
   public suspend fun find(folder: CachedDocumentFile): List<FoundBook> {
