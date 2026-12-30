@@ -56,6 +56,13 @@ class RssPreviewTest {
   }
 
   @Test
+  fun `a named time zone keeps the publication date`() = runTest {
+    val xml = feed(FeedEpisode("Release", published = "Tue, 15 Dec 2026 23:30:00 PST"))
+    val episode = assertIs<RssPreview.Ready>(catalog(xml).preview(url)).feed.episodes.single()
+    assertEquals("2026-12-15", episode.published)
+  }
+
+  @Test
   fun `the feed lists episode 3 before 2 and 1, Voice starts with episode 1`() = runTest {
     val xml = feed(FeedEpisode("Trailer"), *fullEpisodes(3))
     val feed = assertIs<RssPreview.Ready>(catalog(xml).preview(url)).feed

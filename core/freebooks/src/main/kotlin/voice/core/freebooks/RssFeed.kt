@@ -42,18 +42,9 @@ fun RssFeed.stories(owned: Set<String>): List<RssStory> {
       else group
     }
     .flatMap { (group, parts) ->
-      val duplicates =
-        if (group?.season == null) emptySet()
-        else
-          parts
-            .mapNotNull { it.position }
-            .groupingBy { it }
-            .eachCount()
-            .filterValues { it > 1 }
-            .keys
-      val (ambiguous, unique) =
-        parts.partition { it.position in duplicates && it.episode.url !in owned }
-      val story = group?.takeIf { unique.isNotEmpty() }?.story(unique, novel)
+      val (ambiguous, grouped) =
+        if (group?.season != null) parts.separateRecordings(owned) else emptyList<Part>() to parts
+      val story = group?.takeIf { grouped.isNotEmpty() }?.story(grouped, novel)
       val separate = if (story == null) parts else ambiguous
       listOfNotNull(story) +
         separate.map { RssStory(it.episode.name.ifBlank { title }, listOf(it.episode)) }
@@ -69,7 +60,7 @@ private data class Group(val title: String, val season: Int? = null, val total: 
 private fun Group.withoutSubtitle(): Group {
   // format: a period can start a subtitle or end an abbreviation such as "Dr."
   val prefix = title.substringBefore(". ")
-  return if (' ' in prefix) copy(title = prefix) else this
+  return if (prefix.length > 2) copy(title = prefix) else this
 }
 
 private class Part(
@@ -77,10 +68,20 @@ private class Part(
   val group: Group? = null,
   val number: Int? = episode.number,
   val title: String? = null,
-) {
+)
+
+private fun List<Part>.separateRecordings(owned: Set<String>): Pair<List<Part>, List<Part>> {
   // format: episode numbers span a season, but part numbers restart for each story
-  val storyTitle = title.takeIf { episode.number == null }
-  val position = number?.let { storyTitle to it }
+  val tagged = mapNotNullTo(mutableSetOf()) { it.episode.number }
+  fun Part.position() = number?.let { (if (it in tagged) null else title) to it }
+  val duplicates = mapNotNull {
+    it.position()
+  }
+    .groupingBy { it }
+    .eachCount()
+    .filterValues { it > 1 }
+    .keys
+  return partition { it.episode.url !in owned && it.position() in duplicates }
 }
 
 private val seasonNumber = Regex("""\(S(\d{1,5})/?[FE](\d{1,5})\)""", RegexOption.IGNORE_CASE)
@@ -121,12 +122,11 @@ private fun RssFeed.part(episode: FreeBookChapter, novel: Boolean): Part {
 
 private fun Group.story(parts: List<Part>, novel: Boolean): RssStory? {
   val numbers = parts.mapNotNull { it.number }
-  if (season == null && numbers.distinct().size != numbers.size) return null
+  val unique = numbers.distinct().size == numbers.size
+  if (season == null && !unique) return null
   if (total != null && (!novel && parts.size != total || numbers.any { it !in 1..total }))
     return null
-  val numbered =
-    numbers.size == parts.size &&
-      (season == null || parts.all { it.storyTitle == parts.first().storyTitle })
+  val numbered = numbers.size == parts.size && unique
   val ordered = if (numbered) parts.sortedBy { it.number } else parts
   val name = parts.map { it.title }.distinct().singleOrNull() ?: title
   return RssStory(

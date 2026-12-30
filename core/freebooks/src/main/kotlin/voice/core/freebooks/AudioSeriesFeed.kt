@@ -2,11 +2,8 @@ package voice.core.freebooks
 
 import android.util.Xml
 import java.io.InputStream
-import java.text.ParseException
-import java.text.SimpleDateFormat
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.DateTimeParseException
 import java.util.Locale
 import kotlin.time.Duration
@@ -33,7 +30,7 @@ private class Episode {
   var title: String? = null
   var url: String? = null
   var size: Long? = null
-  var published: OffsetDateTime? = null
+  var published: ZonedDateTime? = null
   var duration: Duration? = null
   var season: Int? = null
   var number: Int? = null
@@ -224,22 +221,18 @@ private fun List<Episode>.inOrder(): List<Episode> {
 }
 
 // format: "Tue, 15 Dec 2026 05:00:00 GMT", also with "-0000", and without the day of the week
-private fun parsePublished(text: String): OffsetDateTime? {
-  val date = text.trim().substringAfter(", ")
-  return try {
-    OffsetDateTime.parse(date, DateTimeFormatter.RFC_1123_DATE_TIME)
+private val publishedFormat =
+  DateTimeFormatterBuilder()
+    .parseCaseInsensitive()
+    .appendPattern("d MMM uuuu HH:mm:ss [xx][z]")
+    .toFormatter(Locale.US)
+
+private fun parsePublished(text: String): ZonedDateTime? =
+  try {
+    ZonedDateTime.parse(text.trim().substringAfter(", "), publishedFormat)
   } catch (_: DateTimeParseException) {
-    // compat: the catalog also accepts named time zones such as PST
-    try {
-      SimpleDateFormat("d MMM yyyy HH:mm:ss z", Locale.US)
-        .parse(date)
-        ?.toInstant()
-        ?.atOffset(ZoneOffset.UTC)
-    } catch (_: ParseException) {
-      null
-    }
+    null
   }
-}
 
 // format: seconds like "3906.74", or a clock like "1:05:06" and "65:06"
 private fun parseLength(length: String): Duration? {

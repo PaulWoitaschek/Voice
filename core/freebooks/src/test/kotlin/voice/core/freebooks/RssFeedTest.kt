@@ -82,6 +82,29 @@ class RssFeedTest {
   }
 
   @Test
+  fun `a missing episode tag does not add another recording to the season`() {
+    val episodes = chapters("Mia (1/2)", "Mia (1/2)").map { it.copy(season = 1) }
+    val saved = episodes.first().copy(number = 1)
+    val other = episodes.last()
+    val stories = collection(listOf(other, saved)).stories(setOf(saved.url))
+    assertEquals(listOf(saved), stories.single { it.season == 1 }.episodes)
+    assertEquals(listOf(other), stories.single { it.season == null }.episodes)
+  }
+
+  @Test
+  fun `chapter subtitles do not change the order within a season`() {
+    val episodes =
+      chapters("The Raven. End (2/2)", "The Raven. Start (1/2)").map { it.copy(season = 1) }
+    assertEquals(episodes.reversed(), collection(episodes).stories(emptySet()).single().episodes)
+  }
+
+  @Test
+  fun `a single word can be the story title before chapter subtitles`() {
+    val episodes = chapters("Dracula. Arrival (1/2)", "Dracula. Escape (2/2)")
+    assertEquals(RssStory("Dracula", episodes), collection(episodes).stories(emptySet()).single())
+  }
+
+  @Test
   fun `two complete stories can share the name before a period`() {
     val episodes =
       chapters(
