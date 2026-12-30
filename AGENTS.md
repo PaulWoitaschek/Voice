@@ -32,7 +32,8 @@ Use `voice-ship` when the maintainer asks you to implement a change, fix a bug o
 This includes direct requests without a ticket. Use the conversation as the brief.
 
 Before opening each pull request, follow the checklist in `voice-pr`.
-If the maintainer skills are unavailable, run `council` and resolve all open high and medium findings.
+If the maintainer skills are unavailable, review the diff against `origin/main` for bugs, missing tests and unnecessary changes.
+Resolve all high and medium findings before you open the pull request.
 Make sure the applicable tests pass. Include before and after screenshots for visible changes.
 If a check is blocked, report the reason and wait to publish.
 
