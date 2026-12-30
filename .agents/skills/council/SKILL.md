@@ -33,7 +33,7 @@ Use the session model for all other seats and whenever the preferred model is un
 
 | Seat | When | Task |
 |---|---|---|
-| Bugs | Most diffs | Find what breaks: crashes, lost data, wrong behavior, races, broken tests. Run `/code-review high origin/main` where the tool has it. |
+| Bugs | Most diffs | Check for crashes, lost data, wrong behavior, races and broken tests. Follow [The Bugs seat](#the-bugs-seat). |
 | Brief | Most diffs | Each rule and example of the brief has a test that checks it. The diff builds nothing that the brief leaves out, and nothing it doesn't ask for. |
 | Simplicity | Last, when the diff adds logic | Find what can go, by the complexity rule in `AGENTS.md`: stored data, a migration, a setting, a library, an abstraction with one user, code for a case that can't happen. Name the smaller version. |
 | Rules | When the diff changes code, comments or strings | Check logging and comments against `AGENTS.md`. Check the applicable skills, including architecture, format-and-test and translate-strings. For Kotlin, use [coding](../coding/SKILL.md) to check default arguments and their callers. Check that each new comment's marker names its real reason. |
@@ -48,6 +48,15 @@ A finding has:
 
 A seat without a concrete case for a finding leaves it out. A seat doesn't report a finding that is in the ledger
 again. When a fix didn't work, or a seat has a new argument against a `wrong`, it names the row.
+
+### The Bugs seat
+
+- In Codex, include `Use $review-agent to review this branch against origin/main.` in the Bugs prompt.
+  If the skill is unlisted, have the reviewer follow `${CODEX_HOME:-$HOME/.codex}/skills/.system/review-agent/SKILL.md`.
+- In Claude Code, run `/code-review high origin/main`. Its subagent fills the Bugs seat.
+
+If the native reviewer is unavailable, have the Bugs seat review the diff directly.
+The chair rates the findings under [Rate](#3-rate).
 
 ### The Listener seat
 
