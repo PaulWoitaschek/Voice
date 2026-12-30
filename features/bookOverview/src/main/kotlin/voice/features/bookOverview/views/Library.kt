@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -379,80 +379,99 @@ internal fun LibraryGreeting(
     }
   }
   Column(modifier = modifier) {
+    Text(
+      text = stringResource(greeting),
+      style = MaterialTheme.typography.displaySmallEmphasized,
+    )
     FlowRow(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
+      maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.5F) 1 else 2,
       itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-      Text(
-        text = stringResource(greeting),
-        style = MaterialTheme.typography.displaySmallEmphasized,
-        modifier = Modifier.padding(end = if (onAudioSeriesClick == null) 0.dp else 8.dp),
+      ListeningSummary(
+        inProgressCount,
+        listenedThisWeek,
+        onListeningClick,
+        modifier = Modifier.weight(1F, fill = false),
       )
       if (onAudioSeriesClick != null) {
-        FilledTonalButton(
+        TextButton(
           onClick = onAudioSeriesClick,
-          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+          contentPadding = PaddingValues(horizontal = 4.dp),
           shapes = ButtonDefaults.shapes(),
         ) {
           Icon(
             painterResource(UiR.drawable.ic_headphones),
             contentDescription = null,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(20.dp),
           )
           Spacer(Modifier.width(8.dp))
-          Text(stringResource(R.string.audio_series_title))
+          Text(
+            text = stringResource(R.string.audio_series_title),
+            style = MaterialTheme.typography.titleMedium,
+          )
         }
       }
     }
-    val inProgress =
-      if (inProgressCount > 0) {
-        pluralStringResource(R.plurals.library_header_in_progress, inProgressCount, inProgressCount)
-      } else {
-        null
-      }
-    if (listenedThisWeek == null) {
-      if (inProgress != null) {
-        // ux: the same height as the row below, so the books don't jump when the time loads
-        Text(
-          text = inProgress,
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(),
-        )
-      }
-      return@Column
+  }
+}
+
+@Composable
+private fun ListeningSummary(
+  inProgressCount: Int,
+  listenedThisWeek: Duration?,
+  onListeningClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val inProgress =
+    if (inProgressCount > 0) {
+      pluralStringResource(R.plurals.library_header_in_progress, inProgressCount, inProgressCount)
+    } else {
+      null
     }
-    val week =
-      listenedThisWeek
-        .takeIf { it.inWholeMinutes > 0 || inProgress == null }
-        ?.let { stringResource(R.string.library_header_listened_this_week, listenedText(it)) }
-    val emphasis =
-      SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-    Row(
-      Modifier.heightIn(min = 48.dp)
-        .clip(MaterialTheme.shapes.small)
-        .clickable(role = Role.Button, onClick = onListeningClick),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
+  if (listenedThisWeek == null) {
+    if (inProgress != null) {
+      // ux: the same height as the row below, so the books don't jump when the time loads
       Text(
-        text =
-          buildAnnotatedString {
-            if (inProgress != null) append(inProgress)
-            if (inProgress != null && week != null) append(" · ")
-            if (week != null) withStyle(emphasis) { append(week) }
-          },
+        text = inProgress,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.weight(1F, fill = false),
-      )
-      Icon(
-        painterResource(UiR.drawable.ic_chevron_right),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(20.dp),
+        modifier = modifier.heightIn(min = 48.dp).wrapContentHeight(),
       )
     }
+    return
+  }
+  val week =
+    listenedThisWeek
+      .takeIf { it.inWholeMinutes > 0 || inProgress == null }
+      ?.let { stringResource(R.string.library_header_listened_this_week, listenedText(it)) }
+  val emphasis =
+    SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+  Row(
+    modifier
+      .heightIn(min = 48.dp)
+      .clip(MaterialTheme.shapes.small)
+      .clickable(role = Role.Button, onClick = onListeningClick),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text =
+        buildAnnotatedString {
+          if (inProgress != null) append(inProgress)
+          if (inProgress != null && week != null) append(" · ")
+          if (week != null) withStyle(emphasis) { append(week) }
+        },
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.weight(1F, fill = false),
+    )
+    Icon(
+      painterResource(UiR.drawable.ic_chevron_right),
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(20.dp),
+    )
   }
 }
 

@@ -2,13 +2,16 @@
 
 package voice.features.freeBooks
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -205,28 +208,40 @@ private fun CatalogHeader(
 ) {
   Column(Modifier.padding(horizontal = if (withSources) 0.dp else 16.dp)) {
     if (withSources) {
-      Text(
-        stringResource(StringsR.string.free_books_title),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(vertical = 8.dp).semantics { heading() },
-      )
-    }
-    Row(
-      modifier = Modifier.padding(vertical = 4.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.weight(1F))
-      if (language != null) {
-        Spacer(Modifier.width(8.dp))
-        LanguageChip(language = language, onClick = onLanguageClick)
+      FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          stringResource(StringsR.string.free_books_title),
+          style = MaterialTheme.typography.titleLarge,
+          modifier = Modifier.padding(end = 8.dp).semantics { heading() },
+        )
+        if (language != null) LanguageChip(language = language, onClick = onLanguageClick)
+      }
+    } else {
+      Row(
+        modifier = Modifier.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.weight(1F))
+        if (language != null) {
+          Spacer(Modifier.width(8.dp))
+          LanguageChip(language = language, onClick = onLanguageClick)
+        }
       }
     }
     Text(
       text = stringResource(StringsR.string.free_books_series_subtitle),
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(vertical = 8.dp),
+      modifier =
+        if (withSources) Modifier.padding(bottom = 16.dp) else Modifier.padding(vertical = 8.dp),
     )
+    if (withSources) {
+      FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.fillMaxWidth())
+    }
   }
 }
 

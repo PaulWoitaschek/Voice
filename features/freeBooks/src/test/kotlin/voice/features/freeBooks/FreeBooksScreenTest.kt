@@ -8,6 +8,8 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -69,6 +71,18 @@ class FreeBooksScreenTest {
     compose.onNodeWithText("Search title or creator").assertExists()
     compose.onNodeWithText("Add RSS feed").performClick()
     assertEquals(true, opened)
+  }
+
+  @Test
+  fun `the language selector leaves the full row for catalog search below the feed action`() {
+    setContent(series, sources = emptyList())
+
+    val add = compose.onNodeWithText("Add RSS feed").getUnclippedBoundsInRoot()
+    val language = compose.onNodeWithText("English").getUnclippedBoundsInRoot()
+    val search = compose.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+    assert(language.bottom <= search.top)
+    assertEquals(add.left, search.left)
+    assertEquals(add.right, search.right)
   }
 
   @Test

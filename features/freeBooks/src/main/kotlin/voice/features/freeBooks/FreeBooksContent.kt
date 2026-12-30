@@ -34,7 +34,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -158,18 +157,26 @@ private fun LazyGridScope.savedSources(sources: List<RssSource>, onFeedClick: (S
     }
   }
   item(span = { GridItemSpan(maxLineSpan) }, key = "addFeed") {
-    Button(
-      onClick = { onFeedClick(null) },
-      modifier = Modifier.fillMaxWidth(),
-      shapes = ButtonDefaults.shapes(),
+    ListItem(
+      leadingContent = {
+        Icon(painterResource(UiR.drawable.ic_rss_feed), contentDescription = null)
+      },
+      trailingContent = {
+        Icon(painterResource(UiR.drawable.ic_add), contentDescription = null)
+      },
+      colors =
+        ListItemDefaults.colors(
+          containerColor = MaterialTheme.colorScheme.primaryContainer,
+          headlineColor = MaterialTheme.colorScheme.onPrimaryContainer,
+          leadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+          trailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+      modifier =
+        Modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button) {
+          onFeedClick(null)
+        },
     ) {
-      Icon(
-        painterResource(UiR.drawable.ic_add),
-        contentDescription = null,
-        modifier = Modifier.size(ButtonDefaults.IconSize),
-      )
-      Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-      Text(stringResource(StringsR.string.rss_add))
+      Text(stringResource(StringsR.string.rss_add), style = MaterialTheme.typography.titleMedium)
     }
   }
 }
