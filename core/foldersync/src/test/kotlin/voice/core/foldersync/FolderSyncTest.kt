@@ -1223,6 +1223,7 @@ class FolderSyncTest {
           coordinator,
           loadedProgress,
           LastPlaybackSpeedStore(Store(1.25F)),
+          mockk(relaxUnitFun = true),
         ),
       mediaScanTrigger = mediaScanTrigger,
       currentBookStore =

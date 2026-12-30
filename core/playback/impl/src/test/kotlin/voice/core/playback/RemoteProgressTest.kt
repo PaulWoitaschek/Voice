@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteFullException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -13,6 +14,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import voice.core.common.DispatcherProvider
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
@@ -21,9 +23,13 @@ import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.ReadingProgress
 import voice.core.data.repo.BookRepository
+import voice.core.data.store.CurrentBookStore
 import voice.core.data.withProgress
+import voice.core.playback.player.FakeSleepTimer
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.session.search.book
+import voice.core.sleeptimer.SleepTimerMode
+import voice.core.sleeptimer.SleepTimerState
 import voice.core.store.Store
 
 class RemoteProgressTest {
@@ -48,12 +54,19 @@ class RemoteProgressTest {
         }
     }
   private val coordinator = PlaybackCoordinator(PlayStateManager(), mockk(relaxUnitFun = true))
+  private val selection = CurrentBookStore(Store(current.id)) { true }
+  private val sleepTimer = FakeSleepTimer()
   private val progress =
     RemoteProgressImpl(
       repo,
       coordinator,
       LoadedBookProgress(repo, coordinator),
       LastPlaybackSpeedStore(Store(1.75F)),
+      ChapterTimer(
+        lazyOf(sleepTimer),
+        selection,
+        DispatcherProvider(mainImmediate = EmptyCoroutineContext),
+      ),
     )
 
   private fun jumpToSecondChapter(positionMs: Long) =
@@ -63,20 +76,79 @@ class RemoteProgressTest {
       playedAt,
     )
 
+  private fun finish() = RemotePosition(current, ReadingProgress.Finished, playedAt)
+
+  @Test
+  fun `a remote finish before first play turns off the selected book's chapter timer`() = runTest {
+    current = book(current.chapters, current.id, positionInChapter = 943)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+
+    assertEquals(setOf(current.id), progress.apply(listOf(finish())))
+
+    assertEquals(BookCategory.FINISHED, current.content.status)
+    assertEquals(SleepTimerState.Disabled, sleepTimer.state.value)
+  }
+
+  @Test
+  fun `a remote finish keeps the chapter timer for another selected book`() = runTest {
+    selection.selectPlaying(BookId("other"))
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+
+    assertEquals(setOf(current.id), progress.apply(listOf(finish())))
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+  }
+
+  @Test
+  fun `a remote finish keeps a timer with a duration`() = runTest {
+    sleepTimer.enable(SleepTimerMode.TimedWithDuration(30.seconds))
+
+    assertEquals(setOf(current.id), progress.apply(listOf(finish())))
+    assertEquals(SleepTimerState.Enabled.WithDuration(30.seconds), sleepTimer.state.value)
+  }
+
+  @Test
+  fun `confirming an unchanged finish keeps the chapter timer`() = runTest {
+    current = current.update { it.withProgress(ReadingProgress.Finished) }
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+
+    assertEquals(setOf(current.id), progress.apply(listOf(finish())))
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+  }
+
   @Test
   fun `a book first played on another device starts at the local default speed`() = runTest {
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
     val jump = jumpToSecondChapter(20_000)
     assertEquals(setOf(current.id), progress.apply(listOf(jump)))
     assertEquals(80_000L, current.position)
     assertEquals(1.75F, current.content.playbackSpeed)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
   }
 
   @Test
   fun `a failed write for an unloaded book leaves it unconfirmed`() = runTest {
-    coEvery { repo.updateBooks(setOf(current.id), any()) } throws SQLiteFullException()
-    val jump = jumpToSecondChapter(20_000)
-    assertEquals(emptySet(), progress.apply(listOf(jump)))
+    coEvery { repo.updateBooks(setOf(current.id), any()) } answers
+      {
+        val _ = current.update(secondArg<(BookContent) -> BookContent>())
+        throw SQLiteFullException()
+      }
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    assertEquals(emptySet(), progress.apply(listOf(finish())))
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
     coVerify(exactly = 1) { repo.updateBooks(setOf(current.id), any()) }
+  }
+
+  @Test
+  fun `a remote finish rejected at the final check keeps the chapter timer`() = runTest {
+    coEvery { repo.updateBooks(setOf(current.id), any()) } answers
+      {
+        current = current.update { it.copy(lastPlayedAt = playedAt + 1.seconds) }
+        current = current.update(secondArg<(BookContent) -> BookContent>())
+      }
+    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+
+    assertEquals(emptySet(), progress.apply(listOf(finish())))
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
   }
 
   @Test

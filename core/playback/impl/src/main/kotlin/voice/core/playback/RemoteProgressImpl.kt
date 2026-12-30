@@ -9,6 +9,7 @@ import java.io.IOException
 import kotlinx.coroutines.flow.first
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.ReadingProgress
 import voice.core.data.isStreamed
 import voice.core.data.progress
 import voice.core.data.repo.BookRepository
@@ -22,6 +23,7 @@ class RemoteProgressImpl(
   private val coordinator: PlaybackCoordinator,
   private val loadedProgress: LoadedBookProgress,
   private val lastPlaybackSpeedStore: LastPlaybackSpeedStore,
+  private val chapterTimer: ChapterTimer,
 ) : RemoteProgress {
 
   override suspend fun apply(positions: List<RemotePosition>): Set<BookId> =
@@ -68,6 +70,9 @@ class RemoteProgressImpl(
           position.applyTo(local)
         }
         confirmable += saved
+        chapterTimer.disableFor(
+          saved.filter { unloaded.getValue(it).progress == ReadingProgress.Finished },
+        )
       }
     }
     return confirmable

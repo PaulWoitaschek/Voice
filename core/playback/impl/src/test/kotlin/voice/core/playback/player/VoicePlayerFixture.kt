@@ -42,6 +42,7 @@ import kotlinx.coroutines.withContext
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import voice.core.analytics.api.Analytics
+import voice.core.common.DispatcherProvider
 import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
@@ -57,6 +58,7 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.ListeningHistoryRepo
 import voice.core.data.store.CurrentBookStore
 import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.ChapterTimer
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.LoadedBookProgress
 import voice.core.playback.MediaControllerConnection
@@ -146,6 +148,12 @@ internal abstract class VoicePlayerFixture(
   protected var beforeSelection: () -> Unit = {}
   protected lateinit var currentBook: Book
   protected val sleepTimer = FakeSleepTimer()
+  private val chapterTimer =
+    ChapterTimer(
+      lazyOf(sleepTimer),
+      CurrentBookStore(currentBookStore) { true },
+      DispatcherProvider(mainImmediate = playerContext),
+    )
   protected val historyEvents = mutableListOf<ListeningEvent>()
   private val historyRepo =
     mockk<ListeningHistoryRepo> {
@@ -199,6 +207,7 @@ internal abstract class VoicePlayerFixture(
       coordinator,
       loadedProgress,
       LastPlaybackSpeedStore(lastPlaybackSpeedStore),
+      chapterTimer,
     )
   protected val updater = PositionUpdater(repository, scope.backgroundScope, playState, coordinator)
   protected lateinit var session: MediaSession
@@ -216,7 +225,7 @@ internal abstract class VoicePlayerFixture(
       scope = scope + playerContext,
       volumeGain = VolumeGain(VolumeGainSetter()),
       sleepTimer = sleepTimer,
-      currentBookStore = CurrentBookStore(currentBookStore) { true },
+      chapterTimer = chapterTimer,
       analytics = analytics,
       historyRecorder = historyRecorder,
       commandSourceResolver = commandSourceResolver,
@@ -310,7 +319,7 @@ internal abstract class VoicePlayerFixture(
                 repository.get(it)?.content?.isActive == true
               },
             lastPlaybackSpeedStore = LastPlaybackSpeedStore(lastPlaybackSpeedStore),
-            sleepTimer = lazyOf(sleepTimer),
+            chapterTimer = chapterTimer,
             bookRepository = repository,
             coordinator = coordinator,
             mediaItemProvider = mediaItemProvider,
