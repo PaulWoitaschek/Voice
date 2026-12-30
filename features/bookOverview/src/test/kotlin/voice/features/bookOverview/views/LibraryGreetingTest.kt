@@ -1,6 +1,7 @@
 package voice.features.bookOverview.views
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -90,6 +91,22 @@ class LibraryGreetingTest {
     val series = compose.onNodeWithText("Audio series").fetchSemanticsNode().boundsInRoot
     assertEquals(summary.center.y, series.center.y)
     assert(summary.right < series.left)
+  }
+
+  @Test
+  fun `with no book in progress audio series stays in place when the listening time arrives`() {
+    val listened = mutableStateOf<Duration?>(null)
+    compose.setContent {
+      VoiceTheme {
+        LibraryGreeting(0, listened.value, onListeningClick = {}, onAudioSeriesClick = {})
+      }
+    }
+
+    val series = compose.onNodeWithText("Audio series")
+    val before = series.fetchSemanticsNode().boundsInRoot
+    compose.runOnIdle { listened.value = 1.hours }
+    compose.onNodeWithText("1h this week").assertHasClickAction()
+    assertEquals(before, series.fetchSemanticsNode().boundsInRoot)
   }
 
   @Test

@@ -4,6 +4,7 @@ package voice.features.bookOverview.views
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -385,16 +386,13 @@ internal fun LibraryGreeting(
     )
     FlowRow(
       modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
+      horizontalArrangement = Arrangement.End,
       maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.5F) 1 else 2,
       itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-      ListeningSummary(
-        inProgressCount,
-        listenedThisWeek,
-        onListeningClick,
-        modifier = Modifier.weight(1F, fill = false),
-      )
+      Box(Modifier.weight(1F)) {
+        ListeningSummary(inProgressCount, listenedThisWeek, onListeningClick)
+      }
       if (onAudioSeriesClick != null) {
         TextButton(
           onClick = onAudioSeriesClick,
@@ -422,8 +420,9 @@ private fun ListeningSummary(
   inProgressCount: Int,
   listenedThisWeek: Duration?,
   onListeningClick: () -> Unit,
-  modifier: Modifier = Modifier,
 ) {
+  // ux: the same height before and after the listening time loads keeps the books in place
+  val line = Modifier.heightIn(min = 48.dp)
   val inProgress =
     if (inProgressCount > 0) {
       pluralStringResource(R.plurals.library_header_in_progress, inProgressCount, inProgressCount)
@@ -432,12 +431,11 @@ private fun ListeningSummary(
     }
   if (listenedThisWeek == null) {
     if (inProgress != null) {
-      // ux: the same height as the row below, so the books don't jump when the time loads
       Text(
         text = inProgress,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.heightIn(min = 48.dp).wrapContentHeight(),
+        modifier = line.wrapContentHeight(),
       )
     }
     return
@@ -449,10 +447,7 @@ private fun ListeningSummary(
   val emphasis =
     SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
   Row(
-    modifier
-      .heightIn(min = 48.dp)
-      .clip(MaterialTheme.shapes.small)
-      .clickable(role = Role.Button, onClick = onListeningClick),
+    line.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onListeningClick),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(
