@@ -119,7 +119,7 @@ jobs:
           cp app/build/outputs/apk/foss/release/app-foss-release.apk artifacts/voice-foss-release.apk
           cp app/build/outputs/apk/play/release/app-play-release.apk artifacts/voice-release.apk
 
-      # order: Wait until the next run can get a higher minute code before Play takes this one.
+      # order: Play rejects a second upload with the same version code.
       - name: Upload to INTERNAL
         run: |
           while (( $(date +%s) / 60 <= ${{ steps.tag.outputs.minute }} )); do sleep 1; done
