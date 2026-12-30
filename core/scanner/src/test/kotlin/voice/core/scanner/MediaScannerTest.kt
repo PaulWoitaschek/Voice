@@ -40,6 +40,7 @@ import voice.core.data.MarkData
 import voice.core.data.folders.FolderContent
 import voice.core.data.folders.FolderContentStore
 import voice.core.data.folders.FolderType
+import voice.core.data.isAudioFile
 import voice.core.data.repo.BookContentRepo
 import voice.core.data.repo.BookContentRepoImpl
 import voice.core.data.repo.BookRepositoryImpl
@@ -1163,6 +1164,25 @@ class MediaScannerTest {
   }
 
   @Test
+  fun `only files with Vorbis tags need another scan for chapter ranges`() = test {
+    val library = folder("audiobooks")
+    val book = File(library, "book")
+    val vorbis = listOf("OPUS", "flac", "oga", "ogg", "ogx").map { audioFile(book, "1.$it") }
+    val mp3 = audioFile(book, "2.mp3")
+    scan(FolderType.Root, library)
+    for (file in vorbis + mp3) {
+      chapterRepo.put(chapter(file).copy(scanVersion = 2))
+    }
+    val reads = mutableListOf<File>()
+    beforeRead = { reads.add(it) }
+
+    scan(FolderType.Root, library)
+    scan(FolderType.Root, library)
+
+    assertEquals(vorbis.sorted(), reads.sorted())
+  }
+
+  @Test
   fun `a file read before the update is read again`() = test {
     val audiobookFolder = folder("audiobooks")
     val book = File(audiobookFolder, "book")
@@ -1842,7 +1862,7 @@ class MediaScannerTest {
         .build()
     val bookContentRepo = BookContentRepoImpl(db.bookContentDao())
     val customMetadataRepo = CustomMetadataRepoImpl(db.customMetadataDao())
-    private val chapterRepo = ChapterRepoImpl(db.chapterDao())
+    val chapterRepo = ChapterRepoImpl(db.chapterDao())
     private val mediaAnalyzer = mockk<MediaAnalyzer>()
     var analyzeCalls = 0
     var duration = 1000L
@@ -1944,10 +1964,10 @@ class MediaScannerTest {
       parent: File,
       name: String,
     ): File {
-      check(name.endsWith(".mp3"))
       return File(parent, name).also {
         it.parentFile?.mkdirs()
         check(it.createNewFile())
+        check(FileBasedDocumentFile(it).isAudioFile())
         it.writeText(name)
       }
     }

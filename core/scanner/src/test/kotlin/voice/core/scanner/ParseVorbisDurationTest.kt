@@ -54,9 +54,16 @@ class ParseVorbisDurationTest {
 
   @Test
   fun `invalid duration with non-numeric values`() {
+    assertNull(parseVorbisDuration("00:00:NaN-->00:01:00.000"))
     assertNull(parseVorbisDuration("aa:bb:cc"))
     assertNull(parseVorbisDuration("01:aa:45"))
     assertNull(parseVorbisDuration("01:30:cc"))
+  }
+
+  @Test
+  fun `invalid chapter ranges cannot overflow the start time`() {
+    assertNull(parseVorbisDuration("99999999999999:-99999999999999:00-->00:01:00"))
+    assertNull(parseVorbisDuration("99999999999999:00:00-->00:01:00"))
   }
 
   @Test
