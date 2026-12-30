@@ -104,10 +104,11 @@ class FreeBooksViewModelTest {
   private val samplePlayer = FakeSamplePlayer()
 
   @Test
-  fun `the shared screen opens a saved feed or the form for a new feed`() = runTest {
+  fun `the test group sees the catalog and can open a saved feed or add a new one`() = runTest {
     val viewModel = viewModel(withSources = true)
     states(viewModel) {
-      val _ = awaitState { it.sources == saved.value && it.content is FreeBooksContent.Books }
+      val state = awaitState { it.sources == saved.value && it.content is FreeBooksContent.Books }
+      assertEquals(FreeBookLanguage.English, state.language)
       viewModel.onFeedClick("first")
       viewModel.onFeedClick(null)
       saved.value = emptyList()
@@ -131,14 +132,6 @@ class FreeBooksViewModelTest {
       feeds.emit(saved.value)
       val state = awaitState { it.content is FreeBooksContent.Books }
       assertEquals(saved.value, state.sources)
-    }
-  }
-
-  @Test
-  fun `the test group sees both saved feeds and the catalog`() = runTest {
-    states(viewModel(withSources = true)) {
-      val state = awaitState { it.content is FreeBooksContent.Books && it.sources == saved.value }
-      assertEquals(FreeBookLanguage.English, state.language)
     }
   }
 
