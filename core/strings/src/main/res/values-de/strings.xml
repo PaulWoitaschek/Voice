@@ -251,7 +251,7 @@
     <string name="free_books.language">Sprache der Serien</string>
     <string name="free_books.sample.play">Hörprobe abspielen</string>
     <string name="free_books.sample.stop">Hörprobe stoppen</string>
-    <string name="free_books.search.hint">Titel oder Macher:innen suchen</string>
+    <string name="free_books.search.hint">Hörserien suchen</string>
     <plurals name="free_books.series.episodes">
         <item quantity="one">%d Folge</item>
         <item quantity="other">%d Folgen</item>
