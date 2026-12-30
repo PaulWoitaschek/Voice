@@ -7,8 +7,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: play-metadata
-  cancel-in-progress: false
+  group: release
+  queue: max
 
 jobs:
   upload:
