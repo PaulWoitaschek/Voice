@@ -38,7 +38,13 @@ data class StoredRss(
   val serial: Boolean = false,
   val episodes: List<FreeBookChapter> = emptyList(),
   val follows: Set<RssFollow> = emptySet(),
-)
+) {
+  internal val displayTitle: String
+    get() = title.rssLabel() ?: "RSS"
+
+  internal val displayAuthor: String?
+    get() = author?.rssLabel()
+}
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class, binding = binding<RssEpisodeUrls>())

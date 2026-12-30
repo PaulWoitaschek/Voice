@@ -71,12 +71,16 @@ class FreeBooksScreenTest {
       onFeedClick = { opened = it },
     )
 
-    compose.onNodeWithText("Your sources").assertExists()
+    compose
+      .onNodeWithText("Your sources")
+      .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     compose.onNodeWithText("2 books").assertExists()
     compose.onNodeWithText("Radio").performClick()
     assertEquals("abc", opened)
     compose.onNodeWithText("Add RSS feed").assertExists()
-    compose.onNodeWithText("Free audio series").assertExists()
+    compose
+      .onNodeWithText("Free audio series")
+      .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
   }
 
   @Test

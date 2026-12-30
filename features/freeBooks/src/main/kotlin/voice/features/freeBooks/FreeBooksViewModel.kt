@@ -71,11 +71,12 @@ class FreeBooksViewModel(
     val sources =
       if (destination.withSources) {
         val enabled = remember { rssFeeds.flow }.collectAsState(initial = null).value?.value
-        if (enabled != true) {
-          if (enabled == false) LaunchedEffect(Unit) { onBack() }
+        if (enabled == false) LaunchedEffect(Unit) { onBack() }
+        val feeds =
+          if (enabled == true) library.savedFeeds.collectAsState(initial = null).value else null
+        if (feeds == null) {
           return FreeBooksViewState(language = null, content = null, sheet = null, sources = null)
         }
-        val feeds = library.savedFeeds.collectAsState(initial = emptyList()).value
         val inTest = remember { experiment.inTestGroup }.collectAsState(initial = false).value
         if (!inTest && inLibrary.isEmpty()) {
           return FreeBooksViewState(language = null, content = null, sheet = null, sources = feeds)

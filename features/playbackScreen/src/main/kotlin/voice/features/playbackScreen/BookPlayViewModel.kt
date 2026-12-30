@@ -206,20 +206,24 @@ class BookPlayViewModel(
     )
   }
 
+  private data class NextBook(val book: Book?)
+
   @Composable
   private fun endAction(
     book: Book,
     playState: PlayStateManager.PlayState,
     unavailableBooks: Set<BookId>,
   ): BookPlayViewState.EndAction? {
-    val next = remember {
-      bookRepository
-        .flow()
-        .map { books -> books.find { it.id == bookId }?.let(books::nextInSeries) }
-        .flowOn(dispatcherProvider.io)
-    }
-      .collectAsState(initial = null)
-      .value
+    val result =
+      remember {
+          bookRepository
+            .flow()
+            .map { books -> NextBook(books.find { it.id == bookId }?.let(books::nextInSeries)) }
+            .flowOn(dispatcherProvider.io)
+        }
+        .collectAsState(initial = null)
+        .value ?: return null
+    val next = result.book
     if (next != null) {
       if (playState == PlayStateManager.PlayState.Playing(next.id)) return null
       return BookPlayViewState.UpNextViewState(

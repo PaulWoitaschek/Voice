@@ -170,11 +170,10 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
 }
 
 // guard: feed titles can contain transcripts or private URLs
-private fun XmlPullParser.label(): String? =
-  nextText()
-    .trim()
-    .takeUnless { it.isEmpty() || it.contains("https://", ignoreCase = true) }
-    ?.take(512)
+internal fun String.rssLabel(): String? =
+  trim().takeUnless { it.isEmpty() || "://" in it }?.take(512)
+
+private fun XmlPullParser.label(): String? = nextText().rssLabel()
 
 private val audioExtensions = setOf("mp3", "m4a", "m4b", "aac", "flac", "oga", "ogg", "opus", "wav")
 

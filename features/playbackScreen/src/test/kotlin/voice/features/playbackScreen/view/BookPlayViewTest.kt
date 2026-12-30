@@ -78,70 +78,79 @@ class BookPlayViewTest {
     setPlayer({ window }, { fontScale }, { state })
 
     val shownWithoutCard = mutableMapOf<Pair<DpSize, Float>, Int>()
-    listOf(viewState, viewState.copy(endAction = upNext)).forEach { shownState ->
-      listOf(1F, 2F).forEach { scale ->
-        listOf(
-            DpSize(412.dp, 915.dp),
-            DpSize(360.dp, 640.dp),
-            DpSize(384.dp, 400.dp),
-            DpSize(384.dp, 300.dp),
-            DpSize(384.dp, 240.dp),
-            DpSize(915.dp, 412.dp),
-            DpSize(640.dp, 360.dp),
-            DpSize(700.dp, 240.dp),
-            DpSize(1280.dp, 800.dp),
-            DpSize(800.dp, 1280.dp),
-            DpSize(1920.dp, 1200.dp),
-          )
-          .forEach { size ->
-            window = size
-            fontScale = scale
-            state = shownState
-            compose.mainClock.advanceTimeBy(2_000)
+    val feed = BookPlayViewState.MoreFromFeed("Very long title ".repeat(32))
+    listOf(viewState, viewState.copy(endAction = upNext), viewState.copy(endAction = feed))
+      .forEach { shownState ->
+        listOf(1F, 2F).forEach { scale ->
+          listOf(
+              DpSize(412.dp, 915.dp),
+              DpSize(360.dp, 640.dp),
+              DpSize(384.dp, 400.dp),
+              DpSize(384.dp, 300.dp),
+              DpSize(384.dp, 240.dp),
+              DpSize(915.dp, 412.dp),
+              DpSize(640.dp, 360.dp),
+              DpSize(700.dp, 240.dp),
+              DpSize(1280.dp, 800.dp),
+              DpSize(800.dp, 1280.dp),
+              DpSize(1920.dp, 1200.dp),
+            )
+            .forEach { size ->
+              window = size
+              fontScale = scale
+              state = shownState
+              compose.mainClock.advanceTimeBy(2_000)
 
-            val windowBounds = compose.onNodeWithTag(WINDOW).getBoundsInRoot()
-            val shown = compose.onAllNodes(hasClickAction().and(isPlaced)).fetchSemanticsNodes()
-            val cardShown = shown.any { node ->
-              node.config.getOrNull(SemanticsProperties.Text).orEmpty().any {
-                it.text == upNext.title
-              }
-            }
-            if (shownState.endAction == null) {
-              shownWithoutCard[size to scale] = shown.size
-            } else if (!cardShown) {
-              assertEquals(shownWithoutCard[size to scale], shown.size, "$size at ${scale}x")
-            }
-            listOf(
-                R.string.playback_action_rewind,
-                R.string.playback_action_pause,
-                R.string.playback_action_fast_forward,
-              )
-              .forEach { transport ->
-                val id =
-                  compose
-                    .onNodeWithContentDescription(context.getString(transport))
-                    .fetchSemanticsNode()
-                    .id
-                assertTrue(shown.any { it.id == id }, "$size at ${scale}x, ${shownState.endAction}")
-              }
-            shown.forEach { node ->
-              val coordinates = node.layoutInfo.coordinates
-              val bounds =
-                with(compose.density) {
-                  Rect(coordinates.positionInRoot(), coordinates.size.toSize()).let {
-                    DpRect(it.left.toDp(), it.top.toDp(), it.right.toDp(), it.bottom.toDp())
-                  }
+              val windowBounds = compose.onNodeWithTag(WINDOW).getBoundsInRoot()
+              val shown = compose.onAllNodes(hasClickAction().and(isPlaced)).fetchSemanticsNodes()
+              val cardShown = shown.any { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any {
+                  it.text == upNext.title ||
+                    it.text == context.getString(R.string.rss_more_from, feed.title)
                 }
-              val inside =
-                bounds.left >= windowBounds.left &&
-                  bounds.right <= windowBounds.right &&
-                  bounds.top >= windowBounds.top &&
-                  bounds.bottom <= windowBounds.bottom
-              assertTrue(inside, "$size at ${scale}x, ${shownState.endAction}: ${node.config}")
+              }
+              if (shownState.endAction == feed && size == DpSize(412.dp, 915.dp)) {
+                assertTrue(cardShown, "A long feed title fits at ${scale}x")
+              }
+              if (shownState.endAction == null) {
+                shownWithoutCard[size to scale] = shown.size
+              } else if (!cardShown) {
+                assertEquals(shownWithoutCard[size to scale], shown.size, "$size at ${scale}x")
+              }
+              listOf(
+                  R.string.playback_action_rewind,
+                  R.string.playback_action_pause,
+                  R.string.playback_action_fast_forward,
+                )
+                .forEach { transport ->
+                  val id =
+                    compose
+                      .onNodeWithContentDescription(context.getString(transport))
+                      .fetchSemanticsNode()
+                      .id
+                  assertTrue(
+                    shown.any { it.id == id },
+                    "$size at ${scale}x, ${shownState.endAction}",
+                  )
+                }
+              shown.forEach { node ->
+                val coordinates = node.layoutInfo.coordinates
+                val bounds =
+                  with(compose.density) {
+                    Rect(coordinates.positionInRoot(), coordinates.size.toSize()).let {
+                      DpRect(it.left.toDp(), it.top.toDp(), it.right.toDp(), it.bottom.toDp())
+                    }
+                  }
+                val inside =
+                  bounds.left >= windowBounds.left &&
+                    bounds.right <= windowBounds.right &&
+                    bounds.top >= windowBounds.top &&
+                    bounds.bottom <= windowBounds.bottom
+                assertTrue(inside, "$size at ${scale}x, ${shownState.endAction}: ${node.config}")
+              }
             }
-          }
+        }
       }
-    }
   }
 
   @Test

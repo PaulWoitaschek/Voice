@@ -20,6 +20,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -916,11 +918,15 @@ class BookPlayViewModelTest {
       book(id = BookId("podcast://series/rss/feed/one"), series = "Saga", part = "1").completed()
     val second =
       book(id = BookId("podcast://series/rss/feed/two"), series = "Saga", part = "2").notStarted()
-    val model =
-      viewModel(book = first, library = listOf(first, second), rssEnabled = MemoryFeatureFlag(true))
+    val books = MutableSharedFlow<List<Book>>()
+    val model = viewModel(book = first, libraryFlow = books, rssEnabled = MemoryFeatureFlag(true))
     backgroundScope
       .launchStartedMolecule { model.viewState() }
       .test {
+        runCurrent()
+        assertNull(expectMostRecentItem()!!.endAction)
+
+        books.emit(listOf(first, second))
         runCurrent()
         assertEquals(
           second.id,
@@ -1132,6 +1138,7 @@ class BookPlayViewModelTest {
     lastPlaybackSpeed: Float = 1F,
     bookFlow: MutableStateFlow<Book> = MutableStateFlow(book),
     library: List<Book> = listOf(book),
+    libraryFlow: Flow<List<Book>> = MutableStateFlow(library),
     navigator: Navigator = mockk(),
     unavailableBooks: Set<BookId> = emptySet(),
     playerTimes: Store<PlayerTimes> = Store(PlayerTimes()),
@@ -1140,7 +1147,7 @@ class BookPlayViewModelTest {
       bookRepository =
         mockk {
           every { flow(book.id) } returns bookFlow
-          every { flow() } returns MutableStateFlow(library)
+          every { flow() } returns libraryFlow
         },
       currentBookResolver =
         mockk {

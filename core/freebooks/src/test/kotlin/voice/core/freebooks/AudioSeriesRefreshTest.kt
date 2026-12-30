@@ -947,6 +947,21 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
+  fun `old channel labels with links stay out of the sources and the player`() = runTest {
+    val book = addSeries(stories(2))
+    val id = book.rssFeedId!!
+    val unsafe = "Radio http://example.org/stories?secret=one"
+    store.updateData { entries ->
+      val stored = entries.getValue("rss/$id")
+      entries + ("rss/$id" to stored.copy(rss = stored.rss!!.copy(title = unsafe, author = unsafe)))
+    }
+
+    assertEquals(RssSource(id, "RSS", null, 2), library.savedFeeds.first().single())
+    assertEquals("RSS", library.moreFromFeed(contentRepo.get(book)!!).first())
+    assertEquals("RSS", rss.catalog(id)!!.feed.title)
+  }
+
+  @Test
   fun `the old layout still opens and refresh fills the catalog without adding books`() = runTest {
     val feed = stories(2)
     val id = addSeries(feed).rssFeedId!!
@@ -959,6 +974,7 @@ class AudioSeriesRefreshTest {
     }
     val books = contentRepo.all()
     assertEquals(2, rss.catalog(id)!!.feed.episodes.size)
+    assertEquals("Stories", library.moreFromFeed(books.first()).first())
     coEvery { host.preview(personalUrl) } returns RssPreview.Ready(stories(6))
     val _ = rss.refresh(id)
     assertEquals(6, rss.catalog(id)!!.feed.episodes.size)

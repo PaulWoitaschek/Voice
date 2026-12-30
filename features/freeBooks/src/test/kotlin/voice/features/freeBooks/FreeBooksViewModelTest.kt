@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -125,6 +126,22 @@ class FreeBooksViewModelTest {
       }
       verify(exactly = 0) { analytics.event(any(), any()) }
     }
+
+  @Test
+  fun `the overview waits for the saved feeds before showing an add button`() = runTest {
+    val feeds = MutableSharedFlow<List<RssSource>>()
+    every { library.savedFeeds } returns feeds
+    inTest.value = true
+    states(viewModel(withSources = true)) {
+      testScheduler.runCurrent()
+      val loading = expectMostRecentItem()
+      assertNull(loading.sources)
+      assertNull(loading.content)
+      feeds.emit(saved.value)
+      val state = awaitState { it.content is FreeBooksContent.Books }
+      assertEquals(saved.value, state.sources)
+    }
+  }
 
   @Test
   fun `the test group sees both saved feeds and the catalog`() = runTest {

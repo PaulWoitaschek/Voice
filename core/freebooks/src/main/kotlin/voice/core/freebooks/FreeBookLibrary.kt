@@ -67,7 +67,7 @@ class FreeBookLibrary(
           .eachCount()
           .mapNotNull { (id, count) ->
             val feed = stored["rss/$id"]?.rss ?: return@mapNotNull null
-            RssSource(id, feed.title, feed.author, count)
+            RssSource(id, feed.displayTitle, feed.displayAuthor, count)
           }
           .sortedBy { it.title.lowercase() }
       }
@@ -81,7 +81,14 @@ class FreeBookLibrary(
     val chapters = book.chapters.mapTo(mutableSetOf()) { it.value }
     return seriesStore.data
       .map { stored ->
-        stored["rss/$id"]?.rss?.takeIf { feed -> feed.episodes.any { it.url !in chapters } }?.title
+        val feed = stored["rss/$id"]?.rss ?: return@map null
+        val hasMore =
+          if (feed.episodes.isEmpty()) {
+            feed.urls.keys.any { it !in chapters }
+          } else {
+            feed.episodes.any { it.url !in chapters }
+          }
+        if (hasMore) feed.displayTitle else null
       }
       .distinctUntilChanged()
   }

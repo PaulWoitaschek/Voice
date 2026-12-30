@@ -165,6 +165,8 @@ class RssPreviewTest {
         )
     val preview = assertIs<RssPreview.Ready>(catalog(xml).preview(url))
     assertEquals("", preview.feed.episodes.single().name)
+    val privateTitle = xml.replace("Wolf 359", "Radio http://host.test/show?token=abc")
+    assertEquals(RssPreview.InvalidLink, catalog(privateTitle).preview(url))
     val untitled = xml.replace("<title>Wolf 359</title>", "")
     assertEquals(RssPreview.InvalidLink, catalog(untitled).preview(url))
   }

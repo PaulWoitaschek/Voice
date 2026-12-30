@@ -212,13 +212,16 @@ private class BookPlayViewStatePreviewProvider : PreviewParameterProvider<BookPl
         jumpBack = null,
       ),
     )
-    yield(
+    val finished =
       initial.copy(
         playing = false,
         playedTime = initial.duration,
         chapterNumber = initial.chapterCount,
         bookPlayedTime = initial.bookDuration,
         jumpBack = null,
+      )
+    yield(
+      finished.copy(
         endAction =
           BookPlayViewState.UpNextViewState(
             id = BookId("next"),
@@ -230,8 +233,7 @@ private class BookPlayViewStatePreviewProvider : PreviewParameterProvider<BookPl
       ),
     )
     yield(
-      initial.copy(
-        playing = false,
+      finished.copy(
         endAction = BookPlayViewState.MoreFromFeed("MausHörspiel lang"),
       ),
     )

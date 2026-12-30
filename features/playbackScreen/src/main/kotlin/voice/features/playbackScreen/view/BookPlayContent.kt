@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -202,7 +203,11 @@ internal fun BookPlayContent(
                   modifier = Modifier.size(ButtonDefaults.IconSize),
                 )
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(StringsR.string.rss_more_from, action.title))
+                Text(
+                  stringResource(StringsR.string.rss_more_from, action.title),
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
               }
             null -> Unit
           }

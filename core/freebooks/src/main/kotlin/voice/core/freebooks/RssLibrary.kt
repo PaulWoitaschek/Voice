@@ -71,7 +71,15 @@ class RssLibrary(
             FreeBookChapter(it.id.value, it.name.orEmpty(), it.duration.milliseconds, it.fileSize)
           }
       }
-    val feed = RssFeed(stored.feedUrl, rss.title, rss.author, stored.coverUrl, episodes, rss.serial)
+    val feed =
+      RssFeed(
+        stored.feedUrl,
+        rss.displayTitle,
+        rss.displayAuthor,
+        stored.coverUrl,
+        episodes,
+        rss.serial,
+      )
     return RssCatalog(
       feed,
       id,
@@ -242,7 +250,13 @@ class RssLibrary(
             "$series · " + context.getString(StringsR.string.rss_season, season)
           } else story.title
         val book =
-          FreeBook("rss/$id/" + Uuid.random(), name, rss.author, stored.feedUrl, stored.coverUrl)
+          FreeBook(
+            "rss/$id/" + Uuid.random(),
+            name,
+            rss.displayAuthor,
+            stored.feedUrl,
+            stored.coverUrl,
+          )
         if (scope != null) seasons[book.id] = scope
         new.add(FreeBookDetail(book, parts))
         ids.add(book.id)
