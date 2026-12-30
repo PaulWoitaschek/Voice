@@ -33,8 +33,6 @@ This includes direct requests without a ticket. Use the conversation as the brie
 
 Use `voice-council` for branch reviews.
 The maintainer allows OpenAI Codex and Anthropic Claude agents to review Voice changes.
-Share only the relevant code, tests and a short description of the change.
-Do not share private strategy information, credentials or personal data.
 
 Before opening each pull request, follow the checklist in `voice-pr`.
 Make sure the applicable tests pass. Include before and after screenshots for visible changes.
