@@ -87,6 +87,7 @@ private fun FreeBooksScreen(destination: Destination.FreeBooks) {
   LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onStop() } }
   FreeBooks(
     viewState = viewModel.viewState(),
+    withSources = destination.withSources,
     query = viewModel.query,
     onBack = viewModel::onBack,
     onFeedClick = viewModel::onFeedClick,
@@ -103,6 +104,7 @@ private fun FreeBooksScreen(destination: Destination.FreeBooks) {
 @Composable
 internal fun FreeBooks(
   viewState: FreeBooksViewState,
+  withSources: Boolean,
   query: TextFieldState,
   onBack: () -> Unit,
   onFeedClick: (String?) -> Unit,
@@ -124,9 +126,8 @@ internal fun FreeBooks(
         title = {
           Text(
             stringResource(
-              if (viewState.sources == null && viewState.content != null)
-                StringsR.string.free_books_title
-              else StringsR.string.audio_series_title,
+              if (withSources) StringsR.string.audio_series_title
+              else StringsR.string.free_books_title,
             ),
           )
         },
@@ -157,10 +158,10 @@ internal fun FreeBooks(
           language = viewState.language,
           onSearch = { keyboard?.hide() },
           onLanguageClick = { showLanguages = true },
-          withSources = viewState.sources != null,
+          withSources = withSources,
         )
       }
-      if (viewState.sources == null && viewState.content != null) catalogHeader()
+      if (!withSources && viewState.content != null) catalogHeader()
       FreeBooksContent(
         content = viewState.content ?: FreeBooksContent.Loading,
         sources = viewState.sources,
@@ -319,6 +320,7 @@ private val previewBooks =
 private fun FreeBooksPreview(content: FreeBooksContent, sources: List<RssSource>? = null) {
   VoiceTheme {
     FreeBooks(
+      withSources = sources != null,
       viewState =
         FreeBooksViewState(
           language = FreeBookLanguage.English,

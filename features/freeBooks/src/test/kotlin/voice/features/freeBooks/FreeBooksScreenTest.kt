@@ -50,6 +50,15 @@ class FreeBooksScreenTest {
   private val series = FreeBooksContent.Books(listOf(wolf, blackout))
 
   @Test
+  fun `the standalone catalog keeps its title while the test group loads`() {
+    setContent(null)
+
+    compose.onNodeWithText("Free audio series").assertExists()
+    compose.onNodeWithText("Audio series").assertDoesNotExist()
+    compose.onNodeWithText("Add RSS feed").assertDoesNotExist()
+  }
+
+  @Test
   fun `the first visit offers RSS and the catalog without an empty sources heading`() {
     var opened = false
     setContent(series, sources = emptyList(), onFeedClick = { opened = it == null })
@@ -242,7 +251,7 @@ class FreeBooksScreenTest {
   }
 
   private fun setContent(
-    content: FreeBooksContent,
+    content: FreeBooksContent?,
     language: FreeBookLanguage = FreeBookLanguage.English,
     sources: List<RssSource>? = null,
     onFeedClick: (String?) -> Unit = {},
@@ -252,6 +261,7 @@ class FreeBooksScreenTest {
     compose.setContent {
       VoiceTheme {
         FreeBooks(
+          withSources = sources != null,
           viewState =
             FreeBooksViewState(
               language = language,

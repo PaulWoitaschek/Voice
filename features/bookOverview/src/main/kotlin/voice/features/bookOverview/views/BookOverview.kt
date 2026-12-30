@@ -578,6 +578,7 @@ internal class BookOverviewPreviewParameterProvider :
         isLoading = false,
         showEmptyLibrary = true,
         showFreeBooksStart = true,
+        showAudioSeries = true,
       ),
       library.copy(
         sections = library.sections.filterKeys { it == BookCategory.FINISHED },
