@@ -122,7 +122,7 @@ internal class PreviousBooks(
     val move =
       if (isNew && !hasActiveDocuments) {
         val files = withSameFiles(chapters)
-        if (documents == null || files?.sameBook in inLibrary) files else documents
+        if (documents == null || files != null && hasActiveSource(files)) files else documents
       } else documents
     // guard: only one copy can take the notes, position and selection of each file
     if (move == null || move.chapters.keys.any { it in claimed }) return@withLock null
@@ -135,7 +135,7 @@ internal class PreviousBooks(
     isNew: Boolean,
   ): BookMove? {
     val chapterByKey = content.chapters.associateBy { it.documentKey() }
-    val books = chapterByKey.keys.flatMap { byDocument[it].orEmpty() }.distinctBy { it.id }
+    val books = booksFor(chapterByKey.keys)
     if (books.isEmpty()) return null
     val moved =
       books
@@ -158,20 +158,26 @@ internal class PreviousBooks(
     )
   }
 
+  private fun booksFor(keys: Collection<String>): List<BookContent> =
+    keys.flatMap { byDocument[it].orEmpty() }.distinctBy { it.id }
+
   private suspend fun withSameFiles(chapters: List<Chapter>): BookMove? {
     val files = chapters.fingerprints() ?: return null
     val book = byFiles()[files] ?: return null
-    // guard: A previous scan may have already moved this book and left its old path inactive.
-    if (
-      !book.isActive &&
+    val moved = book.chapters.zip(chapters) { old, new -> old to new.id }.toMap()
+    val sources = mutableMapOf(book.id to book.chapters)
+    if (!book.isActive) {
+      val parts = booksFor(book.chapters.map { it.documentKey() }).filter { it.isActive }
+      if (parts.flatMap { it.chapters }.toSet() == moved.keys) {
+        parts.associateTo(sources) { it.id to it.chapters }
+      } else if (
         returning[book.addedAt].orEmpty().any { chapterRepo.fingerprints(it.chapters) == files }
-    )
-      return null
-    return BookMove(
-      books = mapOf(book.id to book.chapters),
-      chapters = book.chapters.zip(chapters) { old, new -> old to new.id }.toMap(),
-      sameBook = book.id,
-    )
+      ) {
+        // guard: A previous scan may have already moved this book and left its old path inactive.
+        return null
+      }
+    }
+    return BookMove(books = sources, chapters = moved, sameBook = book.id)
   }
 
   private suspend fun byFiles(): Map<List<FileFingerprint>, BookContent> {
