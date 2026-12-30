@@ -119,7 +119,6 @@ jobs:
           gh release create "${{ steps.tag.outputs.tag }}" \
             artifacts/voice-foss-release.apk \
             --draft \
-            --notes-file .github/release_notes_template.md \
             --target "$GITHUB_SHA"
           gh release upload "${{ steps.tag.outputs.tag }}" artifacts/voice-release.apk
 

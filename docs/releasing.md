@@ -1,5 +1,6 @@
 # Releasing Voice
 
+- The workflow leaves the draft description empty. Add a title and release notes before publication.
 - Keep the FOSS APK first in the GitHub draft. IzzyOnDroid takes the first matching APK.
   Obtainium remembers the position of the APK.
 - The maintainer publishes the draft. Publication creates the tag that F-Droid checks.
