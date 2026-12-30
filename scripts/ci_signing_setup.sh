@@ -16,11 +16,13 @@ decode_env_to_file() {
 }
 
 mkdir -p signing/play
-mkdir -p signing/free
 mkdir -p app/src/play
 
 decode_env_to_file "PLAY_SIGNING_KEYSTORE" "signing/play/signing.keystore"
 
-decode_env_to_file "GITHUB_SIGNING_KEYSTORE" "signing/free/signing.keystore"
+if [[ "${INTERNAL_ONLY:-false}" != true ]]; then
+  mkdir -p signing/free
+  decode_env_to_file "GITHUB_SIGNING_KEYSTORE" "signing/free/signing.keystore"
+fi
 
 decode_env_to_file "GOOGLE_SERVICES" "app/src/play/google-services.json"

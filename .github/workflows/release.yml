@@ -2,10 +2,15 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      internal_only:
+        description: Upload to Play Internal only and skip the GitHub release
+        type: boolean
+        default: false
 
 concurrency:
   group: release
-  cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: write
@@ -25,7 +30,7 @@ jobs:
           persist-credentials: true
 
       - name: Ensure release runs from default branch
-        if: github.ref_name != github.event.repository.default_branch
+        if: github.ref_type != 'branch' || github.ref_name != github.event.repository.default_branch
         run: |
           echo "Release must be dispatched from the default branch (${{ github.event.repository.default_branch }}); got ${GITHUB_REF_NAME}." >&2
           exit 1
@@ -58,13 +63,15 @@ jobs:
         run: |
           ./scripts/determine_release_tag.ts --test
           ./scripts/determine_release_tag.ts
+          echo "minute=$(($(date +%s) / 60))" >> "$GITHUB_OUTPUT"
 
       - uses: ./.github/actions/build_setup
 
       - name: Setup Signing
         env:
+          INTERNAL_ONLY: ${{ inputs.internal_only }}
           PLAY_SIGNING_KEYSTORE: ${{ secrets.PLAY_SIGNING_KEYSTORE }}
-          GITHUB_SIGNING_KEYSTORE: ${{ secrets.GH_SIGNING_KEYSTORE }}
+          GITHUB_SIGNING_KEYSTORE: ${{ !inputs.internal_only && secrets.GH_SIGNING_KEYSTORE || '' }}
           GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES }}
         run: ./scripts/ci_signing_setup.sh
 
@@ -79,8 +86,12 @@ jobs:
           PLAY_SIGNING_KEY_ALIAS: ${{ secrets.PLAY_SIGNING_KEY_ALIAS }}
           PLAY_SIGNING_KEY_PASSWORD: ${{ secrets.PLAY_SIGNING_KEY_PASSWORD }}
         run: |
+          version_name="${{ steps.tag.outputs.version_name }}"
+          if [[ "${{ inputs.internal_only }}" == true ]]; then
+            version_name+="-${GITHUB_SHA::7}"
+          fi
           ./gradlew :app:bundlePlayRelease \
-            -Pvoice.versionName="${{ steps.tag.outputs.version_name }}" \
+            -Pvoice.versionName="$version_name" \
             -Pvoice.versionCode="${{ steps.tag.outputs.version_code }}" \
             -Pandroid.injected.signing.store.file="$PWD/signing/play/signing.keystore" \
             -Pandroid.injected.signing.store.password="$PLAY_SIGNING_STORE_PASSWORD" \
@@ -91,6 +102,7 @@ jobs:
 
       # The GitHub key is the app signing key of Play, so listeners can switch between both APKs and Play.
       - name: Build GitHub APKs
+        if: ${{ !inputs.internal_only }}
         env:
           GITHUB_SIGNING_STORE_PASSWORD: ${{ secrets.GH_SIGNING_STORE_PASSWORD }}
           GITHUB_SIGNING_KEY_ALIAS: ${{ secrets.GH_SIGNING_KEY_ALIAS }}
@@ -107,12 +119,15 @@ jobs:
           cp app/build/outputs/apk/foss/release/app-foss-release.apk artifacts/voice-foss-release.apk
           cp app/build/outputs/apk/play/release/app-play-release.apk artifacts/voice-release.apk
 
-      # Only the internal track, so the build is on Play. The Promote to Play workflow sends it to review.
+      # order: Wait until the next run can get a higher minute code before Play takes this one.
       - name: Upload to INTERNAL
-        run: ./scripts/play.ts upload-internal artifacts/app-play-release.aab
+        run: |
+          while (( $(date +%s) / 60 <= ${{ steps.tag.outputs.minute }} )); do sleep 1; done
+          ./scripts/play.ts upload-internal artifacts/app-play-release.aab
 
       # Obtainium keeps the chosen APK by position and IzzyOnDroid takes the first *release.apk, so upload the FOSS APK alone first.
       - name: Create GitHub Release
+        if: ${{ !inputs.internal_only }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -125,7 +140,7 @@ jobs:
 
       # Once Play has the version code it can't be released again, so keep the builds to finish by hand.
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && !inputs.internal_only
         with:
           name: release-${{ steps.tag.outputs.tag }}
           path: artifacts/
