@@ -5,8 +5,8 @@ description: Writing the GitHub release notes for a Voice release. Use when aske
 
 # Release notes
 
-The release workflow creates a draft release from `.github/release_notes_template.md`. Fill in its title and its
-`## What's New`, and keep the "Which APK?" and "Support Voice" blocks below it as they are.
+The release workflow creates a draft from `.github/release_notes_template.md`. Fill in the title and `## What's New`.
+Keep the template footer from `## Support Voice` through the final link to the APK guide.
 
 Find the changes with `git log <previous tag>..<tag>` and read the pull requests behind them.
 
