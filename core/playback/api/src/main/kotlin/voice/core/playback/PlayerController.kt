@@ -54,7 +54,7 @@ interface PlayerController {
     source: ListeningEvent.Source,
   )
 
-  fun pauseWithRewind(rewind: Duration)
+  fun pauseForSleepTimer(rewind: Duration)
 
   fun setSpeed(bookId: BookId, speed: Float)
 

@@ -42,7 +42,6 @@ import voice.core.playback.history.playbackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.player.VoicePlayer
 import voice.core.playback.player.disableChapterTimerFor
-import voice.core.playback.player.seekBackBy
 import voice.core.playback.session.MediaId
 import voice.core.playback.session.MediaItemProvider
 import voice.core.playback.session.PlaybackItem
@@ -330,15 +329,12 @@ class PlayerControllerImpl(
     }
   }
 
-  override fun pauseWithRewind(rewind: Duration) = withLoadedBook { player ->
-    // order: Seeking first lets the auto rewind of the pause go back from there, instead of racing
-    // with it.
-    player.seekBackBy(
-      rewind = rewind,
-      crossMediaItems = true,
-    )
-    player.pause()
-  }
+  override fun pauseForSleepTimer(rewind: Duration) =
+    withLoadedBook(
+      onMissing = { record(ListeningEvent.Type.SleepTimerEnded, ListeningEvent.Source.SleepTimer) },
+    ) {
+      it.pauseForSleepTimer(rewind)
+    }
 
   override fun setSpeed(bookId: BookId, speed: Float) =
     changeSettings(bookId) { setPlaybackSpeed(speed) }
@@ -406,10 +402,11 @@ class PlayerControllerImpl(
   private fun withLoadedBook(
     id: BookId? = null,
     effect: CommandEffect = CommandEffect.Position,
+    onMissing: () -> Unit = {},
     action: suspend (VoicePlayer) -> Unit,
   ) {
     scope.launch {
-      val bookId = livePlayback.position()?.bookId ?: return@launch
+      val bookId = livePlayback.position()?.bookId ?: return@launch onMissing()
       if (id != null && id != bookId) return@launch
       coordinator.order.loadedCommand(bookId, effect) {
         val player = coordinator.session?.player ?: return@loadedCommand

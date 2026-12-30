@@ -74,7 +74,7 @@ class SleepTimerImplTest {
   private val playerController =
     mockk<PlayerController> {
       every { setVolume(capture(setVolumeSlots)) } just Runs
-      every { pauseWithRewind(any()) } answers
+      every { pauseForSleepTimer(any()) } answers
         {
           listeningTime.stop()
           playState.value = PlayStateManager.PlayState.Paused
@@ -121,7 +121,7 @@ class SleepTimerImplTest {
 
     advanceTimeBy(2.seconds)
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
-    coVerify(exactly = 1) { playerController.pauseWithRewind(any()) }
+    coVerify(exactly = 1) { playerController.pauseForSleepTimer(any()) }
   }
 
   @Test
@@ -138,13 +138,13 @@ class SleepTimerImplTest {
       listeningTime.stop()
       advanceTimeBy(1.minutes)
       assertEquals(SleepTimerState.Enabled.WithDuration(3800.milliseconds), sleepTimer.state.value)
-      verify(exactly = 0) { playerController.pauseWithRewind(any()) }
+      verify(exactly = 0) { playerController.pauseForSleepTimer(any()) }
 
       listeningTime.start(bookId)
       advanceTimeBy(3800.milliseconds)
       runCurrent()
       assertEquals(SleepTimerState.Disabled, sleepTimer.state.value)
-      verify(exactly = 1) { playerController.pauseWithRewind(2.seconds) }
+      verify(exactly = 1) { playerController.pauseForSleepTimer(2.seconds) }
     }
 
   @Test
@@ -175,15 +175,16 @@ class SleepTimerImplTest {
 
     verifyOrder {
       playerController.record(ListeningEvent.Type.SleepTimerStarted, ListeningEvent.Source.App)
-      playerController.record(ListeningEvent.Type.SleepTimerEnded, ListeningEvent.Source.SleepTimer)
+      playerController.pauseForSleepTimer(2.seconds)
       playerController.record(
         ListeningEvent.Type.SleepTimerExtended,
         ListeningEvent.Source.SleepTimer,
       )
-      playerController.record(ListeningEvent.Type.SleepTimerEnded, ListeningEvent.Source.SleepTimer)
+      playerController.pauseForSleepTimer(2.seconds)
     }
     verify(exactly = 1) { playerController.record(ListeningEvent.Type.SleepTimerStarted, any()) }
-    verify(exactly = 2) { playerController.record(ListeningEvent.Type.SleepTimerEnded, any()) }
+    verify(exactly = 2) { playerController.pauseForSleepTimer(any()) }
+    verify(exactly = 0) { playerController.record(ListeningEvent.Type.SleepTimerEnded, any()) }
   }
 
   @Test
@@ -195,7 +196,7 @@ class SleepTimerImplTest {
     advanceTimeBy(1.minutes)
     runCurrent()
 
-    verify(exactly = 0) { playerController.record(ListeningEvent.Type.SleepTimerEnded, any()) }
+    verify(exactly = 0) { playerController.pauseForSleepTimer(any()) }
   }
 
   @Test
@@ -285,7 +286,7 @@ class SleepTimerImplTest {
 
     advanceTimeBy(longDuration + 1.seconds)
     runCurrent()
-    coVerify(exactly = 1) { playerController.pauseWithRewind(any()) }
+    coVerify(exactly = 1) { playerController.pauseForSleepTimer(any()) }
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
 
     shakeDetector.shake()
@@ -299,7 +300,7 @@ class SleepTimerImplTest {
     advanceTimeBy(SleepTimerImpl.SHAKE_TO_RESET_TIME + longDuration + 2.seconds)
     runCurrent()
 
-    coVerify(exactly = 2) { playerController.pauseWithRewind(any()) }
+    coVerify(exactly = 2) { playerController.pauseForSleepTimer(any()) }
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
     verify(exactly = 1) { tracker.restarted(RestartTrigger.ShakeAfterPause) }
   }
@@ -320,7 +321,7 @@ class SleepTimerImplTest {
       actual = sleepTimer.state.value,
     )
     assertEquals(expected = 1F, actual = setVolumeSlots.last())
-    verify(exactly = 0) { playerController.pauseWithRewind(any()) }
+    verify(exactly = 0) { playerController.pauseForSleepTimer(any()) }
     verify(exactly = 0) { playerController.resumeLoadedBook() }
     verify {
       playerController.record(
@@ -343,7 +344,7 @@ class SleepTimerImplTest {
     runCurrent()
 
     assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
-    verify(exactly = 1) { playerController.pauseWithRewind(any()) }
+    verify(exactly = 1) { playerController.pauseForSleepTimer(any()) }
     verify(exactly = 0) { tracker.restarted(any()) }
   }
 
@@ -374,7 +375,7 @@ class SleepTimerImplTest {
 
   @Test
   fun `a pause that takes effect late is not mistaken for pressing play`() = testScope.runTest {
-    every { playerController.pauseWithRewind(any()) } just Runs
+    every { playerController.pauseForSleepTimer(any()) } just Runs
     sleepTimer.enable(SleepTimerMode.TimedWithDuration(5.seconds))
     advanceTimeBy(6.seconds)
     runCurrent()
