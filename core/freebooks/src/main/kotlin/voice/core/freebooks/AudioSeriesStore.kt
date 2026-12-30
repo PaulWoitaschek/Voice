@@ -40,7 +40,7 @@ data class StoredRss(
   val follows: Set<RssFollow> = emptySet(),
 ) {
   internal val displayTitle: String
-    get() = title.rssLabel() ?: "RSS"
+    get() = title.rssSeriesName()
 
   internal val displayAuthor: String?
     get() = author?.rssLabel()

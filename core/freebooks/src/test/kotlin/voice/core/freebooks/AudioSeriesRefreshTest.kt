@@ -1009,6 +1009,11 @@ class AudioSeriesRefreshTest {
     val choice = RssChoice(catalog.feed.episodes, scope = season, follow = true)
     assertEquals(listOf(book), rss.save(catalog, choice))
     assertEquals(content.chapters, contentRepo.get(book)!!.chapters)
+    val next = stories(6)
+    coEvery { host.preview(personalUrl) } returns
+      RssPreview.Ready(RssFeed(next.url, "RSS", next.author, null, next.episodes, next.serial))
+    val _ = rss.refresh(id)
+    assertEquals(3, contentRepo.get(book)!!.chapters.size)
     assertEquals(1, contentRepo.all().size)
   }
 

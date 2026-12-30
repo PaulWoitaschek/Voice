@@ -166,9 +166,19 @@ class RssPreviewTest {
     val preview = assertIs<RssPreview.Ready>(catalog(xml).preview(url))
     assertEquals("", preview.feed.episodes.single().name)
     val privateTitle = xml.replace("Wolf 359", "Radio http://host.test/show?token=abc")
-    assertEquals(RssPreview.InvalidLink, catalog(privateTitle).preview(url))
+    val privateFeed = assertIs<RssPreview.Ready>(catalog(privateTitle).preview(url)).feed
+    assertEquals("RSS", privateFeed.title)
+    assertEquals("", privateFeed.episodes.single().name)
     val untitled = xml.replace("<title>Wolf 359</title>", "")
     assertEquals(RssPreview.InvalidLink, catalog(untitled).preview(url))
+  }
+
+  @Test
+  fun `a link after a season marker stays private without splitting the season`() = runTest {
+    val xml = feed(FeedEpisode("Mia (S1E1) http://host.test/private", file = "one"))
+    val preview = assertIs<RssPreview.Ready>(catalog(xml).preview(url)).feed
+    assertEquals("Mia (S1E1)", preview.episodes.single().name)
+    assertEquals("Mia", preview.stories(emptySet()).single().series)
   }
 
   @Test

@@ -70,7 +70,7 @@ class RssLibrary(
           .map {
             FreeBookChapter(
               it.id.value,
-              it.name?.rssLabel().orEmpty(),
+              it.name.orEmpty().rssEpisodeName(),
               it.duration.milliseconds,
               it.fileSize,
             )
@@ -94,7 +94,7 @@ class RssLibrary(
       },
       rss.displayFollows(),
       books.filter { it.custom.hidden }.mapTo(mutableSetOf()) { it.id },
-      books.mapNotNull { book -> book.content.season(rss)?.let { it to book.id } }.toMap(),
+      books.mapNotNull { book -> book.content.season()?.let { it to book.id } }.toMap(),
     )
   }
 
@@ -211,7 +211,7 @@ class RssLibrary(
           feed.author,
           feed.serial,
           chapters,
-          previous?.rss?.follows.orEmpty(),
+          previous?.rss?.displayFollows().orEmpty(),
         ),
     )
   }
@@ -238,7 +238,7 @@ class RssLibrary(
       val season = story.season
       val series = story.series
       val scope = if (season != null && series != null) RssFollow(series, season) else null
-      val target = appendTo ?: scope?.let { books.values.find { it.season(rss) == scope }?.id }
+      val target = appendTo ?: scope?.let { books.values.find { it.season() == scope }?.id }
       val parts = story.episodes.distinctBy { it.url }.filter { it.url !in owners }
       if (parts.isEmpty()) {
         target?.let { ids.add(it) } ?: story.episodes.mapNotNullTo(ids) { owners[it.url] }
@@ -313,17 +313,15 @@ class RssLibrary(
   }
 
   private fun StoredRss.displayEpisodes() = episodes.map { episode ->
-    if ("://" in episode.name) episode.copy(name = "") else episode
+    if ("://" in episode.name) episode.copy(name = episode.name.rssEpisodeName()) else episode
   }
 
   private fun StoredRss.displayFollows() =
-    follows.mapTo(mutableSetOf()) { it.copy(series = seriesName(it.series)) }
+    follows.mapTo(mutableSetOf()) { it.copy(series = it.series.rssSeriesName()) }
 
-  private fun StoredRss.seriesName(series: String) = if (series == title) displayTitle else series
-
-  private fun BookContent.season(rss: StoredRss): RssFollow? {
+  private fun BookContent.season(): RssFollow? {
     val series = metadata.series ?: return null
     val part = metadata.part?.toIntOrNull() ?: return null
-    return RssFollow(rss.seriesName(series), part)
+    return RssFollow(series.rssSeriesName(), part)
   }
 }

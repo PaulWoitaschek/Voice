@@ -92,8 +92,9 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
           parser.depth == CHANNEL_DEPTH && parser.tag() == "item" -> episode = Episode()
           parser.depth == CHANNEL_DEPTH ->
             when (parser.tag()) {
-              "title" -> if (custom) title = parser.label()
-              "itunes:author" -> if (custom) author = parser.label()
+              "title" ->
+                if (custom) title = parser.nextText().takeUnless { it.isBlank() }?.rssSeriesName()
+              "itunes:author" -> if (custom) author = parser.nextText().rssLabel()
               "itunes:type" ->
                 if (custom) serial = parser.nextText().trim().equals("serial", ignoreCase = true)
               "itunes:image" ->
@@ -108,7 +109,9 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
           parser.depth == EPISODE_DEPTH && current != null ->
             when (parser.tag()) {
               "guid" -> current.guid = parser.nextText().trim().takeIf { it.isNotEmpty() }
-              "title" -> current.title = if (custom) parser.label() else parser.nextText().trim()
+              "title" ->
+                current.title =
+                  if (custom) parser.nextText().rssEpisodeName() else parser.nextText().trim()
               "enclosure" -> current.readEnclosure(parser, custom)
               "itunes:explicit" ->
                 explicit = parser.nextText().trim().lowercase() in explicitValues || explicit
@@ -173,7 +176,7 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
 internal fun String.rssLabel(): String? =
   trim().takeUnless { it.isEmpty() || "://" in it }?.take(512)
 
-private fun XmlPullParser.label(): String? = nextText().rssLabel()
+internal fun String.rssSeriesName(): String = rssLabel() ?: "RSS"
 
 private val audioExtensions = setOf("mp3", "m4a", "m4b", "aac", "flac", "oga", "ogg", "opus", "wav")
 

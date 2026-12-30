@@ -65,6 +65,15 @@ private class Part(
 private val seasonNumber = Regex("""\(S(\d{1,5})/?[FE](\d{1,5})\)""", RegexOption.IGNORE_CASE)
 private val partNumber = Regex("""\((\d{1,5})\s*/\s*(\d{1,5})\)""")
 
+internal fun String.rssEpisodeName(): String {
+  rssLabel()?.let {
+    return it
+  }
+  val prefix = substringBefore("://").take(512)
+  val number = seasonNumber.find(prefix) ?: partNumber.find(prefix) ?: return ""
+  return prefix.take(number.range.last + 1).trim()
+}
+
 private fun RssFeed.part(episode: FreeBookChapter, novel: Boolean): Part {
   if (episode.bonus) return Part(episode)
   val name = episode.name
