@@ -139,16 +139,21 @@ internal fun Scene<*>.destination(): Destination.Compose? {
   return entries.lastOrNull()?.metadata?.get(DestinationMetadataKey)
 }
 
-internal fun isSharedElementTransition(
+internal fun shouldCrossfade(
   initial: Destination.Compose?,
   target: Destination.Compose?,
 ): Boolean {
+  if (initial == Destination.BookOverview && target.isDiscoverTab()) return true
+  if (target == Destination.BookOverview && initial.isDiscoverTab()) return true
   return initial != null &&
     target != null &&
     initial::class != target::class &&
     initial.sharesElements() &&
     target.sharesElements()
 }
+
+private fun Destination.Compose?.isDiscoverTab() =
+  this is Destination.FreeBooks && entry == Destination.FreeBooks.Entry.Tab
 
 private fun Destination.Compose.sharesElements(): Boolean {
   return this == Destination.BookOverview ||

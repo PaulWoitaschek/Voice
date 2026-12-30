@@ -71,6 +71,7 @@ import voice.core.data.supporter.SupporterStatusStore
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.RssAdditions
+import voice.core.freebooks.ShowDiscoverStore
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LivePlaybackState
@@ -203,6 +204,7 @@ class BookOverviewViewModelTest {
         freeBookLibrary = freeBookLibrary(),
         rssAdditions = rssAdditions,
         freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(false) },
+        showDiscoverStore = ShowDiscoverStore(Store(true)),
       )
 
     backgroundScope
@@ -324,6 +326,7 @@ class BookOverviewViewModelTest {
         freeBookLibrary = freeBookLibrary(),
         rssAdditions = rssAdditions,
         freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(false) },
+        showDiscoverStore = ShowDiscoverStore(Store(true)),
       )
 
     backgroundScope
@@ -1103,7 +1106,7 @@ class BookOverviewViewModelTest {
     val state = model.stateIn(backgroundScope)
     val loaded = state.first { it.sections.isNotEmpty() }
     assertEquals(emptyList(), loaded.sources)
-    assertEquals(false, loaded.showAudioSeries)
+    assertEquals(false, loaded.showDiscover)
 
     model.onSelectionStart(listOf(second.id))
     model.onSelectionHide()
@@ -2077,6 +2080,7 @@ class BookOverviewViewModelTest {
     freeBooks: LibraryFreeBooks = freeBooks(),
     feeds: Map<String, String> = emptyMap(),
     inFreeBooksTest: Boolean = false,
+    showDiscover: Boolean = true,
   ): BookOverviewViewModel {
     return BookOverviewViewModel(
       repo = repo,
@@ -2122,6 +2126,7 @@ class BookOverviewViewModelTest {
       freeBookLibrary = freeBookLibrary(feeds),
       rssAdditions = rssAdditions,
       freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(inFreeBooksTest) },
+      showDiscoverStore = ShowDiscoverStore(Store(showDiscover)),
     )
   }
 
@@ -2148,7 +2153,7 @@ class BookOverviewViewModelTest {
   }
 
   @Test
-  fun `the test group opens the shared screen from a library with its own books`() = runTest {
+  fun `the test group can open Discover from the library by default`() = runTest {
     val navigator = mockk<Navigator>(relaxUnitFun = true)
     val viewModel =
       viewModel(
@@ -2158,13 +2163,22 @@ class BookOverviewViewModelTest {
       )
 
     val state = loaded(viewModel)
-    assertEquals(true, state.showAudioSeries)
+    assertEquals(true, state.showDiscover)
     assertEquals(false, state.showFreeBooksStart)
 
-    viewModel.onAudioSeriesClick()
+    viewModel.onDiscoverClick()
     testScheduler.runCurrent()
 
-    verify { navigator.goTo(Destination.FreeBooks(Origin.Default, withSources = true)) }
+    verify {
+      navigator.goTo(Destination.FreeBooks(Origin.Default, Destination.FreeBooks.Entry.Tab))
+    }
+  }
+
+  @Test
+  fun `hiding Discover removes the bottom bar but keeps the empty library actions`() = runTest {
+    val state = loaded(viewModel(inFreeBooksTest = true, showDiscover = false))
+    assertEquals(false, state.showDiscover)
+    assertEquals(true, state.showFreeBooksStart)
   }
 
   @Test
@@ -2175,10 +2189,10 @@ class BookOverviewViewModelTest {
       val viewModel = viewModel(navigator = navigator, books = listOf(series))
 
       val state = loaded(viewModel)
-      assertEquals(false, state.showAudioSeries)
+      assertEquals(false, state.showDiscover)
       assertEquals(listOf(series.id.value), state.keys(BookCategory.NOT_STARTED))
 
-      viewModel.onAudioSeriesClick()
+      viewModel.onDiscoverClick()
       testScheduler.runCurrent()
       verify(exactly = 0) { navigator.goTo(any()) }
     }
@@ -2191,7 +2205,7 @@ class BookOverviewViewModelTest {
       val state = loaded(viewModel)
 
       assertEquals(expected = true, actual = state.showEmptyLibrary)
-      assertEquals(expected = true, actual = state.showAudioSeries)
+      assertEquals(expected = true, actual = state.showDiscover)
       assertEquals(expected = true, actual = state.showFreeBooksStart)
     }
 

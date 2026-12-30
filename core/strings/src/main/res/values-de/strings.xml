@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Deine Quellen</string>
-    <string name="audio_series.title">Hörserien</string>
+    <string name="audio_series.discover">Entdecken</string>
+    <string name="audio_series.show_discover">„Entdecken“ in der Navigation anzeigen</string>
+    <string name="audio_series.title">Hörserien &amp; RSS-Feeds</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d Buch wird heruntergeladen</item>
         <item quantity="other">%d Bücher werden heruntergeladen</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">Neue Folgen dieser Staffel hinzufügen</string>
     <string name="rss.inherited">Wähle „Gesamte Serie“, um das zu ändern.</string>
     <string name="rss.manual">Nur wenn Du den Feed aktualisierst.</string>
-    <string name="rss.feeds">RSS-Feeds</string>
     <string name="rss.more_from">Mehr von %s</string>
     <string name="rss.add_chapters">Kapitel hinzufügen</string>
     <string name="rss.added">Zu Deiner Bibliothek hinzugefügt</string>

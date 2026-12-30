@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">您的来源</string>
-    <string name="audio_series.title">音频剧集</string>
+    <string name="audio_series.discover">发现</string>
+    <string name="audio_series.show_discover">在导航栏中显示“发现”</string>
+    <string name="audio_series.title">音频剧集和 RSS 订阅源</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="other">正在下载 %d 本书</item>
     </plurals>
@@ -545,7 +547,6 @@
     <string name="rss.follow_season">包括本季的新单集</string>
     <string name="rss.inherited">如需更改此设置，请选择“整个系列”。</string>
     <string name="rss.manual">仅在您刷新订阅源时添加。</string>
-    <string name="rss.feeds">RSS 订阅源</string>
     <string name="rss.more_from">查看“%s”中的更多内容</string>
     <string name="rss.add_chapters">添加章节</string>
     <string name="rss.added">已添加到您的书库</string>

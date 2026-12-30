@@ -6,14 +6,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -27,7 +24,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -54,13 +50,11 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.freebooks.RssPreview
-import voice.core.freebooks.RssSource
 import voice.core.strings.R as StringsR
 import voice.core.ui.CenteredContent
 import voice.core.ui.OnboardingButton
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
-import voice.core.ui.segmentedShape
 import voice.features.folderPicker.rss.AddRssFeedViewModel.Message
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
@@ -135,47 +129,7 @@ internal fun AddRssFeed(model: AddRssFeedViewModel) {
           if (model.result is RssPreview.Ready) model::confirmReplacement else model::submit,
         onBack = model::back,
       )
-    model.sources.isNotEmpty() ->
-      SourceList(model.sources, model::openSource, model::addSource, model::back)
     else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
-  }
-}
-
-@Composable
-private fun SourceList(
-  sources: List<RssSource>,
-  onOpen: (String) -> Unit,
-  onAdd: () -> Unit,
-  onBack: () -> Unit,
-) {
-  Scaffold(topBar = { RssTopBar(stringResource(StringsR.string.rss_feeds), onBack) }) { padding ->
-    CenteredContent(Modifier.fillMaxSize().padding(padding)) { horizontal ->
-      LazyColumn(
-        contentPadding = PaddingValues(horizontal = horizontal, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-      ) {
-        itemsIndexed(sources, key = { _, source -> source.id }) { index, source ->
-          Surface(
-            onClick = { onOpen(source.id) },
-            shape = segmentedShape(index, sources.size),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-          ) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
-              Text(source.title, style = MaterialTheme.typography.titleMedium)
-              source.author?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-          }
-        }
-        item {
-          OnboardingButton(
-            text = stringResource(StringsR.string.rss_add),
-            leadingIcon = UiR.drawable.ic_rss_feed,
-            onClick = onAdd,
-            modifier = Modifier.padding(top = 20.dp),
-          )
-        }
-      }
-    }
   }
 }
 
@@ -282,21 +236,5 @@ private fun LinkInput(
 private fun LinkInputPreview() {
   VoiceTheme {
     LinkInput("https://example.org/story.xml", null, replacing = false, busy = false, {}, {}, {})
-  }
-}
-
-@PreviewLightDark
-@Composable
-private fun SourceListPreview() {
-  VoiceTheme {
-    SourceList(
-      listOf(
-        RssSource("1", "MausHörspiel lang", "WDR", 2),
-        RssSource("2", "Jane Eyre", "Charlotte Brontë", 1),
-      ),
-      {},
-      {},
-      {},
-    )
   }
 }

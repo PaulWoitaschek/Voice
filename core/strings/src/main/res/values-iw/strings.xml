@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">המקורות שלכם</string>
-    <string name="audio_series.title">סדרות שמע</string>
+    <string name="audio_series.discover">גילוי</string>
+    <string name="audio_series.show_discover">הצגת \"גילוי\" בסרגל הניווט</string>
+    <string name="audio_series.title">סדרות שמע ופידים של RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d ספר בהורדה</item>
         <item quantity="two">%d ספרים בהורדה</item>
@@ -619,7 +621,6 @@
     <string name="rss.follow_season">הוספת פרקים חדשים בעונה הזו</string>
     <string name="rss.inherited">כדי לשנות את ההגדרה, בחרו באפשרות \"כל הסדרה\".</string>
     <string name="rss.manual">רק כשתרעננו את הפיד.</string>
-    <string name="rss.feeds">פידים של RSS</string>
     <string name="rss.more_from">עוד מתוך \"%s\"</string>
     <string name="rss.add_chapters">הוספת פרקים</string>
     <string name="rss.added">נוסף לספרייה שלכם</string>

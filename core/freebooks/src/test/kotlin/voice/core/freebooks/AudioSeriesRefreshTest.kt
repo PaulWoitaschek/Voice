@@ -866,7 +866,7 @@ class AudioSeriesRefreshTest {
       val selection = rss.catalog(source)!!
       assertEquals(1, selection.books.size)
       assertEquals(2, selection.owners.size)
-      assertEquals("Publisher", rss.sources().single().author)
+      assertEquals("Publisher", library.savedFeeds.first().single().author)
       assertEquals("Stories", contentRepo.get(book)!!.metadata.series)
       assertEquals("2", contentRepo.get(book)!!.metadata.part)
       val next = stories(6).episodes.toMutableList()
@@ -874,6 +874,7 @@ class AudioSeriesRefreshTest {
       coEvery { host.preview(personalUrl) } returns
         RssPreview.Ready(RssFeed(personalUrl, feed.title, null, null, next, serial = false))
       assertEquals(RssChanges(1, 0, 1), rss.refresh(source))
+      assertNull(library.savedFeeds.first().single().author)
       assertEquals(3, contentRepo.get(book)!!.chapters.size)
       val current = rss.catalog(source)!!
       val series = RssFollow(feed.title)

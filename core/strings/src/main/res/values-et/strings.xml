@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Sinu allikad</string>
-    <string name="audio_series.title">Helisarjad</string>
+    <string name="audio_series.discover">Avasta</string>
+    <string name="audio_series.show_discover">Näita „Avasta“ navigeerimisribal</string>
+    <string name="audio_series.title">Helisarjad ja RSS-vood</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Laaditakse alla %d raamat</item>
         <item quantity="other">Laaditakse alla %d raamatut</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">Lisa selle hooaja uued osad</string>
     <string name="rss.inherited">Selle muutmiseks vali „Kogu sari“.</string>
     <string name="rss.manual">Ainult siis, kui voogu värskendad.</string>
-    <string name="rss.feeds">RSS-vood</string>
     <string name="rss.more_from">Veel voost „%s“</string>
     <string name="rss.add_chapters">Lisa peatükke</string>
     <string name="rss.added">Lisatud sinu raamatukogusse</string>

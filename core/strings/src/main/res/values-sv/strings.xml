@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Dina källor</string>
-    <string name="audio_series.title">Ljudserier</string>
+    <string name="audio_series.discover">Upptäck</string>
+    <string name="audio_series.show_discover">Visa ”Upptäck” i navigeringen</string>
+    <string name="audio_series.title">Ljudserier och RSS-flöden</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Laddar ned %d bok</item>
         <item quantity="other">Laddar ned %d böcker</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">Lägg till nya avsnitt i den här säsongen</string>
     <string name="rss.inherited">Välj ”Hela serien” för att ändra det här.</string>
     <string name="rss.manual">Bara när du uppdaterar flödet.</string>
-    <string name="rss.feeds">RSS-flöden</string>
     <string name="rss.more_from">Mer från %s</string>
     <string name="rss.add_chapters">Lägg till kapitel</string>
     <string name="rss.added">Tillagt i ditt bibliotek</string>

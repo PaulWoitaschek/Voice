@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Tus fuentes</string>
-    <string name="audio_series.title">Audioseries</string>
+    <string name="audio_series.discover">Descubrir</string>
+    <string name="audio_series.show_discover">Mostrar «Descubrir» en la barra de navegación</string>
+    <string name="audio_series.title">Audioseries y canales RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Descargando %d libro</item>
         <item quantity="many">Descargando %d libros</item>
@@ -619,7 +621,6 @@
     <string name="rss.follow_season">Incluir los nuevos episodios de esta temporada</string>
     <string name="rss.inherited">Para cambiar esta opción, selecciona «Serie completa».</string>
     <string name="rss.manual">Solo cuando actualices el canal.</string>
-    <string name="rss.feeds">Canales RSS</string>
     <string name="rss.more_from">Más de %s</string>
     <string name="rss.add_chapters">Añadir capítulos</string>
     <string name="rss.added">Se añadió a tu biblioteca</string>

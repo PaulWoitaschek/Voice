@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Les vostres fonts</string>
-    <string name="audio_series.title">Sèries d\'àudio</string>
+    <string name="audio_series.discover">Descobreix</string>
+    <string name="audio_series.show_discover">Mostra «Descobreix» a la barra de navegació</string>
+    <string name="audio_series.title">Sèries d\'àudio i canals RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">S\'està baixant %d llibre</item>
         <item quantity="many">S\'estan baixant %d llibres</item>
@@ -619,7 +621,6 @@
     <string name="rss.follow_season">Inclou els episodis nous d\'aquesta temporada</string>
     <string name="rss.inherited">Per canviar-ho, seleccioneu «Tota la sèrie».</string>
     <string name="rss.manual">Només quan actualitzeu el canal.</string>
-    <string name="rss.feeds">Canals RSS</string>
     <string name="rss.more_from">Més de %s</string>
     <string name="rss.add_chapters">Afegeix capítols</string>
     <string name="rss.added">S\'ha afegit a la vostra biblioteca</string>

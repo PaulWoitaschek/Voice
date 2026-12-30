@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
@@ -76,6 +77,7 @@ internal val FreeBookCoverShape = RoundedCornerShape(percent = 12)
 @Composable
 internal fun FreeBooksContent(
   content: FreeBooksContent,
+  bottomBarHeight: Dp,
   sources: List<RssSource>?,
   onFeedClick: (String?) -> Unit,
   catalogHeader: @Composable () -> Unit,
@@ -84,7 +86,13 @@ internal fun FreeBooksContent(
   modifier: Modifier = Modifier,
 ) {
   val bottomInset =
-    WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
+    maxOf(
+      bottomBarHeight,
+      WindowInsets.navigationBars
+        .union(WindowInsets.ime)
+        .asPaddingValues()
+        .calculateBottomPadding(),
+    )
   val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + bottomInset)
   if (sources != null) {
     BookGrid(

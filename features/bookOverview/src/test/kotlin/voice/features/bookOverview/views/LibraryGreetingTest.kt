@@ -1,8 +1,5 @@
 package voice.features.bookOverview.views
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -13,7 +10,6 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
@@ -83,66 +79,9 @@ class LibraryGreetingTest {
     compose.onNodeWithText("2 books in progress").assertHasNoClickAction()
   }
 
-  @Test
-  fun `a short listening summary and audio series share the row below the greeting`() {
-    setContent(0, 1.hours, onAudioSeriesClick = {})
-
-    val summary = compose.onNodeWithText("1h this week").fetchSemanticsNode().boundsInRoot
-    val series = compose.onNodeWithText("Audio series").fetchSemanticsNode().boundsInRoot
-    assertEquals(summary.center.y, series.center.y)
-    assert(summary.right < series.left)
-  }
-
-  @Test
-  fun `with no book in progress audio series stays in place when the listening time arrives`() {
-    val listened = mutableStateOf<Duration?>(null)
-    compose.setContent {
-      VoiceTheme {
-        LibraryGreeting(0, listened.value, onListeningClick = {}, onAudioSeriesClick = {})
-      }
-    }
-
-    val series = compose.onNodeWithText("Audio series")
-    val before = series.fetchSemanticsNode().boundsInRoot
-    compose.runOnIdle { listened.value = 1.hours }
-    compose.onNodeWithText("1h this week").assertHasClickAction()
-    assertEquals(before, series.fetchSemanticsNode().boundsInRoot)
-  }
-
-  @Test
-  fun `large text leaves the listening summary its own line above audio series`() {
-    compose.setContent {
-      val density = Density(LocalDensity.current.density, fontScale = 2F)
-      CompositionLocalProvider(LocalDensity provides density) {
-        VoiceTheme {
-          LibraryGreeting(2, 6.hours + 40.minutes, onListeningClick = {}, onAudioSeriesClick = {})
-        }
-      }
-    }
-
-    val summary = compose.onNodeWithText("2 books in progress · 6h 40m this week")
-    val series = compose.onNodeWithText("Audio series")
-    assert(
-      summary.fetchSemanticsNode().boundsInRoot.bottom <=
-        series.fetchSemanticsNode().boundsInRoot.top,
-    )
-  }
-
-  @Test
-  fun `the audio series button opens sources and leaves the listening statistics alone`() {
-    var opened = false
-    setContent(1, Duration.ZERO, onAudioSeriesClick = { opened = true })
-
-    compose.onNodeWithText("Audio series").performClick()
-
-    assertEquals(true, opened)
-    assertEquals(0, clicks)
-  }
-
   private fun setContent(
     inProgressCount: Int,
     listenedThisWeek: Duration?,
-    onAudioSeriesClick: (() -> Unit)? = null,
   ) {
     compose.setContent {
       VoiceTheme {
@@ -150,7 +89,6 @@ class LibraryGreetingTest {
           inProgressCount = inProgressCount,
           listenedThisWeek = listenedThisWeek,
           onListeningClick = { clicks++ },
-          onAudioSeriesClick = onAudioSeriesClick,
         )
       }
     }

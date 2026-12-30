@@ -56,8 +56,6 @@ class RssLibrary(
       ?.id
   }
 
-  suspend fun sources(): List<RssSource> = library.savedFeeds.first()
-
   suspend fun catalog(id: String): RssCatalog? {
     val stored = store.data.first()["rss/$id"] ?: return null
     val rss = stored.rss ?: return null

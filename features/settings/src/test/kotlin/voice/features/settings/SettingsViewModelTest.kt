@@ -47,6 +47,7 @@ import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.freebooks.ShowDiscoverStore
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.AutoRewindAmountStore
@@ -101,6 +102,7 @@ class SettingsViewModelTest {
     }
   private val kioskModeFeatureFlag = MemoryFeatureFlag(false)
   private val audioSeries = MutableStateFlow(false)
+  private val showDiscoverStore = Store(true)
   private val serverName = MutableStateFlow<String?>(null)
   private val serverAccount =
     mockk<ServerAccount>(relaxUnitFun = true) {
@@ -135,6 +137,7 @@ class SettingsViewModelTest {
       gridCount = gridCount,
       kioskModeFeatureFlag = KioskModeFeatureFlag(kioskModeFeatureFlag),
       freeBooksExperiment = mockk { every { inTestGroup } returns audioSeries },
+      showDiscoverStore = ShowDiscoverStore(showDiscoverStore),
       developerMenuUnlockedStore = DeveloperMenuUnlockedStore(developerMenuUnlockedStore),
       dynamicColorAvailability = dynamicColorAvailability,
       audiobookFolders = audiobookFolders,
@@ -275,16 +278,41 @@ class SettingsViewModelTest {
   }
 
   @Test
-  fun `settings opens RSS feeds from the library section when enabled`() = scope.runTest {
+  fun `only the test group sees audio series settings`() = scope.runTest {
     backgroundScope
       .launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
       .filterNotNull()
       .test {
-        assertFalse(awaitItem().showRssFeeds)
+        assertFalse(awaitItem().showAudioSeries)
         audioSeries.value = true
-        assertTrue(awaitItem().showRssFeeds)
-        viewModel.openRssFeeds()
-        verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sources = true)) }
+        assertTrue(awaitItem().showAudioSeries)
+      }
+  }
+
+  @Test
+  fun `hiding Discover keeps audio series and RSS feeds available in settings`() = scope.runTest {
+    audioSeries.value = true
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
+      .filterNotNull()
+      .test {
+        assertTrue(awaitItem().showDiscover)
+
+        viewModel.toggleDiscover()
+        val hidden = awaitItem()
+        assertFalse(hidden.showDiscover)
+        assertFalse(showDiscoverStore.value)
+        assertTrue(hidden.showAudioSeries)
+        viewModel.openAudioSeries()
+        verify {
+          navigator.goTo(
+            Destination.FreeBooks(Origin.Default, Destination.FreeBooks.Entry.Settings),
+          )
+        }
+
+        viewModel.toggleDiscover()
+        assertTrue(awaitItem().showDiscover)
+        assertTrue(showDiscoverStore.value)
       }
   }
 

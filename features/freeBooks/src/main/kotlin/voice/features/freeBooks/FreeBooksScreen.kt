@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,7 +36,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,9 +57,11 @@ import voice.core.common.rootGraphAs
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.RssSource
 import voice.core.strings.R as StringsR
+import voice.core.ui.LibraryNavigationBar
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
 import voice.navigation.Destination
+import voice.navigation.Destination.FreeBooks.Entry
 import voice.navigation.NavEntryProvider
 
 @BindingContainer
@@ -90,7 +89,7 @@ private fun FreeBooksScreen(destination: Destination.FreeBooks) {
   LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onStop() } }
   FreeBooks(
     viewState = viewModel.viewState(),
-    withSources = destination.withSources,
+    entry = destination.entry,
     query = viewModel.query,
     onBack = viewModel::onBack,
     onFeedClick = viewModel::onFeedClick,
@@ -107,7 +106,7 @@ private fun FreeBooksScreen(destination: Destination.FreeBooks) {
 @Composable
 internal fun FreeBooks(
   viewState: FreeBooksViewState,
-  withSources: Boolean,
+  entry: Entry,
   query: TextFieldState,
   onBack: () -> Unit,
   onFeedClick: (String?) -> Unit,
@@ -120,6 +119,7 @@ internal fun FreeBooks(
   onSheetDismiss: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val withSources = entry.withSources
   var showLanguages by rememberSaveable { mutableStateOf(false) }
   val keyboard = LocalSoftwareKeyboardController.current
   Scaffold(
@@ -129,32 +129,31 @@ internal fun FreeBooks(
         title = {
           Text(
             stringResource(
-              if (withSources) StringsR.string.audio_series_title
+              if (withSources) StringsR.string.audio_series_discover
               else StringsR.string.free_books_title,
             ),
           )
         },
         navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(
-              painter = painterResource(UiR.drawable.ic_arrow_back),
-              contentDescription = stringResource(StringsR.string.common_action_back),
-            )
+          if (entry != Entry.Tab) {
+            IconButton(onClick = onBack) {
+              Icon(
+                painter = painterResource(UiR.drawable.ic_arrow_back),
+                contentDescription = stringResource(StringsR.string.common_action_back),
+              )
+            }
           }
         },
       )
     },
+    bottomBar = {
+      if (entry == Entry.Tab) {
+        LibraryNavigationBar(discoverSelected = true, onSwitch = onBack)
+      }
+    },
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
   ) { contentPadding ->
-    val layoutDirection = LocalLayoutDirection.current
-    Column(
-      Modifier.fillMaxSize()
-        .padding(
-          start = contentPadding.calculateStartPadding(layoutDirection),
-          top = contentPadding.calculateTopPadding(),
-          end = contentPadding.calculateEndPadding(layoutDirection),
-        ),
-    ) {
+    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
       val catalogHeader: @Composable () -> Unit = {
         CatalogHeader(
           query = query,
@@ -167,6 +166,7 @@ internal fun FreeBooks(
       if (!withSources && viewState.content != null) catalogHeader()
       FreeBooksContent(
         content = viewState.content ?: FreeBooksContent.Loading,
+        bottomBarHeight = contentPadding.calculateBottomPadding(),
         sources = viewState.sources,
         onFeedClick = onFeedClick,
         catalogHeader = catalogHeader,
@@ -335,7 +335,7 @@ private val previewBooks =
 private fun FreeBooksPreview(content: FreeBooksContent, sources: List<RssSource>? = null) {
   VoiceTheme {
     FreeBooks(
-      withSources = sources != null,
+      entry = if (sources == null) Entry.Catalog else Entry.Tab,
       viewState =
         FreeBooksViewState(
           language = FreeBookLanguage.English,

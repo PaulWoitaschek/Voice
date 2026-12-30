@@ -50,7 +50,9 @@ interface SettingsListener {
 
   fun openAudiobookshelf()
 
-  fun openRssFeeds()
+  fun openAudioSeries()
+
+  fun toggleDiscover()
 
   fun onAppVersionClick()
 
@@ -103,7 +105,9 @@ interface SettingsListener {
 
         override fun openAudiobookshelf() {}
 
-        override fun openRssFeeds() {}
+        override fun openAudioSeries() {}
+
+        override fun toggleDiscover() {}
 
         override fun onAppVersionClick() {}
 

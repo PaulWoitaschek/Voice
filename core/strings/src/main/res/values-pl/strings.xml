@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation" tools:locale="pl">
     <string name="audio_series.sources">Twoje źródła</string>
-    <string name="audio_series.title">Seriale audio</string>
+    <string name="audio_series.discover">Odkrywaj</string>
+    <string name="audio_series.show_discover">Pokaż „Odkrywaj” na pasku nawigacji</string>
+    <string name="audio_series.title">Seriale audio i kanały RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Pobieranie %d książki</item>
         <item quantity="few">Pobieranie %d książek</item>
@@ -656,7 +658,6 @@
     <string name="rss.follow_season">Dodawaj nowe odcinki tego sezonu</string>
     <string name="rss.inherited">Aby to zmienić, wybierz „Cały serial”.</string>
     <string name="rss.manual">Tylko gdy odświeżysz kanał.</string>
-    <string name="rss.feeds">Kanały RSS</string>
     <string name="rss.more_from">Więcej z kanału „%s”</string>
     <string name="rss.add_chapters">Dodaj rozdziały</string>
     <string name="rss.added">Dodano do biblioteki</string>

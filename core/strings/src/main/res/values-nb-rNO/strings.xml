@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Dine kilder</string>
-    <string name="audio_series.title">Lydserier</string>
+    <string name="audio_series.discover">Utforsk</string>
+    <string name="audio_series.show_discover">Vis «Utforsk» i navigasjonen</string>
+    <string name="audio_series.title">Lydserier og RSS-feeder</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Laster ned %d bok</item>
         <item quantity="other">Laster ned %d bøker</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">Legg til nye episoder i denne sesongen</string>
     <string name="rss.inherited">Velg «Hele serien» for å endre dette.</string>
     <string name="rss.manual">Bare når du oppdaterer feeden.</string>
-    <string name="rss.feeds">RSS-feeder</string>
     <string name="rss.more_from">Mer fra %s</string>
     <string name="rss.add_chapters">Legg til kapitler</string>
     <string name="rss.added">Lagt til i biblioteket ditt</string>

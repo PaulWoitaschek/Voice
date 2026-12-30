@@ -19,7 +19,6 @@ import voice.core.freebooks.RssChanges
 import voice.core.freebooks.RssChoice
 import voice.core.freebooks.RssLibrary
 import voice.core.freebooks.RssPreview
-import voice.core.freebooks.RssSource
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -48,10 +47,7 @@ class AddRssFeedViewModel(
   internal var catalog by mutableStateOf<RssCatalog?>(null)
     private set
 
-  internal var sources by mutableStateOf(emptyList<RssSource>())
-    private set
-
-  internal var enteringLink by mutableStateOf(!destination.sources && destination.sourceId == null)
+  internal var enteringLink by mutableStateOf(destination.sourceId == null)
     private set
 
   internal var replacing by mutableStateOf(false)
@@ -70,14 +66,7 @@ class AddRssFeedViewModel(
     private set
 
   init {
-    when {
-      destination.sourceId != null -> openSource(requireNotNull(destination.sourceId))
-      destination.sources ->
-        run {
-          sources = library.sources()
-          enteringLink = sources.isEmpty()
-        }
-    }
+    destination.sourceId?.let { id -> run { openSource(id) } }
   }
 
   private fun run(action: suspend () -> Unit) {
@@ -98,12 +87,7 @@ class AddRssFeedViewModel(
     changes = null
   }
 
-  internal fun addSource() {
-    edit("")
-    enteringLink = true
-  }
-
-  internal fun openSource(id: String) = run {
+  private suspend fun openSource(id: String) {
     catalog = library.catalog(id)
     if (catalog == null) {
       enteringLink = true
@@ -129,10 +113,7 @@ class AddRssFeedViewModel(
       when {
         replacing ->
           result = if (preview is RssPreview.Existing) RssPreview.InvalidLink else preview
-        id != null -> {
-          catalog = library.catalog(id)
-          if (catalog == null) result = RssPreview.Unavailable
-        }
+        id != null -> openSource(id)
         preview is RssPreview.Ready -> catalog = RssCatalog(preview.feed)
         else -> result = preview
       }
@@ -154,7 +135,6 @@ class AddRssFeedViewModel(
 
   private suspend fun reload(id: String) {
     catalog = library.catalog(id) ?: catalog
-    if (sources.isNotEmpty()) sources = library.sources()
   }
 
   internal fun replaceLink() {
@@ -203,7 +183,6 @@ class AddRssFeedViewModel(
         edit("")
       }
       catalog != null && destination.sourceId == null -> catalog = null
-      enteringLink && sources.isNotEmpty() -> enteringLink = false
       else -> navigator.goBack()
     }
   }

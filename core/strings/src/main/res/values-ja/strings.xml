@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">追加した配信元</string>
-    <string name="audio_series.title">音声シリーズ</string>
+    <string name="audio_series.discover">見つける</string>
+    <string name="audio_series.show_discover">ナビゲーションバーに「見つける」を表示</string>
+    <string name="audio_series.title">音声シリーズと RSS フィード</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="other">%d 冊をダウンロード中</item>
     </plurals>
@@ -545,7 +547,6 @@
     <string name="rss.follow_season">このシーズンの新しいエピソードも追加する</string>
     <string name="rss.inherited">変更するには「シリーズ全体」を選んでください。</string>
     <string name="rss.manual">フィードを更新したときだけ追加されます。</string>
-    <string name="rss.feeds">RSS フィード</string>
     <string name="rss.more_from">「%s」のほかの作品</string>
     <string name="rss.add_chapters">チャプターを追加</string>
     <string name="rss.added">ライブラリに追加しました</string>

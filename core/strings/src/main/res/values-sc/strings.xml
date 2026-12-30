@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Sas fontes tuas</string>
-    <string name="audio_series.title">Sèries àudio</string>
+    <string name="audio_series.discover">Agata</string>
+    <string name="audio_series.show_discover">Mustra “Agata” in sa barra de navigatzione</string>
+    <string name="audio_series.title">Sèries àudio e flussos RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Iscarrighende %d libru</item>
         <item quantity="other">Iscarrighende %d libros</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">Agiunghe sos episòdios noos de custa istajone</string>
     <string name="rss.inherited">Pro cambiare custa optzione, seletziona “Totu sa sèrie”.</string>
     <string name="rss.manual">Petzi cando agiornas su flussu.</string>
-    <string name="rss.feeds">Flussos RSS</string>
     <string name="rss.more_from">Àteru dae %s</string>
     <string name="rss.add_chapters">Agiunghe capìtulos</string>
     <string name="rss.added">Como est in sa biblioteca tua</string>

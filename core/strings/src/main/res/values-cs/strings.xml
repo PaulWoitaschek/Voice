@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Vaše zdroje</string>
-    <string name="audio_series.title">Audioseriály</string>
+    <string name="audio_series.discover">Objevovat</string>
+    <string name="audio_series.show_discover">Zobrazit „Objevovat“ v navigaci</string>
+    <string name="audio_series.title">Audioseriály a RSS kanály</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Stahuje se %d kniha</item>
         <item quantity="few">Stahují se %d knihy</item>
@@ -656,7 +658,6 @@
     <string name="rss.follow_season">Přidávat nové epizody této řady</string>
     <string name="rss.inherited">Pokud to chcete změnit, vyberte „Celý seriál“.</string>
     <string name="rss.manual">Jen když kanál aktualizujete.</string>
-    <string name="rss.feeds">RSS kanály</string>
     <string name="rss.more_from">Další z kanálu „%s“</string>
     <string name="rss.add_chapters">Přidat kapitoly</string>
     <string name="rss.added">Přidáno do knihovny</string>

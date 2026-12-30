@@ -4,14 +4,11 @@ package voice.features.bookOverview.views
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -43,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -91,7 +87,6 @@ internal fun Library(
   onSupportCardDismiss: () -> Unit,
   onShowFoldersClick: () -> Unit,
   onChooseFolderClick: () -> Unit,
-  onAudioSeriesClick: () -> Unit,
   onFindFreeBooksClick: () -> Unit,
   onHiddenBooksClick: () -> Unit,
   onSelectionToggle: (List<BookId>) -> Unit,
@@ -152,8 +147,6 @@ internal fun Library(
             inProgressCount = viewState.inProgressCount,
             listenedThisWeek = viewState.listenedThisWeek,
             onListeningClick = onListeningClick,
-            onAudioSeriesClick =
-              onAudioSeriesClick.takeIf { viewState.showAudioSeries && selection == null },
             modifier =
               Modifier.entrance(entrance, greetingIndex)
                 .padding(top = 16.dp, bottom = 20.dp, start = 4.dp),
@@ -368,7 +361,6 @@ internal fun LibraryGreeting(
   inProgressCount: Int,
   listenedThisWeek: Duration?,
   onListeningClick: () -> Unit,
-  onAudioSeriesClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
   val greeting = remember {
@@ -384,34 +376,7 @@ internal fun LibraryGreeting(
       text = stringResource(greeting),
       style = MaterialTheme.typography.displaySmallEmphasized,
     )
-    FlowRow(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.End,
-      maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.5F) 1 else 2,
-      itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-      Box(Modifier.weight(1F)) {
-        ListeningSummary(inProgressCount, listenedThisWeek, onListeningClick)
-      }
-      if (onAudioSeriesClick != null) {
-        TextButton(
-          onClick = onAudioSeriesClick,
-          contentPadding = PaddingValues(horizontal = 4.dp),
-          shapes = ButtonDefaults.shapes(),
-        ) {
-          Icon(
-            painterResource(UiR.drawable.ic_headphones),
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-          )
-          Spacer(Modifier.width(8.dp))
-          Text(
-            text = stringResource(R.string.audio_series_title),
-            style = MaterialTheme.typography.titleMedium,
-          )
-        }
-      }
-    }
+    ListeningSummary(inProgressCount, listenedThisWeek, onListeningClick)
   }
 }
 
@@ -421,7 +386,7 @@ private fun ListeningSummary(
   listenedThisWeek: Duration?,
   onListeningClick: () -> Unit,
 ) {
-  // ux: the same height before and after the listening time loads keeps the books in place
+  // ux: keep the progress row the same height when the listening time loads
   val line = Modifier.heightIn(min = 48.dp)
   val inProgress =
     if (inProgressCount > 0) {

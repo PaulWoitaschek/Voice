@@ -149,9 +149,7 @@ class MainActivity : AppCompatActivity() {
               sceneStrategies = listOf(bottomSheetStrategy, dialogStrategy, overlayStrategy),
               sharedTransitionScope = this,
               transitionSpec = {
-                if (
-                  isSharedElementTransition(initialState.destination(), targetState.destination())
-                ) {
+                if (shouldCrossfade(initialState.destination(), targetState.destination())) {
                   SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
                 } else {
                   SharedXAxisEnterTransition(windowWidth) togetherWith
@@ -159,9 +157,7 @@ class MainActivity : AppCompatActivity() {
                 }
               },
               popTransitionSpec = {
-                if (
-                  isSharedElementTransition(initialState.destination(), targetState.destination())
-                ) {
+                if (shouldCrossfade(initialState.destination(), targetState.destination())) {
                   SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
                 } else {
                   SharedZAxisEnterTransition togetherWith SharedZAxisExitTransition
@@ -170,9 +166,7 @@ class MainActivity : AppCompatActivity() {
               predictivePopTransitionSpec = {
                 if (playerDrag.active) {
                   dragDownTransform()
-                } else if (
-                  isSharedElementTransition(initialState.destination(), targetState.destination())
-                ) {
+                } else if (shouldCrossfade(initialState.destination(), targetState.destination())) {
                   SharedElementFadeEnterTransition togetherWith SharedElementFadeExitTransition
                 } else {
                   SharedZAxisEnterTransition togetherWith SharedZAxisExitTransition

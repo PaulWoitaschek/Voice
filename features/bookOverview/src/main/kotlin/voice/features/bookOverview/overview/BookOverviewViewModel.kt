@@ -47,6 +47,7 @@ import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.FreeBooksExperiment
 import voice.core.freebooks.RssAddition
 import voice.core.freebooks.RssAdditions
+import voice.core.freebooks.ShowDiscoverStore
 import voice.core.kioskmode.DemoAudiobook
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
@@ -114,6 +115,7 @@ class BookOverviewViewModel(
   private val freeBookLibrary: FreeBookLibrary,
   rssAdditions: RssAdditions,
   private val freeBooksExperiment: FreeBooksExperiment,
+  private val showDiscoverStore: ShowDiscoverStore,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
@@ -186,6 +188,7 @@ class BookOverviewViewModel(
     }
       .collectAsState(initial = null)
       .value
+    val showDiscover = showDiscoverStore.data.collectAsState(initial = null).value
     val hasSurvey = remember {
       survey.url().map { it != null }
     }
@@ -220,6 +223,7 @@ class BookOverviewViewModel(
         hasFoldersWithoutAccess == null ||
         hasFolders == null ||
         inFreeBooksTest == null ||
+        showDiscover == null ||
         hasSurvey == null ||
         supportCardOffer == null ||
         showHiddenBooks == null ||
@@ -390,7 +394,7 @@ class BookOverviewViewModel(
       listenedThisWeek = listenedThisWeek,
       supportCardHours = supportCardHours,
       showFreeBooksStart = showFreeBooksStart,
-      showAudioSeries = inFreeBooksTest,
+      showDiscover = inFreeBooksTest && showDiscover,
     )
   }
 
@@ -637,10 +641,10 @@ class BookOverviewViewModel(
     navigator.goTo(Destination.AddContent(Origin.Default))
   }
 
-  fun onAudioSeriesClick() {
+  fun onDiscoverClick() {
     scope.launch {
-      if (freeBooksExperiment.inTestGroup.first()) {
-        navigator.goTo(Destination.FreeBooks(Origin.Default, withSources = true))
+      if (freeBooksExperiment.inTestGroup.first() && showDiscoverStore.value) {
+        navigator.goTo(Destination.FreeBooks(Origin.Default, Destination.FreeBooks.Entry.Tab))
       }
     }
   }

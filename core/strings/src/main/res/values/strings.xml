@@ -2,8 +2,12 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation" tools:locale="en">
     <!-- Heading above the feeds from which the listener added books. -->
     <string name="audio_series.sources">Your sources</string>
-    <!-- Library button and screen title for saved feeds, new links and available audio series. -->
-    <string name="audio_series.title">Audio series</string>
+    <!-- Bottom tab and screen title for finding audio series and adding or revisiting RSS feeds. -->
+    <string name="audio_series.discover">Discover</string>
+    <!-- Settings switch. Turning it off hides both bottom tabs. Listeners can still open Discover from Settings. -->
+    <string name="audio_series.show_discover">Show Discover in navigation</string>
+    <!-- Settings entry that opens Discover. -->
+    <string name="audio_series.title">Audio series &amp; RSS feeds</string>
     <!-- Title of the download notification while several server books download. The notification of a single book shows its title instead. -->
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Downloading %d book</item>
@@ -1008,8 +1012,6 @@
     <string name="rss.inherited">To change this, select “Entire series”.</string>
     <!-- Below the checkbox that adds future episodes. -->
     <string name="rss.manual">Only when you refresh the feed.</string>
-    <!-- Library settings and the title of the list of saved feeds. -->
-    <string name="rss.feeds">RSS feeds</string>
     <!-- Link from a book or series to its source. %s is the feed name. -->
     <string name="rss.more_from">More from %s</string>
     <!-- In a book menu, choose episodes to append to this book. -->

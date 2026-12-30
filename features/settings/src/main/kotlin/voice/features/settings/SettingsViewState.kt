@@ -28,7 +28,8 @@ data class SettingsViewState(
   val folderNames: List<String>,
   val foldersWithoutAccess: Boolean,
   val audiobookshelfServer: String?,
-  val showRssFeeds: Boolean,
+  val showAudioSeries: Boolean,
+  val showDiscover: Boolean,
 ) {
 
   companion object {
@@ -53,7 +54,8 @@ data class SettingsViewState(
         folderNames = listOf("Audiobooks", "Sci-Fi", "Non-Fiction"),
         foldersWithoutAccess = false,
         audiobookshelfServer = "audiobooks.example.com",
-        showRssFeeds = true,
+        showAudioSeries = true,
+        showDiscover = true,
       )
     }
   }

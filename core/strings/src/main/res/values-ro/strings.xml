@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Sursele tale</string>
-    <string name="audio_series.title">Seriale audio</string>
+    <string name="audio_series.discover">Descoperă</string>
+    <string name="audio_series.show_discover">Afișează „Descoperă” în bara de navigare</string>
+    <string name="audio_series.title">Seriale audio și fluxuri RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Se descarcă %d carte</item>
         <item quantity="few">Se descarcă %d cărți</item>
@@ -619,7 +621,6 @@
     <string name="rss.follow_season">Include episoadele noi din acest sezon</string>
     <string name="rss.inherited">Pentru a schimba această opțiune, selectează „Tot serialul”.</string>
     <string name="rss.manual">Doar când actualizezi fluxul.</string>
-    <string name="rss.feeds">Fluxuri RSS</string>
     <string name="rss.more_from">Mai multe din %s</string>
     <string name="rss.add_chapters">Adaugă capitole</string>
     <string name="rss.added">Acum e în biblioteca ta</string>

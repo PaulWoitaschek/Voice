@@ -149,11 +149,13 @@ private fun LazyListScope.sections(
       folderNames = viewState.folderNames,
       foldersWithoutAccess = viewState.foldersWithoutAccess,
       audiobookshelfServer = viewState.audiobookshelfServer,
-      showRssFeeds = viewState.showRssFeeds,
+      showAudioSeries = viewState.showAudioSeries,
+      showDiscover = viewState.showDiscover,
       useGrid = viewState.useGrid,
       onFoldersClick = listener::openFolderPicker,
       onAudiobookshelfClick = listener::openAudiobookshelf,
-      onRssFeedsClick = listener::openRssFeeds,
+      onAudioSeriesClick = listener::openAudioSeries,
+      onDiscoverToggle = listener::toggleDiscover,
       onUseGridChange = listener::setUseGrid,
     )
   }

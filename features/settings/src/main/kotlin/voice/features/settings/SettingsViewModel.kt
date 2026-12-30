@@ -30,6 +30,7 @@ import voice.core.data.folders.AudiobookFolders
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.freebooks.FreeBooksExperiment
+import voice.core.freebooks.ShowDiscoverStore
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.logging.api.Logger
@@ -69,6 +70,7 @@ class SettingsViewModel(
   private val gridCount: GridCount,
   private val kioskModeFeatureFlag: KioskModeFeatureFlag,
   private val freeBooksExperiment: FreeBooksExperiment,
+  private val showDiscoverStore: ShowDiscoverStore,
   private val developerMenuUnlockedStore: DeveloperMenuUnlockedStore,
   private val dynamicColorAvailability: DynamicColorAvailability,
   private val audiobookFolders: AudiobookFolders,
@@ -150,7 +152,8 @@ class SettingsViewModel(
     val dynamicColorAvailable = remember {
       dynamicColorAvailability.isSupported()
     }
-    val showRssFeeds = freeBooksExperiment.inTestGroup.collectAsState(initial = null).value
+    val showAudioSeries = freeBooksExperiment.inTestGroup.collectAsState(initial = null).value
+    val showDiscover = remember { showDiscoverStore.data }.collectAsState(initial = null).value
     if (
       themeMode == null ||
         themeColorScheme == null ||
@@ -167,7 +170,8 @@ class SettingsViewModel(
         showDeveloperMenu == null ||
         supporterStatus == null ||
         audiobookshelfServer == null ||
-        showRssFeeds == null
+        showAudioSeries == null ||
+        showDiscover == null
     ) {
       return null
     }
@@ -204,7 +208,8 @@ class SettingsViewModel(
       folderNames = folderNames,
       foldersWithoutAccess = foldersWithoutAccess,
       audiobookshelfServer = audiobookshelfServer.name,
-      showRssFeeds = showRssFeeds,
+      showAudioSeries = showAudioSeries,
+      showDiscover = showDiscover,
     )
   }
 
@@ -328,8 +333,14 @@ class SettingsViewModel(
     navigator.goTo(Destination.FolderPicker)
   }
 
-  override fun openRssFeeds() {
-    navigator.goTo(Destination.AddRssFeed(Origin.Default, sources = true))
+  override fun openAudioSeries() {
+    navigator.goTo(Destination.FreeBooks(Origin.Default, Destination.FreeBooks.Entry.Settings))
+  }
+
+  override fun toggleDiscover() {
+    mainScope.launch {
+      showDiscoverStore.updateData { !it }
+    }
   }
 
   override fun openAudiobookshelf() {

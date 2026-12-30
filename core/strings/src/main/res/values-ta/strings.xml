@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">உங்கள் மூலங்கள்</string>
-    <string name="audio_series.title">ஒலித் தொடர்கள்</string>
+    <string name="audio_series.discover">கண்டறி</string>
+    <string name="audio_series.show_discover">வழிசெலுத்தல் பட்டியில் “கண்டறி” என்பதைக் காட்டு</string>
+    <string name="audio_series.title">ஒலித் தொடர்கள் மற்றும் RSS ஊட்டங்கள்</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d புத்தகம் பதிவிறக்கப்படுகிறது</item>
         <item quantity="other">%d புத்தகங்கள் பதிவிறக்கப்படுகின்றன</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">இந்த சீசனின் புதிய அத்தியாயங்களையும் சேர்</string>
     <string name="rss.inherited">இதை மாற்ற, “முழுத் தொடர்” என்பதைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="rss.manual">நீங்கள் ஊட்டத்தைப் புதுப்பிக்கும்போது மட்டும்.</string>
-    <string name="rss.feeds">RSS ஊட்டங்கள்</string>
     <string name="rss.more_from">“%s” ஊட்டத்திலிருந்து மேலும் பல</string>
     <string name="rss.add_chapters">அத்தியாயங்களைச் சேர்</string>
     <string name="rss.added">உங்கள் நூலகத்தில் சேர்க்கப்பட்டது</string>

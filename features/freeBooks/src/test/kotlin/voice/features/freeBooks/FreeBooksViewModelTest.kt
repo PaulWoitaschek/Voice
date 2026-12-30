@@ -35,6 +35,7 @@ import voice.core.freebooks.FreeBooksExperiment
 import voice.core.freebooks.RssSource
 import voice.core.store.Store
 import voice.navigation.Destination
+import voice.navigation.Destination.FreeBooks.Entry
 import voice.navigation.Navigator
 import voice.navigation.Origin
 
@@ -105,7 +106,7 @@ class FreeBooksViewModelTest {
 
   @Test
   fun `the test group sees the catalog and can open a saved feed or add a new one`() = runTest {
-    val viewModel = viewModel(withSources = true)
+    val viewModel = viewModel(entry = Entry.Settings)
     states(viewModel) {
       val state = awaitState { it.sources == saved.value && it.content is FreeBooksContent.Books }
       assertEquals(FreeBookLanguage.English, state.language)
@@ -124,7 +125,7 @@ class FreeBooksViewModelTest {
   fun `the overview waits for the saved feeds before showing an add button`() = runTest {
     val feeds = MutableSharedFlow<List<RssSource>>()
     every { library.savedFeeds } returns feeds
-    states(viewModel(withSources = true)) {
+    states(viewModel(entry = Entry.Tab)) {
       testScheduler.runCurrent()
       val loading = expectMostRecentItem()
       assertNull(loading.sources)
@@ -139,7 +140,7 @@ class FreeBooksViewModelTest {
   fun `a saved book does not enable sources or the catalog outside the test group`() = runTest {
     inTest.value = false
     inLibrary.value = setOf(wolf.id)
-    states(viewModel(withSources = true)) {
+    states(viewModel(entry = Entry.Tab)) {
       testScheduler.runCurrent()
       val state = expectMostRecentItem()
       assertNull(state.sources)
@@ -154,7 +155,7 @@ class FreeBooksViewModelTest {
 
   @Test
   fun `turning off the test closes the shared screen and blocks stale taps`() = runTest {
-    val viewModel = viewModel(withSources = true)
+    val viewModel = viewModel(entry = Entry.Tab)
     states(viewModel) {
       val _ = awaitState { it.sources == saved.value && it.content is FreeBooksContent.Books }
       inTest.value = false
@@ -536,7 +537,7 @@ class FreeBooksViewModelTest {
       inLibrary = inLibrary,
     )
 
-  private fun TestScope.viewModel(origin: Origin = Origin.Default, withSources: Boolean = false) =
+  private fun TestScope.viewModel(origin: Origin = Origin.Default, entry: Entry = Entry.Catalog) =
     FreeBooksViewModel(
       seriesCatalog = seriesCatalog,
       library = library,
@@ -546,7 +547,7 @@ class FreeBooksViewModelTest {
       samplePlayer = samplePlayer,
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
       experiment = mockk<FreeBooksExperiment> { every { inTestGroup } returns inTest },
-      destination = Destination.FreeBooks(origin, withSources),
+      destination = Destination.FreeBooks(origin, entry),
     )
 
   private suspend fun ReceiveTurbine<FreeBooksViewState>.openWolf(viewModel: FreeBooksViewModel) {

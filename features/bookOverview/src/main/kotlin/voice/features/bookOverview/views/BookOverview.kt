@@ -63,6 +63,7 @@ import voice.core.common.rootGraphAs
 import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.strings.R as StringsR
+import voice.core.ui.LibraryNavigationBar
 import voice.core.ui.PlayButton
 import voice.core.ui.VoiceTheme
 import voice.features.bookOverview.di.BookOverviewGraph
@@ -221,7 +222,7 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     onSupportCardDismiss = bookOverviewViewModel::onSupportCardDismiss,
     onShowFoldersClick = bookOverviewViewModel::onShowFoldersClick,
     onChooseFolderClick = bookOverviewViewModel::onChooseFolderClick,
-    onAudioSeriesClick = bookOverviewViewModel::onAudioSeriesClick,
+    onDiscoverClick = bookOverviewViewModel::onDiscoverClick,
     onFindFreeBooksClick = bookOverviewViewModel::onFindFreeBooksClick,
     onShowHiddenBooksChange = bookOverviewViewModel::onShowHiddenBooksChange,
     onGroupingChange = bookOverviewViewModel::onGroupingChange,
@@ -266,7 +267,7 @@ internal fun BookOverview(
   onSupportCardDismiss: () -> Unit,
   onShowFoldersClick: () -> Unit,
   onChooseFolderClick: () -> Unit,
-  onAudioSeriesClick: () -> Unit,
+  onDiscoverClick: () -> Unit,
   onFindFreeBooksClick: () -> Unit,
   onShowHiddenBooksChange: (Boolean) -> Unit,
   onGroupingChange: (LibraryGrouping) -> Unit,
@@ -294,6 +295,7 @@ internal fun BookOverview(
         if (!scrolled) scrollBehavior.scrollState.contentOffset = 0F
       }
   }
+  val showNavigation = viewState.showDiscover && viewState.selection == null
   Scaffold(
     modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     topBar = {
@@ -321,6 +323,11 @@ internal fun BookOverview(
             onSelectAll = onSelectAll,
           )
         }
+      }
+    },
+    bottomBar = {
+      if (showNavigation) {
+        LibraryNavigationBar(discoverSelected = false, onSwitch = onDiscoverClick)
       }
     },
     snackbarHost = {
@@ -353,7 +360,7 @@ internal fun BookOverview(
         PlayButton(
           playing = playButtonState == BookOverviewViewState.PlayButtonState.Playing,
           onClick = { viewState.hero?.value?.id?.let(onPlayButtonClick) },
-          modifier = Modifier.navigationBarsPadding(),
+          modifier = if (showNavigation) Modifier else Modifier.navigationBarsPadding(),
           size = 64.dp,
         )
       }
@@ -380,7 +387,6 @@ internal fun BookOverview(
         onSupportCardDismiss = onSupportCardDismiss,
         onShowFoldersClick = onShowFoldersClick,
         onChooseFolderClick = onChooseFolderClick,
-        onAudioSeriesClick = onAudioSeriesClick,
         onFindFreeBooksClick = onFindFreeBooksClick,
         onHiddenBooksClick = { showFilterSheet = true },
         onSelectionToggle = onSelectionToggle,
@@ -463,7 +469,7 @@ fun BookOverviewPreview(
       onSupportCardDismiss = {},
       onShowFoldersClick = {},
       onChooseFolderClick = {},
-      onAudioSeriesClick = {},
+      onDiscoverClick = {},
       onFindFreeBooksClick = {},
       onShowHiddenBooksChange = {},
       onGroupingChange = {},
@@ -560,7 +566,7 @@ internal class BookOverviewPreviewParameterProvider :
   override val values =
     sequenceOf(
       library,
-      library.copy(showAudioSeries = true),
+      library.copy(showDiscover = true),
       library.copy(layoutMode = BookOverviewLayoutMode.Grid, showSurveyCard = true),
       BookOverviewViewState.Loading.copy(
         isLoading = false,
@@ -578,12 +584,12 @@ internal class BookOverviewPreviewParameterProvider :
         isLoading = false,
         showEmptyLibrary = true,
         showFreeBooksStart = true,
-        showAudioSeries = true,
+        showDiscover = true,
       ),
       library.copy(
         sections = library.sections.filterKeys { it == BookCategory.FINISHED },
         isLoading = false,
-        showAudioSeries = true,
+        showDiscover = true,
       ),
       authors,
       library.copy(

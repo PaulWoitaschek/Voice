@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Вашите извори</string>
-    <string name="audio_series.title">Аудио серии</string>
+    <string name="audio_series.discover">Откриј</string>
+    <string name="audio_series.show_discover">Прикажи „Откриј“ во лентата за навигација</string>
+    <string name="audio_series.title">Аудио серии и RSS-канали</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Се презема %d книга</item>
         <item quantity="other">Се преземаат %d книги</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">Додавај нови епизоди од оваа сезона</string>
     <string name="rss.inherited">За да го смените ова, изберете „Целиот серијал“.</string>
     <string name="rss.manual">Само кога ќе го освежите каналот.</string>
-    <string name="rss.feeds">RSS-канали</string>
     <string name="rss.more_from">Уште од каналот „%s“</string>
     <string name="rss.add_chapters">Додај поглавја</string>
     <string name="rss.added">Додадено во вашата библиотека</string>

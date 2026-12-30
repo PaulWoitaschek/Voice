@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">منابع شما</string>
-    <string name="audio_series.title">سریال‌های صوتی</string>
+    <string name="audio_series.discover">کاوش</string>
+    <string name="audio_series.show_discover">نمایش «کاوش» در نوار پیمایش</string>
+    <string name="audio_series.title">سریال‌های صوتی و فیدهای RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">در حال دانلود %d کتاب</item>
         <item quantity="other">در حال دانلود %d کتاب</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">افزودن قسمت‌های جدید این فصل</string>
     <string name="rss.inherited">برای تغییر این گزینه، «کل سریال» را انتخاب کنید.</string>
     <string name="rss.manual">فقط وقتی فید را به‌روز می‌کنید.</string>
-    <string name="rss.feeds">فیدهای RSS</string>
     <string name="rss.more_from">موارد بیشتر از «%s»</string>
     <string name="rss.add_chapters">افزودن فصل‌ها</string>
     <string name="rss.added">به کتابخانهٔ شما اضافه شد</string>

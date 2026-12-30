@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Je bronnen</string>
-    <string name="audio_series.title">Luisterseries</string>
+    <string name="audio_series.discover">Ontdekken</string>
+    <string name="audio_series.show_discover">“Ontdekken” in de navigatiebalk tonen</string>
+    <string name="audio_series.title">Luisterseries en RSS-feeds</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d boek wordt gedownload</item>
         <item quantity="other">%d boeken worden gedownload</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">Nieuwe afleveringen van dit seizoen toevoegen</string>
     <string name="rss.inherited">Kies “Hele serie” om dit te wijzigen.</string>
     <string name="rss.manual">Alleen als je de feed vernieuwt.</string>
-    <string name="rss.feeds">RSS-feeds</string>
     <string name="rss.more_from">Meer van %s</string>
     <string name="rss.add_chapters">Hoofdstukken toevoegen</string>
     <string name="rss.added">Toegevoegd aan je bibliotheek</string>

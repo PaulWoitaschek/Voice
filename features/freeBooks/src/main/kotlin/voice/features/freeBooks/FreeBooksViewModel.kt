@@ -68,10 +68,10 @@ class FreeBooksViewModel(
     val enabled = experiment.inTestGroup.collectAsState(initial = null).value
     if (enabled == false) LaunchedEffect(Unit) { onBack() }
     val sources =
-      if (enabled == true && destination.withSources)
+      if (enabled == true && destination.entry.withSources)
         library.savedFeeds.collectAsState(initial = null).value
       else null
-    if (enabled != true || (destination.withSources && sources == null)) {
+    if (enabled != true || (destination.entry.withSources && sources == null)) {
       return FreeBooksViewState(language = null, content = null, sheet = null, sources = null)
     }
     val inLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
@@ -162,7 +162,7 @@ class FreeBooksViewModel(
   }
 
   internal fun onFeedClick(sourceId: String?) {
-    if (!destination.withSources) return
+    if (!destination.entry.withSources) return
     scope.launch {
       if (experiment.inTestGroup.first()) {
         navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = sourceId))

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Saját források</string>
-    <string name="audio_series.title">Hangsorozatok</string>
+    <string name="audio_series.discover">Felfedezés</string>
+    <string name="audio_series.show_discover">A „Felfedezés” megjelenítése a navigációs sávon</string>
+    <string name="audio_series.title">Hangsorozatok és RSS-hírcsatornák</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d könyv letöltése</item>
         <item quantity="other">%d könyv letöltése</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">Az évad új epizódjainak hozzáadása</string>
     <string name="rss.inherited">A módosításhoz válassza a „Teljes sorozat” lehetőséget.</string>
     <string name="rss.manual">Csak akkor, amikor frissíti a hírcsatornát.</string>
-    <string name="rss.feeds">RSS-hírcsatornák</string>
     <string name="rss.more_from">Továbbiak innen: %s</string>
     <string name="rss.add_chapters">Fejezetek hozzáadása</string>
     <string name="rss.added">Bekerült a könyvtárába</string>

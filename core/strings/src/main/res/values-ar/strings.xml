@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">مصادرك</string>
-    <string name="audio_series.title">مسلسلات صوتية</string>
+    <string name="audio_series.discover">استكشاف</string>
+    <string name="audio_series.show_discover">إظهار «استكشاف» في شريط التنقل</string>
+    <string name="audio_series.title">مسلسلات صوتية وموجزات RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="zero">جارٍ تنزيل %d كتاب</item>
         <item quantity="one">جارٍ تنزيل %d كتاب</item>
@@ -730,7 +732,6 @@
     <string name="rss.follow_season">إضافة الحلقات الجديدة من هذا الموسم</string>
     <string name="rss.inherited">لتغيير هذا الخيار، يمكنك اختيار «المسلسل كاملًا».</string>
     <string name="rss.manual">فقط عند تحديث الموجز.</string>
-    <string name="rss.feeds">موجزات RSS</string>
     <string name="rss.more_from">المزيد من «%s»</string>
     <string name="rss.add_chapters">إضافة فصول</string>
     <string name="rss.added">تمت الإضافة إلى مكتبتك</string>

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation" tools:locale="fr">
     <string name="audio_series.sources">Vos sources</string>
-    <string name="audio_series.title">Séries audio</string>
+    <string name="audio_series.discover">Découvrir</string>
+    <string name="audio_series.show_discover">Afficher « Découvrir » dans la barre de navigation</string>
+    <string name="audio_series.title">Séries audio et flux RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Téléchargement de %d livre</item>
         <item quantity="many">Téléchargement de %d livres</item>
@@ -619,7 +621,6 @@
     <string name="rss.follow_season">Inclure les nouveaux épisodes de cette saison</string>
     <string name="rss.inherited">Pour modifier cette option, sélectionnez « Série complète ».</string>
     <string name="rss.manual">Uniquement lorsque vous actualisez le flux.</string>
-    <string name="rss.feeds">Flux RSS</string>
     <string name="rss.more_from">Voir tout le flux %s</string>
     <string name="rss.add_chapters">Ajouter des chapitres</string>
     <string name="rss.added">C\'est dans votre bibliothèque</string>

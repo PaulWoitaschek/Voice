@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">आपके स्रोत</string>
-    <string name="audio_series.title">ऑडियो सीरीज़</string>
+    <string name="audio_series.discover">खोजें</string>
+    <string name="audio_series.show_discover">नेविगेशन बार में “खोजें” दिखाएँ</string>
+    <string name="audio_series.title">ऑडियो सीरीज़ और RSS फ़ीड</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d पुस्तक डाउनलोड हो रही है</item>
         <item quantity="other">%d पुस्तकें डाउनलोड हो रही हैं</item>
@@ -582,7 +584,6 @@
     <string name="rss.follow_season">इस सीज़न के नए एपिसोड भी जोड़ें</string>
     <string name="rss.inherited">इसे बदलने के लिए “पूरी सीरीज़” चुनें।</string>
     <string name="rss.manual">सिर्फ़ तब जब आप फ़ीड रीफ़्रेश करें।</string>
-    <string name="rss.feeds">RSS फ़ीड</string>
     <string name="rss.more_from">“%s” से और भी</string>
     <string name="rss.add_chapters">अध्याय जोड़ें</string>
     <string name="rss.added">आपकी लाइब्रेरी में जोड़ दिया गया</string>

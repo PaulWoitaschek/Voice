@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Sumber Anda</string>
-    <string name="audio_series.title">Serial audio</string>
+    <string name="audio_series.discover">Jelajahi</string>
+    <string name="audio_series.show_discover">Tampilkan “Jelajahi” di bilah navigasi</string>
+    <string name="audio_series.title">Serial audio dan feed RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="other">Mengunduh %d buku</item>
     </plurals>
@@ -545,7 +547,6 @@
     <string name="rss.follow_season">Sertakan episode baru di musim ini</string>
     <string name="rss.inherited">Untuk mengubahnya, pilih “Seluruh serial”.</string>
     <string name="rss.manual">Hanya saat Anda memuat ulang feed.</string>
-    <string name="rss.feeds">Feed RSS</string>
     <string name="rss.more_from">Lainnya dari %s</string>
     <string name="rss.add_chapters">Tambah bab</string>
     <string name="rss.added">Sudah ditambahkan ke pustaka Anda</string>

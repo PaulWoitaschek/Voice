@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="audio_series.sources">Ваши источники</string>
-    <string name="audio_series.title">Аудиосериалы</string>
+    <string name="audio_series.discover">Обзор</string>
+    <string name="audio_series.show_discover">Показывать «Обзор» на панели навигации</string>
+    <string name="audio_series.title">Аудиосериалы и RSS-ленты</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Скачивается %d книга</item>
         <item quantity="few">Скачиваются %d книги</item>
@@ -656,7 +658,6 @@
     <string name="rss.follow_season">Добавлять новые эпизоды этого сезона</string>
     <string name="rss.inherited">Чтобы изменить эту настройку, выберите «Весь сериал».</string>
     <string name="rss.manual">Только когда вы обновляете ленту.</string>
-    <string name="rss.feeds">RSS-ленты</string>
     <string name="rss.more_from">Ещё из ленты «%s»</string>
     <string name="rss.add_chapters">Добавить главы</string>
     <string name="rss.added">Добавлено в библиотеку</string>
