@@ -87,6 +87,7 @@ class AccountSwitchDuringPlaybackTest {
           coEvery { applyIfLoaded(any()) } returns LoadedProgressResult.NotLoaded
         },
         LastPlaybackSpeedStore(Store(1F)),
+        mockk(relaxUnitFun = true),
       ),
       accounts,
     )

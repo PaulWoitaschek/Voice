@@ -416,12 +416,15 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   fun `a remote finish moves to the end and restarts on play`() = scope.runTest {
     withPausedBook { _, _ ->
       seekToChapterTwo()
+      sleepTimer.enable(SleepTimerMode.EndOfChapter)
       val remote = currentBook.remoteJump().copy(progress = ReadingProgress.Finished)
       assertTrue(remoteProgress.apply(remote))
       assertEquals(BookCategory.FINISHED, currentBook.content.status)
       assertEquals(currentBook.duration, currentBook.position)
       awaitReady()
       player.shouldHavePosition(1, 59_999)
+      assertEquals(SleepTimerState.Disabled, sleepTimer.state.value)
+      assertFalse(player.playWhenReady)
       playFromOutside(ListeningEvent.Source.Headset)
       runCurrent()
       assertStartedAtBeginning(ListeningEvent.Source.Headset)

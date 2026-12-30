@@ -27,9 +27,9 @@ import voice.core.data.ListeningEvent
 import voice.core.data.isAudioSeries
 import voice.core.data.isRemote
 import voice.core.data.repo.BookRepository
-import voice.core.data.store.CurrentBookStore
 import voice.core.logging.api.Logger
 import voice.core.playback.AutoRewindAmountStore
+import voice.core.playback.ChapterTimer
 import voice.core.playback.CommandEffect
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlaybackAction
@@ -71,7 +71,7 @@ class VoicePlayer(
   private val scope: CoroutineScope,
   private val volumeGain: VolumeGain,
   private val sleepTimer: SleepTimer,
-  private val currentBookStore: CurrentBookStore,
+  private val chapterTimer: ChapterTimer,
   private val analytics: Analytics,
   private val historyRecorder: ListeningHistoryRecorder,
   private val commandSourceResolver: CommandSourceResolver,
@@ -103,7 +103,7 @@ class VoicePlayer(
             player.playbackFacts().atBookEnd
         ) {
           val id = player.currentBookId() ?: return
-          scope.launch { sleepTimer.disableChapterTimerFor(id, currentBookStore) }
+          scope.launch { chapterTimer.disableFor(listOf(id)) }
         }
       }
 
@@ -657,8 +657,3 @@ internal fun ListeningEvent.Source?.analyticsName(): String =
     ListeningEvent.Source.OtherDevice,
     null -> "app"
   }
-
-internal suspend fun SleepTimer.disableChapterTimerFor(id: BookId, selection: CurrentBookStore) {
-  if (selection.data.first() == id && state.value is SleepTimerState.Enabled.WithEndOfChapter)
-    disable()
-}

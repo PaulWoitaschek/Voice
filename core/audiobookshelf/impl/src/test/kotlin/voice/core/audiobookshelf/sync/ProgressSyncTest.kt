@@ -996,6 +996,7 @@ class ProgressSyncTest {
           coordinator,
           loadedProgress,
           LastPlaybackSpeedStore(Store(1.75F)),
+          mockk(relaxUnitFun = true),
         ),
     )
   }
