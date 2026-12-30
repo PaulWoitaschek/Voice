@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">Flytta markeringen</string>
     <string name="bookmark.nudge.later">15 sekunder senare</string>
     <string name="bookmark.nudge.new">Markera lite tidigare?</string>
+    <string name="bookmark.nudge.occupied">Här finns redan ett bokmärke</string>
     <string name="bookmark.save_moment">Spara det här ögonblicket</string>
     <string name="bookmark.saved">Sparat</string>
     <string name="bookmark.sort">Sortera</string>

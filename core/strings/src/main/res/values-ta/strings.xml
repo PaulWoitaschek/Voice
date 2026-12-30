@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">குறியை நகர்த்து</string>
     <string name="bookmark.nudge.later">15 விநாடிகள் பின்னதாக</string>
     <string name="bookmark.nudge.new">சற்று முன்னதாகக் குறிக்கவா?</string>
+    <string name="bookmark.nudge.occupied">இங்கே ஏற்கெனவே ஒரு புக்மார்க் உள்ளது</string>
     <string name="bookmark.save_moment">இந்தத் தருணத்தைச் சேமி</string>
     <string name="bookmark.saved">சேமிக்கப்பட்டது</string>
     <string name="bookmark.sort">வரிசைப்படுத்து</string>

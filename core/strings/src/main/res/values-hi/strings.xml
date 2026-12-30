@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">निशान खिसकाएँ</string>
     <string name="bookmark.nudge.later">15 सेकंड बाद</string>
     <string name="bookmark.nudge.new">थोड़ा पहले निशान लगाएँ?</string>
+    <string name="bookmark.nudge.occupied">यहाँ पहले से एक बुकमार्क है</string>
     <string name="bookmark.save_moment">यह पल सहेजें</string>
     <string name="bookmark.saved">सहेजा गया</string>
     <string name="bookmark.sort">क्रमबद्ध करें</string>

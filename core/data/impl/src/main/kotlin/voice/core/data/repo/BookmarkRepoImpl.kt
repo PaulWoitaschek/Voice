@@ -14,6 +14,7 @@ import voice.core.data.BookId
 import voice.core.data.Bookmark
 import voice.core.data.Chapter
 import voice.core.data.entryAt
+import voice.core.data.isBookmarkTimeTaken
 import voice.core.data.isRemote
 import voice.core.data.positionInBook
 import voice.core.data.repo.internals.AppDb
@@ -64,11 +65,19 @@ internal constructor(
     id: Bookmark.Id,
     update: (Bookmark) -> Bookmark,
   ) {
-    appDb.withTransaction {
-      val current = dao.get(id) ?: return@withTransaction
-      val updated = update(current)
-      require(updated.id == id)
-      dao.addBookmark(updated)
+    contentRepo.withBooksLocked { books ->
+      appDb.withTransaction {
+        val current = dao.get(id) ?: return@withTransaction
+        val updated = update(current)
+        require(updated.id == id)
+        // guard: sync can add a bookmark after the editor checked the time.
+        val taken =
+          updated.time != current.time &&
+            books
+              .serverFiles(current.bookId)
+              ?.isBookmarkTimeTaken(updated, dao.forBook(current.bookId)) == true
+        dao.addBookmark(if (taken) updated.copy(time = current.time) else updated)
+      }
     }
   }
 

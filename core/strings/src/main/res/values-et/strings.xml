@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">Liiguta märki</string>
     <string name="bookmark.nudge.later">15 sekundit hiljem</string>
     <string name="bookmark.nudge.new">Kas märkida veidi varem?</string>
+    <string name="bookmark.nudge.occupied">Siin on juba järjehoidja</string>
     <string name="bookmark.save_moment">Salvesta see hetk</string>
     <string name="bookmark.saved">Salvestatud</string>
     <string name="bookmark.sort">Sordi</string>

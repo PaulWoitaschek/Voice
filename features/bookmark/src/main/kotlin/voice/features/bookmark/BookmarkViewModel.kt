@@ -25,6 +25,7 @@ import voice.core.common.MainScope
 import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.Bookmark
+import voice.core.data.isBookmarkTimeTaken
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
 import voice.core.data.repo.DeletedBookmark
@@ -188,6 +189,7 @@ class BookmarkViewModel(
       showChapter = index.chapterCount > 1,
       time = location.time,
       percent = location.percent,
+      timeTaken = draft.isTimeTaken(),
       canMoveEarlier = draft.time in 1..chapterDuration,
       canMoveLater = draft.time < chapterDuration,
     )
@@ -269,10 +271,15 @@ class BookmarkViewModel(
     this.draft = draft.copy(time = (draft.time + offset).coerceIn(0L, chapterDuration))
   }
 
-  /** product: Done, or the sheet was swiped away: either way the changes are kept. */
+  private fun Draft.isTimeTaken(): Boolean =
+    time != bookmark.time &&
+      book?.chapters?.isBookmarkTimeTaken(bookmark.copy(time = time), bookmarks) == true
+
+  /** product: Swiping the sheet away saves the other edits even when the time is taken. */
   internal fun onEditorDone() {
-    val draft = draft ?: return
-    this.draft = null
+    val pending = draft ?: return
+    draft = null
+    val draft = if (pending.isTimeTaken()) pending.copy(time = pending.bookmark.time) else pending
     val updated = draft.updated()
     if (updated != draft.bookmark) {
       scope.launch {

@@ -126,6 +126,7 @@
     <string name="bookmark.nudge.edit">移動標記</string>
     <string name="bookmark.nudge.later">延後 15 秒</string>
     <string name="bookmark.nudge.new">要把標記往前移一點嗎？</string>
+    <string name="bookmark.nudge.occupied">這裡已有書籤</string>
     <string name="bookmark.save_moment">記下這一刻</string>
     <string name="bookmark.saved">已儲存</string>
     <string name="bookmark.sort">排序</string>

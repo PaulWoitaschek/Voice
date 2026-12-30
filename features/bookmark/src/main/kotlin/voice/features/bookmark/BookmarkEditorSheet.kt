@@ -52,8 +52,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.Hyphens
@@ -103,10 +105,17 @@ internal fun BookmarkEditorSheet(
       Text(
         text =
           stringResource(
-            if (editor.isNew) R.string.bookmark_nudge_new else R.string.bookmark_nudge_edit,
+            when {
+              editor.timeTaken -> R.string.bookmark_nudge_occupied
+              editor.isNew -> R.string.bookmark_nudge_new
+              else -> R.string.bookmark_nudge_edit
+            },
           ),
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color =
+          if (editor.timeTaken) MaterialTheme.colorScheme.error
+          else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
       )
       Spacer(Modifier.height(8.dp))
       Nudge(
@@ -154,7 +163,7 @@ internal fun BookmarkEditorSheet(
           }
         }
         Spacer(Modifier.weight(1F))
-        Button(onClick = onDone, shapes = ButtonDefaults.shapes()) {
+        Button(onClick = onDone, enabled = !editor.timeTaken, shapes = ButtonDefaults.shapes()) {
           Icon(
             painterResource(UiR.drawable.ic_check),
             contentDescription = null,

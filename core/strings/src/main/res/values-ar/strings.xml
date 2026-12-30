@@ -146,6 +146,7 @@
     <string name="bookmark.nudge.edit">تحريك العلامة</string>
     <string name="bookmark.nudge.later">15 ثانية للأمام</string>
     <string name="bookmark.nudge.new">ما رأيك بوضعها أبكر قليلًا؟</string>
+    <string name="bookmark.nudge.occupied">توجد علامة مرجعية هنا بالفعل</string>
     <string name="bookmark.save_moment">حفظ هذه اللحظة</string>
     <string name="bookmark.saved">تم الحفظ</string>
     <string name="bookmark.sort">ترتيب</string>

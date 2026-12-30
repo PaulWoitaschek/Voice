@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">İşareti kaydır</string>
     <string name="bookmark.nudge.later">15 saniye daha geç</string>
     <string name="bookmark.nudge.new">Biraz daha erken mi işaretlensin?</string>
+    <string name="bookmark.nudge.occupied">Burada zaten bir yer imi var</string>
     <string name="bookmark.save_moment">Bu anı kaydet</string>
     <string name="bookmark.saved">Kaydedildi</string>
     <string name="bookmark.sort">Sırala</string>

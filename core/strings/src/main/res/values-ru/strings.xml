@@ -138,6 +138,7 @@
     <string name="bookmark.nudge.edit">Сдвинуть отметку</string>
     <string name="bookmark.nudge.later">На 15 секунд позже</string>
     <string name="bookmark.nudge.new">Отметить чуть раньше?</string>
+    <string name="bookmark.nudge.occupied">Здесь уже есть закладка</string>
     <string name="bookmark.save_moment">Сохранить этот момент</string>
     <string name="bookmark.saved">Сохранено</string>
     <string name="bookmark.sort">Сортировка</string>

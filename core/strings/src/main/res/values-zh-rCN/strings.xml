@@ -126,6 +126,7 @@
     <string name="bookmark.nudge.edit">移动标记</string>
     <string name="bookmark.nudge.later">延后 15 秒</string>
     <string name="bookmark.nudge.new">要标记得早一点吗？</string>
+    <string name="bookmark.nudge.occupied">这里已有书签</string>
     <string name="bookmark.save_moment">保存此刻</string>
     <string name="bookmark.saved">已保存</string>
     <string name="bookmark.sort">排序</string>

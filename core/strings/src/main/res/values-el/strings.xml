@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">Μετακίνηση σημαδιού</string>
     <string name="bookmark.nudge.later">15 δευτερόλεπτα αργότερα</string>
     <string name="bookmark.nudge.new">Λίγο νωρίτερα;</string>
+    <string name="bookmark.nudge.occupied">Υπάρχει ήδη σελιδοδείκτης εδώ</string>
     <string name="bookmark.save_moment">Αποθήκευση στιγμής</string>
     <string name="bookmark.saved">Αποθηκεύτηκε</string>
     <string name="bookmark.sort">Ταξινόμηση</string>

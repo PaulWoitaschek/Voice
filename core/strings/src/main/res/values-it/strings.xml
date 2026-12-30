@@ -134,6 +134,7 @@
     <string name="bookmark.nudge.edit">Sposta il segno</string>
     <string name="bookmark.nudge.later">15 secondi dopo</string>
     <string name="bookmark.nudge.new">Segnarlo un po\' prima?</string>
+    <string name="bookmark.nudge.occupied">Qui c’è già un segnalibro</string>
     <string name="bookmark.save_moment">Salva questo momento</string>
     <string name="bookmark.saved">Salvato</string>
     <string name="bookmark.sort">Ordina</string>

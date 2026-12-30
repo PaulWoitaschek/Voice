@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">Jelölés áthelyezése</string>
     <string name="bookmark.nudge.later">15 másodperccel később</string>
     <string name="bookmark.nudge.new">Tegyük kicsit korábbra?</string>
+    <string name="bookmark.nudge.occupied">Itt már van egy könyvjelző</string>
     <string name="bookmark.save_moment">Pillanat mentése</string>
     <string name="bookmark.saved">Mentve</string>
     <string name="bookmark.sort">Rendezés</string>

@@ -232,6 +232,8 @@
     <string name="bookmark.nudge.edit">Move the mark</string>
     <string name="bookmark.nudge.later">15 seconds later</string>
     <string name="bookmark.nudge.new">Mark it a bit earlier?</string>
+    <!-- Shown instead of the move label when another bookmark occupies the selected second. -->
+    <string name="bookmark.nudge.occupied">There’s already a bookmark here</string>
     <string name="bookmark.save_moment">Save this moment</string>
     <string name="bookmark.saved">Saved</string>
     <string name="bookmark.sort">Sort</string>

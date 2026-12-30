@@ -138,6 +138,7 @@
     <string name="bookmark.nudge.edit">Przesuń znacznik</string>
     <string name="bookmark.nudge.later">15 sekund później</string>
     <string name="bookmark.nudge.new">Zaznaczyć nieco wcześniej?</string>
+    <string name="bookmark.nudge.occupied">Tu już jest zakładka</string>
     <string name="bookmark.save_moment">Zapisz tę chwilę</string>
     <string name="bookmark.saved">Zapisano</string>
     <string name="bookmark.sort">Sortuj</string>

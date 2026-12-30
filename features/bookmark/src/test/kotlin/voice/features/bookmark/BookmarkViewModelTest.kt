@@ -37,6 +37,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
+import voice.core.data.Book
 import voice.core.data.BookId
 import voice.core.data.Bookmark
 import voice.core.featureflag.MemoryFeatureFlag
@@ -67,6 +68,16 @@ class BookmarkViewModelTest {
   private val signal = testChapter()
   private val book =
     testBook(listOf(arrival, signal), currentChapter = signal.id, positionInChapter = 5.minutes)
+  private val serverBook = testBook(listOf(arrival, signal), id = BookId("abs://item/echoes"))
+  private val move = testBookmark(arrival, 60.seconds, title = "Move", bookId = serverBook.id)
+  private val third =
+    testBookmark(
+      arrival,
+      75.seconds,
+      title = "Third",
+      kind = Bookmark.Kind.Favorite,
+      bookId = serverBook.id,
+    )
   private val clock =
     object : Clock {
       override fun now(): Instant = today(10)
@@ -78,6 +89,7 @@ class BookmarkViewModelTest {
   private val playerController =
     mockk<PlayerController>(relaxed = true) {
       every { livePlaybackStateFlow(book.id) } returns livePlaybackState
+      every { livePlaybackStateFlow(serverBook.id) } returns livePlaybackState
     }
   private val navigator =
     mockk<Navigator> {
@@ -93,6 +105,7 @@ class BookmarkViewModelTest {
     editBookmarkId: String? = null,
     lastPlaybackSpeed: Float = 1F,
     historyTabOpenStore: Store<Boolean> = Store(true),
+    book: Book = this.book,
   ) =
     BookmarkViewModel(
       bookRepository =
@@ -223,6 +236,75 @@ class BookmarkViewModelTest {
       assertEquals(expected = 4.5.minutes.inWholeMilliseconds, actual = saved.time)
       assertEquals(expected = "Mira finds the signal", actual = saved.title)
       assertEquals(expected = Bookmark.Kind.Quote, actual = saved.kind)
+    }
+  }
+
+  @Test
+  fun `dismissing an occupied Audiobookshelf second keeps the original time and saves the details`() {
+    bookmarkRepo.bookmarks.value = listOf(move, third)
+    val viewModel = viewModel(book = serverBook, editBookmarkId = move.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onMoveLater()
+      viewModel.onNoteChange("Signal")
+      viewModel.onKindChange(Bookmark.Kind.Quote)
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(
+        expected = listOf(move.copy(title = "Signal", kind = Bookmark.Kind.Quote), third),
+        actual = bookmarkRepo.bookmarks.value,
+      )
+    }
+  }
+
+  @Test
+  fun `a nudge can pass an Audiobookshelf bookmark hidden by the filter`() {
+    bookmarkRepo.bookmarks.value = listOf(move, third)
+    val viewModel = viewModel(book = serverBook, editBookmarkId = move.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onCategoryClick(Bookmark.Kind.Note)
+      awaitState { it.selectedCategory == Bookmark.Kind.Note }
+      viewModel.onMoveLater()
+      val occupied = awaitState { it.editor?.time == chapterTime(75.seconds) }.editor!!
+      assertTrue(occupied.timeTaken)
+      assertTrue(occupied.canMoveEarlier)
+      assertTrue(occupied.canMoveLater)
+      viewModel.onMoveLater()
+      assertFalse(awaitState { it.editor?.time == chapterTime(90.seconds) }.editor!!.timeTaken)
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(listOf(move.copy(time = 90_000), third), bookmarkRepo.bookmarks.value)
+    }
+  }
+
+  @Test
+  fun `Audiobookshelf bookmarks that already share a second can still be edited`() {
+    val duplicate = third.copy(time = move.time)
+    bookmarkRepo.bookmarks.value = listOf(move, duplicate)
+    val viewModel = viewModel(book = serverBook, editBookmarkId = move.id.value.toString())
+    viewModel.test {
+      assertFalse(awaitState { it.editor != null }.editor!!.timeTaken)
+      viewModel.onNoteChange("Signal")
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(listOf(move.copy(title = "Signal"), duplicate), bookmarkRepo.bookmarks.value)
+    }
+  }
+
+  @Test
+  fun `a local bookmark can move onto another bookmark`() {
+    val bookmark = testBookmark(arrival, 60.seconds)
+    val other = testBookmark(arrival, 75.seconds)
+    bookmarkRepo.bookmarks.value = listOf(bookmark, other)
+    val viewModel = viewModel(editBookmarkId = bookmark.id.value.toString())
+    viewModel.test {
+      awaitState { it.editor != null }
+      viewModel.onMoveLater()
+      assertFalse(awaitState { it.editor?.time == chapterTime(75.seconds) }.editor!!.timeTaken)
+      viewModel.onEditorDone()
+      scope.testScheduler.advanceUntilIdle()
+      assertEquals(listOf(bookmark.copy(time = other.time), other), bookmarkRepo.bookmarks.value)
     }
   }
 

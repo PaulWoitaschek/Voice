@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">Поместете ја ознаката</string>
     <string name="bookmark.nudge.later">15 секунди подоцна</string>
     <string name="bookmark.nudge.new">Да се обележи малку порано?</string>
+    <string name="bookmark.nudge.occupied">Тука веќе има обележувач</string>
     <string name="bookmark.save_moment">Зачувај го моментов</string>
     <string name="bookmark.saved">Зачувано</string>
     <string name="bookmark.sort">Подреди</string>

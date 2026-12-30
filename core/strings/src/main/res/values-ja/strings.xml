@@ -126,6 +126,7 @@
     <string name="bookmark.nudge.edit">位置を調整</string>
     <string name="bookmark.nudge.later">15 秒後へ</string>
     <string name="bookmark.nudge.new">少し前にずらしますか？</string>
+    <string name="bookmark.nudge.occupied">ここにはすでにブックマークがあります</string>
     <string name="bookmark.save_moment">この瞬間を保存</string>
     <string name="bookmark.saved">保存しました</string>
     <string name="bookmark.sort">並べ替え</string>

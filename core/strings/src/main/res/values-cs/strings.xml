@@ -138,6 +138,7 @@
     <string name="bookmark.nudge.edit">Posunout značku</string>
     <string name="bookmark.nudge.later">O 15 sekund později</string>
     <string name="bookmark.nudge.new">Označit o kousek dříve?</string>
+    <string name="bookmark.nudge.occupied">Tady už je záložka</string>
     <string name="bookmark.save_moment">Uložit tento okamžik</string>
     <string name="bookmark.saved">Uloženo</string>
     <string name="bookmark.sort">Seřadit</string>
