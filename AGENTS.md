@@ -31,10 +31,8 @@ For edits to an existing pull request's title or description alone, use `voice-p
 Use `voice-ship` when the maintainer asks you to implement a change, fix a bug or open a pull request.
 This includes direct requests without a ticket. Use the conversation as the brief.
 
+Use `voice-council` for branch reviews.
 Before opening each pull request, follow the checklist in `voice-pr`.
-If the maintainer skills are unavailable, review the diff against `origin/main`.
-Rate bugs, missing tests for new logic and unnecessary changes as medium or higher.
-Resolve all high and medium findings before you open the pull request.
 Make sure the applicable tests pass. Include before and after screenshots for visible changes.
 If a check is blocked, report the reason and wait to publish.
 
