@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Sumber Anda</string>
+    <string name="audio_series.title">Serial audio</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="other">Mengunduh %d buku</item>
     </plurals>

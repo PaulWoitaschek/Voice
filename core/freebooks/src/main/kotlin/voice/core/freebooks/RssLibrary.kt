@@ -56,14 +56,7 @@ class RssLibrary(
       ?.id
   }
 
-  suspend fun sources(): List<RssSource> =
-    store.data
-      .first()
-      .mapNotNull { (key, stored) ->
-        val rss = stored.rss ?: return@mapNotNull null
-        RssSource(key.removePrefix("rss/"), rss.title, rss.author)
-      }
-      .sortedBy { it.title.lowercase() }
+  suspend fun sources(): List<RssSource> = library.savedFeeds.first()
 
   suspend fun catalog(id: String): RssCatalog? {
     val stored = store.data.first()["rss/$id"] ?: return null

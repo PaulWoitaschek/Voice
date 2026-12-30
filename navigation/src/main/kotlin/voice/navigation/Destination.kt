@@ -183,8 +183,9 @@ sealed interface Destination {
   }
 
   @Serializable
-  data class FreeBooks(val origin: Origin) : Compose {
-    override val trackingName: String = "FreeBooks"
+  data class FreeBooks(val origin: Origin, val withSources: Boolean = false) : Compose {
+    override val trackingName: String
+      get() = if (withSources) "AudioSeries" else "FreeBooks"
   }
 
   @Serializable

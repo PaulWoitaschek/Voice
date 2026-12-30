@@ -71,6 +71,7 @@ import voice.core.data.supporter.SupporterStatusStore
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.RssAdditions
+import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LivePlaybackState
@@ -183,6 +184,7 @@ class BookOverviewViewModelTest {
             every { hasBug } returns MutableStateFlow(false)
           },
         kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
+        rssFeeds = RssFeedsFeatureFlag(MemoryFeatureFlag(false)),
         dispatcherProvider = dispatcherProvider,
         serverAccount = serverAccount,
         serverLibrary = serverLibrary,
@@ -304,6 +306,7 @@ class BookOverviewViewModelTest {
             every { hasBug } returns MutableStateFlow(false)
           },
         kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(true)),
+        rssFeeds = RssFeedsFeatureFlag(MemoryFeatureFlag(false)),
         dispatcherProvider = dispatcherProvider,
         serverAccount = serverAccount,
         serverLibrary = serverLibrary,
@@ -2078,6 +2081,7 @@ class BookOverviewViewModelTest {
     hasFreeBooks: Boolean = false,
     feeds: Map<String, String> = emptyMap(),
     inFreeBooksTest: Boolean = false,
+    rssEnabled: Boolean = false,
   ): BookOverviewViewModel {
     return BookOverviewViewModel(
       repo = repo,
@@ -2100,6 +2104,7 @@ class BookOverviewViewModelTest {
           every { hasBug } returns MutableStateFlow(false)
         },
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
+      rssFeeds = RssFeedsFeatureFlag(MemoryFeatureFlag(rssEnabled)),
       dispatcherProvider = dispatcherProvider,
       serverAccount = serverAccount,
       serverLibrary = serverLibrary,
@@ -2148,6 +2153,41 @@ class BookOverviewViewModelTest {
         cancelAndIgnoreRemainingEvents()
       }
     return state
+  }
+
+  @Test
+  fun `with own feeds only the greeting opens the sources`() = runTest {
+    val navigator = mockk<Navigator>(relaxUnitFun = true)
+    val viewModel = viewModel(navigator = navigator, rssEnabled = true)
+    val state = loaded(viewModel)
+
+    assertEquals(true, state.showAudioSeries)
+    assertEquals(false, state.showFreeBooksStart)
+    assertEquals(false, state.showFindMoreFreeBooks)
+
+    viewModel.onAudioSeriesClick()
+
+    verify { navigator.goTo(Destination.FreeBooks(Origin.Default, withSources = true)) }
+  }
+
+  @Test
+  fun `the shared entry replaces the catalog link at the end of the library`() = runTest {
+    val state =
+      loaded(viewModel(books = listOf(book(time = 0)), rssEnabled = true, inFreeBooksTest = true))
+
+    assertEquals(true, state.showAudioSeries)
+    assertEquals(false, state.showFindMoreFreeBooks)
+  }
+
+  @Test
+  fun `without own feeds a stale tap cannot open the sources`() = runTest {
+    val navigator = mockk<Navigator>(relaxUnitFun = true)
+    val viewModel = viewModel(navigator = navigator)
+
+    assertEquals(false, loaded(viewModel).showAudioSeries)
+    viewModel.onAudioSeriesClick()
+
+    verify(exactly = 0) { navigator.goTo(any()) }
   }
 
   @Test

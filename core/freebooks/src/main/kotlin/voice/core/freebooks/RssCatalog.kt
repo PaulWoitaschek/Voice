@@ -3,7 +3,7 @@ package voice.core.freebooks
 import kotlinx.serialization.Serializable
 import voice.core.data.BookId
 
-data class RssSource(val id: String, val title: String, val author: String?)
+data class RssSource(val id: String, val title: String, val author: String?, val bookCount: Int)
 
 data class RssCatalog(
   val feed: RssFeed,

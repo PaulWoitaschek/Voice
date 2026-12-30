@@ -23,6 +23,7 @@ import kotlin.time.Duration.Companion.minutes
 import org.junit.Rule
 import org.junit.runner.RunWith
 import voice.core.freebooks.FreeBookLanguage
+import voice.core.freebooks.RssSource
 import voice.core.ui.VoiceTheme
 
 @RunWith(AndroidJUnit4::class)
@@ -47,6 +48,36 @@ class FreeBooksScreenTest {
       inLibrary = true,
     )
   private val series = FreeBooksContent.Books(listOf(wolf, blackout))
+
+  @Test
+  fun `the first visit with only own links shows one action and no empty heading`() {
+    var opened = false
+    setContent(null, sources = emptyList(), onFeedClick = { opened = it == null })
+
+    compose.onNodeWithText("Audio series").assertExists()
+    compose.onNodeWithText("Your sources").assertDoesNotExist()
+    compose.onNodeWithText("Free audio series").assertDoesNotExist()
+    compose.onNodeWithText("Search title or creator").assertDoesNotExist()
+    compose.onNodeWithText("Add RSS feed").performClick()
+    assertEquals(true, opened)
+  }
+
+  @Test
+  fun `saved feeds stay accessible when the catalog fails`() {
+    var opened: String? = null
+    setContent(
+      FreeBooksContent.Error,
+      sources = listOf(RssSource("abc", "Radio", null, 2)),
+      onFeedClick = { opened = it },
+    )
+
+    compose.onNodeWithText("Your sources").assertExists()
+    compose.onNodeWithText("2 books").assertExists()
+    compose.onNodeWithText("Radio").performClick()
+    assertEquals("abc", opened)
+    compose.onNodeWithText("Add RSS feed").assertExists()
+    compose.onNodeWithText("Free audio series").assertExists()
+  }
 
   @Test
   fun `free audio series opens directly on the series without tabs or genres`() {
@@ -207,15 +238,24 @@ class FreeBooksScreenTest {
   }
 
   private fun setContent(
-    content: FreeBooksContent,
+    content: FreeBooksContent?,
     language: FreeBookLanguage = FreeBookLanguage.English,
+    sources: List<RssSource>? = null,
+    onFeedClick: (String?) -> Unit = {},
     onLanguageSelect: (FreeBookLanguage) -> Unit = {},
     onRetry: () -> Unit = {},
   ) {
     compose.setContent {
       VoiceTheme {
         FreeBooks(
-          viewState = FreeBooksViewState(language = language, content = content, sheet = null),
+          viewState =
+            FreeBooksViewState(
+              language = language,
+              content = content,
+              sheet = null,
+              sources = sources,
+            ),
+          onFeedClick = onFeedClick,
           query = TextFieldState(),
           onBack = {},
           onLanguageSelect = onLanguageSelect,

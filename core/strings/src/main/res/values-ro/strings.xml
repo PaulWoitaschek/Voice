@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Sursele tale</string>
+    <string name="audio_series.title">Seriale audio</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Se descarcă %d carte</item>
         <item quantity="few">Se descarcă %d cărți</item>

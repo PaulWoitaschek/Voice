@@ -35,6 +35,7 @@ data class BookOverviewViewState(
   val upNext: Boolean = false,
   val listenedThisWeek: Duration? = null,
   val supportCardHours: Int? = null,
+  val showAudioSeries: Boolean = false,
   val showFreeBooksStart: Boolean = false,
   val showFindMoreFreeBooks: Boolean = false,
 ) {

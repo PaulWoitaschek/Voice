@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Deine Quellen</string>
+    <string name="audio_series.title">Hörserien</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d Buch wird heruntergeladen</item>
         <item quantity="other">%d Bücher werden heruntergeladen</item>

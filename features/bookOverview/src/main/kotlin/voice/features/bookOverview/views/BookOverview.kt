@@ -221,6 +221,7 @@ fun BookOverviewScreen(modifier: Modifier = Modifier) {
     onSupportCardDismiss = bookOverviewViewModel::onSupportCardDismiss,
     onShowFoldersClick = bookOverviewViewModel::onShowFoldersClick,
     onChooseFolderClick = bookOverviewViewModel::onChooseFolderClick,
+    onAudioSeriesClick = bookOverviewViewModel::onAudioSeriesClick,
     onFindFreeBooksClick = bookOverviewViewModel::onFindFreeBooksClick,
     onShowHiddenBooksChange = bookOverviewViewModel::onShowHiddenBooksChange,
     onGroupingChange = bookOverviewViewModel::onGroupingChange,
@@ -265,6 +266,7 @@ internal fun BookOverview(
   onSupportCardDismiss: () -> Unit,
   onShowFoldersClick: () -> Unit,
   onChooseFolderClick: () -> Unit,
+  onAudioSeriesClick: () -> Unit,
   onFindFreeBooksClick: () -> Unit,
   onShowHiddenBooksChange: (Boolean) -> Unit,
   onGroupingChange: (LibraryGrouping) -> Unit,
@@ -378,6 +380,7 @@ internal fun BookOverview(
         onSupportCardDismiss = onSupportCardDismiss,
         onShowFoldersClick = onShowFoldersClick,
         onChooseFolderClick = onChooseFolderClick,
+        onAudioSeriesClick = onAudioSeriesClick,
         onFindFreeBooksClick = onFindFreeBooksClick,
         onHiddenBooksClick = { showFilterSheet = true },
         onSelectionToggle = onSelectionToggle,
@@ -460,6 +463,7 @@ fun BookOverviewPreview(
       onSupportCardDismiss = {},
       onShowFoldersClick = {},
       onChooseFolderClick = {},
+      onAudioSeriesClick = {},
       onFindFreeBooksClick = {},
       onShowHiddenBooksChange = {},
       onGroupingChange = {},
@@ -556,6 +560,7 @@ internal class BookOverviewPreviewParameterProvider :
   override val values =
     sequenceOf(
       library,
+      library.copy(showAudioSeries = true),
       library.copy(layoutMode = BookOverviewLayoutMode.Grid, showSurveyCard = true),
       BookOverviewViewState.Loading.copy(
         isLoading = false,

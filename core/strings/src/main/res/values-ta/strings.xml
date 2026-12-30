@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">உங்கள் மூலங்கள்</string>
+    <string name="audio_series.title">ஒலித் தொடர்கள்</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d புத்தகம் பதிவிறக்கப்படுகிறது</item>
         <item quantity="other">%d புத்தகங்கள் பதிவிறக்கப்படுகின்றன</item>

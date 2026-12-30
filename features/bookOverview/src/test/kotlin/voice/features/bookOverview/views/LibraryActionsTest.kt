@@ -80,6 +80,7 @@ class LibraryActionsTest {
           onSupportCardDismiss = {},
           onShowFoldersClick = {},
           onChooseFolderClick = {},
+          onAudioSeriesClick = {},
           onFindFreeBooksClick = { clicks++ },
           onHiddenBooksClick = {},
           onSelectionToggle = {},

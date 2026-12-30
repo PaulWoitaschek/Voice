@@ -54,12 +54,12 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.freebooks.FreeBookLanguage
+import voice.core.freebooks.RssSource
 import voice.core.strings.R as StringsR
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
 import voice.navigation.Destination
 import voice.navigation.NavEntryProvider
-import voice.navigation.Origin
 
 @BindingContainer
 @ContributesTo(AppScope::class)
@@ -70,22 +70,25 @@ object FreeBooksProvider {
   fun freeBooksNavEntryProvider(): NavEntryProvider<*> =
     NavEntryProvider<Destination.FreeBooks> { key ->
       NavEntry(key) {
-        FreeBooksScreen(origin = key.origin)
+        FreeBooksScreen(key)
       }
     }
 }
 
 @Composable
-fun FreeBooksScreen(origin: Origin) {
+private fun FreeBooksScreen(destination: Destination.FreeBooks) {
   val viewModel =
-    retain(origin.name) {
-      rootGraphAs<FreeBooksViewModel.Factory.Provider>().freeBooksViewModelFactory.create(origin)
+    retain(destination) {
+      rootGraphAs<FreeBooksViewModel.Factory.Provider>()
+        .freeBooksViewModelFactory
+        .create(destination)
     }
   LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onStop() } }
   FreeBooks(
     viewState = viewModel.viewState(),
     query = viewModel.query,
     onBack = viewModel::onBack,
+    onFeedClick = viewModel::onFeedClick,
     onLanguageSelect = viewModel::onLanguageSelect,
     onBookClick = viewModel::onBookClick,
     onRetry = viewModel::onRetry,
@@ -101,6 +104,7 @@ internal fun FreeBooks(
   viewState: FreeBooksViewState,
   query: TextFieldState,
   onBack: () -> Unit,
+  onFeedClick: (String?) -> Unit,
   onLanguageSelect: (FreeBookLanguage) -> Unit,
   onBookClick: (String) -> Unit,
   onRetry: () -> Unit,
@@ -116,7 +120,15 @@ internal fun FreeBooks(
     modifier = modifier,
     topBar = {
       TopAppBar(
-        title = { Text(stringResource(StringsR.string.free_books_title)) },
+        title = {
+          Text(
+            stringResource(
+              if (viewState.sources == null && viewState.content != null)
+                StringsR.string.free_books_title
+              else StringsR.string.audio_series_title,
+            ),
+          )
+        },
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(
@@ -138,29 +150,21 @@ internal fun FreeBooks(
           end = contentPadding.calculateEndPadding(layoutDirection),
         ),
     ) {
-      Row(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        FreeBooksSearchField(
+      val catalogHeader: @Composable () -> Unit = {
+        CatalogHeader(
           query = query,
+          language = viewState.language,
           onSearch = { keyboard?.hide() },
-          modifier = Modifier.weight(1F),
+          onLanguageClick = { showLanguages = true },
+          withSources = viewState.sources != null,
         )
-        val language = viewState.language
-        if (language != null) {
-          Spacer(Modifier.width(8.dp))
-          LanguageChip(language = language, onClick = { showLanguages = true })
-        }
       }
-      Text(
-        text = stringResource(StringsR.string.free_books_series_subtitle),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-      )
+      if (viewState.sources == null && viewState.content != null) catalogHeader()
       FreeBooksContent(
         content = viewState.content,
+        sources = viewState.sources,
+        onFeedClick = onFeedClick,
+        catalogHeader = catalogHeader,
         onBookClick = { identifier ->
           keyboard?.hide()
           onBookClick(identifier)
@@ -185,6 +189,41 @@ internal fun FreeBooks(
       onSampleClick = onSampleClick,
       onRetry = onDetailRetry,
       onDismiss = onSheetDismiss,
+    )
+  }
+}
+
+@Composable
+private fun CatalogHeader(
+  query: TextFieldState,
+  language: FreeBookLanguage?,
+  onSearch: () -> Unit,
+  onLanguageClick: () -> Unit,
+  withSources: Boolean,
+) {
+  Column(Modifier.padding(horizontal = if (withSources) 0.dp else 16.dp)) {
+    if (withSources) {
+      Text(
+        stringResource(StringsR.string.free_books_title),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(vertical = 8.dp),
+      )
+    }
+    Row(
+      modifier = Modifier.padding(vertical = 4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.weight(1F))
+      if (language != null) {
+        Spacer(Modifier.width(8.dp))
+        LanguageChip(language = language, onClick = onLanguageClick)
+      }
+    }
+    Text(
+      text = stringResource(StringsR.string.free_books_series_subtitle),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(vertical = 8.dp),
     )
   }
 }
@@ -276,17 +315,19 @@ private val previewBooks =
     }
 
 @Composable
-private fun FreeBooksPreview(content: FreeBooksContent) {
+private fun FreeBooksPreview(content: FreeBooksContent?, sources: List<RssSource>? = null) {
   VoiceTheme {
     FreeBooks(
       viewState =
         FreeBooksViewState(
           language = FreeBookLanguage.English,
           content = content,
+          sources = sources,
           sheet = null,
         ),
       query = TextFieldState(),
       onBack = {},
+      onFeedClick = {},
       onLanguageSelect = {},
       onBookClick = {},
       onRetry = {},
@@ -296,6 +337,16 @@ private fun FreeBooksPreview(content: FreeBooksContent) {
       onSheetDismiss = {},
     )
   }
+}
+
+@Composable
+@PreviewLightDark
+@Preview(fontScale = 2F, name = "large text")
+private fun AudioSeriesPreview() {
+  FreeBooksPreview(
+    FreeBooksContent.Books(previewBooks),
+    listOf(RssSource("first", "MausHörspiel lang", "WDR", 2)),
+  )
 }
 
 @Composable

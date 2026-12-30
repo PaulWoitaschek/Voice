@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Je bronnen</string>
+    <string name="audio_series.title">Luisterseries</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d boek wordt gedownload</item>
         <item quantity="other">%d boeken worden gedownload</item>

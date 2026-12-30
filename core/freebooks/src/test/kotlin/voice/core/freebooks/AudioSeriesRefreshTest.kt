@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -701,6 +702,11 @@ class AudioSeriesRefreshTest {
     val feed = stories(4)
     val first = addSeries(feed)
     assertEquals(mapOf(first.rssFeedId!! to feed.title), library.rssSources.first())
+    assertEquals(
+      listOf(RssSource(first.rssFeedId!!, "Stories", "Publisher", 2)),
+      library.savedFeeds.first(),
+    )
+    assertEquals("Stories", library.moreFromFeed(contentRepo.get(first)!!).first())
     assertTrue(library.ids.first().isEmpty())
     assertFalse(library.hasBooks.first())
     assertFalse(library.isFirstFreeBook(first))
@@ -715,6 +721,13 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
+  fun `a feed that contains just this book has no further episodes`() = runTest {
+    val book = addSeries(stories(1))
+    assertNull(library.moreFromFeed(contentRepo.get(book)!!).first())
+    assertEquals(1, library.savedFeeds.first().single().bookCount)
+  }
+
+  @Test
   fun `the same link opens an existing book and different links with the same title stay separate`() =
     runTest {
       val feed = stories(2)
@@ -725,6 +738,7 @@ class AudioSeriesRefreshTest {
       val second = addSeries(other)
       assertNotEquals(first.rssFeedId, second.rssFeedId)
       assertEquals(2, library.rssSources.first().size)
+      assertEquals(listOf(2, 2), library.savedFeeds.first().map { it.bookCount })
       assertEquals(4, contentRepo.all().size)
       assertEquals(4, chapters.size)
     }

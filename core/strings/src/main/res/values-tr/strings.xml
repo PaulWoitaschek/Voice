@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Kaynaklarınız</string>
+    <string name="audio_series.title">Sesli diziler</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d kitap indiriliyor</item>
         <item quantity="other">%d kitap indiriliyor</item>

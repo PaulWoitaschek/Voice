@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Вашите извори</string>
+    <string name="audio_series.title">Аудио серии</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Се презема %d книга</item>
         <item quantity="other">Се преземаат %d книги</item>

@@ -53,6 +53,7 @@ internal fun BookPlayView(
   onJumpBack: (id: Long) -> Unit,
   onJumpBackExpire: (id: Long) -> Unit,
   onUpNextClick: (BookId) -> Unit,
+  onMoreFromFeedClick: () -> Unit,
   onTimesChange: ((PlayerTimes) -> PlayerTimes) -> Unit,
   snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -114,6 +115,7 @@ internal fun BookPlayView(
             onJumpBack = onJumpBack,
             onJumpBackExpire = onJumpBackExpire,
             onUpNextClick = onUpNextClick,
+            onMoreFromFeedClick = onMoreFromFeedClick,
             onTimesChange = onTimesChange,
           )
         }
@@ -151,6 +153,7 @@ private fun BookPlayPreview(
         onJumpBack = {},
         onJumpBackExpire = {},
         onUpNextClick = {},
+        onMoreFromFeedClick = {},
         onTimesChange = {},
       )
     }
@@ -216,7 +219,7 @@ private class BookPlayViewStatePreviewProvider : PreviewParameterProvider<BookPl
         chapterNumber = initial.chapterCount,
         bookPlayedTime = initial.bookDuration,
         jumpBack = null,
-        upNext =
+        endAction =
           BookPlayViewState.UpNextViewState(
             id = BookId("next"),
             title = "Interference",
@@ -224,6 +227,12 @@ private class BookPlayViewStatePreviewProvider : PreviewParameterProvider<BookPl
             cover = null,
             unavailable = false,
           ),
+      ),
+    )
+    yield(
+      initial.copy(
+        playing = false,
+        endAction = BookPlayViewState.MoreFromFeed("MausHörspiel lang"),
       ),
     )
   }

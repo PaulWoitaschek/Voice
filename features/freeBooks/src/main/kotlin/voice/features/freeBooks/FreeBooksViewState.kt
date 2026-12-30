@@ -3,12 +3,14 @@ package voice.features.freeBooks
 import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 import voice.core.freebooks.FreeBookLanguage
+import voice.core.freebooks.RssSource
 
 @Immutable
 internal data class FreeBooksViewState(
   val language: FreeBookLanguage?,
-  val content: FreeBooksContent,
+  val content: FreeBooksContent?,
   val sheet: FreeBookSheetViewState?,
+  val sources: List<RssSource>?,
 )
 
 @Immutable

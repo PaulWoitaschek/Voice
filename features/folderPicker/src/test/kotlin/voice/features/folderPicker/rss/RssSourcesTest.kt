@@ -32,7 +32,7 @@ class RssSourcesTest {
   private val library = mockk<RssLibrary>()
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val id = audioSeriesId("rss/source/one")
-  private val source = RssSource("source", "Radio", "WDR")
+  private val source = RssSource("source", "Radio", "WDR", 1)
   private val link = "https://example.org/stories"
   private val feed =
     RssFeed(

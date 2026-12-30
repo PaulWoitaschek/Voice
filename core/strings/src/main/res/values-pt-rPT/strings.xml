@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">As suas fontes</string>
+    <string name="audio_series.title">Séries áudio</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">A transferir %d livro</item>
         <item quantity="many">A transferir %d livros</item>

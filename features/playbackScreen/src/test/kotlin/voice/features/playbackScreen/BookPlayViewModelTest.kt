@@ -47,6 +47,7 @@ import voice.core.data.ListeningEvent
 import voice.core.data.MarkData
 import voice.core.data.repo.BookmarkRepo
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LastPlaybackSpeedStore
@@ -70,6 +71,7 @@ import voice.core.store.Store
 import voice.features.playbackScreen.batteryOptimization.BatteryOptimization
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class BookPlayViewModelTest {
 
@@ -878,6 +880,56 @@ class BookPlayViewModelTest {
   }
 
   @Test
+  fun `a finished story can open the feed without playing anything`() = scope.runTest {
+    val story = book(id = BookId("podcast://series/rss/feed/story"))
+    val bookFlow = MutableStateFlow(story)
+    val navigator = mockk<Navigator>(relaxUnitFun = true)
+    val enabled = MemoryFeatureFlag(true)
+    val model =
+      viewModel(book = story, bookFlow = bookFlow, navigator = navigator, rssEnabled = enabled)
+
+    backgroundScope
+      .launchStartedMolecule { model.viewState() }
+      .test {
+        runCurrent()
+        assertNull(expectMostRecentItem()!!.endAction)
+
+        bookFlow.value = story.completed()
+        runCurrent()
+        assertEquals(BookPlayViewState.MoreFromFeed("Radio"), expectMostRecentItem()!!.endAction)
+        model.onMoreFromFeedClick()
+
+        enabled.value = false
+        runCurrent()
+        assertNull(expectMostRecentItem()!!.endAction)
+        model.onMoreFromFeedClick()
+      }
+    verify(exactly = 1) {
+      navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "feed"))
+    }
+    verify(exactly = 0) { player.playBook(any()) }
+  }
+
+  @Test
+  fun `the next saved season takes priority over browsing its feed`() = scope.runTest {
+    val first =
+      book(id = BookId("podcast://series/rss/feed/one"), series = "Saga", part = "1").completed()
+    val second =
+      book(id = BookId("podcast://series/rss/feed/two"), series = "Saga", part = "2").notStarted()
+    val model =
+      viewModel(book = first, library = listOf(first, second), rssEnabled = MemoryFeatureFlag(true))
+    backgroundScope
+      .launchStartedMolecule { model.viewState() }
+      .test {
+        runCurrent()
+        assertEquals(
+          second.id,
+          assertIs<BookPlayViewState.UpNextViewState>(expectMostRecentItem()!!.endAction).id,
+        )
+      }
+  }
+
+  @Test
   fun `book 2 of 3 ends and the player shows up next with book 3`() = scope.runTest {
     val second = book(series = "Saga", part = "2")
     val third = book(name = "Interference", series = "Saga", part = "3").notStarted()
@@ -890,7 +942,7 @@ class BookPlayViewModelTest {
       }
       .test {
         assertEquals(expected = null, actual = awaitItem())
-        assertNull(awaitItem()!!.upNext)
+        assertNull(awaitItem()!!.endAction)
 
         bookFlow.value = second.completed()
         runCurrent()
@@ -904,7 +956,7 @@ class BookPlayViewModelTest {
               cover = null,
               unavailable = false,
             ),
-          actual = expectMostRecentItem()!!.upNext,
+          actual = expectMostRecentItem()!!.endAction,
         )
       }
   }
@@ -925,12 +977,12 @@ class BookPlayViewModelTest {
       }
       .test {
         runCurrent()
-        assertNull(expectMostRecentItem()!!.upNext)
+        assertNull(expectMostRecentItem()!!.endAction)
 
         playStateFlow.value = PlayStateManager.PlayState.Paused
         runCurrent()
 
-        assertNull(expectMostRecentItem()!!.upNext)
+        assertNull(expectMostRecentItem()!!.endAction)
       }
   }
 
@@ -973,7 +1025,11 @@ class BookPlayViewModelTest {
       }
       .test {
         runCurrent()
-        assertEquals(expected = third.id, actual = expectMostRecentItem()!!.upNext?.id)
+        assertEquals(
+          expected = third.id,
+          actual =
+            assertIs<BookPlayViewState.UpNextViewState>(expectMostRecentItem()!!.endAction).id,
+        )
       }
     viewModel.onUpNextClick(third.id)
     runCurrent()
@@ -1001,7 +1057,11 @@ class BookPlayViewModelTest {
         }
         .test {
           runCurrent()
-          assertEquals(expected = third.id, actual = expectMostRecentItem()!!.upNext?.id)
+          assertEquals(
+            expected = third.id,
+            actual =
+              assertIs<BookPlayViewState.UpNextViewState>(expectMostRecentItem()!!.endAction).id,
+          )
         }
 
       viewModel.onUpNextClick(third.id)
@@ -1031,7 +1091,7 @@ class BookPlayViewModelTest {
       }
       .test {
         runCurrent()
-        assertNull(expectMostRecentItem()!!.upNext)
+        assertNull(expectMostRecentItem()!!.endAction)
       }
   }
 
@@ -1053,13 +1113,19 @@ class BookPlayViewModelTest {
         }
         .test {
           runCurrent()
-          assertEquals(expected = true, actual = expectMostRecentItem()!!.upNext?.unavailable)
+          assertEquals(
+            expected = true,
+            actual =
+              assertIs<BookPlayViewState.UpNextViewState>(expectMostRecentItem()!!.endAction)
+                .unavailable,
+          )
         }
     }
 
   private fun viewModel(
     book: Book = this.book,
     kioskMode: Boolean = false,
+    rssEnabled: MemoryFeatureFlag<Boolean> = MemoryFeatureFlag(false),
     livePlaybackFlow: MutableStateFlow<LivePlaybackState?> = MutableStateFlow(null),
     playStateFlow: MutableStateFlow<PlayStateManager.PlayState> =
       MutableStateFlow(PlayStateManager.PlayState.Paused),
@@ -1098,6 +1164,8 @@ class BookPlayViewModelTest {
       seekTimeStore = SeekTimeStore(Store(20.seconds)),
       bookId = book.id,
       audioSeriesRefresh = mockk(relaxUnitFun = true),
+      freeBookLibrary = mockk { every { moreFromFeed(any()) } returns flowOf("Radio") },
+      rssFeeds = RssFeedsFeatureFlag(rssEnabled),
       dispatcherProvider =
         DispatcherProvider(
           main = scope.coroutineContext,

@@ -5,10 +5,12 @@ package voice.features.bookOverview.views
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -25,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -87,6 +90,7 @@ internal fun Library(
   onSupportCardDismiss: () -> Unit,
   onShowFoldersClick: () -> Unit,
   onChooseFolderClick: () -> Unit,
+  onAudioSeriesClick: () -> Unit,
   onFindFreeBooksClick: () -> Unit,
   onHiddenBooksClick: () -> Unit,
   onSelectionToggle: (List<BookId>) -> Unit,
@@ -147,6 +151,8 @@ internal fun Library(
             inProgressCount = viewState.inProgressCount,
             listenedThisWeek = viewState.listenedThisWeek,
             onListeningClick = onListeningClick,
+            onAudioSeriesClick =
+              onAudioSeriesClick.takeIf { viewState.showAudioSeries && selection == null },
             modifier =
               Modifier.entrance(entrance, greetingIndex)
                 .padding(top = 16.dp, bottom = 20.dp, start = 4.dp),
@@ -377,6 +383,7 @@ internal fun LibraryGreeting(
   inProgressCount: Int,
   listenedThisWeek: Duration?,
   onListeningClick: () -> Unit,
+  onAudioSeriesClick: (() -> Unit)?,
   modifier: Modifier = Modifier,
 ) {
   val greeting = remember {
@@ -388,10 +395,32 @@ internal fun LibraryGreeting(
     }
   }
   Column(modifier = modifier) {
-    Text(
-      text = stringResource(greeting),
-      style = MaterialTheme.typography.displaySmallEmphasized,
-    )
+    FlowRow(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = stringResource(greeting),
+        style = MaterialTheme.typography.displaySmallEmphasized,
+        modifier = Modifier.padding(end = if (onAudioSeriesClick == null) 0.dp else 8.dp),
+      )
+      if (onAudioSeriesClick != null) {
+        FilledTonalButton(
+          onClick = onAudioSeriesClick,
+          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+          shapes = ButtonDefaults.shapes(),
+        ) {
+          Icon(
+            painterResource(UiR.drawable.ic_headphones),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+          )
+          Spacer(Modifier.width(8.dp))
+          Text(stringResource(R.string.audio_series_title))
+        }
+      }
+    }
     val inProgress =
       if (inProgressCount > 0) {
         pluralStringResource(R.plurals.library_header_in_progress, inProgressCount, inProgressCount)

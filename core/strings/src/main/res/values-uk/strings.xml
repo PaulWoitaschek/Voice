@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Ваші джерела</string>
+    <string name="audio_series.title">Аудіосеріали</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Завантажується %d книга</item>
         <item quantity="few">Завантажуються %d книги</item>

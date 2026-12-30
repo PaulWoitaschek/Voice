@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Omat lähteet</string>
+    <string name="audio_series.title">Kuunnelmasarjat</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Ladataan %d kirja</item>
         <item quantity="other">Ladataan %d kirjaa</item>

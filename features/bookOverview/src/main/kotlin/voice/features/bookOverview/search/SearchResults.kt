@@ -70,15 +70,17 @@ internal fun SearchResults(
     contentPadding = contentPadding,
     verticalArrangement = Arrangement.spacedBy(2.dp),
   ) {
-    item(key = viewState.topResult.id.value, contentType = "topResult") {
-      TopResult(
-        result = viewState.topResult,
-        playing = viewState.topResultPlaying,
-        onClick = { listener.onBookClick(viewState.topResult.id) },
-        onLongClick = { listener.onBookLongClick(viewState.topResult.id) },
-        onPlayClick = { listener.onPlayClick(viewState.topResult.id) },
-        modifier = Modifier.animateItem().padding(bottom = 10.dp),
-      )
+    viewState.topResult?.let { top ->
+      item(key = top.id.value, contentType = "topResult") {
+        TopResult(
+          result = top,
+          playing = viewState.topResultPlaying,
+          onClick = { listener.onBookClick(top.id) },
+          onLongClick = { listener.onBookLongClick(top.id) },
+          onPlayClick = { listener.onPlayClick(top.id) },
+          modifier = Modifier.animateItem().padding(bottom = 10.dp),
+        )
+      }
     }
     itemsIndexed(
       items = viewState.groups,
@@ -86,12 +88,49 @@ internal fun SearchResults(
       contentType = { _, _ -> "group" },
     ) { index, group ->
       val last = index == viewState.groups.lastIndex
-      GroupRow(
-        group = group,
+      BrowseRow(
+        name = group.name,
+        summary = groupSummary(group),
         shape = segmentedShape(index, viewState.groups.size),
         onClick = { listener.onGroupClick(group) },
         modifier = Modifier.animateItem().padding(bottom = if (last) 10.dp else 0.dp),
-      )
+      ) {
+        when (group.kind) {
+          SearchGroupViewState.Kind.Author ->
+            AuthorCovers(
+              covers = group.covers,
+              modifier = Modifier.size(56.dp).authorSharedBoundsModifier(group.key),
+            )
+          SearchGroupViewState.Kind.Series ->
+            SeriesCover(
+              seriesKey = group.key,
+              covers = group.covers,
+              modifier = Modifier.size(56.dp),
+              gapColor = MaterialTheme.colorScheme.surfaceBright,
+            )
+        }
+      }
+    }
+    itemsIndexed(
+      items = viewState.sources,
+      key = { _, source -> "rss-${source.id}" },
+      contentType = { _, _ -> "source" },
+    ) { index, source ->
+      val last = index == viewState.sources.lastIndex
+      BrowseRow(
+        name = source.name,
+        summary = stringResource(StringsR.string.rss_source),
+        shape = segmentedShape(index, viewState.sources.size),
+        onClick = { listener.onSourceClick(source.id) },
+        modifier = Modifier.animateItem().padding(bottom = if (last) 10.dp else 0.dp),
+      ) {
+        Icon(
+          painter = painterResource(UiR.drawable.ic_rss_feed),
+          contentDescription = null,
+          modifier = Modifier.size(56.dp).padding(14.dp),
+          tint = MaterialTheme.colorScheme.primary,
+        )
+      }
     }
     itemsIndexed(
       items = viewState.otherResults,
@@ -110,11 +149,13 @@ internal fun SearchResults(
 }
 
 @Composable
-private fun GroupRow(
-  group: SearchGroupViewState,
+private fun BrowseRow(
+  name: String,
+  summary: String,
   shape: Shape,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  leadingContent: @Composable () -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
   Surface(
@@ -127,30 +168,17 @@ private fun GroupRow(
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      when (group.kind) {
-        SearchGroupViewState.Kind.Author ->
-          AuthorCovers(
-            covers = group.covers,
-            modifier = Modifier.size(56.dp).authorSharedBoundsModifier(group.key),
-          )
-        SearchGroupViewState.Kind.Series ->
-          SeriesCover(
-            seriesKey = group.key,
-            covers = group.covers,
-            modifier = Modifier.size(56.dp),
-            gapColor = colors.surfaceBright,
-          )
-      }
+      leadingContent()
       Spacer(Modifier.width(16.dp))
       Column(Modifier.weight(1F)) {
         Text(
-          text = group.name,
+          text = name,
           style = MaterialTheme.typography.titleMediumEmphasized.bookText(),
           maxLines = 2,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
-          text = groupSummary(group),
+          text = summary,
           style = MaterialTheme.typography.bodyMedium,
           color = colors.onSurfaceVariant,
           maxLines = 2,
@@ -475,6 +503,7 @@ private fun SearchResultsPreview() {
                   covers = listOf(null, null),
                 ),
               ),
+            sources = listOf(SearchSourceViewState("king", "Stories of Kings")),
             otherResults =
               listOf(
                 result(

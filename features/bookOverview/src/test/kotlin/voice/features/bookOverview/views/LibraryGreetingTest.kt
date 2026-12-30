@@ -79,9 +79,21 @@ class LibraryGreetingTest {
     compose.onNodeWithText("2 books in progress").assertHasNoClickAction()
   }
 
+  @Test
+  fun `the audio series button opens sources and leaves the listening statistics alone`() {
+    var opened = false
+    setContent(1, Duration.ZERO, onAudioSeriesClick = { opened = true })
+
+    compose.onNodeWithText("Audio series").performClick()
+
+    assertEquals(true, opened)
+    assertEquals(0, clicks)
+  }
+
   private fun setContent(
     inProgressCount: Int,
     listenedThisWeek: Duration?,
+    onAudioSeriesClick: (() -> Unit)? = null,
   ) {
     compose.setContent {
       VoiceTheme {
@@ -89,6 +101,7 @@ class LibraryGreetingTest {
           inProgressCount = inProgressCount,
           listenedThisWeek = listenedThisWeek,
           onListeningClick = { clicks++ },
+          onAudioSeriesClick = onAudioSeriesClick,
         )
       }
     }

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Οι πηγές σας</string>
+    <string name="audio_series.title">Ηχητικές σειρές</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Λήψη %d βιβλίου</item>
         <item quantity="other">Λήψη %d βιβλίων</item>

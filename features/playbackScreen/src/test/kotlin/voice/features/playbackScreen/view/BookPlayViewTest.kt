@@ -78,7 +78,7 @@ class BookPlayViewTest {
     setPlayer({ window }, { fontScale }, { state })
 
     val shownWithoutCard = mutableMapOf<Pair<DpSize, Float>, Int>()
-    listOf(viewState, viewState.copy(upNext = upNext)).forEach { shownState ->
+    listOf(viewState, viewState.copy(endAction = upNext)).forEach { shownState ->
       listOf(1F, 2F).forEach { scale ->
         listOf(
             DpSize(412.dp, 915.dp),
@@ -106,7 +106,7 @@ class BookPlayViewTest {
                 it.text == upNext.title
               }
             }
-            if (shownState.upNext == null) {
+            if (shownState.endAction == null) {
               shownWithoutCard[size to scale] = shown.size
             } else if (!cardShown) {
               assertEquals(shownWithoutCard[size to scale], shown.size, "$size at ${scale}x")
@@ -122,7 +122,7 @@ class BookPlayViewTest {
                     .onNodeWithContentDescription(context.getString(transport))
                     .fetchSemanticsNode()
                     .id
-                assertTrue(shown.any { it.id == id }, "$size at ${scale}x, ${shownState.upNext}")
+                assertTrue(shown.any { it.id == id }, "$size at ${scale}x, ${shownState.endAction}")
               }
             shown.forEach { node ->
               val coordinates = node.layoutInfo.coordinates
@@ -137,11 +137,28 @@ class BookPlayViewTest {
                   bounds.right <= windowBounds.right &&
                   bounds.top >= windowBounds.top &&
                   bounds.bottom <= windowBounds.bottom
-              assertTrue(inside, "$size at ${scale}x, ${shownState.upNext}: ${node.config}")
+              assertTrue(inside, "$size at ${scale}x, ${shownState.endAction}: ${node.config}")
             }
           }
       }
     }
+  }
+
+  @Test
+  fun `a finished story offers the source in place of the next book`() {
+    var opened = false
+    compose.mainClock.autoAdvance = false
+    setPlayer(
+      window = { DpSize(412.dp, 915.dp) },
+      fontScale = { 1F },
+      state = { viewState.copy(endAction = BookPlayViewState.MoreFromFeed("Radio")) },
+      onMoreFromFeedClick = { opened = true },
+    )
+
+    compose.mainClock.advanceTimeBy(2_000)
+    compose.onNodeWithText("More from Radio").assertIsDisplayed().performClick()
+
+    assertEquals(true, opened)
   }
 
   @Test
@@ -151,7 +168,7 @@ class BookPlayViewTest {
     setPlayer(
       window = { DpSize(412.dp, 915.dp) },
       fontScale = { 1F },
-      state = { viewState.copy(upNext = upNext) },
+      state = { viewState.copy(endAction = upNext) },
       onUpNextClick = { opened = it },
     )
     compose.mainClock.advanceTimeBy(2_000)
@@ -167,7 +184,7 @@ class BookPlayViewTest {
     compose.mainClock.autoAdvance = false
     setPlayer({ DpSize(384.dp, 300.dp) }, { 2F }, { state })
 
-    listOf(viewState.copy(upNext = upNext), viewState).forEach { next ->
+    listOf(viewState.copy(endAction = upNext), viewState).forEach { next ->
       compose.mainClock.advanceTimeBy(2_000)
       state = next
       repeat(30) {
@@ -385,6 +402,7 @@ class BookPlayViewTest {
     fontScale: () -> Float,
     state: () -> BookPlayViewState,
     onUpNextClick: (BookId) -> Unit = {},
+    onMoreFromFeedClick: () -> Unit = {},
   ) {
     compose.setContent {
       CompositionLocalProvider(
@@ -392,7 +410,7 @@ class BookPlayViewTest {
       ) {
         VoiceTheme {
           Box(Modifier.requiredSize(window()).testTag(WINDOW)) {
-            Player(state(), onUpNextClick)
+            Player(state(), onUpNextClick, onMoreFromFeedClick)
           }
         }
       }
@@ -400,7 +418,11 @@ class BookPlayViewTest {
   }
 
   @Composable
-  private fun Player(state: BookPlayViewState, onUpNextClick: (BookId) -> Unit) {
+  private fun Player(
+    state: BookPlayViewState,
+    onUpNextClick: (BookId) -> Unit,
+    onMoreFromFeedClick: () -> Unit,
+  ) {
     var times by remember { mutableStateOf(state.times) }
     BookPlayView(
       viewState = state.copy(times = times),
@@ -424,6 +446,7 @@ class BookPlayViewTest {
       onJumpBack = {},
       onJumpBackExpire = {},
       onUpNextClick = onUpNextClick,
+      onMoreFromFeedClick = onMoreFromFeedClick,
       onTimesChange = { times = it(times) },
     )
   }

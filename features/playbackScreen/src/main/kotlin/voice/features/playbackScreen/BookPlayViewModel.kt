@@ -43,8 +43,11 @@ import voice.core.data.markForPosition
 import voice.core.data.nextInSeries
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.BookmarkRepo
+import voice.core.data.rssFeedId
 import voice.core.data.seriesLine
 import voice.core.freebooks.AudioSeriesRefresh
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
@@ -67,6 +70,7 @@ import voice.core.ui.formatTime
 import voice.features.playbackScreen.batteryOptimization.BatteryOptimization
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @AssistedInject
 class BookPlayViewModel(
@@ -90,6 +94,8 @@ class BookPlayViewModel(
   private val playerTimesStore: PlayerTimesStore,
   private val analytics: Analytics,
   private val audioSeriesRefresh: AudioSeriesRefresh,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val rssFeeds: RssFeedsFeatureFlag,
   @Assisted private val bookId: BookId,
 ) {
 
@@ -169,20 +175,6 @@ class BookPlayViewModel(
     }
       .collectAsState(initial = emptySet())
       .value
-    val nextBook =
-      if (book.category == BookCategory.FINISHED && !showsPauseButton) {
-        remember {
-            bookRepository
-              .flow()
-              .map { books -> books.find { it.id == bookId }?.let(books::nextInSeries) }
-              .flowOn(dispatcherProvider.io)
-          }
-          .collectAsState(initial = null)
-          .value
-          ?.takeIf { managerPlayState != PlayStateManager.PlayState.Playing(it.id) }
-      } else {
-        null
-      }
     return BookPlayViewState(
       sleepTimerState = sleepTime.toViewState(),
       playing = showsPauseButton,
@@ -206,18 +198,46 @@ class BookPlayViewModel(
       skipAmount = skipAmount,
       jumpBack = lastJump?.let { jumpBackViewState(book, it, chapterNumber) },
       unavailable = book.id in unavailableBooks,
-      upNext =
-        nextBook?.let { next ->
-          BookPlayViewState.UpNextViewState(
-            id = next.id,
-            title = next.name,
-            series = next.seriesLine,
-            cover = next.coverUrl,
-            unavailable = next.id in unavailableBooks,
-          )
-        },
+      endAction =
+        if (book.category == BookCategory.FINISHED && !showsPauseButton) {
+          endAction(book, managerPlayState, unavailableBooks)
+        } else null,
       times = times,
     )
+  }
+
+  @Composable
+  private fun endAction(
+    book: Book,
+    playState: PlayStateManager.PlayState,
+    unavailableBooks: Set<BookId>,
+  ): BookPlayViewState.EndAction? {
+    val next = remember {
+      bookRepository
+        .flow()
+        .map { books -> books.find { it.id == bookId }?.let(books::nextInSeries) }
+        .flowOn(dispatcherProvider.io)
+    }
+      .collectAsState(initial = null)
+      .value
+    if (next != null) {
+      if (playState == PlayStateManager.PlayState.Playing(next.id)) return null
+      return BookPlayViewState.UpNextViewState(
+        id = next.id,
+        title = next.name,
+        series = next.seriesLine,
+        cover = next.coverUrl,
+        unavailable = next.id in unavailableBooks,
+      )
+    }
+    if (bookId.rssFeedId == null) return null
+    val enabled = remember { rssFeeds.flow }.collectAsState(initial = null).value
+    if (enabled?.value != true) return null
+    val title =
+      remember(book.content.chapters) { freeBookLibrary.moreFromFeed(book.content) }
+        .collectAsState(initial = null)
+        .value
+    return title?.let { BookPlayViewState.MoreFromFeed(it) }
   }
 
   private fun jumpBackViewState(
@@ -360,6 +380,11 @@ class BookPlayViewModel(
 
   fun rewind() {
     player.rewind(bookId)
+  }
+
+  fun onMoreFromFeedClick() {
+    val sourceId = bookId.rssFeedId ?: return
+    if (rssFeeds.get()) navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = sourceId))
   }
 
   fun onUpNextClick(id: BookId) {

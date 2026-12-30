@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import voice.core.audiobookshelf.ServerDownloads
 import voice.core.data.BookCategory
@@ -56,16 +57,34 @@ class FreeBookLibrary(
 
   val hasBooks: Flow<Boolean> = ids.map { it.isNotEmpty() }.distinctUntilChanged()
 
-  val rssSources: Flow<Map<String, String>> =
+  val savedFeeds: Flow<List<RssSource>> =
     combine(contentRepo.flow(), seriesStore.data) { contents, stored ->
-        buildMap {
-          for (book in contents) {
-            val feed = book.id.rssFeedId ?: continue
-            if (book.isActive) stored["rss/$feed"]?.rss?.let { put(feed, it.title) }
+        contents
+          .asSequence()
+          .filter { it.isActive }
+          .mapNotNull { it.id.rssFeedId }
+          .groupingBy { it }
+          .eachCount()
+          .mapNotNull { (id, count) ->
+            val feed = stored["rss/$id"]?.rss ?: return@mapNotNull null
+            RssSource(id, feed.title, feed.author, count)
           }
-        }
+          .sortedBy { it.title.lowercase() }
       }
       .distinctUntilChanged()
+
+  val rssSources: Flow<Map<String, String>> =
+    savedFeeds.map { feeds -> feeds.associate { it.id to it.title } }.distinctUntilChanged()
+
+  fun moreFromFeed(book: BookContent): Flow<String?> {
+    val id = book.id.rssFeedId ?: return flowOf(null)
+    val chapters = book.chapters.mapTo(mutableSetOf()) { it.value }
+    return seriesStore.data
+      .map { stored ->
+        stored["rss/$id"]?.rss?.takeIf { feed -> feed.episodes.any { it.url !in chapters } }?.title
+      }
+      .distinctUntilChanged()
+  }
 
   internal suspend fun rssBook(id: BookId) = bookRepository.get(id)
 

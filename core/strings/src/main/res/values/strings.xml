@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation" tools:locale="en">
+    <!-- Heading above the feeds from which the listener added books. -->
+    <string name="audio_series.sources">Your sources</string>
+    <!-- Library button and screen title for saved feeds, new links and available audio series. -->
+    <string name="audio_series.title">Audio series</string>
     <!-- Title of the download notification while several server books download. The notification of a single book shows its title instead. -->
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Downloading %d book</item>

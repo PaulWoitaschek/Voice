@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">منابع شما</string>
+    <string name="audio_series.title">سریال‌های صوتی</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">در حال دانلود %d کتاب</item>
         <item quantity="other">در حال دانلود %d کتاب</item>

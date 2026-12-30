@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">追加した配信元</string>
+    <string name="audio_series.title">音声シリーズ</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="other">%d 冊をダウンロード中</item>
     </plurals>

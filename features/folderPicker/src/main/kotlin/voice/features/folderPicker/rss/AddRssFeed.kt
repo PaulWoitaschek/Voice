@@ -291,8 +291,8 @@ private fun SourceListPreview() {
   VoiceTheme {
     SourceList(
       listOf(
-        RssSource("1", "MausHörspiel lang", "WDR"),
-        RssSource("2", "Jane Eyre", "Charlotte Brontë"),
+        RssSource("1", "MausHörspiel lang", "WDR", 2),
+        RssSource("2", "Jane Eyre", "Charlotte Brontë", 1),
       ),
       {},
       {},

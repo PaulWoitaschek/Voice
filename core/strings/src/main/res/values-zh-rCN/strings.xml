@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">您的来源</string>
+    <string name="audio_series.title">音频剧集</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="other">正在下载 %d 本书</item>
     </plurals>

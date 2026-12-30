@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation" tools:locale="pl">
+    <string name="audio_series.sources">Twoje źródła</string>
+    <string name="audio_series.title">Seriale audio</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Pobieranie %d książki</item>
         <item quantity="few">Pobieranie %d książek</item>

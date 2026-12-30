@@ -23,6 +23,7 @@ import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
 import voice.core.data.audioSeriesId
+import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.freebooks.AudioSeriesCatalog
 import voice.core.freebooks.FreeBook
 import voice.core.freebooks.FreeBookChapter
@@ -30,6 +31,9 @@ import voice.core.freebooks.FreeBookDetail
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.FreeBooksExperiment
+import voice.core.freebooks.RssFeedsFeatureFlag
+import voice.core.freebooks.RssSource
 import voice.core.store.Store
 import voice.navigation.Destination
 import voice.navigation.Navigator
@@ -82,9 +86,13 @@ class FreeBooksViewModelTest {
       coEvery { detail(wolf) } returns wolfDetail
     }
   private val inLibrary = MutableStateFlow(emptySet<BookId>())
+  private val rssFeeds = MemoryFeatureFlag(true)
+  private val saved = MutableStateFlow(listOf(RssSource("first", "Radio", "WDR", 2)))
+  private val inTest = MutableStateFlow(false)
   private val library =
     mockk<FreeBookLibrary> {
       every { ids } returns inLibrary
+      every { savedFeeds } returns saved
       coEvery { add(any()) } answers
         {
           val id = firstArg<FreeBookDetail>().book.id
@@ -96,6 +104,68 @@ class FreeBooksViewModelTest {
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val samplePlayer = FakeSamplePlayer()
+
+  @Test
+  fun `own feeds alone never load the catalog and both buttons open the correct screen`() =
+    runTest {
+      val viewModel = viewModel(withSources = true)
+      states(viewModel) {
+        val state = awaitState { it.sources == saved.value }
+        assertNull(state.content)
+        assertNull(state.language)
+        viewModel.onFeedClick("first")
+        viewModel.onFeedClick(null)
+        saved.value = emptyList()
+        val _ = awaitState { it.sources == emptyList<RssSource>() }
+      }
+      verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "first")) }
+      verify { navigator.goTo(Destination.AddRssFeed(Origin.Default)) }
+      coVerify(exactly = 0) {
+        val _ = seriesCatalog.series(any(), any())
+      }
+      verify(exactly = 0) { analytics.event(any(), any()) }
+    }
+
+  @Test
+  fun `the test group sees both saved feeds and the catalog`() = runTest {
+    inTest.value = true
+    states(viewModel(withSources = true)) {
+      val state = awaitState { it.content is FreeBooksContent.Books && it.sources == saved.value }
+      assertEquals(FreeBookLanguage.English, state.language)
+    }
+  }
+
+  @Test
+  fun `a book from the catalog keeps the catalog available after the test`() = runTest {
+    inLibrary.value = setOf(wolf.id)
+    states(viewModel(withSources = true)) {
+      assertEquals(wolf.shown(inLibrary = true), awaitBooks().books.first())
+    }
+  }
+
+  @Test
+  fun `turning off feeds closes the shared screen without exposing the catalog`() = runTest {
+    val viewModel = viewModel(withSources = true)
+    states(viewModel) {
+      val _ = awaitState { it.sources == saved.value }
+      rssFeeds.value = false
+      val _ = awaitState { it.sources == null }
+      viewModel.onFeedClick("first")
+    }
+    testScheduler.runCurrent()
+    verify(exactly = 0) { navigator.goTo(any()) }
+    verify { navigator.goBack() }
+    coVerify(exactly = 0) {
+      val _ = seriesCatalog.series(any(), any())
+    }
+  }
+
+  @Test
+  fun `onboarding stays on the catalog even if own feeds are available`() = runTest {
+    states(viewModel(Origin.Onboarding)) {
+      assertNull(awaitState { it.content is FreeBooksContent.Books }.sources)
+    }
+  }
 
   @Test
   fun `choosing English replaces the German series with English series`() = runTest {
@@ -459,7 +529,7 @@ class FreeBooksViewModelTest {
       inLibrary = inLibrary,
     )
 
-  private fun TestScope.viewModel(origin: Origin = Origin.Default) =
+  private fun TestScope.viewModel(origin: Origin = Origin.Default, withSources: Boolean = false) =
     FreeBooksViewModel(
       seriesCatalog = seriesCatalog,
       library = library,
@@ -468,7 +538,9 @@ class FreeBooksViewModelTest {
       analytics = analytics,
       samplePlayer = samplePlayer,
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
-      origin = origin,
+      rssFeeds = RssFeedsFeatureFlag(rssFeeds),
+      experiment = mockk<FreeBooksExperiment> { every { inTestGroup } returns inTest },
+      destination = Destination.FreeBooks(origin, withSources),
     )
 
   private suspend fun ReceiveTurbine<FreeBooksViewState>.openWolf(viewModel: FreeBooksViewModel) {

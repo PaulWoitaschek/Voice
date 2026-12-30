@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Dine kilder</string>
+    <string name="audio_series.title">Lydserier</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Downloader %d bog</item>
         <item quantity="other">Downloader %d bøger</item>

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Vaše zdroje</string>
+    <string name="audio_series.title">Audioseriály</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Stahuje se %d kniha</item>
         <item quantity="few">Stahují se %d knihy</item>

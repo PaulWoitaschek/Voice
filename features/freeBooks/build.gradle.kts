@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
   implementation(projects.core.analytics.api)
+  implementation(projects.core.featureflag)
   implementation(projects.core.freebooks)
 
   implementation(libs.coil)
