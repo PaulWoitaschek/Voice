@@ -74,6 +74,56 @@ class RssFeedTest {
   }
 
   @Test
+  fun `part numbers can start over for each story in one tagged season`() {
+    val episodes =
+      chapters("A (1/2)", "A (2/2)", "B (1/3)", "B (2/3)", "B (3/3)").map { it.copy(season = 2) }
+    val story = collection(episodes).stories(emptySet()).single()
+    assertEquals(RssStory("Collection", episodes, "Collection", 2), story)
+  }
+
+  @Test
+  fun `two complete stories can share the name before a period`() {
+    val episodes =
+      chapters(
+        "Florentine Blix. A (1/2)",
+        "Florentine Blix. B (2/2)",
+        "Florentine Blix. B (1/2)",
+        "Florentine Blix. A (2/2)",
+      )
+    val stories = collection(episodes).stories(emptySet())
+    assertEquals(
+      listOf(
+        RssStory("Florentine Blix. A", listOf(episodes[0], episodes[3])),
+        RssStory("Florentine Blix. B", listOf(episodes[2], episodes[1])),
+      ),
+      stories,
+    )
+  }
+
+  @Test
+  fun `a lone part with a longer title cannot break a complete story`() {
+    val episodes =
+      chapters("Florentine Blix (1/2)", "Florentine Blix (2/2)", "Florentine Blix. A (1/2)")
+    val stories = collection(episodes).stories(emptySet())
+    assertEquals(episodes.take(2), stories.single { it.title == "Florentine Blix" }.episodes)
+    assertEquals(episodes.takeLast(1), stories.single { it.title.endsWith("(1/2)") }.episodes)
+  }
+
+  @Test
+  fun `a shared abbreviation does not join unrelated parts`() {
+    val episodes = chapters("Dr. Siri (2/2)", "Dr. Caligari (1/2)")
+    assertEquals(episodes, collection(episodes).stories(emptySet()).map { it.episodes.single() })
+  }
+
+  @Test
+  fun `an unfinished serial novel already groups its published chapters`() {
+    val episodes = chapters("The Raven (2/10)", "The Raven (1/10)")
+    val novel = RssFeed(babylon.url, "The Raven", null, null, episodes, serial = true)
+    assertEquals(RssStory("The Raven", episodes.reversed()), novel.stories(emptySet()).single())
+    assertEquals(2, collection(episodes).stories(emptySet()).size)
+  }
+
+  @Test
   fun `Mia Meilenstein has two seasons even though the numbers only appear in the titles`() {
     val mia =
       ((1..6).map { "Mia Meilenstein (S01F0$it): Chapter $it" } +

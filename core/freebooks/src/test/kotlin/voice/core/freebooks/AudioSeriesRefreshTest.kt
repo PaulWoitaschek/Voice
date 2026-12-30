@@ -1083,6 +1083,27 @@ class AudioSeriesRefreshTest {
     }
 
   @Test
+  fun `saving both recordings of an episode keeps the season open for later episodes`() = runTest {
+    val chapter = FreeBookChapter("https://example.org/3", "Mia (S02F03)", 1.hours, 42, "first")
+    fun feed(vararg episodes: FreeBookChapter) =
+      RssFeed(personalUrl, "Mia", null, null, episodes.toList(), serial = false)
+    val book = addSeries(feed(chapter))
+    val id = book.rssFeedId!!
+    val second = chapter.copy(url = "https://example.org/new", guid = "second")
+    coEvery { host.preview(personalUrl) } returns RssPreview.Ready(feed(second))
+    val _ = rss.refresh(id)
+    val source = rss.catalog(id)!!
+    val recording = source.feed.episodes.single { it.url !in source.owners }
+    val other = rss.save(source, RssChoice(listOf(recording))).single()
+    val fourth = chapter.copy(url = "https://example.org/4", guid = "fourth", name = "Mia (S02F04)")
+    coEvery { host.preview(personalUrl) } returns RssPreview.Ready(feed(second, fourth))
+    assertEquals(RssChanges(1, 0, 0), rss.refresh(id))
+    assertEquals(fourth.url, store.episodeUrl(contentRepo.get(book)!!.chapters.last().value))
+    assertEquals(second.url, store.episodeUrl(contentRepo.get(other)!!.chapters.single().value))
+    assertEquals(RssChanges(0, 0, 0), rss.refresh(id))
+  }
+
+  @Test
   fun `failing to add a season or replace a link keeps the saved source and follows`() = runTest {
     val id = addSeries(stories(4), season = 1).rssFeedId!!
     val source = rss.catalog(id)!!

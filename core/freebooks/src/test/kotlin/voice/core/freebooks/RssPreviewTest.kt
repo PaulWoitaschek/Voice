@@ -44,6 +44,18 @@ class RssPreviewTest {
     }
 
   @Test
+  fun `a midnight release keeps the date from the feed and sorts by instant`() = runTest {
+    val xml =
+      feed(
+        FeedEpisode("Second", published = "Mon, 14 Dec 2026 23:30:00 GMT"),
+        FeedEpisode("First", published = "Tue, 15 Dec 2026 00:00:00 +0100"),
+      )
+    val episodes = assertIs<RssPreview.Ready>(catalog(xml).preview(url)).feed.episodes
+    assertEquals(listOf("First", "Second"), episodes.map { it.name })
+    assertEquals(listOf("2026-12-15", "2026-12-14"), episodes.map { it.published })
+  }
+
+  @Test
   fun `the feed lists episode 3 before 2 and 1, Voice starts with episode 1`() = runTest {
     val xml = feed(FeedEpisode("Trailer"), *fullEpisodes(3))
     val feed = assertIs<RssPreview.Ready>(catalog(xml).preview(url)).feed

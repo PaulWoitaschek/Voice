@@ -121,8 +121,7 @@ internal fun RssReview(
   var path by retain(catalog, appendTo) { mutableStateOf(listOf<RssPage>(first)) }
   var selected by retain(catalog, appendTo) { mutableStateOf(emptyList<FreeBookChapter>()) }
   fun back() {
-    if (busy) return
-    if (path.size > 1) path = path.dropLast(1) else onBack()
+    if (path.size == 1) onBack() else if (!busy) path = path.dropLast(1)
   }
   fun preview(): RssPage {
     if (appendTo != null) return RssPage.Edit(appendTo)

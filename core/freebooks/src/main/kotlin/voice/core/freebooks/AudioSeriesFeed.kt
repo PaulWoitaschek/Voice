@@ -4,10 +4,13 @@ import android.util.Xml
 import java.io.InputStream
 import java.text.ParseException
 import java.text.SimpleDateFormat
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import java.util.Locale
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.xmlpull.v1.XmlPullParser
@@ -30,7 +33,7 @@ private class Episode {
   var title: String? = null
   var url: String? = null
   var size: Long? = null
-  var published: Long? = null
+  var published: OffsetDateTime? = null
   var duration: Duration? = null
   var season: Int? = null
   var number: Int? = null
@@ -151,12 +154,7 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
           size = episode.size ?: 0L,
           season = episode.season?.takeIf { it > 0 },
           number = episode.number?.takeIf { custom && it > 0 },
-          published =
-            episode.published
-              ?.takeIf { custom }
-              ?.let {
-                Instant.fromEpochMilliseconds(it).toString().substringBefore('T')
-              },
+          published = if (custom) episode.published?.toLocalDate()?.toString() else null,
           bonus = custom && episode.isBonus,
         )
       }
@@ -217,7 +215,8 @@ private fun List<Episode>.inOrder(): List<Episode> {
   return when {
     numbered && all { it.season != null } ->
       sortedWith(compareBy({ it.season ?: 0 }, { it.number }))
-    all { it.published != null } -> sortedWith(compareBy({ it.published }, { it.number }))
+    all { it.published != null } ->
+      sortedWith(compareBy({ it.published?.toEpochSecond() }, { it.number }))
     numbered -> sortedBy { it.number }
     // format: a feed lists its newest episode first
     else -> asReversed()
@@ -225,12 +224,20 @@ private fun List<Episode>.inOrder(): List<Episode> {
 }
 
 // format: "Tue, 15 Dec 2026 05:00:00 GMT", also with "-0000", and without the day of the week
-private fun parsePublished(text: String): Long? {
+private fun parsePublished(text: String): OffsetDateTime? {
   val date = text.trim().substringAfter(", ")
   return try {
-    SimpleDateFormat("d MMM yyyy HH:mm:ss z", Locale.US).parse(date)?.time
-  } catch (_: ParseException) {
-    null
+    OffsetDateTime.parse(date, DateTimeFormatter.RFC_1123_DATE_TIME)
+  } catch (_: DateTimeParseException) {
+    // compat: the catalog also accepts named time zones such as PST
+    try {
+      SimpleDateFormat("d MMM yyyy HH:mm:ss z", Locale.US)
+        .parse(date)
+        ?.toInstant()
+        ?.atOffset(ZoneOffset.UTC)
+    } catch (_: ParseException) {
+      null
+    }
   }
 }
 

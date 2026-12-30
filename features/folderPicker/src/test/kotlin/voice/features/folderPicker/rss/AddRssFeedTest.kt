@@ -14,14 +14,17 @@ import io.mockk.verify
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
+import voice.core.data.audioSeriesId
 import voice.core.freebooks.FreeBookChapter
 import voice.core.freebooks.RssAdditions
 import voice.core.freebooks.RssCatalog
+import voice.core.freebooks.RssChanges
 import voice.core.freebooks.RssChoice
 import voice.core.freebooks.RssFeed
 import voice.core.freebooks.RssLibrary
@@ -68,6 +71,55 @@ class AddRssFeedTest {
     coVerify(exactly = 0) {
       val _ = library.save(any(), any())
     }
+  }
+
+  @Test
+  fun `Back leaves the form while the preview is loading`() {
+    val pending = CompletableDeferred<RssPreview>()
+    enterLink()
+    coEvery { library.preview(link) } coAnswers { pending.await() }
+    tap("Preview")
+    compose.onNodeWithContentDescription("Back").performClick()
+    pending.complete(RssPreview.Ready(feed))
+    compose.waitForIdle()
+    verify(exactly = 1) { navigator.goBack() }
+  }
+
+  @Test
+  fun `Back leaves a saved feed while the refresh finishes`() {
+    val pending = CompletableDeferred<RssChanges>()
+    coEvery { library.catalog("source") } returns RssCatalog(feed, sourceId = "source")
+    coEvery { library.refresh("source") } coAnswers { pending.await() }
+    val model =
+      AddRssFeedViewModel(
+        library,
+        navigator,
+        DispatcherProvider(),
+        Destination.AddRssFeed(Origin.Default, sourceId = "source"),
+        RssAdditions(),
+      )
+    compose.setContent { VoiceTheme { AddRssFeed(model) } }
+    compose.onNodeWithContentDescription("Refresh feed").performClick()
+    compose.onNodeWithContentDescription("Back").performClick()
+    pending.complete(RssChanges(0, 0, 0))
+    compose.waitForIdle()
+    verify(exactly = 1) { navigator.goBack() }
+  }
+
+  @Test
+  fun `a late refresh cannot reopen the catalog after Back to the link`() {
+    val pending = CompletableDeferred<RssChanges>()
+    val book = audioSeriesId("rss/source/book")
+    coEvery { library.catalog("source") } returns RssCatalog(feed, sourceId = "source")
+    coEvery { library.refresh("source") } coAnswers { pending.await() }
+    enterLink(result = RssPreview.Existing(book))
+    tap("Preview")
+    compose.onNodeWithContentDescription("Refresh feed").performClick()
+    compose.onNodeWithContentDescription("Back").performClick()
+    pending.complete(RssChanges(0, 0, 0))
+    compose.onNodeWithText(link).assertExists()
+    tap("Preview")
+    compose.onNodeWithContentDescription("Refresh feed").assertExists()
   }
 
   @Test

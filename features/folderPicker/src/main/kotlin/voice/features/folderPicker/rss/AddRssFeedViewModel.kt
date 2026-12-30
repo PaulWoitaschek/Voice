@@ -41,8 +41,14 @@ class AddRssFeedViewModel(
   internal var result by mutableStateOf<RssPreview?>(null)
     private set
 
-  internal var busy by mutableStateOf(false)
-    private set
+  private enum class Operation {
+    Load,
+    Save,
+  }
+
+  private var operation by mutableStateOf<Operation?>(null)
+  internal val busy: Boolean
+    get() = operation != null
 
   internal var catalog by mutableStateOf<RssCatalog?>(null)
     private set
@@ -66,18 +72,18 @@ class AddRssFeedViewModel(
     private set
 
   init {
-    destination.sourceId?.let { id -> run { openSource(id) } }
+    destination.sourceId?.let { id -> run(Operation.Load) { openSource(id) } }
   }
 
-  private fun run(action: suspend () -> Unit) {
+  private fun run(task: Operation, action: suspend () -> Unit) {
     if (busy) return
     clearMessage()
-    busy = true
+    operation = task
     scope.launch {
       try {
         action()
       } finally {
-        busy = false
+        operation = null
       }
     }
   }
@@ -107,8 +113,9 @@ class AddRssFeedViewModel(
       openBook(existing.id)
       return
     }
-    run {
+    run(Operation.Load) {
       val preview = library.preview(link.trim())
+      if (link.isBlank()) return@run
       val id = (preview as? RssPreview.Existing)?.id?.rssFeedId
       when {
         replacing ->
@@ -120,21 +127,25 @@ class AddRssFeedViewModel(
     }
   }
 
-  internal fun openBook(id: BookId) = run {
-    if (catalog?.hidden?.contains(id) == true) library.show(id)
-    navigator.goTo(Destination.Playback(id))
-  }
+  internal fun openBook(id: BookId) =
+    run(Operation.Save) {
+      if (catalog?.hidden?.contains(id) == true) library.show(id)
+      navigator.goTo(Destination.Playback(id))
+    }
 
   internal fun refresh() {
     val id = catalog?.sourceId ?: return
-    run {
-      changes = library.refresh(id)
+    run(Operation.Load) {
+      val update = library.refresh(id)
+      if (catalog == null) return@run
+      changes = update
       if (changes == null) message = Message.RefreshFailed else reload(id)
     }
   }
 
   private suspend fun reload(id: String) {
-    catalog = library.catalog(id) ?: catalog
+    val latest = library.catalog(id) ?: return
+    if (catalog != null) catalog = latest
   }
 
   internal fun replaceLink() {
@@ -145,7 +156,7 @@ class AddRssFeedViewModel(
   internal fun confirmReplacement() {
     val feed = (result as? RssPreview.Ready)?.feed ?: return
     val id = catalog?.sourceId ?: return
-    run {
+    run(Operation.Save) {
       if (library.replace(id, feed)) {
         reload(id)
         edit("")
@@ -156,7 +167,7 @@ class AddRssFeedViewModel(
 
   internal fun save(choice: RssChoice) {
     val preview = catalog ?: return
-    run {
+    run(Operation.Save) {
       val ids = library.save(preview, choice)
       if (ids.isEmpty()) {
         message = Message.SaveFailed
@@ -174,7 +185,7 @@ class AddRssFeedViewModel(
   }
 
   internal fun back() {
-    if (busy) return
+    if (operation == Operation.Save) return
     clearMessage()
     when {
       replacing && result is RssPreview.Ready -> result = null
