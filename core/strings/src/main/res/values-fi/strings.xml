@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">Siirrä merkkiä</string>
     <string name="bookmark.nudge.later">15 sekuntia myöhemmin</string>
     <string name="bookmark.nudge.new">Merkitäänkö vähän aiemmin?</string>
+    <string name="bookmark.nudge.occupied">Tässä on jo kirjanmerkki</string>
     <string name="bookmark.save_moment">Tallenna tämä hetki</string>
     <string name="bookmark.saved">Tallennettu</string>
     <string name="bookmark.sort">Järjestä</string>

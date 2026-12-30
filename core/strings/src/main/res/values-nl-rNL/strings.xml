@@ -130,6 +130,7 @@
     <string name="bookmark.nudge.edit">Markering verschuiven</string>
     <string name="bookmark.nudge.later">15 seconden later</string>
     <string name="bookmark.nudge.new">Iets eerder markeren?</string>
+    <string name="bookmark.nudge.occupied">Hier staat al een bladwijzer</string>
     <string name="bookmark.save_moment">Dit moment bewaren</string>
     <string name="bookmark.saved">Opgeslagen</string>
     <string name="bookmark.sort">Sorteren</string>

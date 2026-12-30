@@ -134,6 +134,7 @@
     <string name="bookmark.nudge.edit">Mută semnul</string>
     <string name="bookmark.nudge.later">Cu 15 secunde mai târziu</string>
     <string name="bookmark.nudge.new">Îl marchezi puțin mai devreme?</string>
+    <string name="bookmark.nudge.occupied">Aici există deja un semn de carte</string>
     <string name="bookmark.save_moment">Salvează acest moment</string>
     <string name="bookmark.saved">Salvat</string>
     <string name="bookmark.sort">Sortare</string>

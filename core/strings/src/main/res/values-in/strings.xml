@@ -126,6 +126,7 @@
     <string name="bookmark.nudge.edit">Geser tanda</string>
     <string name="bookmark.nudge.later">15 detik lebih lambat</string>
     <string name="bookmark.nudge.new">Tandai sedikit lebih awal?</string>
+    <string name="bookmark.nudge.occupied">Sudah ada markah di sini</string>
     <string name="bookmark.save_moment">Simpan momen ini</string>
     <string name="bookmark.saved">Disimpan</string>
     <string name="bookmark.sort">Urutkan</string>

@@ -109,6 +109,7 @@ internal data class BookmarkEditorViewState(
   val showChapter: Boolean,
   val time: String,
   val percent: Int,
+  val timeTaken: Boolean,
   val canMoveEarlier: Boolean,
   val canMoveLater: Boolean,
 )

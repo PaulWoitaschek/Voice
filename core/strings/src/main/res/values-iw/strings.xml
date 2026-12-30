@@ -134,6 +134,7 @@
     <string name="bookmark.nudge.edit">הזזת הסימון</string>
     <string name="bookmark.nudge.later">15 שניות קדימה</string>
     <string name="bookmark.nudge.new">לסמן קצת קודם?</string>
+    <string name="bookmark.nudge.occupied">כבר יש כאן סימנייה</string>
     <string name="bookmark.save_moment">שמירת הרגע</string>
     <string name="bookmark.saved">נשמר</string>
     <string name="bookmark.sort">מיון</string>

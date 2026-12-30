@@ -30,3 +30,16 @@ public data class Bookmark(
     Revisit,
   }
 }
+
+public fun List<Chapter>.isBookmarkTimeTaken(
+  bookmark: Bookmark,
+  bookmarks: List<Bookmark>,
+): Boolean {
+  if (!bookmark.bookId.isRemote) return false
+  val targetSecond = positionInBook(bookmark.chapterId, bookmark.time)?.div(1000) ?: return false
+  return bookmarks.any {
+    it.id != bookmark.id &&
+      it.bookId == bookmark.bookId &&
+      positionInBook(it.chapterId, it.time)?.div(1000) == targetSecond
+  }
+}

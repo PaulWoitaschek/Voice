@@ -134,6 +134,7 @@
     <string name="bookmark.nudge.edit">Déplacer le repère</string>
     <string name="bookmark.nudge.later">15 secondes plus tard</string>
     <string name="bookmark.nudge.new">Placer le repère un peu plus tôt ?</string>
+    <string name="bookmark.nudge.occupied">Il y a déjà un marque-page ici</string>
     <string name="bookmark.save_moment">Enregistrer ce moment</string>
     <string name="bookmark.saved">Enregistré</string>
     <string name="bookmark.sort">Trier</string>

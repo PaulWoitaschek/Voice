@@ -86,6 +86,29 @@ class BookRepositoryImplTest {
   private val ending = chapter().copy(id = ChapterId("ending"), duration = 60_000)
 
   @Test
+  fun `a bookmark at the next file start blocks a move to the same second at save time`() =
+    runTest {
+      val book =
+        content(name = "Opening", author = "Author")
+          .copy(id = BookId("abs://item/owner/item"), chapters = listOf(opening.id, ending.id))
+      chapterRepo.put(listOf(opening, ending))
+      contentRepo.put(book)
+      val notes = BookmarkRepoImpl(db.bookmarkDao(), db, Clock.System, contentRepo, chapterRepo)
+      val note = Bookmark(book.id, opening.id, "Move", 15_000, book.addedAt, Bookmark.Id.random())
+      val other =
+        note.copy(id = Bookmark.Id.random(), chapterId = ending.id, time = 500, title = "Third")
+      db.bookmarkDao().addBookmark(note)
+      db.bookmarkDao().addBookmark(other)
+
+      notes.updateBookmark(note.id) { it.copy(time = opening.duration, title = "Edited") }
+
+      assertEquals(note.copy(title = "Edited"), db.bookmarkDao().get(note.id))
+      assertEquals(other, db.bookmarkDao().get(other.id))
+      notes.updateBookmark(note.id) { it.copy(time = 0) }
+      assertEquals(0L, db.bookmarkDao().get(note.id)?.time)
+    }
+
+  @Test
   fun `undo keeps the book time when the server reverses the files`() = runTest {
     checkUndo(listOf(ending, opening), BookPosition(opening.id, 15_000))
   }

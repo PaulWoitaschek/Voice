@@ -55,6 +55,7 @@ internal fun testBook(
   chapters: List<Chapter>,
   currentChapter: ChapterId = chapters.first().id,
   positionInChapter: Duration = Duration.ZERO,
+  id: BookId = BookId("echoes"),
 ): Book =
   Book(
     content =
@@ -71,7 +72,7 @@ internal fun testBook(
         isActive = true,
         lastPlayedAt = Instant.fromEpochMilliseconds(0),
         skipSilence = false,
-        id = BookId("echoes"),
+        id = id,
         gain = 0F,
         metadata =
           BookMetadata(
@@ -88,7 +89,7 @@ internal fun testBook(
           ),
       ),
     chapters = chapters,
-    custom = CustomMetadata(BookId("echoes")),
+    custom = CustomMetadata(id),
   )
 
 internal fun testBookmark(
@@ -97,9 +98,10 @@ internal fun testBookmark(
   addedAt: Instant = today(9),
   title: String? = null,
   kind: Bookmark.Kind = Bookmark.Kind.Note,
+  bookId: BookId = BookId("echoes"),
 ): Bookmark =
   Bookmark(
-    bookId = BookId("echoes"),
+    bookId = bookId,
     chapterId = chapter.id,
     title = title,
     time = time.inWholeMilliseconds,

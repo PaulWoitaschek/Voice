@@ -134,6 +134,7 @@
     <string name="bookmark.nudge.edit">Mou la marca</string>
     <string name="bookmark.nudge.later">15 segons després</string>
     <string name="bookmark.nudge.new">Voleu marcar-lo una mica abans?</string>
+    <string name="bookmark.nudge.occupied">Ja hi ha un punt de llibre aquí</string>
     <string name="bookmark.save_moment">Desa aquest moment</string>
     <string name="bookmark.saved">Desat</string>
     <string name="bookmark.sort">Ordena</string>
