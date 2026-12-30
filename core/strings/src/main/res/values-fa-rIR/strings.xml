@@ -247,7 +247,6 @@
     <string name="free_books.error.message">بارگذاری سریال ممکن نشد. اتصال خود را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="free_books.error.retry">تلاش مجدد</string>
     <string name="free_books.find">پیدا کردن سریال‌های صوتی رایگان</string>
-    <string name="free_books.find_more">سریال‌های صوتی رایگان بیشتر</string>
     <string name="free_books.in_library">در کتابخانهٔ شما</string>
     <string name="free_books.language">زبان سریال‌ها</string>
     <string name="free_books.sample.play">پخش نمونه</string>

@@ -47,7 +47,6 @@ import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.AutoRewindAmountStore
@@ -101,7 +100,7 @@ class SettingsViewModelTest {
       every { useGridAsDefault() } returns true
     }
   private val kioskModeFeatureFlag = MemoryFeatureFlag(false)
-  private val rssFeeds = MemoryFeatureFlag(false)
+  private val audioSeries = MutableStateFlow(false)
   private val serverName = MutableStateFlow<String?>(null)
   private val serverAccount =
     mockk<ServerAccount>(relaxUnitFun = true) {
@@ -135,7 +134,7 @@ class SettingsViewModelTest {
       analyticsConsentStore = AnalyticsConsentStore(analyticsConsentStore),
       gridCount = gridCount,
       kioskModeFeatureFlag = KioskModeFeatureFlag(kioskModeFeatureFlag),
-      rssFeeds = RssFeedsFeatureFlag(rssFeeds),
+      freeBooksExperiment = mockk { every { inTestGroup } returns audioSeries },
       developerMenuUnlockedStore = DeveloperMenuUnlockedStore(developerMenuUnlockedStore),
       dynamicColorAvailability = dynamicColorAvailability,
       audiobookFolders = audiobookFolders,
@@ -282,7 +281,7 @@ class SettingsViewModelTest {
       .filterNotNull()
       .test {
         assertFalse(awaitItem().showRssFeeds)
-        rssFeeds.value = true
+        audioSeries.value = true
         assertTrue(awaitItem().showRssFeeds)
         viewModel.openRssFeeds()
         verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sources = true)) }

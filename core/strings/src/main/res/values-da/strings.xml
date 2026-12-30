@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Kunne ikke hente serien. Tjek din forbindelse, og prøv igen.</string>
     <string name="free_books.error.retry">Prøv igen</string>
     <string name="free_books.find">Find gratis lydserier</string>
-    <string name="free_books.find_more">Find flere gratis lydserier</string>
     <string name="free_books.in_library">I dit bibliotek</string>
     <string name="free_books.language">Seriernes sprog</string>
     <string name="free_books.sample.play">Afspil en prøve</string>

@@ -27,12 +27,13 @@ import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.data.rssFeedId
 import voice.core.freebooks.FreeBookLibrary
-import voice.core.freebooks.RssFeedsFeatureFlag
+import voice.core.freebooks.FreeBooksExperiment
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
 import voice.core.scanner.FoundBookLocation
 import voice.core.scanner.FoundBookLocator
 import voice.features.bookOverview.di.BookActionsScope
+import voice.features.bookOverview.freeBooks.rememberRssSources
 import voice.features.bookOverview.overview.toItemViewState
 import voice.features.bookOverview.select.BookSelectionRequests
 import voice.navigation.Destination
@@ -52,7 +53,7 @@ class BottomSheetViewModel(
   private val bookSelectionRequests: BookSelectionRequests,
   private val foundBookLocator: FoundBookLocator,
   private val freeBookLibrary: FreeBookLibrary,
-  private val rssFeeds: RssFeedsFeatureFlag,
+  private val freeBooksExperiment: FreeBooksExperiment,
 ) {
 
   private val scope = MainScope()
@@ -95,8 +96,8 @@ class BottomSheetViewModel(
     val canSelect = remember { bookSelectionRequests.canSelect }.collectAsState(null).value
     val feedId = bookId.rssFeedId
     val feedName =
-      if (feedId != null && remember { rssFeeds.get() }) {
-        val sources = freeBookLibrary.rssSources.collectAsState(initial = null).value ?: return null
+      if (feedId != null) {
+        val sources = rememberRssSources(freeBookLibrary, freeBooksExperiment) ?: return null
         sources[feedId]
       } else null
     val location =

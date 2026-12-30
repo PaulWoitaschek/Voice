@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Kunne ikke laste inn serien. Sjekk tilkoblingen din, og prøv igjen.</string>
     <string name="free_books.error.retry">Prøv igjen</string>
     <string name="free_books.find">Finn gratis lydserier</string>
-    <string name="free_books.find_more">Finn flere gratis lydserier</string>
     <string name="free_books.in_library">I biblioteket ditt</string>
     <string name="free_books.language">Språket i seriene</string>
     <string name="free_books.sample.play">Spill av et utdrag</string>

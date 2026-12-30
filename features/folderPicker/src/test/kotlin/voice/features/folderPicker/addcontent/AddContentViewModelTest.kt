@@ -18,10 +18,7 @@ import voice.core.analytics.api.Analytics
 import voice.core.common.DispatcherProvider
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
-import voice.core.featureflag.FeatureFlagFactory
-import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.freebooks.FreeBooksExperiment
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.features.folderPicker.findBooks.FindBooksExperiment
 import voice.features.folderPicker.folderPicker.FileTypeSelection
 import voice.navigation.Destination
@@ -40,64 +37,33 @@ class AddContentViewModelTest {
       every { inTestGroup } returns this@AddContentViewModelTest.inTestGroup
     }
   private val uri = mockk<Uri>()
-  private val rssFeeds = MemoryFeatureFlag(false)
 
   @Test
-  fun `RSS feeds are off by default`() {
-    val factory =
-      mockk<FeatureFlagFactory> {
-        every { boolean("rss_feeds", any(), any()) } answers
-          {
-            MemoryFeatureFlag(thirdArg<Boolean>())
-          }
-      }
-
-    assertEquals(false, RssFeedsFeatureFlag(factory).get())
-  }
-
-  @Test
-  fun `setup and add books open the RSS preview independently of free audio series`() = runTest {
+  fun `setup and add books offer the catalog and RSS together in the test group`() = runTest {
     for (origin in Origin.entries) {
       val model = viewModel(origin)
-      rssFeeds.value = true
       inTestGroup.value = false
-      assertEquals(true, model.showRssFeeds.first())
-      model.addRssFeed()
-      verify { navigator.goTo(Destination.AddRssFeed(origin)) }
-
+      assertEquals(false, model.showAudioSeries.first())
       inTestGroup.value = true
-      rssFeeds.value = false
-      assertEquals(false, model.showRssFeeds.first())
+      assertEquals(true, model.showAudioSeries.first())
+
+      model.findFreeBooks()
+      model.addRssFeed()
+      verifyOrder {
+        navigator.goTo(Destination.FreeBooks(origin))
+        navigator.goTo(Destination.AddRssFeed(origin))
+      }
     }
   }
 
   @Test
-  fun `onboarding, add books, test group, the screen shows find free audio series`() = runTest {
-    inTestGroup.value = true
-
-    assertEquals(expected = true, actual = viewModel().showFreeBooks.first())
-  }
-
-  @Test
-  fun `onboarding, add books, control group, the screen is like today`() = runTest {
-    assertEquals(expected = false, actual = viewModel().showFreeBooks.first())
-  }
-
-  @Test
   fun `the screen sets the group of the listener before it reads the group`() = runTest {
-    val _ = viewModel().showFreeBooks.first()
+    val _ = viewModel().showAudioSeries.first()
 
     coVerifyOrder {
       freeBooksExperiment.settle()
       val _ = freeBooksExperiment.inTestGroup
     }
-  }
-
-  @Test
-  fun `add books, test group, find free audio series opens the free audio series`() = runTest {
-    viewModel().findFreeBooks()
-
-    verify { navigator.goTo(Destination.FreeBooks(Origin.Onboarding)) }
   }
 
   @Test
@@ -157,7 +123,6 @@ class AddContentViewModelTest {
       analytics = analytics,
       findBooksExperiment = findBooksExperiment,
       freeBooksExperiment = freeBooksExperiment,
-      rssFeeds = RssFeedsFeatureFlag(rssFeeds),
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
       origin = origin,
     )

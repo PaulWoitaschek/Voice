@@ -232,7 +232,6 @@
     <string name="free_books.error.message">无法加载音频剧集。请检查网络连接后重试。</string>
     <string name="free_books.error.retry">重试</string>
     <string name="free_books.find">查找免费音频剧集</string>
-    <string name="free_books.find_more">查找更多免费音频剧集</string>
     <string name="free_books.in_library">已在您的书库中</string>
     <string name="free_books.language">剧集语言</string>
     <string name="free_books.sample.play">试听</string>

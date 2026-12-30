@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Nem sikerült betölteni a sorozatot. Ellenőrizze az internetkapcsolatot, és próbálja újra.</string>
     <string name="free_books.error.retry">Újra</string>
     <string name="free_books.find">Ingyenes hangsorozatok keresése</string>
-    <string name="free_books.find_more">További ingyenes hangsorozatok</string>
     <string name="free_books.in_library">A könyvtárában</string>
     <string name="free_books.language">A sorozatok nyelve</string>
     <string name="free_books.sample.play">Minta lejátszása</string>

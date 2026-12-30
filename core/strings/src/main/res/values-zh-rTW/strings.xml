@@ -232,7 +232,6 @@
     <string name="free_books.error.message">無法載入有聲系列。請檢查網路連線後再試一次。</string>
     <string name="free_books.error.retry">重試</string>
     <string name="free_books.find">尋找免費有聲系列</string>
-    <string name="free_books.find_more">尋找更多免費有聲系列</string>
     <string name="free_books.in_library">已在你的書庫中</string>
     <string name="free_books.language">系列語言</string>
     <string name="free_books.sample.play">試聽</string>

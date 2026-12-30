@@ -24,19 +24,19 @@ class LibraryActionsTest {
   private var clicks = 0
 
   @Test
-  fun `library, an audio series, the row find more free audio series opens the free audio series`() {
-    setContent(showFindMoreFreeBooks = true)
+  fun `the test group opens audio series from the greeting`() {
+    setContent(showAudioSeries = true)
 
-    compose.onNodeWithText("Find more free audio series").performClick()
+    compose.onNodeWithText("Audio series").performClick()
 
     assertEquals(expected = 1, actual = clicks)
   }
 
   @Test
-  fun `library, no audio series, no row find more free audio series`() {
-    setContent(showFindMoreFreeBooks = false)
+  fun `the control group has no audio series button`() {
+    setContent(showAudioSeries = false)
 
-    compose.onAllNodesWithText("Find more free audio series").assertCountEquals(0)
+    compose.onAllNodesWithText("Audio series").assertCountEquals(0)
   }
 
   @Test
@@ -51,7 +51,7 @@ class LibraryActionsTest {
   }
 
   private fun setContent(
-    showFindMoreFreeBooks: Boolean = false,
+    showAudioSeries: Boolean = false,
     showSignInToSync: Boolean = false,
   ) {
     compose.setContent {
@@ -61,7 +61,7 @@ class LibraryActionsTest {
             BookOverviewViewState.Loading.copy(
               isLoading = false,
               showSignInToSync = showSignInToSync,
-              showFindMoreFreeBooks = showFindMoreFreeBooks,
+              showAudioSeries = showAudioSeries,
             ),
           gridState = rememberLazyGridState(),
           onBookClick = {},
@@ -80,8 +80,8 @@ class LibraryActionsTest {
           onSupportCardDismiss = {},
           onShowFoldersClick = {},
           onChooseFolderClick = {},
-          onAudioSeriesClick = {},
-          onFindFreeBooksClick = { clicks++ },
+          onAudioSeriesClick = { clicks++ },
+          onFindFreeBooksClick = {},
           onHiddenBooksClick = {},
           onSelectionToggle = {},
         )

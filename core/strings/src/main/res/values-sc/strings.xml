@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Non faghet a carrigare sa sèrie. Controlla sa connessione e torra a proare.</string>
     <string name="free_books.error.retry">Torra a proare</string>
     <string name="free_books.find">Agata sèries àudio de badas</string>
-    <string name="free_books.find_more">Agata àteras sèries àudio de badas</string>
     <string name="free_books.in_library">In sa biblioteca tua</string>
     <string name="free_books.language">Limba de sas sèries</string>
     <string name="free_books.sample.play">Reprodue un\'estratu</string>

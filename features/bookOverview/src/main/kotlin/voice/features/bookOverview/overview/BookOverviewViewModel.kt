@@ -47,7 +47,6 @@ import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.FreeBooksExperiment
 import voice.core.freebooks.RssAddition
 import voice.core.freebooks.RssAdditions
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.kioskmode.DemoAudiobook
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
@@ -115,7 +114,6 @@ class BookOverviewViewModel(
   private val freeBookLibrary: FreeBookLibrary,
   rssAdditions: RssAdditions,
   private val freeBooksExperiment: FreeBooksExperiment,
-  private val rssFeeds: RssFeedsFeatureFlag,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
@@ -183,8 +181,6 @@ class BookOverviewViewModel(
     }
       .collectAsState(initial = null)
       .value
-    val hasFreeBooks = remember { freeBookLibrary.hasBooks }.collectAsState(initial = null).value
-    val showAudioSeries = remember { rssFeeds.flow }.collectAsState(initial = null).value?.value
     val inFreeBooksTest = remember {
       freeBooksExperiment.inTestGroup
     }
@@ -223,9 +219,7 @@ class BookOverviewViewModel(
         gridMode == null ||
         hasFoldersWithoutAccess == null ||
         hasFolders == null ||
-        hasFreeBooks == null ||
         inFreeBooksTest == null ||
-        showAudioSeries == null ||
         hasSurvey == null ||
         supportCardOffer == null ||
         showHiddenBooks == null ||
@@ -396,9 +390,7 @@ class BookOverviewViewModel(
       listenedThisWeek = listenedThisWeek,
       supportCardHours = supportCardHours,
       showFreeBooksStart = showFreeBooksStart,
-      showAudioSeries = showAudioSeries,
-      showFindMoreFreeBooks =
-        !showAudioSeries && (hasFreeBooks || (inFreeBooksTest && !showFreeBooksStart)),
+      showAudioSeries = inFreeBooksTest,
     )
   }
 
@@ -646,7 +638,11 @@ class BookOverviewViewModel(
   }
 
   fun onAudioSeriesClick() {
-    if (rssFeeds.get()) navigator.goTo(Destination.FreeBooks(Origin.Default, withSources = true))
+    scope.launch {
+      if (freeBooksExperiment.inTestGroup.first()) {
+        navigator.goTo(Destination.FreeBooks(Origin.Default, withSources = true))
+      }
+    }
   }
 
   fun onFindFreeBooksClick() {

@@ -38,8 +38,6 @@ import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.audioSeriesId
 import voice.core.data.repo.BookRepository
-import voice.core.featureflag.MemoryFeatureFlag
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.scanner.FoundBookLocation
@@ -63,7 +61,7 @@ class BottomSheetViewModelTest {
   private val serverBook = book(time = 0, id = BookId("abs://item/1"))
   private val freeBook = book(time = 0, id = BookId("podcast://series/emma"))
   private val season = book(time = 1_000, id = audioSeriesId("rss/berlin/2"))
-  private val rssFeeds = MemoryFeatureFlag(true)
+  private val audioSeries = MutableStateFlow(true)
   private val downloadStates = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
   private val storage =
     MutableStateFlow(DownloadStorageState(DownloadStorage.Phone, sdCardPresent = false))
@@ -291,7 +289,7 @@ class BottomSheetViewModelTest {
   @Test
   fun `disabling feeds hides feed actions and keeps the download`() =
     runTest(dispatcher) {
-      rssFeeds.value = false
+      audioSeries.value = false
       viewModel(bookId = season.id).test {
         assertEquals(listOf(BottomSheetItem.Edit, BottomSheetItem.Download), awaitLoaded().items)
       }
@@ -472,7 +470,7 @@ class BottomSheetViewModelTest {
       playerController = playerController,
       bookSelectionRequests = bookSelectionRequests,
       foundBookLocator = foundBookLocator,
-      rssFeeds = RssFeedsFeatureFlag(rssFeeds),
+      freeBooksExperiment = mockk { every { inTestGroup } returns audioSeries },
       freeBookLibrary = mockk { every { rssSources } returns flowOf(mapOf("berlin" to "Berlin")) },
     )
 

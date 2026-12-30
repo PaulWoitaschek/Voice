@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Det gick inte att hämta serien. Kontrollera din anslutning och försök igen.</string>
     <string name="free_books.error.retry">Försök igen</string>
     <string name="free_books.find">Hitta gratis ljudserier</string>
-    <string name="free_books.find_more">Hitta fler gratis ljudserier</string>
     <string name="free_books.in_library">I ditt bibliotek</string>
     <string name="free_books.language">Seriernas språk</string>
     <string name="free_books.sample.play">Spela upp ett smakprov</string>

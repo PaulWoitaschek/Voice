@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Sarja laadimine ei õnnestunud. Kontrolli võrguühendust ja proovi uuesti.</string>
     <string name="free_books.error.retry">Proovi uuesti</string>
     <string name="free_books.find">Leia tasuta helisarju</string>
-    <string name="free_books.find_more">Leia veel tasuta helisarju</string>
     <string name="free_books.in_library">Sinu raamatukogus</string>
     <string name="free_books.language">Sarjade keel</string>
     <string name="free_books.sample.play">Esita näidis</string>

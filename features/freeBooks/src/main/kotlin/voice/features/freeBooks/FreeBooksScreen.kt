@@ -162,7 +162,7 @@ internal fun FreeBooks(
       }
       if (viewState.sources == null && viewState.content != null) catalogHeader()
       FreeBooksContent(
-        content = viewState.content,
+        content = viewState.content ?: FreeBooksContent.Loading,
         sources = viewState.sources,
         onFeedClick = onFeedClick,
         catalogHeader = catalogHeader,
@@ -316,7 +316,7 @@ private val previewBooks =
     }
 
 @Composable
-private fun FreeBooksPreview(content: FreeBooksContent?, sources: List<RssSource>? = null) {
+private fun FreeBooksPreview(content: FreeBooksContent, sources: List<RssSource>? = null) {
   VoiceTheme {
     FreeBooks(
       viewState =

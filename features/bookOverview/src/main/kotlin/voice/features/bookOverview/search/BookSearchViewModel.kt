@@ -17,6 +17,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -34,13 +35,14 @@ import voice.core.data.repo.RecentBookSearchRepo
 import voice.core.data.seriesName
 import voice.core.data.store.CurrentBookStore
 import voice.core.freebooks.FreeBookLibrary
-import voice.core.freebooks.RssFeedsFeatureFlag
+import voice.core.freebooks.FreeBooksExperiment
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchField
 import voice.core.search.BookSearchResult
 import voice.features.bookOverview.di.BookOverviewScope
+import voice.features.bookOverview.freeBooks.rememberRssSources
 import voice.features.bookOverview.overview.AuthorGroup
 import voice.features.bookOverview.overview.ServerBookStates
 import voice.features.bookOverview.overview.authorKey
@@ -69,7 +71,7 @@ class BookSearchViewModel(
   private val serverLibrary: ServerLibrary,
   private val serverDownloads: ServerDownloads,
   private val freeBookLibrary: FreeBookLibrary,
-  private val rssFeeds: RssFeedsFeatureFlag,
+  private val freeBooksExperiment: FreeBooksExperiment,
   private val dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -104,11 +106,7 @@ class BookSearchViewModel(
       .collectAsState(initial = PlayStateManager.PlayState.Paused)
       .value
     val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
-    val showFeeds = remember { rssFeeds.flow }.collectAsState(initial = null).value
-    val savedSources =
-      if (showFeeds?.value == true)
-        freeBookLibrary.rssSources.collectAsState(initial = emptyMap()).value
-      else emptyMap()
+    val savedSources = rememberRssSources(freeBookLibrary, freeBooksExperiment).orEmpty()
 
     val queryText = query.text.toString().trim()
     val results = remember {
@@ -208,9 +206,11 @@ class BookSearchViewModel(
   }
 
   fun onSourceClick(id: String) {
-    if (!rssFeeds.get()) return
-    saveRecentSearch(query.text.toString())
-    navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = id))
+    scope.launch {
+      if (!freeBooksExperiment.inTestGroup.first()) return@launch
+      saveRecentSearch(query.text.toString())
+      navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = id))
+    }
   }
 
   fun onFoldersClick() {

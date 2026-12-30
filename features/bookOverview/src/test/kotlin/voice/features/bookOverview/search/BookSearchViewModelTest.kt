@@ -34,8 +34,6 @@ import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.data.repo.RecentBookSearchRepo
 import voice.core.data.store.CurrentBookStore
-import voice.core.featureflag.MemoryFeatureFlag
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
@@ -87,7 +85,7 @@ class BookSearchViewModelTest {
   private val lastResults = LastBookSearchResults()
   private val unavailable = MutableStateFlow<Set<BookId>>(emptySet())
   private val downloads = MutableStateFlow<Map<BookId, BookDownloadState>>(emptyMap())
-  private val rssFeeds = MemoryFeatureFlag(false)
+  private val audioSeries = MutableStateFlow(false)
   private val savedSources = MutableStateFlow<Map<String, String>>(emptyMap())
   private val search =
     mockk<BookSearch> {
@@ -103,7 +101,7 @@ class BookSearchViewModelTest {
   @Test
   fun `a source name finds a saved feed even when no book matches and opens it without playback`() =
     runTest {
-      rssFeeds.value = true
+      audioSeries.value = true
       savedSources.value =
         mapOf(
           "one" to "Märchen aus Berlin",
@@ -128,33 +126,34 @@ class BookSearchViewModelTest {
     }
 
   @Test
-  fun `toggling RSS updates saved sources and keeps matching books and authors`() = runTest {
-    savedSources.value = mapOf("one" to "Herbert stories")
-    val viewModel = viewModel(herbert)
+  fun `changing the audio series group updates sources and keeps matching books and authors`() =
+    runTest {
+      savedSources.value = mapOf("one" to "Herbert stories")
+      val viewModel = viewModel(herbert)
 
-    testState(viewModel) {
-      viewModel.query.setTextAndPlaceCursorAtEnd("herbert")
-      val books = awaitState<BookSearchViewState.Results>()
-      assertEquals(emptyList(), books.sources)
-      assertEquals(0, savedSources.subscriptionCount.value)
+      testState(viewModel) {
+        viewModel.query.setTextAndPlaceCursorAtEnd("herbert")
+        val books = awaitState<BookSearchViewState.Results>()
+        assertEquals(emptyList(), books.sources)
+        assertEquals(0, savedSources.subscriptionCount.value)
 
-      rssFeeds.value = true
-      val mixed = awaitState<BookSearchViewState.Results> { it.sources.isNotEmpty() }
-      assertEquals(
-        books.copy(sources = listOf(SearchSourceViewState("one", "Herbert stories"))),
-        mixed,
-      )
+        audioSeries.value = true
+        val mixed = awaitState<BookSearchViewState.Results> { it.sources.isNotEmpty() }
+        assertEquals(
+          books.copy(sources = listOf(SearchSourceViewState("one", "Herbert stories"))),
+          mixed,
+        )
 
-      rssFeeds.value = false
-      assertEquals(books, awaitState<BookSearchViewState.Results> { it.sources.isEmpty() })
-      viewModel.onSourceClick("one")
-      verify { navigator wasNot Called }
+        audioSeries.value = false
+        assertEquals(books, awaitState<BookSearchViewState.Results> { it.sources.isEmpty() })
+        viewModel.onSourceClick("one")
+        verify { navigator wasNot Called }
+      }
     }
-  }
 
   @Test
   fun `removing the last matching feed clears the results without changing the query`() = runTest {
-    rssFeeds.value = true
+    audioSeries.value = true
     savedSources.value = mapOf("one" to "Berlin stories")
     val viewModel = viewModel()
 
@@ -701,7 +700,7 @@ class BookSearchViewModelTest {
       playStateManager = PlayStateManager(),
       currentBookStore = CurrentBookStore(currentBookStore) { true },
       lastResults = lastResults,
-      rssFeeds = RssFeedsFeatureFlag(rssFeeds),
+      freeBooksExperiment = mockk { every { inTestGroup } returns audioSeries },
       freeBookLibrary = mockk { every { rssSources } returns savedSources },
       serverLibrary =
         mockk {

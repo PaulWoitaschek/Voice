@@ -7,7 +7,6 @@ import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import voice.core.analytics.api.Analytics
 import voice.core.audiobookshelf.ServerAccount
@@ -16,7 +15,6 @@ import voice.core.common.MainScope
 import voice.core.data.folders.AudiobookFolders
 import voice.core.data.folders.FolderType
 import voice.core.freebooks.FreeBooksExperiment
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.features.folderPicker.findBooks.FindBooksExperiment
 import voice.features.folderPicker.folderPicker.FileTypeSelection
 import voice.navigation.Destination
@@ -34,13 +32,12 @@ class AddContentViewModel(
   private val analytics: Analytics,
   private val findBooksExperiment: FindBooksExperiment,
   private val freeBooksExperiment: FreeBooksExperiment,
-  rssFeeds: RssFeedsFeatureFlag,
   dispatcherProvider: DispatcherProvider,
   @Assisted private val origin: Origin,
 ) {
 
   // order: the group is set before the screen reads it, as this screen is where it starts
-  internal val showFreeBooks: Flow<Boolean> = flow {
+  internal val showAudioSeries: Flow<Boolean> = flow {
     freeBooksExperiment.settle()
     emitAll(freeBooksExperiment.inTestGroup)
   }
@@ -48,8 +45,6 @@ class AddContentViewModel(
   internal fun findFreeBooks() {
     navigator.goTo(Destination.FreeBooks(origin))
   }
-
-  internal val showRssFeeds = rssFeeds.flow.map { it.value }
 
   internal fun addRssFeed() {
     navigator.goTo(Destination.AddRssFeed(origin))

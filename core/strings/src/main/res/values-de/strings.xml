@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Die Serie konnte nicht geladen werden. Prüfe Deine Verbindung und versuche es noch einmal.</string>
     <string name="free_books.error.retry">Erneut versuchen</string>
     <string name="free_books.find">Kostenlose Hörserien finden</string>
-    <string name="free_books.find_more">Weitere kostenlose Hörserien finden</string>
     <string name="free_books.in_library">In Deiner Bibliothek</string>
     <string name="free_books.language">Sprache der Serien</string>
     <string name="free_books.sample.play">Hörprobe abspielen</string>

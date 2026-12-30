@@ -232,7 +232,6 @@
     <string name="free_books.error.message">Serial tidak dapat dimuat. Periksa koneksi Anda, lalu coba lagi.</string>
     <string name="free_books.error.retry">Coba lagi</string>
     <string name="free_books.find">Cari serial audio gratis</string>
-    <string name="free_books.find_more">Cari serial audio gratis lainnya</string>
     <string name="free_books.in_library">Di pustaka Anda</string>
     <string name="free_books.language">Bahasa serial</string>
     <string name="free_books.sample.play">Putar cuplikan</string>

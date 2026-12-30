@@ -262,7 +262,6 @@
     <string name="free_books.error.message">Serialul nu a putut fi încărcat. Verifică conexiunea și încearcă din nou.</string>
     <string name="free_books.error.retry">Reîncearcă</string>
     <string name="free_books.find">Găsește seriale audio gratuite</string>
-    <string name="free_books.find_more">Găsește mai multe seriale audio gratuite</string>
     <string name="free_books.in_library">În biblioteca ta</string>
     <string name="free_books.language">Limba serialelor</string>
     <string name="free_books.sample.play">Redă un fragment</string>

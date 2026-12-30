@@ -423,8 +423,6 @@
     <string name="free_books.error.retry">Try again</string>
     <!-- Button that opens a list of free audio series to add to the library. On the add content screen, in its tips, and in a library with no books. -->
     <string name="free_books.find">Find free audio series</string>
-    <!-- Text button under the books in the library. Opens the list of free audio series. -->
-    <string name="free_books.find_more">Find more free audio series</string>
     <!-- Label on a free audio series that is already in the listener's library: read out for the check mark on its cover, and shown in its sheet instead of the Add to library button. -->
     <string name="free_books.in_library">In your library</string>
     <!-- Title of the sheet that lists the languages of the free audio series, and what a screen reader says for the chip that opens it. The chip shows the chosen language, like English. -->

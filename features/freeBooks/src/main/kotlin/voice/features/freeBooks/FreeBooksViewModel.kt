@@ -33,7 +33,6 @@ import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.FreeBooksExperiment
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -48,7 +47,6 @@ class FreeBooksViewModel(
   private val samplePlayer: SamplePlayer,
   dispatcherProvider: DispatcherProvider,
   private val experiment: FreeBooksExperiment,
-  private val rssFeeds: RssFeedsFeatureFlag,
   @Assisted private val destination: Destination.FreeBooks,
 ) {
 
@@ -67,22 +65,16 @@ class FreeBooksViewModel(
 
   @Composable
   internal fun viewState(): FreeBooksViewState {
-    val inLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
+    val enabled = experiment.inTestGroup.collectAsState(initial = null).value
+    if (enabled == false) LaunchedEffect(Unit) { onBack() }
     val sources =
-      if (destination.withSources) {
-        val enabled = remember { rssFeeds.flow }.collectAsState(initial = null).value?.value
-        if (enabled == false) LaunchedEffect(Unit) { onBack() }
-        val feeds =
-          if (enabled == true) library.savedFeeds.collectAsState(initial = null).value else null
-        if (feeds == null) {
-          return FreeBooksViewState(language = null, content = null, sheet = null, sources = null)
-        }
-        val inTest = remember { experiment.inTestGroup }.collectAsState(initial = false).value
-        if (!inTest && inLibrary.isEmpty()) {
-          return FreeBooksViewState(language = null, content = null, sheet = null, sources = feeds)
-        }
-        feeds
-      } else null
+      if (enabled == true && destination.withSources)
+        library.savedFeeds.collectAsState(initial = null).value
+      else null
+    if (enabled != true || (destination.withSources && sources == null)) {
+      return FreeBooksViewState(language = null, content = null, sheet = null, sources = null)
+    }
+    val inLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
     val language = remember { languageStore.data }.collectAsState(initial = null).value
     val sample = remember { samplePlayer.state }.collectAsState().value
     val search = search()
@@ -170,8 +162,12 @@ class FreeBooksViewModel(
   }
 
   internal fun onFeedClick(sourceId: String?) {
-    if (!destination.withSources || !rssFeeds.get()) return
-    navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = sourceId))
+    if (!destination.withSources) return
+    scope.launch {
+      if (experiment.inTestGroup.first()) {
+        navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = sourceId))
+      }
+    }
   }
 
   internal fun onBookClick(identifier: String) {

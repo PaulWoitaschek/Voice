@@ -247,7 +247,6 @@
     <string name="free_books.error.message">De serie kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="free_books.error.retry">Opnieuw proberen</string>
     <string name="free_books.find">Gratis luisterseries zoeken</string>
-    <string name="free_books.find_more">Meer gratis luisterseries zoeken</string>
     <string name="free_books.in_library">In je bibliotheek</string>
     <string name="free_books.language">Taal van de series</string>
     <string name="free_books.sample.play">Fragment afspelen</string>

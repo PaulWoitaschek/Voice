@@ -232,7 +232,6 @@
     <string name="free_books.error.message">シリーズを読み込めませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="free_books.error.retry">再試行</string>
     <string name="free_books.find">無料の音声シリーズを探す</string>
-    <string name="free_books.find_more">無料の音声シリーズをもっと探す</string>
     <string name="free_books.in_library">ライブラリに追加済み</string>
     <string name="free_books.language">シリーズの言語</string>
     <string name="free_books.sample.play">試聴する</string>

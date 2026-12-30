@@ -19,32 +19,26 @@ class ContentTypeChoicesTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
-  fun `add books, test group, find free audio series comes after connect Audiobookshelf`() {
-    setContent(onFindFreeBooks = {})
+  fun `the test group can find audio series and add RSS feeds after Audiobookshelf`() {
+    setContent(showAudioSeries = true)
 
     val server = compose.onNodeWithText("Connect Audiobookshelf").getUnclippedBoundsInRoot()
     val freeBooks = compose.onNodeWithText("Find free audio series").getUnclippedBoundsInRoot()
+    val feeds = compose.onNodeWithText("Add RSS feed").getUnclippedBoundsInRoot()
     assertTrue(freeBooks.top >= server.bottom)
+    assertTrue(feeds.top >= freeBooks.bottom)
   }
 
   @Test
   fun `add books, control group, the choices are like today`() {
-    setContent(onFindFreeBooks = null)
+    setContent(showAudioSeries = false)
 
     compose.onNodeWithText("Connect Audiobookshelf").assertExists()
     compose.onAllNodesWithText("Find free audio series").assertCountEquals(0)
     compose.onNodeWithText("Add RSS feed").assertDoesNotExist()
   }
 
-  @Test
-  fun `listeners with just a feed link can skip the folder picker`() {
-    setContent(onFindFreeBooks = null, onAddRssFeed = {})
-
-    compose.onNodeWithText("Add RSS feed").assertExists()
-    compose.onNodeWithText("Find free audio series").assertDoesNotExist()
-  }
-
-  private fun setContent(onFindFreeBooks: (() -> Unit)?, onAddRssFeed: (() -> Unit)? = null) {
+  private fun setContent(showAudioSeries: Boolean) {
     compose.setContent {
       VoiceTheme {
         Column {
@@ -53,8 +47,9 @@ class ContentTypeChoicesTest {
             onFolderPickerCancel = {},
             onNoPicker = {},
             onConnectAudiobookshelf = {},
-            onFindFreeBooks = onFindFreeBooks,
-            onAddRssFeed = onAddRssFeed,
+            showAudioSeries = showAudioSeries,
+            onFindFreeBooks = {},
+            onAddRssFeed = {},
           )
         }
       }

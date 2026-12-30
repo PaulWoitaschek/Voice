@@ -277,7 +277,6 @@
     <string name="free_books.error.message">Не удалось загрузить сериал. Проверьте подключение и попробуйте снова.</string>
     <string name="free_books.error.retry">Повторить</string>
     <string name="free_books.find">Найти бесплатные аудиосериалы</string>
-    <string name="free_books.find_more">Найти ещё бесплатные аудиосериалы</string>
     <string name="free_books.in_library">В вашей библиотеке</string>
     <string name="free_books.language">Язык сериалов</string>
     <string name="free_books.sample.play">Прослушать отрывок</string>

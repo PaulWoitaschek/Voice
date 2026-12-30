@@ -262,7 +262,6 @@
     <string name="free_books.error.message">Impossible de charger la série. Vérifiez votre connexion et réessayez.</string>
     <string name="free_books.error.retry">Réessayer</string>
     <string name="free_books.find">Trouver des séries audio gratuites</string>
-    <string name="free_books.find_more">Trouver d\'autres séries audio gratuites</string>
     <string name="free_books.in_library">Dans votre bibliothèque</string>
     <string name="free_books.language">Langue des séries</string>
     <string name="free_books.sample.play">Écouter un extrait</string>

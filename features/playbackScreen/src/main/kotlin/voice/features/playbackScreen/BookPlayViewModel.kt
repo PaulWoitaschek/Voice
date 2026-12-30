@@ -47,7 +47,7 @@ import voice.core.data.rssFeedId
 import voice.core.data.seriesLine
 import voice.core.freebooks.AudioSeriesRefresh
 import voice.core.freebooks.FreeBookLibrary
-import voice.core.freebooks.RssFeedsFeatureFlag
+import voice.core.freebooks.FreeBooksExperiment
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.CurrentBookResolver
@@ -95,7 +95,7 @@ class BookPlayViewModel(
   private val analytics: Analytics,
   private val audioSeriesRefresh: AudioSeriesRefresh,
   private val freeBookLibrary: FreeBookLibrary,
-  private val rssFeeds: RssFeedsFeatureFlag,
+  private val freeBooksExperiment: FreeBooksExperiment,
   @Assisted private val bookId: BookId,
 ) {
 
@@ -235,8 +235,7 @@ class BookPlayViewModel(
       )
     }
     if (bookId.rssFeedId == null) return null
-    val enabled = remember { rssFeeds.flow }.collectAsState(initial = null).value
-    if (enabled?.value != true) return null
+    if (!freeBooksExperiment.inTestGroup.collectAsState(false).value) return null
     val title =
       remember(book.content.chapters) { freeBookLibrary.moreFromFeed(book.content) }
         .collectAsState(initial = null)
@@ -388,7 +387,11 @@ class BookPlayViewModel(
 
   fun onMoreFromFeedClick() {
     val sourceId = bookId.rssFeedId ?: return
-    if (rssFeeds.get()) navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = sourceId))
+    scope.launch {
+      if (freeBooksExperiment.inTestGroup.first()) {
+        navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = sourceId))
+      }
+    }
   }
 
   fun onUpNextClick(id: BookId) {

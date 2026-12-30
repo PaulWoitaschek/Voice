@@ -21,9 +21,10 @@ import voice.core.data.rssFeedId
 import voice.core.data.seriesPart
 import voice.core.data.store.CurrentBookStore
 import voice.core.freebooks.FreeBookLibrary
-import voice.core.freebooks.RssFeedsFeatureFlag
+import voice.core.freebooks.FreeBooksExperiment
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
+import voice.features.bookOverview.freeBooks.rememberRssSources
 import voice.features.bookOverview.overview.CurrentBook
 import voice.features.bookOverview.overview.Series
 import voice.features.bookOverview.overview.inSeries
@@ -45,7 +46,7 @@ class SeriesViewModel(
   private val serverLibrary: ServerLibrary,
   private val serverDownloads: ServerDownloads,
   private val freeBookLibrary: FreeBookLibrary,
-  private val rssFeeds: RssFeedsFeatureFlag,
+  private val freeBooksExperiment: FreeBooksExperiment,
   @Assisted private val name: String,
 ) {
 
@@ -68,8 +69,8 @@ class SeriesViewModel(
     if (series == null) return null
     val feedId = remember(series) { series.books.map { it.id.rssFeedId }.distinct().singleOrNull() }
     val feed =
-      if (feedId != null && remember { rssFeeds.get() }) {
-        val sources = freeBookLibrary.rssSources.collectAsState(initial = null).value ?: return null
+      if (feedId != null) {
+        val sources = rememberRssSources(freeBookLibrary, freeBooksExperiment) ?: return null
         sources[feedId]?.let { SeriesViewState.Feed(feedId, it) }
       } else null
     val live = series.books.liveBook(currentBookId, playerController) { it }

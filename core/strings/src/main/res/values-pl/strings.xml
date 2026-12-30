@@ -277,7 +277,6 @@
     <string name="free_books.error.message">Nie udało się wczytać serialu. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="free_books.error.retry">Ponów</string>
     <string name="free_books.find">Znajdź darmowe seriale audio</string>
-    <string name="free_books.find_more">Znajdź więcej darmowych seriali audio</string>
     <string name="free_books.in_library">W twojej bibliotece</string>
     <string name="free_books.language">Język seriali</string>
     <string name="free_books.sample.play">Odtwórz próbkę</string>

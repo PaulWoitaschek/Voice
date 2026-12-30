@@ -50,14 +50,14 @@ class FreeBooksScreenTest {
   private val series = FreeBooksContent.Books(listOf(wolf, blackout))
 
   @Test
-  fun `the first visit with only own links shows one action and no empty heading`() {
+  fun `the first visit offers RSS and the catalog without an empty sources heading`() {
     var opened = false
-    setContent(null, sources = emptyList(), onFeedClick = { opened = it == null })
+    setContent(series, sources = emptyList(), onFeedClick = { opened = it == null })
 
     compose.onNodeWithText("Audio series").assertExists()
     compose.onNodeWithText("Your sources").assertDoesNotExist()
-    compose.onNodeWithText("Free audio series").assertDoesNotExist()
-    compose.onNodeWithText("Search title or creator").assertDoesNotExist()
+    compose.onNodeWithText("Free audio series").assertExists()
+    compose.onNodeWithText("Search title or creator").assertExists()
     compose.onNodeWithText("Add RSS feed").performClick()
     assertEquals(true, opened)
   }
@@ -242,7 +242,7 @@ class FreeBooksScreenTest {
   }
 
   private fun setContent(
-    content: FreeBooksContent?,
+    content: FreeBooksContent,
     language: FreeBookLanguage = FreeBookLanguage.English,
     sources: List<RssSource>? = null,
     onFeedClick: (String?) -> Unit = {},

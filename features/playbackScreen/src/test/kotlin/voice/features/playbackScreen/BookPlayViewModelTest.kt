@@ -49,7 +49,6 @@ import voice.core.data.ListeningEvent
 import voice.core.data.MarkData
 import voice.core.data.repo.BookmarkRepo
 import voice.core.featureflag.MemoryFeatureFlag
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LastPlaybackSpeedStore
@@ -886,9 +885,9 @@ class BookPlayViewModelTest {
     val story = book(id = BookId("podcast://series/rss/feed/story"))
     val bookFlow = MutableStateFlow(story)
     val navigator = mockk<Navigator>(relaxUnitFun = true)
-    val enabled = MemoryFeatureFlag(true)
+    val enabled = MutableStateFlow(true)
     val model =
-      viewModel(book = story, bookFlow = bookFlow, navigator = navigator, rssEnabled = enabled)
+      viewModel(book = story, bookFlow = bookFlow, navigator = navigator, audioSeries = enabled)
 
     backgroundScope
       .launchStartedMolecule { model.viewState() }
@@ -900,11 +899,13 @@ class BookPlayViewModelTest {
         runCurrent()
         assertEquals(BookPlayViewState.MoreFromFeed("Radio"), expectMostRecentItem()!!.endAction)
         model.onMoreFromFeedClick()
+        runCurrent()
 
         enabled.value = false
         runCurrent()
         assertNull(expectMostRecentItem()!!.endAction)
         model.onMoreFromFeedClick()
+        runCurrent()
       }
     verify(exactly = 1) {
       navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "feed"))
@@ -919,7 +920,7 @@ class BookPlayViewModelTest {
     val second =
       book(id = BookId("podcast://series/rss/feed/two"), series = "Saga", part = "2").notStarted()
     val books = MutableSharedFlow<List<Book>>()
-    val model = viewModel(book = first, libraryFlow = books, rssEnabled = MemoryFeatureFlag(true))
+    val model = viewModel(book = first, libraryFlow = books, audioSeries = MutableStateFlow(true))
     backgroundScope
       .launchStartedMolecule { model.viewState() }
       .test {
@@ -1131,7 +1132,7 @@ class BookPlayViewModelTest {
   private fun viewModel(
     book: Book = this.book,
     kioskMode: Boolean = false,
-    rssEnabled: MemoryFeatureFlag<Boolean> = MemoryFeatureFlag(false),
+    audioSeries: MutableStateFlow<Boolean> = MutableStateFlow(false),
     livePlaybackFlow: MutableStateFlow<LivePlaybackState?> = MutableStateFlow(null),
     playStateFlow: MutableStateFlow<PlayStateManager.PlayState> =
       MutableStateFlow(PlayStateManager.PlayState.Paused),
@@ -1172,7 +1173,7 @@ class BookPlayViewModelTest {
       bookId = book.id,
       audioSeriesRefresh = mockk(relaxUnitFun = true),
       freeBookLibrary = mockk { every { moreFromFeed(any()) } returns flowOf("Radio") },
-      rssFeeds = RssFeedsFeatureFlag(rssEnabled),
+      freeBooksExperiment = mockk { every { inTestGroup } returns audioSeries },
       dispatcherProvider =
         DispatcherProvider(
           main = scope.coroutineContext,

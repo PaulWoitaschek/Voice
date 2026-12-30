@@ -262,7 +262,6 @@
     <string name="free_books.error.message">No s\'ha pogut carregar la sèrie. Comproveu la connexió i torneu-ho a provar.</string>
     <string name="free_books.error.retry">Torna-ho a provar</string>
     <string name="free_books.find">Troba sèries d\'àudio de franc</string>
-    <string name="free_books.find_more">Troba més sèries d\'àudio de franc</string>
     <string name="free_books.in_library">A la vostra biblioteca</string>
     <string name="free_books.language">Idioma de les sèries</string>
     <string name="free_books.sample.play">Reprodueix una mostra</string>

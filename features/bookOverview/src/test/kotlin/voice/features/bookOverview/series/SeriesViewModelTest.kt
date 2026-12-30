@@ -29,8 +29,6 @@ import voice.core.data.BookId
 import voice.core.data.audioSeriesId
 import voice.core.data.repo.BookRepository
 import voice.core.data.store.CurrentBookStore
-import voice.core.featureflag.MemoryFeatureFlag
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.playback.LivePlaybackState
 import voice.core.playback.PlayerController
 import voice.core.playback.overlay
@@ -316,7 +314,8 @@ class SeriesViewModelTest {
     val first = book(series = "Saga", id = audioSeriesId("rss/one/1"))
     val second = book(series = "Saga", id = audioSeriesId("rss/one/2"))
     books.value = listOf(first, second)
-    val model = viewModel()
+    val audioSeries = MutableStateFlow(true)
+    val model = viewModel(audioSeries)
 
     backgroundScope
       .launchStartedMolecule { model.viewState() }
@@ -326,6 +325,12 @@ class SeriesViewModelTest {
         assertEquals("Stories", feed.name)
         model.onFeedClick(feed.id)
         verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "one")) }
+
+        audioSeries.value = false
+        assertNull(awaitItem()!!.feed)
+        audioSeries.value = true
+        assertNull(awaitItem())
+        assertEquals(feed, awaitItem()!!.feed)
 
         books.value += book(series = "Saga", id = audioSeriesId("rss/two/1"))
         assertNull(awaitItem()!!.feed)
@@ -343,7 +348,9 @@ class SeriesViewModelTest {
 
   private fun Book.toItemViewStateWithoutAuthor() = toItemViewState().copy(author = null)
 
-  private fun viewModel(): SeriesViewModel {
+  private fun viewModel(
+    audioSeries: MutableStateFlow<Boolean> = MutableStateFlow(true),
+  ): SeriesViewModel {
     return SeriesViewModel(
       repo =
         mockk<BookRepository> {
@@ -361,7 +368,7 @@ class SeriesViewModelTest {
         mockk {
           every { states } returns downloads
         },
-      rssFeeds = RssFeedsFeatureFlag(MemoryFeatureFlag(true)),
+      freeBooksExperiment = mockk { every { inTestGroup } returns audioSeries },
       freeBookLibrary = mockk { every { rssSources } returns flowOf(mapOf("one" to "Stories")) },
       name = "Saga",
     )

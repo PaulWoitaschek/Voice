@@ -247,7 +247,6 @@
     <string name="free_books.error.message">सीरीज़ लोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।</string>
     <string name="free_books.error.retry">फिर से कोशिश करें</string>
     <string name="free_books.find">मुफ़्त ऑडियो सीरीज़ खोजें</string>
-    <string name="free_books.find_more">और मुफ़्त ऑडियो सीरीज़ खोजें</string>
     <string name="free_books.in_library">आपकी लाइब्रेरी में</string>
     <string name="free_books.language">सीरीज़ की भाषा</string>
     <string name="free_books.sample.play">नमूना चलाएँ</string>

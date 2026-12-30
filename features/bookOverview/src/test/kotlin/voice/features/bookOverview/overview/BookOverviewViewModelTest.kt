@@ -71,7 +71,6 @@ import voice.core.data.supporter.SupporterStatusStore
 import voice.core.featureflag.MemoryFeatureFlag
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.RssAdditions
-import voice.core.freebooks.RssFeedsFeatureFlag
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.LivePlaybackState
@@ -184,7 +183,6 @@ class BookOverviewViewModelTest {
             every { hasBug } returns MutableStateFlow(false)
           },
         kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
-        rssFeeds = RssFeedsFeatureFlag(MemoryFeatureFlag(false)),
         dispatcherProvider = dispatcherProvider,
         serverAccount = serverAccount,
         serverLibrary = serverLibrary,
@@ -306,7 +304,6 @@ class BookOverviewViewModelTest {
             every { hasBug } returns MutableStateFlow(false)
           },
         kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(true)),
-        rssFeeds = RssFeedsFeatureFlag(MemoryFeatureFlag(false)),
         dispatcherProvider = dispatcherProvider,
         serverAccount = serverAccount,
         serverLibrary = serverLibrary,
@@ -1106,7 +1103,7 @@ class BookOverviewViewModelTest {
     val state = model.stateIn(backgroundScope)
     val loaded = state.first { it.sections.isNotEmpty() }
     assertEquals(emptyList(), loaded.sources)
-    assertEquals(false, loaded.showFindMoreFreeBooks)
+    assertEquals(false, loaded.showAudioSeries)
 
     model.onSelectionStart(listOf(second.id))
     model.onSelectionHide()
@@ -2078,10 +2075,8 @@ class BookOverviewViewModelTest {
     listenedThisWeek: Flow<Duration?> = flowOf(null),
     supportCard: SupportCard = supportCard(eligible = false),
     freeBooks: LibraryFreeBooks = freeBooks(),
-    hasFreeBooks: Boolean = false,
     feeds: Map<String, String> = emptyMap(),
     inFreeBooksTest: Boolean = false,
-    rssEnabled: Boolean = false,
   ): BookOverviewViewModel {
     return BookOverviewViewModel(
       repo = repo,
@@ -2104,7 +2099,6 @@ class BookOverviewViewModelTest {
           every { hasBug } returns MutableStateFlow(false)
         },
       kioskModeFeatureFlag = KioskModeFeatureFlag(MemoryFeatureFlag(false)),
-      rssFeeds = RssFeedsFeatureFlag(MemoryFeatureFlag(rssEnabled)),
       dispatcherProvider = dispatcherProvider,
       serverAccount = serverAccount,
       serverLibrary = serverLibrary,
@@ -2125,18 +2119,16 @@ class BookOverviewViewModelTest {
       weekListening = weekListening(listenedThisWeek),
       supportCard = supportCard,
       freeBooks = freeBooks,
-      freeBookLibrary = freeBookLibrary(hasFreeBooks, feeds),
+      freeBookLibrary = freeBookLibrary(feeds),
       rssAdditions = rssAdditions,
       freeBooksExperiment = mockk { every { inTestGroup } returns flowOf(inFreeBooksTest) },
     )
   }
 
   private fun freeBookLibrary(
-    hasFreeBooks: Boolean = false,
     feeds: Map<String, String> = emptyMap(),
   ) =
     mockk<FreeBookLibrary> {
-      every { hasBooks } returns flowOf(hasFreeBooks)
       every { rssSources } returns flowOf(feeds)
     }
 
@@ -2156,95 +2148,39 @@ class BookOverviewViewModelTest {
   }
 
   @Test
-  fun `with own feeds only the greeting opens the sources`() = runTest {
+  fun `the test group opens the shared screen from a library with its own books`() = runTest {
     val navigator = mockk<Navigator>(relaxUnitFun = true)
-    val viewModel = viewModel(navigator = navigator, rssEnabled = true)
-    val state = loaded(viewModel)
+    val viewModel =
+      viewModel(
+        navigator = navigator,
+        books = listOf(book(time = 0)),
+        inFreeBooksTest = true,
+      )
 
+    val state = loaded(viewModel)
     assertEquals(true, state.showAudioSeries)
     assertEquals(false, state.showFreeBooksStart)
-    assertEquals(false, state.showFindMoreFreeBooks)
 
     viewModel.onAudioSeriesClick()
+    testScheduler.runCurrent()
 
     verify { navigator.goTo(Destination.FreeBooks(Origin.Default, withSources = true)) }
   }
 
   @Test
-  fun `the shared entry replaces the catalog link at the end of the library`() = runTest {
-    val state =
-      loaded(viewModel(books = listOf(book(time = 0)), rssEnabled = true, inFreeBooksTest = true))
-
-    assertEquals(true, state.showAudioSeries)
-    assertEquals(false, state.showFindMoreFreeBooks)
-  }
-
-  @Test
-  fun `without own feeds a stale tap cannot open the sources`() = runTest {
-    val navigator = mockk<Navigator>(relaxUnitFun = true)
-    val viewModel = viewModel(navigator = navigator)
-
-    assertEquals(false, loaded(viewModel).showAudioSeries)
-    viewModel.onAudioSeriesClick()
-
-    verify(exactly = 0) { navigator.goTo(any()) }
-  }
-
-  @Test
-  fun `library with an audio series, scroll down, the row find more free audio series`() = runTest {
-    val freeBook = book(time = 0, id = BookId("podcast://series/emma"))
-    val viewModel = viewModel(books = listOf(freeBook), hasFreeBooks = true)
-
-    assertEquals(expected = true, actual = loaded(viewModel).showFindMoreFreeBooks)
-  }
-
-  @Test
-  fun `library with an own folder, without an audio series, scroll down, no row`() = runTest {
-    every { audiobookFolders.all() } returns
-      flowOf(mapOf(FolderType.SingleFolder to listOf(mockk())))
-    val viewModel = viewModel(books = listOf(book(time = 0)))
-
-    assertEquals(expected = false, actual = loaded(viewModel).showFindMoreFreeBooks)
-  }
-
-  @Test
-  fun `test group, library with own books, without an audio series, scroll down, the row`() =
+  fun `outside the test a saved book stays playable without enabling the shared screen`() =
     runTest {
-      every { audiobookFolders.all() } returns
-        flowOf(mapOf(FolderType.SingleFolder to listOf(mockk())))
-      val viewModel = viewModel(books = listOf(book(time = 0)), inFreeBooksTest = true)
-
-      assertEquals(expected = true, actual = loaded(viewModel).showFindMoreFreeBooks)
-    }
-
-  @Test
-  fun `test group, library without books, the start offers the free audio series, no row`() =
-    runTest {
-      val viewModel = viewModel(books = emptyList(), inFreeBooksTest = true)
+      val navigator = mockk<Navigator>(relaxUnitFun = true)
+      val series = book(time = 0, id = BookId("podcast://series/emma"))
+      val viewModel = viewModel(navigator = navigator, books = listOf(series))
 
       val state = loaded(viewModel)
+      assertEquals(false, state.showAudioSeries)
+      assertEquals(listOf(series.id.value), state.keys(BookCategory.NOT_STARTED))
 
-      assertEquals(expected = true, actual = state.showFreeBooksStart)
-      assertEquals(expected = false, actual = state.showFindMoreFreeBooks)
-    }
-
-  @Test
-  fun `test group, after the end of the test, open the library, the audio series and the row stay`() =
-    runTest {
-      val freeBook = book(time = 0, id = BookId("podcast://series/emma"))
-      val viewModel =
-        viewModel(
-          books = listOf(freeBook),
-          hasFreeBooks = true,
-        )
-
-      val state = loaded(viewModel)
-
-      assertEquals(expected = true, actual = state.showFindMoreFreeBooks)
-      assertEquals(
-        expected = listOf(freeBook.id.value),
-        actual = state.keys(BookCategory.NOT_STARTED),
-      )
+      viewModel.onAudioSeriesClick()
+      testScheduler.runCurrent()
+      verify(exactly = 0) { navigator.goTo(any()) }
     }
 
   @Test
@@ -2255,6 +2191,7 @@ class BookOverviewViewModelTest {
       val state = loaded(viewModel)
 
       assertEquals(expected = true, actual = state.showEmptyLibrary)
+      assertEquals(expected = true, actual = state.showAudioSeries)
       assertEquals(expected = true, actual = state.showFreeBooksStart)
     }
 
@@ -2286,7 +2223,8 @@ class BookOverviewViewModelTest {
     runTest {
       val navigator = mockk<Navigator>(relaxUnitFun = true)
       val freeBooks = freeBooks()
-      val viewModel = viewModel(navigator = navigator, freeBooks = freeBooks)
+      val viewModel =
+        viewModel(navigator = navigator, freeBooks = freeBooks, inFreeBooksTest = true)
 
       viewModel.onFindFreeBooksClick()
       viewModel.onChooseFolderClick()

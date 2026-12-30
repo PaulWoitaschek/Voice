@@ -277,7 +277,6 @@
     <string name="free_books.error.message">Seriál sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znovu.</string>
     <string name="free_books.error.retry">Skúsiť znovu</string>
     <string name="free_books.find">Nájsť zvukové seriály zadarmo</string>
-    <string name="free_books.find_more">Nájsť ďalšie zvukové seriály zadarmo</string>
     <string name="free_books.in_library">Vo vašej knižnici</string>
     <string name="free_books.language">Jazyk seriálov</string>
     <string name="free_books.sample.play">Prehrať ukážku</string>

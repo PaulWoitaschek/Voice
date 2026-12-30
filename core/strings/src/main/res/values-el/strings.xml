@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Δεν ήταν δυνατή η φόρτωση της σειράς. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <string name="free_books.error.retry">Επανάληψη</string>
     <string name="free_books.find">Εύρεση δωρεάν ηχητικών σειρών</string>
-    <string name="free_books.find_more">Περισσότερες δωρεάν ηχητικές σειρές</string>
     <string name="free_books.in_library">Στη βιβλιοθήκη σας</string>
     <string name="free_books.language">Γλώσσα των σειρών</string>
     <string name="free_books.sample.play">Αναπαραγωγή δείγματος</string>

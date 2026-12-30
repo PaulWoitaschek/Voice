@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Dizi yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="free_books.error.retry">Tekrar dene</string>
     <string name="free_books.find">Ücretsiz sesli dizi bul</string>
-    <string name="free_books.find_more">Daha fazla ücretsiz sesli dizi bul</string>
     <string name="free_books.in_library">Kitaplığınızda</string>
     <string name="free_books.language">Dizilerin dili</string>
     <string name="free_books.sample.play">Örnek çal</string>

@@ -247,7 +247,6 @@
     <string name="free_books.error.message">Серијата не се вчита. Проверете ја врската и пробајте повторно.</string>
     <string name="free_books.error.retry">Пробај повторно</string>
     <string name="free_books.find">Најди бесплатни аудио серии</string>
-    <string name="free_books.find_more">Најди уште бесплатни аудио серии</string>
     <string name="free_books.in_library">Во вашата библиотека</string>
     <string name="free_books.language">Јазик на сериите</string>
     <string name="free_books.sample.play">Пушти примерок</string>

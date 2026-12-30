@@ -76,7 +76,7 @@ internal val FreeBookCoverShape = RoundedCornerShape(percent = 12)
 
 @Composable
 internal fun FreeBooksContent(
-  content: FreeBooksContent?,
+  content: FreeBooksContent,
   sources: List<RssSource>?,
   onFeedClick: (String?) -> Unit,
   catalogHeader: @Composable () -> Unit,
@@ -95,17 +95,15 @@ internal fun FreeBooksContent(
       modifier = modifier,
     ) {
       savedSources(sources, onFeedClick)
-      if (content != null) {
-        item(span = { GridItemSpan(maxLineSpan) }, key = "catalog") { catalogHeader() }
-        if (content !is FreeBooksContent.Books) {
-          item(span = { GridItemSpan(maxLineSpan) }) { CatalogStatus(content, onRetry) }
-        }
+      item(span = { GridItemSpan(maxLineSpan) }, key = "catalog") { catalogHeader() }
+      if (content !is FreeBooksContent.Books) {
+        item(span = { GridItemSpan(maxLineSpan) }) { CatalogStatus(content, onRetry) }
       }
     }
     return
   }
   AnimatedContent(
-    targetState = content ?: FreeBooksContent.Loading,
+    targetState = content,
     modifier = modifier.fillMaxSize(),
     contentKey = { it::class },
     transitionSpec = { fadeIn() togetherWith fadeOut() },

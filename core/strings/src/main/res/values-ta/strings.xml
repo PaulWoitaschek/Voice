@@ -247,7 +247,6 @@
     <string name="free_books.error.message">தொடரை ஏற்ற முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
     <string name="free_books.error.retry">மீண்டும் முயற்சிக்கவும்</string>
     <string name="free_books.find">இலவச ஒலித் தொடர்களைக் கண்டறி</string>
-    <string name="free_books.find_more">மேலும் இலவச ஒலித் தொடர்களைக் கண்டறி</string>
     <string name="free_books.in_library">உங்கள் நூலகத்தில் உள்ளது</string>
     <string name="free_books.language">தொடர்களின் மொழி</string>
     <string name="free_books.sample.play">மாதிரியை இயக்கு</string>
