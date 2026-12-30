@@ -137,21 +137,23 @@ private fun Book.change(
   remote: AbsBookmark?,
   previous: String?,
 ): BookmarkChange? {
+  val remoteTitle = remote?.let { it.title.orEmpty() }
   if (local == null) {
     if (remote == null) return null
-    return if (previous == remote.title.orEmpty()) BookmarkChange.Delete(remote.time)
+    return if (previous == remoteTitle) BookmarkChange.Delete(remote.time)
     else BookmarkChange.Receive(null, remote)
   }
-  val title =
-    local.title?.takeIf { it.isNotBlank() }
-      ?: previous?.takeIf { it.isBlank() }
-      ?: markNameAt(local)
+  val note = local.title?.takeIf { it.isNotBlank() }
+  if (note == null && previous != null && previous != remoteTitle) {
+    return BookmarkChange.Receive(local, remote)
+  }
+  val title = note ?: previous?.takeIf { it.isBlank() } ?: markNameAt(local)
   if (remote == null) {
     return if (previous == title) BookmarkChange.Receive(local, null)
     else BookmarkChange.Send(BookmarkRequest(secondOf(local).toDouble(), title))
   }
   return when {
-    title == remote.title.orEmpty() -> BookmarkChange.Agreed(title)
+    title == remoteTitle -> BookmarkChange.Agreed(title)
     previous == null -> null
     title == previous -> BookmarkChange.Receive(local, remote)
     // product: when both sides rename the note, the local title wins.
