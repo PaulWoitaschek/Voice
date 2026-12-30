@@ -106,6 +106,21 @@ class FreeBooksScreenTest {
   }
 
   @Test
+  fun `publishers distinguish saved feeds with the same title and book count`() {
+    var opened: String? = null
+    setContent(
+      series,
+      sources =
+        listOf(RssSource("first", "Radio", "ARD", 2), RssSource("second", "Radio", "WDR", 2)),
+      onFeedClick = { opened = it },
+    )
+
+    compose.onNodeWithText("ARD · 2 books").assertExists()
+    compose.onNodeWithText("WDR · 2 books").performClick()
+    assertEquals("second", opened)
+  }
+
+  @Test
   fun `saved feeds stay accessible when the catalog fails`() {
     var opened: String? = null
     setContent(

@@ -152,7 +152,7 @@ internal fun shouldCrossfade(
     target.sharesElements()
 }
 
-private fun Destination.Compose?.isDiscoverTab() =
+internal fun Destination.Compose?.isDiscoverTab() =
   this is Destination.FreeBooks && entry == Destination.FreeBooks.Entry.Tab
 
 private fun Destination.Compose.sharesElements(): Boolean {

@@ -102,7 +102,7 @@ class SettingsViewModelTest {
     }
   private val kioskModeFeatureFlag = MemoryFeatureFlag(false)
   private val audioSeries = MutableStateFlow(false)
-  private val showDiscoverStore = Store(true)
+  private val showDiscoverStore = spyk(Store(true))
   private val serverName = MutableStateFlow<String?>(null)
   private val serverAccount =
     mockk<ServerAccount>(relaxUnitFun = true) {
@@ -314,6 +314,16 @@ class SettingsViewModelTest {
         assertTrue(awaitItem().showDiscover)
         assertTrue(showDiscoverStore.value)
       }
+  }
+
+  @Test
+  fun `a failed Discover toggle keeps the saved setting`() = scope.runTest {
+    coEvery { showDiscoverStore.updateData(any()) } throws IOException()
+
+    viewModel.toggleDiscover()
+    runCurrent()
+
+    assertTrue(showDiscoverStore.value)
   }
 
   @Test

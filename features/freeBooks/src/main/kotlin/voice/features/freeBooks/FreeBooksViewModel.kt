@@ -71,16 +71,17 @@ class FreeBooksViewModel(
       if (enabled == true && destination.entry.withSources)
         library.savedFeeds.collectAsState(initial = null).value
       else null
-    if (enabled != true || (destination.entry.withSources && sources == null)) {
+    val language = remember { languageStore.data }.collectAsState(initial = null).value
+    // order: a grid with only the header would discard the saved scroll position
+    if (enabled != true || language == null || (destination.entry.withSources && sources == null)) {
       return FreeBooksViewState(language = null, content = null, sheet = null, sources = null)
     }
     val inLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
-    val language = remember { languageStore.data }.collectAsState(initial = null).value
     val sample = remember { samplePlayer.state }.collectAsState().value
     val search = search()
-    val request = language?.let { Request(it, search) }
+    val request = Request(language, search)
     LaunchedEffect(request, retries) {
-      if (request != null) load(request)
+      load(request)
     }
     // guard: the old series stay in memory for one frame after a language or search change
     val shown = shelf.takeUnless { it is Shelf.Loaded && it.request != request } ?: Shelf.Loading

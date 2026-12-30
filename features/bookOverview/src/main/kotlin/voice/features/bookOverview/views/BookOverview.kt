@@ -434,9 +434,11 @@ private fun LazyGridState.heroPlayButtonVisible(): Boolean {
   val visible by
     remember(this, playButtonInset) {
       derivedStateOf {
-        val hero = layoutInfo.visibleItemsInfo.firstOrNull { it.key == HERO_KEY }
-        hero != null &&
-          hero.offset.y + hero.size.height - playButtonInset > layoutInfo.viewportStartOffset
+        val hero =
+          layoutInfo.visibleItemsInfo.firstOrNull { it.key == HERO_KEY }
+            ?: return@derivedStateOf false
+        val center = hero.offset.y + hero.size.height - playButtonInset
+        center in layoutInfo.viewportStartOffset until layoutInfo.viewportEndOffset
       }
     }
   return visible

@@ -1,12 +1,19 @@
 package voice.features.bookOverview.views
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,6 +46,20 @@ class LibraryActionsTest {
     compose.onNodeWithText("Library").assertDoesNotExist()
     compose.onNodeWithText("Discover").assertDoesNotExist()
     compose.onNodeWithContentDescription("Settings").assertExists()
+  }
+
+  @Test
+  fun `a short library keeps Play above the bottom bar`() {
+    val library = BookOverviewPreviewParameterProvider().values.first().copy(showDiscover = true)
+    compose.setContent {
+      Box(Modifier.height(320.dp)) { BookOverviewPreview(library) }
+    }
+
+    val floatingPlay =
+      compose.onNode(hasTestTag("play") and !hasAnyAncestor(hasTestTag("continue_listening")))
+    floatingPlay.assertIsDisplayed()
+    val bar = compose.onNodeWithText("Discover").getUnclippedBoundsInRoot()
+    assert(floatingPlay.getUnclippedBoundsInRoot().bottom < bar.top)
   }
 
   @Test

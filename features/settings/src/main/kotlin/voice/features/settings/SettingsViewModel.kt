@@ -274,30 +274,30 @@ class SettingsViewModel(
   }
 
   override fun seekAmountChanged(amount: Duration) {
-    seekTimeStore.saveInterval { amount.coerceIn(SEEK_TIME_RANGE) }
+    seekTimeStore.saveSetting { amount.coerceIn(SEEK_TIME_RANGE) }
   }
 
   override fun seekAmountStepped(step: Duration) {
     // guard: relative to the stored amount, so quick taps add up before the screen catches up
-    seekTimeStore.saveInterval { (it + step).coerceIn(SEEK_TIME_RANGE) }
+    seekTimeStore.saveSetting { (it + step).coerceIn(SEEK_TIME_RANGE) }
   }
 
   override fun autoRewindAmountChanged(amount: Duration) {
-    autoRewindAmountStore.saveInterval { amount.coerceIn(AUTO_REWIND_RANGE) }
+    autoRewindAmountStore.saveSetting { amount.coerceIn(AUTO_REWIND_RANGE) }
   }
 
   override fun autoRewindAmountStepped(step: Duration) {
-    autoRewindAmountStore.saveInterval { (it + step).coerceIn(AUTO_REWIND_RANGE) }
+    autoRewindAmountStore.saveSetting { (it + step).coerceIn(AUTO_REWIND_RANGE) }
   }
 
-  private fun Store<Duration>.saveInterval(change: suspend (Duration) -> Duration) {
+  private fun <T> Store<T>.saveSetting(change: suspend (T) -> T) {
     mainScope.launch {
       try {
         updateData(change)
       } catch (e: IOException) {
-        Logger.w(e, "Could not save playback interval")
+        Logger.w(e, "Could not save setting")
       } catch (e: SerializationException) {
-        Logger.w(e, "Could not decode playback interval")
+        Logger.w(e, "Could not decode setting")
       }
     }
   }
@@ -338,9 +338,7 @@ class SettingsViewModel(
   }
 
   override fun toggleDiscover() {
-    mainScope.launch {
-      showDiscoverStore.updateData { !it }
-    }
+    showDiscoverStore.saveSetting { !it }
   }
 
   override fun openAudiobookshelf() {

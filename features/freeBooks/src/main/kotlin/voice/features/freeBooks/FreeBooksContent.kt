@@ -139,13 +139,13 @@ private fun LazyGridScope.savedSources(sources: List<RssSource>, onFeedClick: (S
     items(sources, key = { "feed/${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { source ->
       ListItem(
         supportingContent = {
-          Text(
+          val count =
             pluralStringResource(
               StringsR.plurals.library_search_browse_book_count,
               source.bookCount,
               source.bookCount,
-            ),
-          )
+            )
+          Text(listOfNotNull(source.author, count).joinToString(" · "))
         },
         leadingContent = {
           Icon(painterResource(UiR.drawable.ic_rss_feed), contentDescription = null)
