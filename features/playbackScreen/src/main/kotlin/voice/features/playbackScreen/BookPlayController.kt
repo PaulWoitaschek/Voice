@@ -90,7 +90,7 @@ fun BookPlayScreen(bookId: BookId) {
       onPlayClick = viewModel::playPause,
       onFastForwardClick = viewModel::fastForward,
       onRewindClick = viewModel::rewind,
-      onSeek = { viewModel.seekTo(viewState.chapterStart, it) },
+      onSeek = viewModel::seekTo,
       onBookmarkClick = viewModel::onBookmarkClick,
       onBookmarkLongClick = viewModel::onBookmarkLongClick,
       onSkipSilenceClick = { viewModel.skipSilence(!viewState.skipSilence) },

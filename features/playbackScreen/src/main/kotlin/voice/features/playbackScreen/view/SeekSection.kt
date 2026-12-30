@@ -98,6 +98,7 @@ internal fun SeekSection(
   duration: Duration,
   playing: Boolean,
   clock: () -> Float,
+  onDragStart: () -> Unit,
   onSeek: (Duration) -> Unit,
   jumpBack: BookPlayViewState.JumpBackViewState?,
   onJumpBack: (id: Long) -> Unit,
@@ -178,7 +179,10 @@ internal fun SeekSection(
             durationText,
           )
         },
-      onDrag = { dragFraction = it },
+      onDrag = {
+        if (dragFraction == null) onDragStart()
+        dragFraction = it
+      },
       onSeek = { seekTo(duration * it.toDouble()) },
       onSeekBy = { offset -> seekTo((shownTime + offset).coerceIn(Duration.ZERO, duration)) },
       modifier = Modifier.fillMaxWidth(),

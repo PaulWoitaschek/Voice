@@ -287,6 +287,7 @@ class SeekSectionTest {
           duration = duration,
           playing = playing,
           clock = { 0F },
+          onDragStart = {},
           onSeek = {
             seekedTo = it
             this.playedTime = it
