@@ -64,11 +64,16 @@ class RssLibrary(
     val books =
       contents.all().filter { it.id.rssFeedId == id }.mapNotNull { library.rssBook(it.id) }
     val episodes =
-      rss.episodes.ifEmpty {
+      rss.displayEpisodes().ifEmpty {
         books
           .flatMap { it.chapters }
           .map {
-            FreeBookChapter(it.id.value, it.name.orEmpty(), it.duration.milliseconds, it.fileSize)
+            FreeBookChapter(
+              it.id.value,
+              it.name?.rssLabel().orEmpty(),
+              it.duration.milliseconds,
+              it.fileSize,
+            )
           }
       }
     val feed =
@@ -83,13 +88,13 @@ class RssLibrary(
     return RssCatalog(
       feed,
       id,
-      books.associate { it.id to it.name },
+      books.associate { it.id to (it.name.rssLabel() ?: feed.title) },
       buildMap {
         for (book in books) for (chapter in book.chapters) put(chapter.id.value, book.id)
       },
-      rss.follows,
+      rss.displayFollows(),
       books.filter { it.custom.hidden }.mapTo(mutableSetOf()) { it.id },
-      books.mapNotNull { book -> book.content.season()?.let { it to book.id } }.toMap(),
+      books.mapNotNull { book -> book.content.season(rss)?.let { it to book.id } }.toMap(),
     )
   }
 
@@ -108,7 +113,7 @@ class RssLibrary(
     } else if (previous?.rss == null || previous.feedUrl != feed.url) return emptyList()
     val stored = previous ?: snapshot(id, feed, null)
     val rss = stored.rss ?: return emptyList()
-    val episodes = rss.episodes.ifEmpty { feed.episodes }
+    val episodes = rss.displayEpisodes().ifEmpty { feed.episodes }
     if (episodes.size != feed.episodes.size || previous != null && episodes != feed.episodes)
       return emptyList()
     val byUrl = feed.episodes.mapIndexed { i, part -> part.url to episodes[i] }.toMap()
@@ -127,7 +132,7 @@ class RssLibrary(
     val books = selected.map { story ->
       story.copy(episodes = story.episodes.map { byUrl[it.url] ?: return emptyList() })
     }
-    val updated = stored.copy(rss = rss.copy(follows = choice.update(rss.follows)))
+    val updated = stored.copy(rss = rss.copy(follows = choice.update(rss.displayFollows())))
     return apply(id, updated, books, choice.appendTo)?.ids.orEmpty()
   }
 
@@ -233,7 +238,7 @@ class RssLibrary(
       val season = story.season
       val series = story.series
       val scope = if (season != null && series != null) RssFollow(series, season) else null
-      val target = appendTo ?: scope?.let { books.values.find { it.season() == scope }?.id }
+      val target = appendTo ?: scope?.let { books.values.find { it.season(rss) == scope }?.id }
       val parts = story.episodes.distinctBy { it.url }.filter { it.url !in owners }
       if (parts.isEmpty()) {
         target?.let { ids.add(it) } ?: story.episodes.mapNotNullTo(ids) { owners[it.url] }
@@ -307,9 +312,18 @@ class RssLibrary(
     )
   }
 
-  private fun BookContent.season(): RssFollow? {
+  private fun StoredRss.displayEpisodes() = episodes.map { episode ->
+    if ("://" in episode.name) episode.copy(name = "") else episode
+  }
+
+  private fun StoredRss.displayFollows() =
+    follows.mapTo(mutableSetOf()) { it.copy(series = seriesName(it.series)) }
+
+  private fun StoredRss.seriesName(series: String) = if (series == title) displayTitle else series
+
+  private fun BookContent.season(rss: StoredRss): RssFollow? {
     val series = metadata.series ?: return null
     val part = metadata.part?.toIntOrNull() ?: return null
-    return RssFollow(series, part)
+    return RssFollow(rss.seriesName(series), part)
   }
 }

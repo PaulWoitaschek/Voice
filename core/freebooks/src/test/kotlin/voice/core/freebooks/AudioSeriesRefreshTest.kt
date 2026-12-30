@@ -962,6 +962,57 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
+  fun `a saved feed hides links in episode and book names and can still add a story`() = runTest {
+    val book = addSeries(stories(2), season = 1)
+    val id = book.rssFeedId!!
+    val unsafe = "Visit http://example.org/stories?secret=one"
+    val content = contentRepo.get(book)!!
+    contentRepo.put(content.copy(metadata = content.metadata.copy(name = unsafe)))
+    store.updateData { entries ->
+      val stored = entries.getValue("rss/$id")
+      val old = stored.rss!!
+      val episodes = old.episodes.map { it.copy(name = unsafe) }
+      entries + ("rss/$id" to stored.copy(rss = old.copy(episodes = episodes)))
+    }
+
+    val catalog = rss.catalog(id)!!
+    assertEquals("Stories", catalog.books.getValue(book))
+    assertTrue(catalog.feed.episodes.all { it.name.isEmpty() })
+    val next = catalog.feed.episodes.single { it.url !in catalog.owners }
+    val added = rss.save(catalog, RssChoice(listOf(next))).single()
+    assertEquals("Stories", contentRepo.get(added)!!.metadata.name)
+    assertTrue(chapters.getValue(ChapterId(next.url)).name.isNullOrEmpty())
+  }
+
+  @Test
+  fun `hiding an old channel link keeps the follow and adds to the saved season`() = runTest {
+    val book = addSeries(stories(4), season = 1)
+    val id = book.rssFeedId!!
+    val unsafe = "Visit http://host.test/feed?secret=one"
+    val content = contentRepo.get(book)!!
+    contentRepo.put(
+      content.copy(
+        chapters = content.chapters.take(1),
+        metadata = content.metadata.copy(series = unsafe),
+      ),
+    )
+    store.updateData { entries ->
+      val stored = entries.getValue("rss/$id")
+      val old = stored.rss!!.copy(title = unsafe, follows = setOf(RssFollow(unsafe, 1)))
+      entries + ("rss/$id" to stored.copy(rss = old))
+    }
+
+    val catalog = rss.catalog(id)!!
+    val season = RssFollow(catalog.feed.title, 1)
+    assertTrue(season in catalog.follows)
+    assertEquals(book, catalog.seasons[season])
+    val choice = RssChoice(catalog.feed.episodes, scope = season, follow = true)
+    assertEquals(listOf(book), rss.save(catalog, choice))
+    assertEquals(content.chapters, contentRepo.get(book)!!.chapters)
+    assertEquals(1, contentRepo.all().size)
+  }
+
+  @Test
   fun `the old layout still opens and refresh fills the catalog without adding books`() = runTest {
     val feed = stories(2)
     val id = addSeries(feed).rssFeedId!!
@@ -973,7 +1024,11 @@ class AudioSeriesRefreshTest {
       it + ("rss/$id" to stored.copy(rss = Json.decodeFromString<StoredRss>(json)))
     }
     val books = contentRepo.all()
-    assertEquals(2, rss.catalog(id)!!.feed.episodes.size)
+    val chapter = books.first().chapters.first()
+    chapters[chapter] = chapters.getValue(chapter).copy(name = "http://host.test/private")
+    val episodes = rss.catalog(id)!!.feed.episodes
+    assertEquals(2, episodes.size)
+    assertEquals("", episodes.single { it.url == chapter.value }.name)
     assertEquals("Stories", library.moreFromFeed(books.first()).first())
     coEvery { host.preview(personalUrl) } returns RssPreview.Ready(stories(6))
     val _ = rss.refresh(id)
