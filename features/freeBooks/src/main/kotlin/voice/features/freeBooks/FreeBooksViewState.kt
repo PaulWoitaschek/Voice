@@ -26,7 +26,7 @@ internal sealed interface FreeBooksContent {
 
   data class Books(
     val books: List<FreeBookViewState>,
-    val picks: Map<SeriesSection, List<Recommendation>> = emptyMap(),
+    val picks: Map<SeriesSection, List<Recommendation>>,
   ) : FreeBooksContent
 }
 

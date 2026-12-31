@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -144,8 +145,10 @@ internal fun FreeBooksContent(
     transitionSpec = { fadeIn() togetherWith fadeOut() },
   ) { state ->
     if (state is FreeBooksContent.Books) {
-      BookGrid(books = state.books, contentPadding = padding, onBookClick = onBookClick) {
-        recommendations(state)
+      key(state.picks.isNotEmpty()) {
+        BookGrid(books = state.books, contentPadding = padding, onBookClick = onBookClick) {
+          recommendations(state)
+        }
       }
     } else {
       CatalogStatus(
@@ -289,7 +292,7 @@ private fun FreeBookTile(
     modifier =
       modifier.clip(MaterialTheme.shapes.largeIncreased).bookButton(book, onClick).padding(4.dp),
   ) {
-    CatalogCover(book, Modifier.fillMaxWidth().aspectRatio(1F))
+    CatalogCover(book)
     Spacer(Modifier.height(8.dp))
     Text(
       text = book.title,
@@ -320,7 +323,7 @@ internal fun Modifier.bookButton(book: FreeBookViewState, onClick: () -> Unit): 
 
 @Composable
 internal fun CatalogCover(book: FreeBookViewState, modifier: Modifier = Modifier) {
-  Box(modifier) {
+  Box(modifier.aspectRatio(1F)) {
     FreeBookCover(cover = book.cover, modifier = Modifier.matchParentSize())
     CheckBadge(
       visible = book.inLibrary,

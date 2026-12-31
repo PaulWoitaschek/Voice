@@ -133,7 +133,6 @@ private class ListedSeries(
   val words: List<String>,
 )
 
-// format: language, id, feed, title, maker, cover, then optional pick fields
 private fun String.toListedSeries(): ListedSeries? {
   val fields = split('\t')
   if (fields.size < 6) return null

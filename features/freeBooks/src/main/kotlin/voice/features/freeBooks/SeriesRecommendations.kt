@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,6 +35,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import voice.core.freebooks.SeriesPick
@@ -64,7 +65,7 @@ internal fun SeriesRecommendations(
   ) {
     FlowRow(
       modifier = Modifier.fillMaxWidth().selectableGroup(),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
       verticalArrangement = Arrangement.spacedBy(6.dp),
       itemVerticalAlignment = Alignment.CenterVertically,
     ) {
@@ -72,7 +73,7 @@ internal fun SeriesRecommendations(
         SectionButton(
           option,
           selected == option,
-          Modifier.widthIn(min = 100.dp * fontScale).weight(1f),
+          Modifier.widthIn(min = 100.dp * fontScale).weight(1f).fillMaxRowHeight(),
         ) {
           onSelect(option)
         }
@@ -129,7 +130,11 @@ private fun SectionButton(
       horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
       Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(16.dp))
-      Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+      Text(
+        stringResource(label),
+        style = MaterialTheme.typography.labelLarge,
+        textAlign = TextAlign.Center,
+      )
     }
   }
 }
@@ -144,15 +149,19 @@ private fun FeaturedSeries(story: Recommendation, onClick: () -> Unit) {
     shape = MaterialTheme.shapes.extraLarge,
     modifier = Modifier.fillMaxWidth(),
   ) {
-    BoxWithConstraints(Modifier.bookButton(book, onClick).padding(16.dp)) {
+    BoxWithConstraints(Modifier.bookButton(book, onClick).padding(14.dp)) {
       val stacked = maxWidth < 260.dp * LocalDensity.current.fontScale
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
+        FlowRow(
           horizontalArrangement = Arrangement.spacedBy(16.dp),
-          verticalAlignment = Alignment.CenterVertically,
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+          itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-          CatalogCover(book, Modifier.fillMaxWidth(if (stacked) 0.23f else 0.32f).aspectRatio(1f))
-          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          CatalogCover(book, Modifier.fillMaxWidth(if (stacked) 0.23f else 0.32f))
+          Column(
+            modifier = Modifier.widthIn(min = 124.dp * LocalDensity.current.fontScale).weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
             Text(pick.genre, style = MaterialTheme.typography.labelLarge)
             if (!stacked) StoryIntro(book.title, pick)
           }
@@ -172,7 +181,10 @@ private fun StoryIntro(title: String, pick: SeriesPick) {
     Text(
       title,
       style =
-        MaterialTheme.typography.titleLargeEmphasized.copy(textDirection = TextDirection.Content),
+        MaterialTheme.typography.titleLargeEmphasized.copy(
+          textDirection = TextDirection.Content,
+          hyphens = Hyphens.Auto,
+        ),
     )
     Text(
       pick.pitch,
@@ -204,36 +216,43 @@ private fun AlternativeSeries(
   modifier: Modifier = Modifier,
 ) {
   val (book, pick) = story
-  Row(
+  FlowRow(
     modifier =
       modifier
         .clip(MaterialTheme.shapes.largeIncreased)
         .bookButton(book, onClick)
         .padding(vertical = 6.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
-    verticalAlignment = Alignment.CenterVertically,
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+    itemVerticalAlignment = Alignment.CenterVertically,
   ) {
     CatalogCover(book, Modifier.size(72.dp))
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      Text(
-        pick.pitch,
-        style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Content),
-        color = MaterialTheme.colorScheme.primary,
-      )
-      Text(
-        book.title,
-        style =
-          MaterialTheme.typography.titleMediumEmphasized
-            .bookText()
-            .copy(textDirection = TextDirection.Content),
-      )
-      Text(
-        listOfNotNull(pick.length(), pick.genre).joinToString(" · "),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+    Row(
+      modifier = Modifier.widthIn(min = 164.dp * LocalDensity.current.fontScale).weight(1f),
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+          pick.pitch,
+          style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Content),
+          color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+          book.title,
+          style =
+            MaterialTheme.typography.titleMediumEmphasized
+              .bookText()
+              .copy(textDirection = TextDirection.Content, hyphens = Hyphens.Auto),
+        )
+        Text(
+          listOfNotNull(pick.length(), pick.genre).joinToString(" · "),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      Icon(painterResource(UiR.drawable.ic_chevron_right), contentDescription = null)
     }
-    Icon(painterResource(UiR.drawable.ic_chevron_right), contentDescription = null)
   }
 }
 

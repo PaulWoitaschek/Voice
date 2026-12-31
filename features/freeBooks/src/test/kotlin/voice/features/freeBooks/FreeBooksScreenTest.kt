@@ -1,11 +1,13 @@
 package voice.features.freeBooks
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.Locale
 import kotlin.test.Test
@@ -56,7 +59,7 @@ class FreeBooksScreenTest {
       cover = "",
       inLibrary = true,
     )
-  private val series = FreeBooksContent.Books(listOf(wolf, blackout))
+  private val series = FreeBooksContent.Books(listOf(wolf, blackout), emptyMap())
 
   @Test
   fun `the standalone catalog keeps its title while the test group loads`() {
@@ -187,19 +190,48 @@ class FreeBooksScreenTest {
 
   @Test
   fun `choosing nonfiction replaces the picks and keeps the RSS action`() {
-    val tonight = SeriesPick(SeriesSection.Tonight, 1, 2.hours, 1, "Thriller", "Lost in space")
-    val facts = tonight.copy(section = SeriesSection.Nonfiction, pitch = "A true story")
-    val picks =
-      mapOf(
-        SeriesSection.Tonight to listOf(Recommendation(wolf, tonight)),
-        SeriesSection.Nonfiction to listOf(Recommendation(blackout, facts)),
-      )
-    setContent(series.copy(picks = picks), sources = emptyList())
+    setContent(series.copy(picks = recommendations()), sources = emptyList())
 
     compose.onNodeWithText("Nonfiction").performClick().assertIsSelected()
     compose.onNodeWithText("A true story").assertExists()
     compose.onNodeWithText("Lost in space").assertDoesNotExist()
     compose.onNodeWithText("Add RSS feed").assertExists()
+  }
+
+  @Test
+  fun `clearing search in the standalone catalog shows the selected picks above the covers`() {
+    val books = List(30) { wolf.copy(identifier = "book-$it", title = "Story $it") }
+    val catalog = FreeBooksContent.Books(books + series.books, recommendations())
+    val content = mutableStateOf(catalog)
+    compose.setContent {
+      VoiceTheme {
+        FreeBooksContent(
+          content = content.value,
+          bottomBarHeight = 0.dp,
+          sources = null,
+          onFeedClick = {},
+          catalogHeader = {},
+          onBookClick = {},
+          onRetry = {},
+        )
+      }
+    }
+
+    compose.onNodeWithText("Nonfiction").performClick()
+    content.value = FreeBooksContent.Books(listOf(books[12]), emptyMap())
+    compose.onNodeWithText("Story 12").assertIsDisplayed()
+    content.value = catalog
+    compose.onNodeWithText("Nonfiction").assertIsDisplayed().assertIsSelected()
+    compose.onNodeWithText("A true story").assertIsDisplayed()
+  }
+
+  private fun recommendations(): Map<SeriesSection, List<Recommendation>> {
+    val tonight = SeriesPick(SeriesSection.Tonight, 1, 2.hours, 1, "Thriller", "Lost in space")
+    val facts = tonight.copy(section = SeriesSection.Nonfiction, pitch = "A true story")
+    return mapOf(
+      SeriesSection.Tonight to listOf(Recommendation(wolf, tonight)),
+      SeriesSection.Nonfiction to listOf(Recommendation(blackout, facts)),
+    )
   }
 
   @Test

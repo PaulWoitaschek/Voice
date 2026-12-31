@@ -189,7 +189,7 @@ class FreeBooksViewModelTest {
         it.language == FreeBookLanguage.English && it.content is FreeBooksContent.Books
       }
       assertEquals(
-        expected = FreeBooksContent.Books(listOf(wolf.shown(), sherlockAndCo.shown())),
+        expected = FreeBooksContent.Books(listOf(wolf.shown(), sherlockAndCo.shown()), emptyMap()),
         actual = state.content,
       )
     }
@@ -415,7 +415,7 @@ class FreeBooksViewModelTest {
     states {
       val state = awaitState { it.content is FreeBooksContent.Books }
       assertEquals(
-        expected = FreeBooksContent.Books(listOf(wolf.shown(), sherlockAndCo.shown())),
+        expected = FreeBooksContent.Books(listOf(wolf.shown(), sherlockAndCo.shown()), emptyMap()),
         actual = state.content,
       )
     }
@@ -433,7 +433,7 @@ class FreeBooksViewModelTest {
       val state = awaitState { it.content is FreeBooksContent.Books }
       assertEquals(expected = FreeBookLanguage.German, actual = state.language)
       assertEquals(
-        expected = FreeBooksContent.Books(listOf(erdsee.shown())),
+        expected = FreeBooksContent.Books(listOf(erdsee.shown()), emptyMap()),
         actual = state.content,
       )
     }
@@ -449,7 +449,7 @@ class FreeBooksViewModelTest {
       val _ = awaitBooks()
       viewModel.query.setTextAndPlaceCursorAtEnd(" sherlock ")
       assertEquals(
-        expected = FreeBooksContent.Books(listOf(sherlockAndCo.shown())),
+        expected = FreeBooksContent.Books(listOf(sherlockAndCo.shown()), emptyMap()),
         actual = awaitBooks { it.books.size == 1 },
       )
     }
