@@ -96,8 +96,8 @@ internal abstract class VoicePlayerFixture(
   protected val autoRewindAmountStore = spyk(Store(2.seconds))
   protected val lastPlaybackSpeedStore = Store(1F)
   protected var seekable = true
-  protected var holdLastFile = false
-  protected lateinit var lastSource: FakeMediaSource
+  protected var heldChapter: Chapter? = null
+  protected lateinit var heldSource: FakeMediaSource
 
   protected val internalPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -107,11 +107,10 @@ internal abstract class VoicePlayerFixture(
           every { createMediaSource(any()) } answers
             {
               val mediaItem = arg<MediaItem>(0)
-              val mediaId = mediaItem.mediaId
+              val chapterId = mediaItem.mediaId.toMediaIdOrNull()!!.realChapterId
               val chapter =
-                currentBook.chapters.single {
-                  it.id == mediaId.toMediaIdOrNull()!!.realChapterId
-                }
+                heldChapter?.takeIf { it.id == chapterId }
+                  ?: currentBook.chapters.single { it.id == chapterId }
               FakeMediaSource(
                   FakeTimeline(
                     FakeTimeline.TimelineWindowDefinition.Builder()
@@ -123,9 +122,9 @@ internal abstract class VoicePlayerFixture(
                   ),
                 )
                 .also { source ->
-                  if (holdLastFile && chapter == currentBook.chapters.last()) {
+                  if (chapter == heldChapter) {
                     source.setAllowPreparation(false)
-                    lastSource = source
+                    heldSource = source
                   }
                 }
             }

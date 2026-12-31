@@ -209,7 +209,7 @@ class MediaItemProvider(
       artist = chapterName ?: book.author,
       // platform: empty, so that the album tag of the file doesn't show
       album = book.author.orEmpty().takeIf { chapterName != null },
-      durationMs = playbackItem.mark.durationMs,
+      durationMs = playbackItem.mark.durationMs.takeIf { playbackItem.chapter.duration > 0 },
       mediaType = MediaType.AudioBookChapter,
     )
   }

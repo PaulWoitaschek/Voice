@@ -14,6 +14,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
@@ -457,7 +458,13 @@ class PlayerControllerImpl(
       val forwardOnly = type == ListeningEvent.Type.SkipForward
       if (!prepareBook(player, type, bookId, forwardOnly)) return
       if (!player.isCommandAvailable(command) && !player.awaitReady(command)) return
-      if (isCurrent()) player.skipFrom(type, source)
+      if (!isCurrent()) return
+      player.skipFrom(type, source)
+      if (type == ListeningEvent.Type.SkipBack && player.playbackState == Player.STATE_BUFFERING) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+          connection.withController { player.awaitRewind() }
+        }
+      }
     }
 
     suspend fun select(previous: BookId?, source: ListeningEvent.Source) {
@@ -493,28 +500,30 @@ internal fun PlaybackItem.historyJumpType(
     else -> ListeningEvent.Type.Seek
   }
 
-internal suspend fun Player.awaitReady(command: Int): Boolean = awaitState {
-  playbackState in listOf(Player.STATE_READY, Player.STATE_ENDED) && isCommandAvailable(command)
-}
-
-internal suspend fun Player.awaitState(ready: () -> Boolean): Boolean =
+internal suspend fun Player.awaitReady(command: Int): Boolean =
   withTimeoutOrNull(5.seconds) {
-    callbackFlow {
-      val listener =
-        object : Player.Listener {
-          override fun onEvents(
-            player: Player,
-            events: Player.Events,
-          ) {
-            trySend(Unit)
-          }
-        }
-      addListener(listener)
-      send(Unit)
-      awaitClose { removeListener(listener) }
+    awaitState {
+      playbackState in listOf(Player.STATE_READY, Player.STATE_ENDED) && isCommandAvailable(command)
     }
-      .first { ready() }
   } != null
+
+internal suspend fun Player.awaitState(ready: () -> Boolean) {
+  callbackFlow {
+    val listener =
+      object : Player.Listener {
+        override fun onEvents(
+          player: Player,
+          events: Player.Events,
+        ) {
+          trySend(Unit)
+        }
+      }
+    addListener(listener)
+    send(Unit)
+    awaitClose { removeListener(listener) }
+  }
+    .first { ready() }
+}
 
 /**
  * product: Skipping back restarts the current chapter when it already played for a while, or when

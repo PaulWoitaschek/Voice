@@ -5,10 +5,16 @@ import androidx.media3.common.Player
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.milliseconds
+import voice.core.playback.session.MediaId
+import voice.core.playback.session.durationMs
+import voice.core.playback.session.toMediaIdOrNull
 
-internal fun Player.seekBackBy(
+internal inline fun Player.seekBackBy(
   rewind: Duration,
   crossMediaItems: Boolean,
+  resolveDuration: (Int) -> Long? = { index ->
+    (getMediaItemAt(index).mediaId.toMediaIdOrNull() as? MediaId.ChapterMark)?.durationMs
+  },
 ) {
   // platform: a seek in a long VBR MP3 can land minutes away, even when it targets the current
   // position
@@ -29,8 +35,11 @@ internal fun Player.seekBackBy(
       seekTo(0, 0)
       return
     }
-    currentPosition =
-      getMediaItemAt(previousMediaItemIndex).mediaMetadata.durationMs?.milliseconds ?: return
+    val duration =
+      getMediaItemAt(previousMediaItemIndex).mediaMetadata.durationMs
+        ?: resolveDuration(previousMediaItemIndex)
+        ?: return
+    currentPosition = duration.milliseconds
     mediaItemIndex = previousMediaItemIndex
   }
 
