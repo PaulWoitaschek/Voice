@@ -446,19 +446,23 @@ class AudioSeriesRefreshTest {
   @Test
   fun `a moved episode uses the last position on pause`() = runTest {
     addSeries(episodes = 3)
-    listenTo(episode = 2, position = 90_000)
-    val playing = LivePlaybackState(id, ChapterId(url("2")), 111_000, true, 1F)
+    val old = ChapterId(url("2"))
+    chapters[old] = chapters.getValue(old).copy(duration = 700_000)
+    listenTo(episode = 2, position = 590_000)
+    val playing = LivePlaybackState(id, old, 599_000, true, 1F)
     live.value = playing
     server.enqueue(MockResponse(body = renamedEpisode("new")))
 
     val change = async { refresh.refresh(id) }
     live.subscriptionCount.first { it > 0 }
     assertEquals(ChapterId(url("2")), contentRepo.get(id)!!.currentChapter)
-    live.value = playing.copy(isPlaying = false, wantsPlayback = false, positionMs = 123_000)
+    live.value = playing.copy(isPlaying = false, wantsPlayback = false, positionMs = 610_000)
     change.await()
 
-    assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
-    assertEquals(123_000, contentRepo.get(id)!!.positionInChapter)
+    val book = bookRepository.get(id)!!
+    assertEquals(ChapterId(url("new")), book.currentChapter.id)
+    assertEquals(610_000, book.positionInChapter)
+    assertEquals(700_000, book.currentChapter.duration)
     verify(exactly = 0) { playerController.refreshSeries(id) }
   }
 
@@ -531,6 +535,70 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
+  fun `a moved episode keeps a place past the feed duration`() = runTest {
+    pausePastFeedDuration()
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+
+    refresh.refresh(id)
+
+    val book = bookRepository.get(id)!!
+    assertEquals(ChapterId(url("new")), book.currentChapter.id)
+    assertEquals(650_000, book.positionInChapter)
+    assertEquals(700_000, book.currentChapter.duration)
+  }
+
+  @Test
+  fun `adding a series again keeps a place past the feed duration`() = runTest {
+    pausePastFeedDuration()
+
+    val book = addSeriesAgain(renamedEpisode("2"))
+
+    assertEquals(ChapterId(url("2")), book.currentChapter.id)
+    assertEquals(650_000, book.positionInChapter)
+    assertEquals(700_000, book.currentChapter.duration)
+  }
+
+  private suspend fun pausePastFeedDuration() {
+    addSeries(episodes = 3)
+    val episode = ChapterId(url("2"))
+    chapters[episode] = chapters.getValue(episode).copy(duration = 700_000)
+    listenTo(episode = 2, position = 650_000)
+  }
+
+  @Test
+  fun `a moved episode accepts a longer duration from the feed`() = runTest {
+    pausePastFeedDuration()
+    server.enqueue(MockResponse(body = renamedEpisode("new", duration = "800")))
+
+    refresh.refresh(id)
+
+    val book = bookRepository.get(id)!!
+    assertEquals(650_000, book.positionInChapter)
+    assertEquals(800_000, book.currentChapter.duration)
+  }
+
+  @Test
+  fun `an unplayed episode takes a shorter duration when it moves`() = runTest {
+    addSeries(episodes = 3)
+    server.enqueue(MockResponse(body = renamedEpisode("new", duration = "500")))
+
+    refresh.refresh(id)
+
+    assertEquals(500_000, chapters.getValue(ChapterId(url("new"))).duration)
+  }
+
+  @Test
+  fun `adding a series again accepts a shorter duration that still covers the place`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 100_000)
+
+    val book = addSeriesAgain(renamedEpisode("2", duration = "500"))
+
+    assertEquals(100_000, book.positionInChapter)
+    assertEquals(500_000, book.currentChapter.duration)
+  }
+
+  @Test
   fun `a moved episode keeps its measured length when the feed omits it`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000)
@@ -552,15 +620,20 @@ class AudioSeriesRefreshTest {
   fun `adding a removed series again keeps the place when the episode moved`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000)
+
+    val book = addSeriesAgain(renamedEpisode("new", duration = null))
+
+    assertEquals(ChapterId(url("new")), book.currentChapter.id)
+    assertEquals(90_000, book.positionInChapter)
+    assertEquals(600_000, book.currentChapter.duration)
+  }
+
+  private suspend fun addSeriesAgain(feed: String): Book {
     library.remove(id)
-    server.enqueue(MockResponse(body = renamedEpisode("new", duration = null)))
+    server.enqueue(MockResponse(body = feed))
     val wolf = catalog.series(FreeBookLanguage.English)!!.single()
-
     val _ = library.add(catalog.detail(wolf)!!)
-
-    assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
-    assertEquals(90_000, contentRepo.get(id)!!.positionInChapter)
-    assertEquals(600_000, bookRepository.get(id)!!.currentChapter.duration)
+    return bookRepository.get(id)!!
   }
 
   private fun renamedEpisode(file: String, duration: String? = "600") =
