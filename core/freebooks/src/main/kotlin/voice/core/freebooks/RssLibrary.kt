@@ -162,7 +162,7 @@ class RssLibrary(
     val current = requireNotNull(fresh.rss)
     val incoming = current.episodes.mapTo(mutableSetOf()) { it.url }
     if (before.feedUrl != feed.url && incoming.none { it in old.urls }) return null
-    // guard: an alternate recording can take the number of a saved episode the host dropped
+    // guard: another recording can reuse the number of a removed episode
     val owned = ownedEpisodes(id)
     val missing = old.episodes.filter { it.url !in incoming && it.url in owned }
     val rss = current.copy(episodes = current.episodes + missing)
@@ -189,7 +189,7 @@ class RssLibrary(
         .entries
         .filter { it.key.value !in incoming }
         .associate { it.value.value to it.key.value }
-    // guard: private addresses change and different subscriptions can use the same media URL
+    // guard: private URLs can change and subscriptions can share a media URL
     val chapters =
       feed.episodes.map { episode ->
         val url = episode.url
@@ -291,7 +291,7 @@ class RssLibrary(
     return Result(ids.toList(), additions.values.sumOf { it.size }, new.size)
   }
 
-  // guard: a retry must recognize episodes saved before the next book failed
+  // guard: a retry can duplicate episodes if only some books failed
   private suspend fun restoreSource(
     id: String,
     previous: StoredAudioSeries?,

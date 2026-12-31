@@ -72,7 +72,7 @@ class FreeBooksViewModel(
         library.savedFeeds.collectAsState(initial = null).value
       else null
     val language = remember { languageStore.data }.collectAsState(initial = null).value
-    // order: a grid with only the header would discard the saved scroll position
+    // order: a grid with only the header resets the scroll position
     if (enabled != true || language == null || (destination.entry.withSources && sources == null)) {
       return FreeBooksViewState(language = null, content = null, sheet = null, sources = null)
     }

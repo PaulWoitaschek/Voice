@@ -93,7 +93,7 @@ class AudioSeriesRefresh(
     val movedByGuid = series?.movedEpisodes(guids).orEmpty()
     val retained =
       book.chapters.map { chapter ->
-        // product: a manual refresh only adds episodes, even if a feed lists just the latest ones
+        // product: manual refresh keeps older episodes even if the feed drops them
         if (series == null || chapter.id in inFeed) return@map chapter
         val moved = movedByGuid[chapter.id]?.let { added.remove(it) }
         when {

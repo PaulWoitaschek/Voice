@@ -184,8 +184,7 @@ class MainActivity : AppCompatActivity() {
               },
               entryProvider = { key ->
                 val entry = navEntryResolver.create(key)
-                // ux: returning to Library pops Discover, but its search and scroll belong to the
-                // tab
+                // ux: switching to Library would clear the Discover search and scroll position
                 if (key.isDiscoverTab()) {
                   NavEntry(navEntry = entry) {
                     tabModels.LocalRetainedValuesStoreProvider(entry.contentKey) {

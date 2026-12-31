@@ -386,7 +386,7 @@ private fun ListeningSummary(
   listenedThisWeek: Duration?,
   onListeningClick: () -> Unit,
 ) {
-  // ux: keep the progress row the same height when the listening time loads
+  // ux: the books would jump when the listening time loads
   val line = Modifier.heightIn(min = 48.dp)
   val inProgress =
     if (inProgressCount > 0) {

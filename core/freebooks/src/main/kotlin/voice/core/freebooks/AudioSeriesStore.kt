@@ -27,7 +27,7 @@ data class StoredAudioSeries(
   val rss: StoredRss? = null,
 )
 
-// compat: early test builds stored a feed-wide layout instead of a list of episodes
+// compat: early test builds stored one layout per feed
 @OptIn(ExperimentalSerializationApi::class)
 @JsonIgnoreUnknownKeys
 @Serializable

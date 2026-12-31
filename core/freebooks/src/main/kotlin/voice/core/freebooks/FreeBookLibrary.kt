@@ -104,7 +104,7 @@ class FreeBookLibrary(
     seasons: Map<BookId, RssFollow> = emptyMap(),
   ) {
     if (books.isEmpty()) return
-    // order: a book whose chapters are missing doesn't show
+    // order: the library skips books with missing chapters
     chapterRepo.put(books.flatMap { it.chapters }.map { it.toChapter() })
     contentRepo.put(
       books.map { detail ->
