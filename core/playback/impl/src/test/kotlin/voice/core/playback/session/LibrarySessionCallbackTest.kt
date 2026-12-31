@@ -1,7 +1,11 @@
 package voice.core.playback.session
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.os.PowerManager
+import android.view.KeyEvent
+import android.view.ViewConfiguration
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaLibraryService.LibraryParams
@@ -21,12 +25,15 @@ import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
 import io.mockk.verifyOrder
+import java.time.Duration
 import java.util.concurrent.ExecutionException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -41,6 +48,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowPowerManager
+import org.robolectric.shadows.ShadowSystemClock
 import voice.core.data.Book
 import voice.core.data.BookCategory
 import voice.core.data.BookContent
@@ -105,6 +115,49 @@ class LibrarySessionCallbackTest {
     session.release()
     player.release()
     unmockkAll()
+  }
+
+  @Test
+  fun `a headset press while paused keeps the CPU awake through the double tap delay`() {
+    shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(false)
+    every { voicePlayer.playWhenReady } returns false
+
+    for (key in listOf(KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
+      sendMediaButton(KeyEvent(KeyEvent.ACTION_DOWN, key))
+      val lock = assertNotNull(ShadowPowerManager.getLatestWakeLock())
+      ShadowSystemClock.advanceBy(
+        Duration.ofMillis(ViewConfiguration.getDoubleTapTimeout().toLong()),
+      )
+      assertTrue(lock.isHeld)
+      ShadowSystemClock.advanceBy(Duration.ofSeconds(2))
+      assertFalse(lock.isHeld)
+    }
+  }
+
+  @Test
+  fun `a headset press with the screen on needs no wake lock`() {
+    every { voicePlayer.playWhenReady } returns false
+    sendMediaButton(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HEADSETHOOK))
+
+    assertNull(ShadowPowerManager.getLatestWakeLock())
+  }
+
+  @Test
+  fun `other buttons, releases, repeats and presses during playback need no wake lock`() {
+    shadowOf(context.getSystemService(PowerManager::class.java)).turnScreenOn(false)
+    every { voicePlayer.playWhenReady } returns false
+    sendMediaButton(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT))
+    sendMediaButton(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_HEADSETHOOK))
+    sendMediaButton(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HEADSETHOOK, 1))
+    every { voicePlayer.playWhenReady } returns true
+    sendMediaButton(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HEADSETHOOK))
+
+    assertNull(ShadowPowerManager.getLatestWakeLock())
+  }
+
+  private fun sendMediaButton(event: KeyEvent) {
+    val intent = Intent(Intent.ACTION_MEDIA_BUTTON).putExtra(Intent.EXTRA_KEY_EVENT, event)
+    assertFalse(callback.onMediaButtonEvent(session, notification, intent))
   }
 
   @Test
