@@ -110,8 +110,6 @@ class AudioSeriesRefresh(
       return FileChangeResult.Saved
     }
 
-    // guard: an existing episode keeps the duration the player found, including ads
-    val newFiles = updated.filter { it.id !in existing }
     val moved =
       retained
         .mapIndexedNotNull { index, chapter ->
@@ -120,6 +118,20 @@ class AudioSeriesRefresh(
         .toMap()
     var continueDownload = false
     suspend fun save(): Boolean {
+      // order: changeFiles can save a later pause while the feed update waits
+      val latest = if (moved.isEmpty()) book else bookRepository.get(bookId) ?: return false
+      val current = latest.currentChapter
+      val target = moved[current.id]
+      val newFiles = updated.mapNotNull { chapter ->
+        when {
+          // guard: an existing episode keeps the duration the player found, including ads
+          chapter.id in existing -> null
+          chapter.id == target &&
+            latest.content.needsPreviousDuration(current.id, chapter.duration) ->
+            chapter.copy(duration = maxOf(current.duration, chapter.duration))
+          else -> chapter
+        }
+      }
       if (newFiles.isNotEmpty()) {
         val download = downloads.states.first()[bookId]
         continueDownload =
