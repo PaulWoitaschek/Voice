@@ -84,4 +84,4 @@ For questions about your data, email Paul Woitaschek at [voice-app@posteo.com](m
 
 When Voice starts sending a new kind of data, this page changes with that release.
 
-Last updated: 2026-12-20
+Last updated: 2026-12-31

@@ -621,10 +621,20 @@ class AudioSeriesRefreshTest {
 
   @Test
   fun `a series the list dropped reads the feed it was added with`() = runTest {
+    checkSavedSeries(wolfSeriesJson.replace("wolf", "other"))
+  }
+
+  @Test
+  fun `a new feed under a saved id cannot change the feed cover or listening position`() = runTest {
+    checkSavedSeries(wolfSeriesJson.replace("host.test", "other.test"))
+  }
+
+  private suspend fun checkSavedSeries(entry: String) {
     addSeries(episodes = 2)
-    val dropped =
+    listenTo(episode = 2, position = 12_000)
+    val changed =
       AudioSeriesRefresh(
-        catalog = server.feedCatalog("""{"series":[${wolfSeriesJson.replace("wolf", "other")}]}"""),
+        catalog = server.feedCatalog("""{"series":[$entry]}"""),
         store = store,
         bookRepository = bookRepository,
         fileChanges = fileChanges,
@@ -636,9 +646,13 @@ class AudioSeriesRefreshTest {
     now += 25.hours
     server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
 
-    dropped.refresh(id)
+    changed.refresh(id)
 
-    assertEquals(expected = 3, actual = contentRepo.get(id)!!.chapters.size)
+    val content = contentRepo.get(id)!!
+    assertEquals(expected = 3, actual = content.chapters.size)
+    assertEquals(ChapterId(url("2")), content.currentChapter)
+    assertEquals(12_000, content.positionInChapter)
+    assertEquals("https://host.test/wolf", store.data.first().getValue("wolf-359").feedUrl)
     assertEquals(
       expected = "https://host.test/wolf.jpg",
       actual = store.data.first().getValue("wolf-359").coverUrl,

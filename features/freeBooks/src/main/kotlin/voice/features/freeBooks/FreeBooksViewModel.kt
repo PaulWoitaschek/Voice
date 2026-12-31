@@ -56,7 +56,7 @@ class FreeBooksViewModel(
   val query = TextFieldState()
 
   private var shelf by mutableStateOf<Shelf>(Shelf.Loading)
-  private var reloads by mutableIntStateOf(0)
+  private var retries by mutableIntStateOf(0)
 
   private var sheet by mutableStateOf<Sheet?>(null)
   private var loadingDetail: Job? = null
@@ -82,10 +82,9 @@ class FreeBooksViewModel(
     val search = search()
     val typing by remember { derivedStateOf { query.text.isNotBlank() } }
     val request = Request(language, search)
-    LaunchedEffect(Unit) {
-      if (seriesCatalog.refresh()) reloads++
-    }
-    LaunchedEffect(request, reloads) {
+    val revision by seriesCatalog.revision.collectAsState()
+    LaunchedEffect(Unit) { seriesCatalog.refresh() }
+    LaunchedEffect(request, retries, revision) {
       load(request)
     }
     // guard: the old series stay in memory for one frame after a language or search change
@@ -165,7 +164,7 @@ class FreeBooksViewModel(
 
   internal fun onRetry() {
     shelf = Shelf.Loading
-    reloads++
+    retries++
   }
 
   internal fun onLanguageSelect(language: FreeBookLanguage) {

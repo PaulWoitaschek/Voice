@@ -9,6 +9,9 @@ import java.io.IOException
 import java.io.InputStream
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -34,7 +37,13 @@ internal constructor(
   internal val client = okHttpClient.newBuilder().followSslRedirects(false).build()
   private val cache = SeriesCatalogCache(cacheDir, clock, listFile)
 
-  suspend fun refresh(): Boolean = withContext(Dispatchers.IO) { cache.refresh(client) }
+  private val changes = MutableStateFlow(0)
+  val revision = changes.asStateFlow()
+
+  suspend fun refresh() =
+    withContext(Dispatchers.IO) {
+      if (cache.refresh(client)) changes.update { it + 1 }
+    }
 
   suspend fun series(
     language: FreeBookLanguage,

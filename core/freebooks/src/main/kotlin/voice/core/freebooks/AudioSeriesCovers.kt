@@ -49,6 +49,6 @@ class AudioSeriesCovers(
 
   private suspend fun coverUrl(identifier: String, feed: String?): String? {
     if (feed != null) return store.data.first()["rss/$feed"]?.coverUrl?.ifBlank { null }
-    return catalog.find(identifier)?.coverUrl ?: store.data.first()[identifier]?.coverUrl
+    return store.data.first()[identifier]?.coverUrl ?: catalog.find(identifier)?.coverUrl
   }
 }

@@ -6,7 +6,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.Serializable
@@ -14,6 +13,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import voice.core.logging.api.Logger
 
 private const val CATALOG_URL = "https://voice.woitaschek.de/catalog/v1/series.json"
 private const val MAX_BYTES = 1_048_576L
@@ -32,10 +32,11 @@ internal class SeriesCatalogCache(
       return it
     }
     val local =
-      read()?.json?.let(::parseSeriesCatalog)
+      read()?.json?.let(::parseUpdate)
         ?: try {
           bundled().bufferedReader().use { parseSeriesCatalog(it.readText()) }
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+          Logger.w("Could not read the bundled catalog: ${e::class.simpleName}")
           null
         }
     books = local
@@ -46,22 +47,29 @@ internal class SeriesCatalogCache(
     try {
       val attempt = beginCheck() ?: return false
       val request = Request.Builder().url(CATALOG_URL)
-      attempt.etag?.let { request.header("If-None-Match", it) }
+      attempt.etag
+        ?.takeIf { tag -> tag.all { it in ' '..'~' } }
+        ?.let { request.header("If-None-Match", it) }
       client.newCall(request.build()).execute().use { response ->
-        if (response.code != 200 || response.body.source().request(MAX_BYTES + 1)) return false
-        val json = response.body.string()
-        val updated = parseSeriesCatalog(json) ?: return false
-        if (
-          !FreeBookLanguage.entries.all { language -> updated.any { it.language == language.code } }
-        )
+        if (response.code == 304) return false
+        if (response.code != 200 || response.body.source().request(MAX_BYTES + 1)) {
+          Logger.w("Rejected catalog response with HTTP ${response.code}")
           return false
+        }
+        val json = response.body.string()
+        val updated = parseUpdate(json)
+        if (updated == null) {
+          Logger.w("Rejected an invalid catalog")
+          return false
+        }
         synchronized(this) {
           save(attempt.copy(etag = response.header("ETag"), json = json))
           books = updated
         }
         return true
       }
-    } catch (_: IOException) {
+    } catch (e: IOException) {
+      Logger.d("Could not update the catalog: ${e::class.simpleName}")
       return false
     }
   }
@@ -70,12 +78,21 @@ internal class SeriesCatalogCache(
   private fun beginCheck(): Snapshot? {
     val now = clock.now().toEpochMilliseconds()
     val previous = read()
-    if (previous != null && (now - previous.checkedAt).milliseconds in ZERO..<1.days) return null
+    if (previous != null && (now - previous.checkedAt).milliseconds < 1.days) {
+      if (now < previous.checkedAt) save(previous.copy(checkedAt = now))
+      return null
+    }
     // order: count failed and concurrent visits before sending the request
-    val attempt = Snapshot(now, previous?.etag, previous?.json)
+    val valid = previous?.takeIf { it.json?.let(::parseUpdate) != null }
+    val attempt = Snapshot(now, valid?.etag, valid?.json)
     save(attempt)
     return attempt
   }
+
+  private fun parseUpdate(json: String): List<ListedSeries>? =
+    parseSeriesCatalog(json)?.takeIf { series ->
+      FreeBookLanguage.entries.all { language -> series.any { it.language == language.code } }
+    }
 
   private fun read(): Snapshot? =
     try {

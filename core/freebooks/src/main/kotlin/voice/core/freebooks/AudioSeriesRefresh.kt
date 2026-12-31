@@ -54,11 +54,11 @@ class AudioSeriesRefresh(
       val now = clock.now().toEpochMilliseconds()
       if (stored != null && (now - stored.feedReadAt).milliseconds in ZERO..<READ_EVERY) return
       if (bookRepository.get(bookId)?.content?.isActive != true) return
-      val source = catalog.find(identifier)
-      val url = source?.feedUrl ?: stored?.feedUrl ?: return
-      val cover = source?.coverUrl ?: stored?.coverUrl ?: return
       // order: count the attempt before the request, even if another player screen opens
-      val series = StoredAudioSeries(url, cover, now, stored?.guidByUrl.orEmpty())
+      val series =
+        stored?.copy(feedReadAt = now)
+          ?: catalog.find(identifier)?.let { StoredAudioSeries(it.feedUrl, it.coverUrl, now) }
+          ?: return
       store.updateData { it + (identifier to series) }
       series
     }

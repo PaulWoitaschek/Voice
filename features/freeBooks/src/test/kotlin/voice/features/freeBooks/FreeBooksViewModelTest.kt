@@ -15,7 +15,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -82,9 +81,11 @@ class FreeBooksViewModelTest {
         },
       description = "Life aboard a space station.",
     )
+  private val catalogRevision = MutableStateFlow(0)
   private val seriesCatalog =
     mockk<AudioSeriesCatalog> {
-      coEvery { refresh() } returns false
+      every { revision } returns catalogRevision
+      coEvery { refresh() } returns Unit
       coEvery { series(FreeBookLanguage.English, "") } returns listOf(wolf, sherlockAndCo)
       coEvery { series(FreeBookLanguage.German, "") } returns listOf(erdsee)
       coEvery { detail(wolf) } returns wolfDetail
@@ -153,7 +154,7 @@ class FreeBooksViewModelTest {
     verify { navigator.goBack() }
     coVerify(exactly = 0) {
       val _ = seriesCatalog.series(any(), any())
-      val _ = seriesCatalog.refresh()
+      seriesCatalog.refresh()
     }
     assertEquals(0, saved.subscriptionCount.value)
   }
@@ -221,26 +222,25 @@ class FreeBooksViewModelTest {
   }
 
   @Test
-  fun `opening Discover shows local results while the update runs and keeps the current search`() =
+  fun `a reopened Discover shows local results and keeps the search when the earlier download finishes`() =
     runTest {
-      val finished = CompletableDeferred<Boolean>()
-      coEvery { seriesCatalog.refresh() } coAnswers { finished.await() }
       val updated = wolf.copy(title = "Wolf 359 updated")
       coEvery { seriesCatalog.series(FreeBookLanguage.English, "wolf") } returns
         listOf(wolf) andThen
         listOf(updated)
+      states(viewModel(entry = Entry.Tab)) {
+        val _ = awaitBooks()
+      }
       val viewModel = viewModel(entry = Entry.Tab)
       states(viewModel) {
         assertEquals(2, awaitBooks().books.size)
         viewModel.query.setTextAndPlaceCursorAtEnd("wolf")
         assertEquals(listOf(wolf.shown()), awaitBooks { it.books.size == 1 }.books)
-        finished.complete(true)
+        catalogRevision.value++
         val _ = awaitBooks { it.books == listOf(updated.shown()) }
         assertEquals("wolf", viewModel.query.text.toString())
       }
-      coVerify(exactly = 1) {
-        val _ = seriesCatalog.refresh()
-      }
+      coVerify(exactly = 2) { seriesCatalog.refresh() }
     }
 
   @Test
