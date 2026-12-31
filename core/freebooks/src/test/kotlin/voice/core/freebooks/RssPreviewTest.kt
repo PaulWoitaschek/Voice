@@ -99,6 +99,28 @@ class RssPreviewTest {
     }
 
   @Test
+  fun `an Acast feed with a script before the channel opens from the catalog and a personal link`() =
+    runTest {
+      val script =
+        """<script src="https://host.test/feed.js" xmlns="http://www.w3.org/1999/xhtml"></script>"""
+      val xml = feed(FeedEpisode("Chapter")).replace("<channel>", "$script<channel>")
+      val catalog = catalog(xml)
+
+      assertEquals("Chapter", catalog.feed(url)?.episodes?.single()?.name)
+      val preview = assertIs<RssPreview.Ready>(catalog.preview(url))
+      assertEquals("Chapter", preview.feed.episodes.single().name)
+    }
+
+  @Test
+  fun `other elements before the channel still make a feed invalid`() = runTest {
+    val xml = feed(FeedEpisode("Chapter"))
+    listOf("<script/>", """<link xmlns="http://www.w3.org/1999/xhtml"/>""").forEach { element ->
+      val catalog = catalog(xml.replace("<channel>", "$element<channel>"))
+      assertEquals(RssPreview.InvalidLink, catalog.preview(url))
+    }
+  }
+
+  @Test
   fun `the link opens a web page`() = runTest {
     val page = "<html><body><title>Show</title></body></html>"
     assertEquals(RssPreview.InvalidLink, catalog(page).preview(url))
