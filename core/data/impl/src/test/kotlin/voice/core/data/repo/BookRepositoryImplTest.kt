@@ -119,6 +119,20 @@ class BookRepositoryImplTest {
   }
 
   @Test
+  fun `undo keeps the time in an episode when its address changes and the first episode disappears`() =
+    runTest {
+      val moved = ending.copy(id = ChapterId("https://media.test/new.mp3"))
+      checkUndo(
+        files = listOf(moved),
+        expected = BookPosition(moved.id, 35_000),
+        original = BookPosition(ending.id, 35_000),
+        bookId = BookId("podcast://series/river-test"),
+      ) { id, time ->
+        if (id == ending.id) BookPosition(moved.id, time) else null
+      }
+    }
+
+  @Test
   fun `undo restores a bookmark when one file replaces both files`() = runTest {
     val whole = chapter().copy(id = ChapterId("whole"), duration = 90_000)
     checkUndo(listOf(whole), BookPosition(whole.id, 75_000))
@@ -146,6 +160,7 @@ class BookRepositoryImplTest {
     expected: BookPosition,
     original: BookPosition = BookPosition(ending.id, 45_000),
     bookId: BookId = BookId("abs://item/owner/item"),
+    remap: (ChapterId, Long) -> BookPosition? = { _, _ -> error("The bookmark was deleted") },
   ) {
     val before =
       content(name = "Opening", author = "Author")
@@ -167,7 +182,7 @@ class BookRepositoryImplTest {
 
     val changes = FileChangeRepoImpl(db, contentRepo, chapterRepo)
     assertTrue(
-      changes.replace(before, files, { _, _ -> error("The bookmark was deleted") }) {
+      changes.replace(before, files, remap) {
         it.copy(chapters = files.map { file -> file.id }, currentChapter = files.first().id)
       },
     )

@@ -11,10 +11,12 @@ import kotlinx.coroutines.withContext
 import voice.core.data.Book
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.BookPosition
 import voice.core.data.Bookmark
 import voice.core.data.Chapter
 import voice.core.data.entryAt
 import voice.core.data.isBookmarkTimeTaken
+import voice.core.data.isCatalogSeries
 import voice.core.data.isRemote
 import voice.core.data.positionInBook
 import voice.core.data.repo.internals.AppDb
@@ -37,7 +39,11 @@ internal constructor(
         val note = dao.get(id) ?: return@withTransaction null
         val time = books.serverFiles(note.bookId)?.positionInBook(note.chapterId, note.time)
         dao.deleteBookmark(id)
-        DeletedBookmark(note, time)
+        val deleted = DeletedBookmark(note, time)
+        if (note.bookId.isCatalogSeries) {
+          contentRepo.pendingEpisodeBookmarks[deleted] = BookPosition(note.chapterId, note.time)
+        }
+        deleted
       }
     }
 
@@ -45,9 +51,10 @@ internal constructor(
     val note = deleted.bookmark
     contentRepo.withBooksLocked { books ->
       val position =
-        deleted.positionInBook?.let {
-          books.serverFiles(note.bookId)?.entryAt(it, preferEndOf = note.chapterId)
-        }
+        contentRepo.pendingEpisodeBookmarks.remove(deleted)
+          ?: deleted.positionInBook?.let {
+            books.serverFiles(note.bookId)?.entryAt(it, preferEndOf = note.chapterId)
+          }
       dao.addBookmark(
         if (position == null) note
         else note.copy(chapterId = position.chapterId, time = position.positionInChapter),
