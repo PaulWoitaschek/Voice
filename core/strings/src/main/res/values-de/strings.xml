@@ -246,6 +246,10 @@
         <item quantity="other">%d Audiodateien</item>
     </plurals>
     <string name="free_books.add">Zur Bibliothek hinzufügen</string>
+    <string name="free_books.discovery.all">Alle Hörserien</string>
+    <string name="free_books.discovery.long">Eintauchen</string>
+    <string name="free_books.discovery.nonfiction">Wissen</string>
+    <string name="free_books.discovery.tonight">Heute Abend</string>
     <string name="free_books.error.message">Die Serie konnte nicht geladen werden. Prüfe Deine Verbindung und versuche es noch einmal.</string>
     <string name="free_books.error.retry">Erneut versuchen</string>
     <string name="free_books.find">Kostenlose Hörserien finden</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">Explizit</string>
     <string name="free_books.series.podcast">Ein kostenloser Podcast. Die Folgen können Werbung enthalten.</string>
     <string name="free_books.series.search.empty">Keine Hörserien für „%s“ gefunden.</string>
-    <string name="free_books.series.subtitle">Hörspiele und Geschichten, Folge für Folge</string>
     <string name="free_books.title">Kostenlose Hörserien</string>
     <string name="history.empty.message">Wiedergaben, Pausen und Sprünge erscheinen hier, damit Du immer zurückfindest.</string>
     <string name="history.empty.title">Noch nichts da</string>

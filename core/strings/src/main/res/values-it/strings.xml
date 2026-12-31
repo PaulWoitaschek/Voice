@@ -261,6 +261,10 @@
         <item quantity="other">%d file audio</item>
     </plurals>
     <string name="free_books.add">Aggiungi alla libreria</string>
+    <string name="free_books.discovery.all">Tutte le serie audio</string>
+    <string name="free_books.discovery.long">Serie lunghe</string>
+    <string name="free_books.discovery.nonfiction">Storie vere</string>
+    <string name="free_books.discovery.tonight">Stasera</string>
     <string name="free_books.error.message">Impossibile caricare la serie. Controlla la connessione e riprova.</string>
     <string name="free_books.error.retry">Riprova</string>
     <string name="free_books.find">Trova serie audio gratuite</string>
@@ -277,7 +281,6 @@
     <string name="free_books.series.explicit">Esplicito</string>
     <string name="free_books.series.podcast">Un podcast gratuito. Gli episodi possono contenere pubblicità.</string>
     <string name="free_books.series.search.empty">Nessuna serie audio trovata per «%s».</string>
-    <string name="free_books.series.subtitle">Radiodrammi e racconti, episodio dopo episodio</string>
     <string name="free_books.title">Serie audio gratuite</string>
     <string name="history.empty.message">Riproduzioni, pause e salti compaiono qui, così puoi sempre ritrovare il punto in cui eri.</string>
     <string name="history.empty.title">Ancora niente qui</string>

@@ -231,6 +231,10 @@
         <item quantity="other">%d 個音訊檔案</item>
     </plurals>
     <string name="free_books.add">加入書庫</string>
+    <string name="free_books.discovery.all">所有有聲系列</string>
+    <string name="free_books.discovery.long">長篇故事</string>
+    <string name="free_books.discovery.nonfiction">非虛構</string>
+    <string name="free_books.discovery.tonight">今晚</string>
     <string name="free_books.error.message">無法載入有聲系列。請檢查網路連線後再試一次。</string>
     <string name="free_books.error.retry">重試</string>
     <string name="free_books.find">尋找免費有聲系列</string>
@@ -245,7 +249,6 @@
     <string name="free_books.series.explicit">成人內容</string>
     <string name="free_books.series.podcast">免費 Podcast。各集可能含有廣告。</string>
     <string name="free_books.series.search.empty">找不到與「%s」相關的有聲系列。</string>
-    <string name="free_books.series.subtitle">廣播劇和故事，一集接一集</string>
     <string name="free_books.title">免費有聲系列</string>
     <string name="history.empty.message">播放、暫停和跳轉都會記錄在這裡，讓你隨時都能找回原本的位置。</string>
     <string name="history.empty.title">這裡還沒有東西</string>

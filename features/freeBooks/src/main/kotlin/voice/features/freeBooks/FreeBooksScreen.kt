@@ -53,9 +53,12 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
+import kotlin.time.Duration.Companion.minutes
 import voice.core.common.rootGraphAs
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.RssSource
+import voice.core.freebooks.SeriesPick
+import voice.core.freebooks.SeriesSection
 import voice.core.strings.R as StringsR
 import voice.core.ui.LibraryNavigationBar
 import voice.core.ui.R as UiR
@@ -209,7 +212,7 @@ private fun CatalogHeader(
   Column(Modifier.padding(horizontal = if (withSources) 0.dp else 16.dp)) {
     if (withSources) {
       FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,
       ) {
@@ -232,13 +235,6 @@ private fun CatalogHeader(
         }
       }
     }
-    Text(
-      text = stringResource(StringsR.string.free_books_series_subtitle),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier =
-        if (withSources) Modifier.padding(bottom = 16.dp) else Modifier.padding(vertical = 8.dp),
-    )
     if (withSources) {
       FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.fillMaxWidth())
     }
@@ -314,6 +310,9 @@ private fun LanguageChip(
 
 private val previewBooks =
   listOf(
+      "Shipworm" to "Two-Up",
+      "The Canterville Ghost" to "Oscar Wilde",
+      "The Weirdness" to "GZM Shows",
       "Blackout" to "QCODE & Endeavor Content",
       "Deadly Manners" to "The Paragon Collective",
       "ars PARADOXICA" to "ars PARADOXICA",
@@ -330,6 +329,27 @@ private val previewBooks =
         inLibrary = index == 1,
       )
     }
+
+private val previewCatalog =
+  FreeBooksContent.Books(
+    books = previewBooks,
+    picks =
+      SeriesSection.entries.associateWith { section ->
+        listOf(
+            SeriesPick(
+              section,
+              1,
+              117.minutes,
+              1,
+              "Audio thriller",
+              "A stranger gives Wallace orders through an earpiece he can’t remove.",
+            ),
+            SeriesPick(section, 2, 83.minutes, 3, "Classic comedy", "Something shorter"),
+            SeriesPick(section, 3, 175.minutes, 10, "Adventure", "For an adventure"),
+          )
+          .mapIndexed { index, pick -> Recommendation(previewBooks[index], pick) }
+      },
+  )
 
 @Composable
 private fun FreeBooksPreview(content: FreeBooksContent, sources: List<RssSource>? = null) {
@@ -362,7 +382,7 @@ private fun FreeBooksPreview(content: FreeBooksContent, sources: List<RssSource>
 @Preview(fontScale = 2F, name = "large text")
 private fun AudioSeriesPreview() {
   FreeBooksPreview(
-    FreeBooksContent.Books(previewBooks),
+    previewCatalog,
     listOf(RssSource("first", "MausHörspiel lang", "WDR", 2)),
   )
 }
@@ -372,7 +392,7 @@ private fun AudioSeriesPreview() {
 @Preview(fontScale = 2F, name = "large text")
 @Preview(device = "spec:width=891dp,height=411dp", name = "landscape")
 private fun FreeBooksSeriesPreview() {
-  FreeBooksPreview(FreeBooksContent.Books(previewBooks))
+  FreeBooksPreview(previewCatalog)
 }
 
 @Composable

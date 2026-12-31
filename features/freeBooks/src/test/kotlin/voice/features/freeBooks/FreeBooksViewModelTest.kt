@@ -33,6 +33,8 @@ import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.FreeBooksExperiment
 import voice.core.freebooks.RssSource
+import voice.core.freebooks.SeriesPick
+import voice.core.freebooks.SeriesSection
 import voice.core.store.Store
 import voice.navigation.Destination
 import voice.navigation.Destination.FreeBooks.Entry
@@ -214,6 +216,35 @@ class FreeBooksViewModelTest {
 
     verify(exactly = 0) { analytics.event("free_books_language", any()) }
   }
+
+  @Test
+  fun `the full catalog keeps its order and typing immediately hides the picks without fetching feeds`() =
+    runTest {
+      val main = SeriesPick(SeriesSection.Tonight, 1, 2.hours, 1, "Mystery", "A locked room")
+      val other = main.copy(position = 2, pitch = "For a change of scene")
+      val first = wolf.copy(pick = other)
+      val second = sherlockAndCo.copy(pick = main)
+      coEvery { seriesCatalog.series(FreeBookLanguage.English, "") } returns listOf(first, second)
+      coEvery { seriesCatalog.series(FreeBookLanguage.English, "wolf") } returns listOf(first)
+      val viewModel = viewModel()
+
+      states(viewModel) {
+        val shelf = awaitBooks()
+        assertEquals(listOf(wolf.shown(), sherlockAndCo.shown()), shelf.books)
+        assertEquals(
+          listOf(Recommendation(sherlockAndCo.shown(), main), Recommendation(wolf.shown(), other)),
+          shelf.picks[SeriesSection.Tonight],
+        )
+        viewModel.query.setTextAndPlaceCursorAtEnd("wolf")
+        assertEquals(emptyMap(), awaitBooks().picks)
+        assertEquals(emptyMap(), awaitBooks { it.books.size == 1 }.picks)
+        viewModel.query.setTextAndPlaceCursorAtEnd("")
+        assertEquals(shelf, awaitBooks { it.books.size == 2 })
+      }
+      coVerify(exactly = 0) {
+        val _ = seriesCatalog.detail(any())
+      }
+    }
 
   @Test
   fun `searches stay in the selected language`() = runTest {

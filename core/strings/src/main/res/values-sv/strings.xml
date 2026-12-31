@@ -246,6 +246,10 @@
         <item quantity="other">%d ljudfiler</item>
     </plurals>
     <string name="free_books.add">Lägg till i biblioteket</string>
+    <string name="free_books.discovery.all">Alla ljudserier</string>
+    <string name="free_books.discovery.long">Långa serier</string>
+    <string name="free_books.discovery.nonfiction">Fakta</string>
+    <string name="free_books.discovery.tonight">I kväll</string>
     <string name="free_books.error.message">Det gick inte att hämta serien. Kontrollera din anslutning och försök igen.</string>
     <string name="free_books.error.retry">Försök igen</string>
     <string name="free_books.find">Hitta gratis ljudserier</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">Explicit</string>
     <string name="free_books.series.podcast">En gratis podd. Avsnitten kan innehålla reklam.</string>
     <string name="free_books.series.search.empty">Hittade inga ljudserier för ”%s”.</string>
-    <string name="free_books.series.subtitle">Hörspel och berättelser, avsnitt för avsnitt</string>
     <string name="free_books.title">Gratis ljudserier</string>
     <string name="history.empty.message">Uppspelningar, pauser och hopp visas här, så att du alltid hittar tillbaka.</string>
     <string name="history.empty.title">Inget här än</string>

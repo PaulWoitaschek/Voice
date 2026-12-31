@@ -231,6 +231,10 @@
         <item quantity="other">%d 個の音声ファイル</item>
     </plurals>
     <string name="free_books.add">ライブラリに追加</string>
+    <string name="free_books.discovery.all">すべての音声シリーズ</string>
+    <string name="free_books.discovery.long">長編</string>
+    <string name="free_books.discovery.nonfiction">実話</string>
+    <string name="free_books.discovery.tonight">今夜</string>
     <string name="free_books.error.message">シリーズを読み込めませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="free_books.error.retry">再試行</string>
     <string name="free_books.find">無料の音声シリーズを探す</string>
@@ -245,7 +249,6 @@
     <string name="free_books.series.explicit">成人向け</string>
     <string name="free_books.series.podcast">無料のポッドキャストです。広告が入ることがあります。</string>
     <string name="free_books.series.search.empty">「%s」に一致する音声シリーズは見つかりませんでした。</string>
-    <string name="free_books.series.subtitle">オーディオドラマや物語を一話ずつ</string>
     <string name="free_books.title">無料の音声シリーズ</string>
     <string name="history.empty.message">再生・一時停止・ジャンプの記録がここに表示されるので、いつでも元の位置に戻れます。</string>
     <string name="history.empty.title">まだ何もありません</string>

@@ -246,6 +246,10 @@
         <item quantity="other">%d lydfiler</item>
     </plurals>
     <string name="free_books.add">Tilføj til biblioteket</string>
+    <string name="free_books.discovery.all">Alle lydserier</string>
+    <string name="free_books.discovery.long">Lange serier</string>
+    <string name="free_books.discovery.nonfiction">Fakta</string>
+    <string name="free_books.discovery.tonight">I aften</string>
     <string name="free_books.error.message">Kunne ikke hente serien. Tjek din forbindelse, og prøv igen.</string>
     <string name="free_books.error.retry">Prøv igen</string>
     <string name="free_books.find">Find gratis lydserier</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">Eksplicit</string>
     <string name="free_books.series.podcast">En gratis podcast. Episoderne kan indeholde reklamer.</string>
     <string name="free_books.series.search.empty">Ingen lydserier fundet for »%s«.</string>
-    <string name="free_books.series.subtitle">Hørespil og fortællinger, episode for episode</string>
     <string name="free_books.title">Gratis lydserier</string>
     <string name="history.empty.message">Afspilninger, pauser og spring vises her, så du altid kan finde tilbage.</string>
     <string name="history.empty.title">Intet her endnu</string>

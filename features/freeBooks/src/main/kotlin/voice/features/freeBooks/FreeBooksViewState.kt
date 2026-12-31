@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.RssSource
+import voice.core.freebooks.SeriesPick
+import voice.core.freebooks.SeriesSection
 
 @Immutable
 internal data class FreeBooksViewState(
@@ -22,8 +24,13 @@ internal sealed interface FreeBooksContent {
 
   data class Empty(val search: String) : FreeBooksContent
 
-  data class Books(val books: List<FreeBookViewState>) : FreeBooksContent
+  data class Books(
+    val books: List<FreeBookViewState>,
+    val picks: Map<SeriesSection, List<Recommendation>> = emptyMap(),
+  ) : FreeBooksContent
 }
+
+@Immutable internal data class Recommendation(val book: FreeBookViewState, val pick: SeriesPick)
 
 @Immutable
 internal data class FreeBookViewState(

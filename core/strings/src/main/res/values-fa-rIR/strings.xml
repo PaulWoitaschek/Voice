@@ -246,6 +246,10 @@
         <item quantity="other">%d فایل صوتی</item>
     </plurals>
     <string name="free_books.add">افزودن به کتابخانه</string>
+    <string name="free_books.discovery.all">همهٔ سریال‌های صوتی</string>
+    <string name="free_books.discovery.long">داستان‌های بلند</string>
+    <string name="free_books.discovery.nonfiction">غیرداستانی</string>
+    <string name="free_books.discovery.tonight">امشب</string>
     <string name="free_books.error.message">بارگذاری سریال ممکن نشد. اتصال خود را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="free_books.error.retry">تلاش مجدد</string>
     <string name="free_books.find">پیدا کردن سریال‌های صوتی رایگان</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">ویژهٔ بزرگسالان</string>
     <string name="free_books.series.podcast">پادکست رایگان. ممکن است قسمت‌ها تبلیغات داشته باشند.</string>
     <string name="free_books.series.search.empty">هیچ سریال صوتی برای «%s» پیدا نشد.</string>
-    <string name="free_books.series.subtitle">نمایش‌های رادیویی و داستان‌ها، قسمت به قسمت</string>
     <string name="free_books.title">سریال‌های صوتی رایگان</string>
     <string name="history.empty.message">پخش‌ها، توقف‌ها و پرش‌ها اینجا نمایش داده می‌شوند تا همیشه بتوانید راه برگشت را پیدا کنید.</string>
     <string name="history.empty.title">هنوز چیزی اینجا نیست</string>

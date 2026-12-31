@@ -246,6 +246,10 @@
         <item quantity="other">%d ses dosyası</item>
     </plurals>
     <string name="free_books.add">Kitaplığa ekle</string>
+    <string name="free_books.discovery.all">Tüm sesli diziler</string>
+    <string name="free_books.discovery.long">Uzun diziler</string>
+    <string name="free_books.discovery.nonfiction">Kurgu dışı</string>
+    <string name="free_books.discovery.tonight">Bu akşam</string>
     <string name="free_books.error.message">Dizi yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="free_books.error.retry">Tekrar dene</string>
     <string name="free_books.find">Ücretsiz sesli dizi bul</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">Müstehcen</string>
     <string name="free_books.series.podcast">Ücretsiz bir podcast. Bölümlerde reklam olabilir.</string>
     <string name="free_books.series.search.empty">“%s” için sesli dizi bulunamadı.</string>
-    <string name="free_books.series.subtitle">Radyo tiyatroları ve hikâyeler, bölüm bölüm</string>
     <string name="free_books.title">Ücretsiz sesli diziler</string>
     <string name="history.empty.message">Oynatma, duraklatma ve atlamalar burada görünür, böylece kaldığınız yeri her zaman bulabilirsiniz.</string>
     <string name="history.empty.title">Henüz burada bir şey yok</string>

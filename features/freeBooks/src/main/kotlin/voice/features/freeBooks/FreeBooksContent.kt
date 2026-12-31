@@ -45,6 +45,11 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
 import voice.core.freebooks.RssSource
+import voice.core.freebooks.SeriesSection
 import voice.core.strings.R as StringsR
 import voice.core.ui.CheckBadge
 import voice.core.ui.R as UiR
@@ -94,6 +100,26 @@ internal fun FreeBooksContent(
         .calculateBottomPadding(),
     )
   val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + bottomInset)
+  var section by rememberSaveable { mutableStateOf(SeriesSection.Tonight) }
+  fun LazyGridScope.recommendations(catalog: FreeBooksContent.Books) {
+    val picks = catalog.picks
+    if (picks.isEmpty()) return
+    item(span = { GridItemSpan(maxLineSpan) }, key = "recommendations") {
+      SeriesRecommendations(
+        picks = picks,
+        section = section,
+        onSelect = { section = it },
+        onBookClick = onBookClick,
+      )
+    }
+    item(span = { GridItemSpan(maxLineSpan) }, key = "all") {
+      Text(
+        stringResource(StringsR.string.free_books_discovery_all),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.semantics { heading() },
+      )
+    }
+  }
   if (sources != null) {
     BookGrid(
       books = (content as? FreeBooksContent.Books)?.books.orEmpty(),
@@ -103,7 +129,9 @@ internal fun FreeBooksContent(
     ) {
       savedSources(sources, onFeedClick)
       item(span = { GridItemSpan(maxLineSpan) }, key = "catalog") { catalogHeader() }
-      if (content !is FreeBooksContent.Books) {
+      if (content is FreeBooksContent.Books) {
+        recommendations(content)
+      } else {
         item(span = { GridItemSpan(maxLineSpan) }) { CatalogStatus(content, onRetry) }
       }
     }
@@ -116,7 +144,9 @@ internal fun FreeBooksContent(
     transitionSpec = { fadeIn() togetherWith fadeOut() },
   ) { state ->
     if (state is FreeBooksContent.Books) {
-      BookGrid(books = state.books, contentPadding = padding, onBookClick = onBookClick)
+      BookGrid(books = state.books, contentPadding = padding, onBookClick = onBookClick) {
+        recommendations(state)
+      }
     } else {
       CatalogStatus(
         state,
@@ -255,25 +285,11 @@ private fun FreeBookTile(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val inLibrary = stringResource(StringsR.string.free_books_in_library)
   Column(
     modifier =
-      modifier
-        .clip(MaterialTheme.shapes.largeIncreased)
-        .clickable(role = Role.Button, onClick = onClick)
-        .semantics(mergeDescendants = true) {
-          if (book.inLibrary) stateDescription = inLibrary
-        }
-        .padding(4.dp),
+      modifier.clip(MaterialTheme.shapes.largeIncreased).bookButton(book, onClick).padding(4.dp),
   ) {
-    Box {
-      FreeBookCover(cover = book.cover, modifier = Modifier.fillMaxWidth().aspectRatio(1F))
-      CheckBadge(
-        visible = book.inLibrary,
-        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-        outlineColor = MaterialTheme.colorScheme.surface,
-      )
-    }
+    CatalogCover(book, Modifier.fillMaxWidth().aspectRatio(1F))
     Spacer(Modifier.height(8.dp))
     Text(
       text = book.title,
@@ -290,6 +306,27 @@ private fun FreeBookTile(
         overflow = TextOverflow.Ellipsis,
       )
     }
+  }
+}
+
+@Composable
+@ReadOnlyComposable
+internal fun Modifier.bookButton(book: FreeBookViewState, onClick: () -> Unit): Modifier {
+  val inLibrary = stringResource(StringsR.string.free_books_in_library)
+  return clickable(role = Role.Button, onClick = onClick).semantics {
+    if (book.inLibrary) stateDescription = inLibrary
+  }
+}
+
+@Composable
+internal fun CatalogCover(book: FreeBookViewState, modifier: Modifier = Modifier) {
+  Box(modifier) {
+    FreeBookCover(cover = book.cover, modifier = Modifier.matchParentSize())
+    CheckBadge(
+      visible = book.inLibrary,
+      modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+      outlineColor = MaterialTheme.colorScheme.surface,
+    )
   }
 }
 

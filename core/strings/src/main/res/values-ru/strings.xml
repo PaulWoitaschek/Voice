@@ -276,6 +276,10 @@
         <item quantity="other">%d аудиофайлов</item>
     </plurals>
     <string name="free_books.add">Добавить в библиотеку</string>
+    <string name="free_books.discovery.all">Все аудиосериалы</string>
+    <string name="free_books.discovery.long">Надолго</string>
+    <string name="free_books.discovery.nonfiction">Нон-фикшн</string>
+    <string name="free_books.discovery.tonight">На вечер</string>
     <string name="free_books.error.message">Не удалось загрузить сериал. Проверьте подключение и попробуйте снова.</string>
     <string name="free_books.error.retry">Повторить</string>
     <string name="free_books.find">Найти бесплатные аудиосериалы</string>
@@ -293,7 +297,6 @@
     <string name="free_books.series.explicit">Для взрослых</string>
     <string name="free_books.series.podcast">Бесплатный подкаст. В эпизодах может быть реклама.</string>
     <string name="free_books.series.search.empty">Аудиосериалов по запросу «%s» не найдено.</string>
-    <string name="free_books.series.subtitle">Радиоспектакли и истории, эпизод за эпизодом</string>
     <string name="free_books.title">Бесплатные аудиосериалы</string>
     <string name="history.empty.message">Воспроизведения, паузы и переходы хранятся здесь, чтобы вы всегда могли найти, где остановились.</string>
     <string name="history.empty.title">Здесь пока пусто</string>

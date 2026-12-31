@@ -261,6 +261,10 @@
         <item quantity="other">%d fișiere audio</item>
     </plurals>
     <string name="free_books.add">Adaugă în bibliotecă</string>
+    <string name="free_books.discovery.all">Toate serialele audio</string>
+    <string name="free_books.discovery.long">Seriale lungi</string>
+    <string name="free_books.discovery.nonfiction">Nonficțiune</string>
+    <string name="free_books.discovery.tonight">Diseară</string>
     <string name="free_books.error.message">Serialul nu a putut fi încărcat. Verifică conexiunea și încearcă din nou.</string>
     <string name="free_books.error.retry">Reîncearcă</string>
     <string name="free_books.find">Găsește seriale audio gratuite</string>
@@ -277,7 +281,6 @@
     <string name="free_books.series.explicit">Explicit</string>
     <string name="free_books.series.podcast">Un podcast gratuit. Episoadele pot conține reclame.</string>
     <string name="free_books.series.search.empty">Nu s-au găsit seriale audio pentru „%s”.</string>
-    <string name="free_books.series.subtitle">Teatru radiofonic și povești, episod cu episod</string>
     <string name="free_books.title">Seriale audio gratuite</string>
     <string name="history.empty.message">Redările, pauzele și salturile apar aici, ca să găsești mereu drumul înapoi.</string>
     <string name="history.empty.title">Încă nimic aici</string>

@@ -261,6 +261,10 @@
         <item quantity="other">%d קבצי שמע</item>
     </plurals>
     <string name="free_books.add">הוספה לספרייה</string>
+    <string name="free_books.discovery.all">כל סדרות השמע</string>
+    <string name="free_books.discovery.long">סיפורים ארוכים</string>
+    <string name="free_books.discovery.nonfiction">סיפורי אמת</string>
+    <string name="free_books.discovery.tonight">הערב</string>
     <string name="free_books.error.message">לא ניתן היה לטעון את הסדרה. בדקו את החיבור ונסו שוב.</string>
     <string name="free_books.error.retry">ניסיון חוזר</string>
     <string name="free_books.find">חיפוש סדרות שמע בחינם</string>
@@ -277,7 +281,6 @@
     <string name="free_books.series.explicit">תוכן בוטה</string>
     <string name="free_books.series.podcast">פודקאסט בחינם. הפרקים עשויים לכלול פרסומות.</string>
     <string name="free_books.series.search.empty">לא נמצאו סדרות שמע עבור \"%s\".</string>
-    <string name="free_books.series.subtitle">תסכיתים וסיפורים, פרק אחר פרק</string>
     <string name="free_books.title">סדרות שמע בחינם</string>
     <string name="history.empty.message">הפעלות, השהיות וקפיצות מופיעות כאן, כך שתמיד אפשר למצוא את הדרך חזרה.</string>
     <string name="history.empty.title">אין כאן עדיין כלום</string>

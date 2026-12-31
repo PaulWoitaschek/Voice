@@ -246,6 +246,10 @@
         <item quantity="other">%d documentos àudio</item>
     </plurals>
     <string name="free_books.add">Agiunghe a sa biblioteca</string>
+    <string name="free_books.discovery.all">Totu sas sèries àudio</string>
+    <string name="free_books.discovery.long">Sèries longas</string>
+    <string name="free_books.discovery.nonfiction">Istòrias beras</string>
+    <string name="free_books.discovery.tonight">Custu sero</string>
     <string name="free_books.error.message">Non faghet a carrigare sa sèrie. Controlla sa connessione e torra a proare.</string>
     <string name="free_books.error.retry">Torra a proare</string>
     <string name="free_books.find">Agata sèries àudio de badas</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">Esplìtzitu</string>
     <string name="free_books.series.podcast">Unu podcast de badas. Sos episòdios podent cuntènnere publitzidade.</string>
     <string name="free_books.series.search.empty">Peruna sèrie àudio agatada pro “%s”.</string>
-    <string name="free_books.series.subtitle">Teatru radiofònicu e istòrias, episòdiu cun episòdiu</string>
     <string name="free_books.title">Sèries àudio de badas</string>
     <string name="history.empty.message">Riprodutziones, pàusas e brincos aparint inoghe, gasi podes semper torrare a agatare in ue fias.</string>
     <string name="history.empty.title">Galu nudda inoghe</string>

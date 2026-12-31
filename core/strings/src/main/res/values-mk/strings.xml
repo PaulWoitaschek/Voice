@@ -246,6 +246,10 @@
         <item quantity="other">%d аудио датотеки</item>
     </plurals>
     <string name="free_books.add">Додај во библиотеката</string>
+    <string name="free_books.discovery.all">Сите аудио серии</string>
+    <string name="free_books.discovery.long">Долги серии</string>
+    <string name="free_books.discovery.nonfiction">Нефикција</string>
+    <string name="free_books.discovery.tonight">За вечерва</string>
     <string name="free_books.error.message">Серијата не се вчита. Проверете ја врската и пробајте повторно.</string>
     <string name="free_books.error.retry">Пробај повторно</string>
     <string name="free_books.find">Најди бесплатни аудио серии</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">Експлицитно</string>
     <string name="free_books.series.podcast">Бесплатен поткаст. Епизодите може да содржат реклами.</string>
     <string name="free_books.series.search.empty">Не се пронајдени аудио серии за „%s“.</string>
-    <string name="free_books.series.subtitle">Радиодрами и приказни, епизода по епизода</string>
     <string name="free_books.title">Бесплатни аудио серии</string>
     <string name="history.empty.message">Пуштањата, паузите и скоковите се прикажуваат тука, за секогаш да можете да се вратите.</string>
     <string name="history.empty.title">Сè уште нема ништо</string>

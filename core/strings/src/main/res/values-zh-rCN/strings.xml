@@ -231,6 +231,10 @@
         <item quantity="other">%d 个声音文件</item>
     </plurals>
     <string name="free_books.add">添加到书库</string>
+    <string name="free_books.discovery.all">所有音频剧集</string>
+    <string name="free_books.discovery.long">长篇故事</string>
+    <string name="free_books.discovery.nonfiction">非虚构</string>
+    <string name="free_books.discovery.tonight">今晚</string>
     <string name="free_books.error.message">无法加载音频剧集。请检查网络连接后重试。</string>
     <string name="free_books.error.retry">重试</string>
     <string name="free_books.find">查找免费音频剧集</string>
@@ -245,7 +249,6 @@
     <string name="free_books.series.explicit">成人内容</string>
     <string name="free_books.series.podcast">免费播客。节目中可能含有广告。</string>
     <string name="free_books.series.search.empty">未找到与“%s”相关的音频剧集。</string>
-    <string name="free_books.series.subtitle">广播剧和故事，一集接一集</string>
     <string name="free_books.title">免费音频剧集</string>
     <string name="history.empty.message">播放、暂停和跳转记录会在这里保留，方便您随时找回原来的位置。</string>
     <string name="history.empty.title">这里还没有内容</string>

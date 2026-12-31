@@ -11,10 +11,26 @@ data class FreeBook(
   val author: String?,
   val feedUrl: String,
   val coverUrl: String,
+  val pick: SeriesPick? = null,
 ) {
   val id: BookId
     get() = audioSeriesId(identifier)
 }
+
+enum class SeriesSection {
+  Tonight,
+  Nonfiction,
+  LongListens,
+}
+
+data class SeriesPick(
+  val section: SeriesSection,
+  val position: Int,
+  val duration: Duration,
+  val episodes: Int,
+  val genre: String,
+  val pitch: String,
+)
 
 data class FreeBookDetail(
   val book: FreeBook,

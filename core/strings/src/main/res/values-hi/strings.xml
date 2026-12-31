@@ -246,6 +246,10 @@
         <item quantity="other">%d ऑडियो फ़ाइलें</item>
     </plurals>
     <string name="free_books.add">लाइब्रेरी में जोड़ें</string>
+    <string name="free_books.discovery.all">सभी ऑडियो सीरीज़</string>
+    <string name="free_books.discovery.long">लंबी कहानियाँ</string>
+    <string name="free_books.discovery.nonfiction">सच्ची कहानियाँ</string>
+    <string name="free_books.discovery.tonight">आज शाम</string>
     <string name="free_books.error.message">सीरीज़ लोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।</string>
     <string name="free_books.error.retry">फिर से कोशिश करें</string>
     <string name="free_books.find">मुफ़्त ऑडियो सीरीज़ खोजें</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">वयस्कों के लिए</string>
     <string name="free_books.series.podcast">मुफ़्त पॉडकास्ट। एपिसोड में विज्ञापन हो सकते हैं।</string>
     <string name="free_books.series.search.empty">“%s” के लिए कोई ऑडियो सीरीज़ नहीं मिली।</string>
-    <string name="free_books.series.subtitle">रेडियो नाटक और कहानियाँ, एक के बाद एक एपिसोड</string>
     <string name="free_books.title">मुफ़्त ऑडियो सीरीज़</string>
     <string name="history.empty.message">चलाने, रोकने और जंप का रिकॉर्ड यहाँ दिखता है, ताकि आप हमेशा अपनी जगह पर वापस पहुँच सकें।</string>
     <string name="history.empty.title">अभी यहाँ कुछ नहीं है</string>
