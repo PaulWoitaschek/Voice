@@ -10,17 +10,11 @@ import kotlin.time.Duration.Companion.seconds
  * [Chapter Extension](https://wiki.xiph.org/Chapter_Extension)
  */
 internal fun parseVorbisDuration(value: String): Duration? {
-  val split = value.split(":")
-  return if (split.size == 3) {
-    val hour = split[0].toLongOrNull()?.hours
-    val minute = split[1].toLongOrNull()?.minutes
-    val seconds = split[2].toDoubleOrNull()?.seconds
-    if (hour != null && minute != null && seconds != null) {
-      hour + minute + seconds
-    } else {
-      null
-    }
-  } else {
-    null
-  }
+  val split = value.substringBefore("-->").trimEnd().split(":")
+  if (split.size != 3) return null
+  val hours = split[0].toLongOrNull() ?: return null
+  val minutes = split[1].toLongOrNull() ?: return null
+  val seconds = split[2].toDoubleOrNull() ?: return null
+  if (hours < 0 || minutes < 0 || seconds < 0 || !seconds.isFinite()) return null
+  return (hours.hours + minutes.minutes + seconds.seconds).takeIf { it.isFinite() }
 }

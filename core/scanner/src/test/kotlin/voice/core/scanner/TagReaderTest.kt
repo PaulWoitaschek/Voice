@@ -18,6 +18,22 @@ import voice.core.data.MarkData
 internal class TagReaderTest {
 
   @Test
+  fun `opus chapters use the start of each time range`() {
+    val builder = Metadata.Builder(fileName = "book.opus")
+    builder.read(VorbisComment("CHAPTER000", "00:00:00.000-->00:01:20.125"))
+    builder.read(VorbisComment("CHAPTER000NAME", "Intro"))
+    builder.read(VorbisComment("CHAPTER001", "00:01:20.125 --> 00:03:00.000"))
+    builder.read(VorbisComment("CHAPTER001NAME", "Part one"))
+    builder.read(VorbisComment("CHAPTER002", "invalid-->00:04:00.000"))
+    builder.read(VorbisComment("CHAPTER002NAME", "Invalid"))
+
+    assertEquals(
+      expected = listOf(MarkData(0, "Intro"), MarkData(80_125, "Part one")),
+      actual = builder.build(4.minutes).chapters,
+    )
+  }
+
+  @Test
   fun `m4b movement`() {
     assertEquals(
       expected = "The Stormlight Archive" to "2",

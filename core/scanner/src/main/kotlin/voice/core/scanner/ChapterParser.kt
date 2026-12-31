@@ -15,8 +15,16 @@ import voice.core.data.isAudioFile
 import voice.core.data.repo.ChapterRepo
 import voice.core.documentfile.CachedDocumentFile
 
-// compat: Raise it when a fix in reading files should reach the files already in the library.
-internal const val SCAN_VERSION = 2
+// compat: Only files that can contain Vorbis comments need a new scan for chapter ranges.
+private fun CachedDocumentFile.scanVersion(): Int =
+  when (name?.substringAfterLast('.')?.lowercase()) {
+    "opus",
+    "ogg",
+    "oga",
+    "ogx",
+    "flac" -> 3
+    else -> 2
+  }
 
 internal data class ChapterParseResult(
   val chapters: List<Chapter>,
@@ -50,12 +58,13 @@ internal class ChapterParser(
   private suspend fun parseFile(file: CachedDocumentFile): ParsedFile? {
     val id = ChapterId(file.uri)
     val modified = Instant.fromEpochMilliseconds(file.lastModified)
+    val scanVersion = file.scanVersion()
     val stored = chapterRepo.get(id)
     if (
       stored != null &&
         stored.fileLastModified == modified &&
         stored.fileSize == file.length &&
-        stored.scanVersion == SCAN_VERSION
+        stored.scanVersion == scanVersion
     )
       return ParsedFile(stored)
 
@@ -69,7 +78,7 @@ internal class ChapterParser(
         name = metadata.title ?: metadata.fileName,
         markData = metadata.chapters,
         fileSize = file.length,
-        scanVersion = SCAN_VERSION,
+        scanVersion = scanVersion,
       )
     // order: Only a scan can replace chapters in a loaded playlist.
     val replacesTimeline =
