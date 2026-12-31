@@ -28,7 +28,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -41,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import kotlin.time.Duration
 import voice.core.data.BookId
+import voice.core.playback.history.PlaybackPosition
 import voice.core.ui.MaxContentWidth
 import voice.core.ui.bookText
 import voice.core.ui.entrance
@@ -58,7 +62,7 @@ internal fun BookPlayContent(
   onPlayClick: () -> Unit,
   onRewindClick: () -> Unit,
   onFastForwardClick: () -> Unit,
-  onSeek: (Duration) -> Unit,
+  onSeek: (start: PlaybackPosition, position: Duration) -> Unit,
   onSkipToNext: () -> Unit,
   onSkipToPrevious: () -> Unit,
   onCurrentChapterClick: () -> Unit,
@@ -77,6 +81,8 @@ internal fun BookPlayContent(
   onTimesChange: ((PlayerTimes) -> PlayerTimes) -> Unit,
 ) {
   val entrance = rememberEntranceState()
+  var dragChapter by remember(bookId) { mutableStateOf<BookPlayViewState?>(null) }
+  val chapter = dragChapter ?: viewState
   val cover: @Composable (Modifier) -> Unit = { modifier ->
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
       PlaybackCover(
@@ -120,9 +126,9 @@ internal fun BookPlayContent(
         if (viewState.showPreviousNextButtons) {
           MediaControlsDirection {
             ChapterSwitcher(
-              chapterName = viewState.chapterName,
-              chapterNumber = viewState.chapterNumber,
-              chapterCount = viewState.chapterCount,
+              chapterName = chapter.chapterName,
+              chapterNumber = chapter.chapterNumber,
+              chapterCount = chapter.chapterCount,
               onSkipToPrevious = onSkipToPrevious,
               onSkipToNext = onSkipToNext,
               onChapterClick = onCurrentChapterClick,
@@ -133,11 +139,15 @@ internal fun BookPlayContent(
       Control.Seek ->
         MediaControlsDirection {
           SeekSection(
-            playedTime = viewState.playedTime,
-            duration = viewState.duration,
+            playedTime = chapter.playedTime,
+            duration = chapter.duration,
             playing = viewState.playing,
             clock = clock,
-            onSeek = onSeek,
+            onDragStart = { dragChapter = viewState },
+            onSeek = {
+              onSeek(chapter.chapterStart, it)
+              dragChapter = null
+            },
             jumpBack = viewState.jumpBack,
             unavailable = viewState.unavailable,
             speed = if (showBookProgress) 1F else viewState.playbackSpeed,

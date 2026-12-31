@@ -19,8 +19,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
@@ -40,6 +43,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -62,6 +66,7 @@ class BookPlayViewTest {
   @get:Rule val compose = createComposeRule()
 
   private val context = ApplicationProvider.getApplicationContext<Context>()
+  private var seek: Pair<PlaybackPosition, Duration>? = null
 
   @Test
   fun `transport and every control that's shown stay inside the window`() {
@@ -171,6 +176,51 @@ class BookPlayViewTest {
         assertTrue(card.isEmpty(), "frame $it of $next")
       }
     }
+  }
+
+  @Test
+  fun `a drag keeps its chapter when the sleep timer pauses playback at the chapter end`() {
+    val first =
+      shortChapter.copy(
+        sleepTimerState = BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter,
+      )
+    var state by mutableStateOf(first)
+    val bar = dragToMiddle { state }
+
+    state =
+      shortChapter.copy(
+        chapterStart = PlaybackPosition(BookId("book"), ChapterId("next"), 0),
+        chapterName = "The Crossing",
+        chapterNumber = 6,
+        duration = 60.seconds,
+        playedTime = Duration.ZERO,
+        playing = false,
+      )
+    compose.mainClock.advanceTimeBy(1_000)
+
+    compose.onNodeWithContentDescription("Play").assertIsDisplayed()
+    compose.onNodeWithTag("elapsed").assertTextEquals("0:20")
+    compose.onNodeWithText("Chapter 5 of 12").assertIsDisplayed()
+    compose.onNodeWithText("The Signal").assertIsDisplayed()
+    bar.performTouchInput { up() }
+    assertEquals(first.chapterStart to 20.seconds, seek)
+  }
+
+  @Test
+  fun `a drag seeks from the original chapter start when the next chapter has the same length`() {
+    var state by mutableStateOf(shortChapter)
+    val bar = dragToMiddle { state }
+
+    state =
+      state.copy(
+        chapterStart = state.chapterStart.copy(time = 70_000),
+        chapterNumber = 6,
+        playedTime = 1.seconds,
+      )
+    compose.mainClock.advanceTimeBy(1_000)
+
+    bar.performTouchInput { up() }
+    assertEquals(shortChapter.chapterStart to 20.seconds, seek)
   }
 
   @Test
@@ -313,6 +363,19 @@ class BookPlayViewTest {
     assertTrue(left.top >= read.bottom, "read $read, left $left")
   }
 
+  private fun dragToMiddle(state: () -> BookPlayViewState): SemanticsNodeInteraction {
+    compose.mainClock.autoAdvance = false
+    setPlayer({ DpSize(412.dp, 915.dp) }, { 1F }, state)
+    compose.mainClock.advanceTimeBy(2_000)
+    val bar = compose.onNodeWithContentDescription("Position")
+    bar.performTouchInput {
+      down(centerRight)
+      moveTo(center)
+    }
+    compose.mainClock.advanceTimeByFrame()
+    return bar
+  }
+
   private fun setPhonePlayer(state: BookPlayViewState) {
     setPlayer(window = { DpSize(412.dp, 915.dp) }, fontScale = { 1F }, state = { state })
   }
@@ -345,7 +408,7 @@ class BookPlayViewTest {
       onPlayClick = {},
       onRewindClick = {},
       onFastForwardClick = {},
-      onSeek = {},
+      onSeek = { start, position -> seek = start to position },
       onSleepTimerClick = {},
       onBookmarkClick = {},
       onBookmarkLongClick = {},
@@ -389,6 +452,13 @@ class BookPlayViewTest {
       chapterSegments = List(12) { 1F / 12 },
       skipAmount = 20.seconds,
       jumpBack = null,
+    )
+
+  private val shortChapter =
+    viewState.copy(
+      chapterStart = viewState.chapterStart.copy(time = 30_000),
+      duration = 40.seconds,
+      playedTime = 37.seconds,
     )
 
   private val singleChapter =
