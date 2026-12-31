@@ -25,7 +25,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -126,8 +125,7 @@ class AudioSeriesRefreshTest {
   @Before
   fun setUp() {
     server.start()
-    val list = "en\twolf-359\t${server.url("/wolf")}\tWolf 359\tKinda Evil Genius\tcover"
-    catalog = AudioSeriesCatalog(OkHttpClient()) { list.byteInputStream() }
+    catalog = server.feedCatalog("""{"series":[$wolfSeriesJson]}""")
     library =
       FreeBookLibrary(
         contentRepo = contentRepo,
@@ -626,7 +624,7 @@ class AudioSeriesRefreshTest {
     addSeries(episodes = 2)
     val dropped =
       AudioSeriesRefresh(
-        catalog = AudioSeriesCatalog(OkHttpClient()) { "".byteInputStream() },
+        catalog = server.feedCatalog("""{"series":[${wolfSeriesJson.replace("wolf", "other")}]}"""),
         store = store,
         bookRepository = bookRepository,
         fileChanges = fileChanges,
@@ -641,7 +639,10 @@ class AudioSeriesRefreshTest {
     dropped.refresh(id)
 
     assertEquals(expected = 3, actual = contentRepo.get(id)!!.chapters.size)
-    assertEquals(expected = "cover", actual = store.data.first().getValue("wolf-359").coverUrl)
+    assertEquals(
+      expected = "https://host.test/wolf.jpg",
+      actual = store.data.first().getValue("wolf-359").coverUrl,
+    )
   }
 
   @Test

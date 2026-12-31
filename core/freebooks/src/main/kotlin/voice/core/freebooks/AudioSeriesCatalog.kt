@@ -4,12 +4,10 @@ import android.content.Context
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.text.Normalizer
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -17,23 +15,26 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import voice.core.logging.api.Logger
 
-private const val LIST_FILE = "audio_series.tsv"
-
 @SingleIn(AppScope::class)
 class AudioSeriesCatalog
 internal constructor(
   okHttpClient: OkHttpClient,
-  private val listFile: () -> InputStream,
+  cacheDir: File,
+  clock: Clock,
+  listFile: () -> InputStream,
 ) {
 
   @Inject
   constructor(
     okHttpClient: OkHttpClient,
     context: Context,
-  ) : this(okHttpClient, { context.assets.open(LIST_FILE) })
+    clock: Clock,
+  ) : this(okHttpClient, context.noBackupFilesDir, clock, { context.assets.open("series.json") })
 
   internal val client = okHttpClient.newBuilder().followSslRedirects(false).build()
-  private var list: List<ListedSeries>? = null
+  private val cache = SeriesCatalogCache(cacheDir, clock, listFile)
+
+  suspend fun refresh(): Boolean = withContext(Dispatchers.IO) { cache.refresh(client) }
 
   suspend fun series(
     language: FreeBookLanguage,
@@ -50,19 +51,7 @@ internal constructor(
   internal suspend fun find(identifier: String): FreeBook? =
     list()?.find { it.book.identifier == identifier }?.book
 
-  private suspend fun list(): List<ListedSeries>? =
-    list
-      ?: try {
-        withContext(Dispatchers.IO) {
-            listFile().bufferedReader().useLines { lines ->
-              lines.mapNotNull { it.toListedSeries() }.toList()
-            }
-          }
-          .also { list = it }
-      } catch (e: IOException) {
-        Logger.w("Could not read the series: ${e::class.simpleName}")
-        null
-      }
+  private suspend fun list(): List<ListedSeries>? = withContext(Dispatchers.IO) { cache.list() }
 
   suspend fun detail(book: FreeBook): FreeBookDetail? {
     val feed = feed(book.feedUrl) ?: return null
@@ -126,52 +115,3 @@ internal fun String.rssFeedUrl(): String? {
   if (url.username.isNotEmpty() || url.password.isNotEmpty()) return null
   return url.newBuilder().fragment(null).build().toString()
 }
-
-private class ListedSeries(
-  val language: String,
-  val book: FreeBook,
-  val words: List<String>,
-)
-
-private fun String.toListedSeries(): ListedSeries? {
-  val fields = split('\t')
-  if (fields.size < 6) return null
-  val title = fields[3]
-  val author = fields[4].takeIf { it.isNotEmpty() }
-  return ListedSeries(
-    language = fields[0],
-    book =
-      FreeBook(
-        identifier = fields[1],
-        title = title,
-        author = author,
-        feedUrl = fields[2],
-        coverUrl = fields[5],
-        pick = seriesPick(fields),
-      ),
-    words = "$title ${author.orEmpty()}".searchWords(),
-  )
-}
-
-private fun seriesPick(fields: List<String>): SeriesPick? {
-  if (fields.size != 12) return null
-  val section = SeriesSection.entries.find { it.name == fields[6] } ?: return null
-  val position = fields[7].toIntOrNull() ?: return null
-  val duration = fields[8].toIntOrNull()?.minutes ?: return null
-  val episodes = fields[9].toIntOrNull() ?: return null
-  if (position !in 1..3 || duration <= Duration.ZERO || episodes <= 0) return null
-  if (section == SeriesSection.Tonight && duration >= 3.hours) return null
-  if (section == SeriesSection.LongListens && duration < 6.hours) return null
-  val genre = fields[10].takeIf { it.isNotBlank() } ?: return null
-  val pitch = fields[11].takeIf { it.isNotBlank() } ?: return null
-  return SeriesPick(section, position, duration, episodes, genre, pitch)
-}
-
-private val noLetterOrDigit = Regex("""[^\p{L}\p{N}]+""")
-private val accent = Regex("""\p{M}+""")
-
-private fun String.searchWords(): List<String> =
-  Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
-    .replace(accent, "")
-    .split(noLetterOrDigit)
-    .filter { it.isNotEmpty() }

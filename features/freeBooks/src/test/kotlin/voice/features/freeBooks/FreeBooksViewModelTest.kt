@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -83,6 +84,7 @@ class FreeBooksViewModelTest {
     )
   private val seriesCatalog =
     mockk<AudioSeriesCatalog> {
+      coEvery { refresh() } returns false
       coEvery { series(FreeBookLanguage.English, "") } returns listOf(wolf, sherlockAndCo)
       coEvery { series(FreeBookLanguage.German, "") } returns listOf(erdsee)
       coEvery { detail(wolf) } returns wolfDetail
@@ -151,6 +153,7 @@ class FreeBooksViewModelTest {
     verify { navigator.goBack() }
     coVerify(exactly = 0) {
       val _ = seriesCatalog.series(any(), any())
+      val _ = seriesCatalog.refresh()
     }
     assertEquals(0, saved.subscriptionCount.value)
   }
@@ -216,6 +219,29 @@ class FreeBooksViewModelTest {
 
     verify(exactly = 0) { analytics.event("free_books_language", any()) }
   }
+
+  @Test
+  fun `opening Discover shows local results while the update runs and keeps the current search`() =
+    runTest {
+      val finished = CompletableDeferred<Boolean>()
+      coEvery { seriesCatalog.refresh() } coAnswers { finished.await() }
+      val updated = wolf.copy(title = "Wolf 359 updated")
+      coEvery { seriesCatalog.series(FreeBookLanguage.English, "wolf") } returns
+        listOf(wolf) andThen
+        listOf(updated)
+      val viewModel = viewModel(entry = Entry.Tab)
+      states(viewModel) {
+        assertEquals(2, awaitBooks().books.size)
+        viewModel.query.setTextAndPlaceCursorAtEnd("wolf")
+        assertEquals(listOf(wolf.shown()), awaitBooks { it.books.size == 1 }.books)
+        finished.complete(true)
+        val _ = awaitBooks { it.books == listOf(updated.shown()) }
+        assertEquals("wolf", viewModel.query.text.toString())
+      }
+      coVerify(exactly = 1) {
+        val _ = seriesCatalog.refresh()
+      }
+    }
 
   @Test
   fun `the full catalog keeps its order and typing immediately hides the picks without fetching feeds`() =
