@@ -50,6 +50,10 @@ interface SettingsListener {
 
   fun openAudiobookshelf()
 
+  fun openAudioSeries()
+
+  fun toggleDiscover()
+
   fun onAppVersionClick()
 
   fun openDeveloperMenu()
@@ -100,6 +104,10 @@ interface SettingsListener {
         override fun openFolderPicker() {}
 
         override fun openAudiobookshelf() {}
+
+        override fun openAudioSeries() {}
+
+        override fun toggleDiscover() {}
 
         override fun onAppVersionClick() {}
 

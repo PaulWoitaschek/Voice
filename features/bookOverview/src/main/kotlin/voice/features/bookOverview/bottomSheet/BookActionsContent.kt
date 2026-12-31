@@ -91,6 +91,8 @@ private val EditItems =
     BottomSheetItem.StopDownload,
     BottomSheetItem.RetryDownload,
     BottomSheetItem.RemoveDownload,
+    BottomSheetItem.MoreFromFeed,
+    BottomSheetItem.AddChapters,
     BottomSheetItem.Select,
     BottomSheetItem.Edit,
     BottomSheetItem.InternetCover,
@@ -117,6 +119,7 @@ internal fun BookActionsContent(
   needsSdCard: Boolean,
   category: BookCategory,
   items: List<BottomSheetItem>,
+  feedName: String?,
   onItemClick: (BottomSheetItem) -> Unit,
   onStatusChange: (BookCategory) -> Unit,
   modifier: Modifier = Modifier,
@@ -152,6 +155,10 @@ internal fun BookActionsContent(
             shape = segmentedShape(index, edits.size),
             onClick = { onItemClick(item) },
             modifier = Modifier.entrance(entrance, 2 + index),
+            title =
+              if (item == BottomSheetItem.MoreFromFeed)
+                stringResource(item.titleRes, requireNotNull(feedName))
+              else stringResource(item.titleRes),
             supportingText = item.supportingText(download, bookSize, needsSdCard),
             progress =
               (download as? BookDownloadState.Downloading)?.progress?.takeIf {
@@ -277,6 +284,9 @@ private fun SourceLine(source: BookSource) {
       is BookSource.AudioSeries ->
         UiR.drawable.ic_cloud to
           sourceText(stringResource(StringsR.string.book_source_audio_series), source.download)
+      is BookSource.RssFeed ->
+        UiR.drawable.ic_rss_feed to
+          sourceText(stringResource(StringsR.string.rss_source), source.download)
     }
   Row(verticalAlignment = Alignment.CenterVertically) {
     Icon(
@@ -496,6 +506,8 @@ internal fun BottomSheetItem.style(): ActionStyle {
       ActionStyle(MaterialShapes.Ghostish, colors.secondaryContainer, colors.onSecondaryContainer)
     BottomSheetItem.Select ->
       ActionStyle(MaterialShapes.Clover8Leaf, colors.primaryContainer, colors.onPrimaryContainer)
+    BottomSheetItem.MoreFromFeed,
+    BottomSheetItem.AddChapters,
     BottomSheetItem.SplitOrJoin ->
       ActionStyle(MaterialShapes.Flower, colors.tertiaryContainer, colors.onTertiaryContainer)
     BottomSheetItem.DeleteBook ->

@@ -37,13 +37,17 @@ class AddContentViewModel(
 ) {
 
   // order: the group is set before the screen reads it, as this screen is where it starts
-  internal val showFreeBooks: Flow<Boolean> = flow {
+  internal val showAudioSeries: Flow<Boolean> = flow {
     freeBooksExperiment.settle()
     emitAll(freeBooksExperiment.inTestGroup)
   }
 
   internal fun findFreeBooks() {
     navigator.goTo(Destination.FreeBooks(origin))
+  }
+
+  internal fun addRssFeed() {
+    navigator.goTo(Destination.AddRssFeed(origin))
   }
 
   internal fun add(

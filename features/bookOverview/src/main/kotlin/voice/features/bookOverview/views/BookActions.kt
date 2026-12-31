@@ -203,6 +203,7 @@ private fun BookActions(
           needsSdCard = state.needsSdCard,
           category = state.category,
           items = state.items,
+          feedName = state.feedName,
           onItemClick = { item ->
             if (!closing) {
               if (item == BottomSheetItem.FileCover) {

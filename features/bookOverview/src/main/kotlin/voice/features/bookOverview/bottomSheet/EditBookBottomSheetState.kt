@@ -12,6 +12,7 @@ internal data class EditBookBottomSheetState(
   val book: BookOverviewItemViewState,
   val category: BookCategory,
   val items: List<BottomSheetItem>,
+  val feedName: String?,
   val source: BookSource? = null,
   val download: BookDownloadState? = null,
   val bookSize: Long = 0,
@@ -28,6 +29,8 @@ internal sealed interface BookSource {
   ) : BookSource
 
   data class AudioSeries(val download: Download) : BookSource
+
+  data class RssFeed(val download: Download) : BookSource
 
   enum class Download {
     None,
@@ -50,6 +53,8 @@ enum class BottomSheetItem(
   StopDownload(StringsR.string.book_download_stop, UiR.drawable.ic_close),
   RetryDownload(StringsR.string.book_download_retry, UiR.drawable.ic_replay),
   RemoveDownload(StringsR.string.book_download_remove, UiR.drawable.ic_delete),
+  MoreFromFeed(StringsR.string.rss_more_from, UiR.drawable.ic_rss_feed),
+  AddChapters(StringsR.string.rss_add_chapters, UiR.drawable.ic_add),
   RemoveFromLibrary(StringsR.string.book_remove_from_library, UiR.drawable.ic_remove),
   DeleteBook(StringsR.string.book_delete_bottom_sheet_title, UiR.drawable.ic_delete),
   BookCategoryMarkAsNotStarted(

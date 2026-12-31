@@ -21,11 +21,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -36,7 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -45,7 +53,9 @@ import java.text.NumberFormat
 import kotlin.time.Duration
 import voice.core.data.BookId
 import voice.core.playback.history.PlaybackPosition
+import voice.core.strings.R as StringsR
 import voice.core.ui.MaxContentWidth
+import voice.core.ui.R as UiR
 import voice.core.ui.bookText
 import voice.core.ui.entrance
 import voice.core.ui.rememberEntranceState
@@ -78,6 +88,7 @@ internal fun BookPlayContent(
   onJumpBack: (id: Long) -> Unit,
   onJumpBackExpire: (id: Long) -> Unit,
   onUpNextClick: (BookId) -> Unit,
+  onMoreFromFeedClick: () -> Unit,
   onTimesChange: ((PlayerTimes) -> PlayerTimes) -> Unit,
 ) {
   val entrance = rememberEntranceState()
@@ -164,20 +175,41 @@ internal fun BookPlayContent(
           )
         }
       Control.UpNext -> {
-        val transition = updateTransition(viewState.upNext)
+        val transition = updateTransition(viewState.endAction)
         transition.AnimatedVisibility(
           visible = { it != null },
           enter = fadeIn() + expandVertically(),
           exit = fadeOut() + shrinkVertically(),
         ) {
           // ux: while the card leaves, it keeps the book it showed
-          val upNext = transition.targetState ?: transition.currentState
-          if (upNext != null) {
-            UpNextCard(
-              upNext = upNext,
-              onClick = { onUpNextClick(upNext.id) },
-              modifier = Modifier.fillMaxWidth().entrance(entrance, 3),
-            )
+          val action = transition.targetState ?: transition.currentState
+          val actionModifier = Modifier.fillMaxWidth().entrance(entrance, 3)
+          when (action) {
+            is BookPlayViewState.UpNextViewState ->
+              UpNextCard(
+                upNext = action,
+                onClick = { onUpNextClick(action.id) },
+                modifier = actionModifier,
+              )
+            is BookPlayViewState.MoreFromFeed ->
+              FilledTonalButton(
+                onClick = onMoreFromFeedClick,
+                shapes = ButtonDefaults.shapes(),
+                modifier = actionModifier,
+              ) {
+                Icon(
+                  painterResource(UiR.drawable.ic_rss_feed),
+                  contentDescription = null,
+                  modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(
+                  stringResource(StringsR.string.rss_more_from, action.title),
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+            null -> Unit
           }
         }
       }

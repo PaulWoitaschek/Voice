@@ -23,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import voice.core.data.AUDIOBOOKSHELF_SCHEME
+import voice.core.data.RSS_SCHEME
 import voice.core.logging.api.Logger
 import voice.core.playback.Media3AudioOffloadFeatureFlag
 import voice.core.playback.history.AutomaticPauseRecorder
@@ -120,7 +121,8 @@ object PlaybackModule {
               reason: Int,
             ) {
               val scheme = mediaItem?.localConfiguration?.uri?.scheme
-              val streams = scheme == AUDIOBOOKSHELF_SCHEME || scheme == "https"
+              val streams =
+                scheme == AUDIOBOOKSHELF_SCHEME || scheme == RSS_SCHEME || scheme == "https"
               player.setWakeMode(if (streams) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
             }
 

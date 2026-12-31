@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">追加した配信元</string>
+    <string name="audio_series.discover">見つける</string>
+    <string name="audio_series.show_discover">ナビゲーションバーに「見つける」を表示</string>
+    <string name="audio_series.title">音声シリーズと RSS フィード</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="other">%d 冊をダウンロード中</item>
     </plurals>
@@ -230,7 +234,6 @@
     <string name="free_books.error.message">シリーズを読み込めませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="free_books.error.retry">再試行</string>
     <string name="free_books.find">無料の音声シリーズを探す</string>
-    <string name="free_books.find_more">無料の音声シリーズをもっと探す</string>
     <string name="free_books.in_library">ライブラリに追加済み</string>
     <string name="free_books.language">シリーズの言語</string>
     <string name="free_books.sample.play">試聴する</string>
@@ -508,6 +511,46 @@
     <string name="review.prompt.stat.hours">聴いた時間</string>
     <string name="review.prompt.thanks.message">Google Play に移動しています…</string>
     <string name="review.prompt.thanks.title">ありがとうございます！</string>
+    <string name="rss.add">RSS フィードを追加</string>
+    <string name="rss.existing">ライブラリに追加済み</string>
+    <string name="rss.invalid">番組ページではなく、RSS フィードのリンクを貼り付けてください。</string>
+    <string name="rss.link">RSS フィードの URL</string>
+    <string name="rss.no_episodes">再生できるエピソードが見つかりませんでした。</string>
+    <string name="rss.open">ブックを開く</string>
+    <string name="rss.paste">オーディオブックや音声シリーズの RSS リンクを貼り付けてください。</string>
+    <string name="rss.preview">プレビュー</string>
+    <string name="rss.season">シーズン%d</string>
+    <string name="rss.unavailable">フィードを読み込めませんでした。</string>
+    <string name="rss.refresh">フィードを更新</string>
+    <string name="rss.changes">新しいチャプター：%1$d · 新しいシーズン：%2$d · その他の物語：%3$d</string>
+    <string name="rss.save_failed">選択内容を保存できませんでした。</string>
+    <string name="rss.refresh.failed">フィードを更新できませんでした。</string>
+    <string name="rss.replace.link">フィードのリンクを変更</string>
+    <string name="rss.source">RSS フィード</string>
+    <string name="rss.search">このフィード内を検索</string>
+    <string name="rss.no_results">このフィードには一致するものがありません</string>
+    <plurals name="rss.seasons">
+        <item quantity="other">全%dシーズン</item>
+    </plurals>
+    <string name="rss.choose">エピソードを選ぶ</string>
+    <string name="rss.create">ブックを作成</string>
+    <string name="rss.add_existing">既存のブックに追加</string>
+    <plurals name="rss.append">
+        <item quantity="other">%d チャプターを追加</item>
+    </plurals>
+    <string name="rss.move_up">上に移動</string>
+    <string name="rss.in_book">「%s」に収録済み</string>
+    <string name="rss.show_open">再表示して開く</string>
+    <string name="rss.each_season">シーズンごとに1冊のブックになります。</string>
+    <string name="rss.entire">シリーズ全体</string>
+    <string name="rss.follow_series">新しいエピソードとシーズンも追加する</string>
+    <string name="rss.follow_season">このシーズンの新しいエピソードも追加する</string>
+    <string name="rss.inherited">変更するには「シリーズ全体」を選んでください。</string>
+    <string name="rss.manual">フィードを更新したときだけ追加されます。</string>
+    <string name="rss.more_from">「%s」のほかの作品</string>
+    <string name="rss.add_chapters">チャプターを追加</string>
+    <string name="rss.added">ライブラリに追加しました</string>
+    <string name="rss.open_series">シリーズを開く</string>
     <string name="series.continue">続きを聴く</string>
     <string name="series.continue_book">第%s巻の続きを聴く</string>
     <string name="series.join.action">1冊にまとめる</string>

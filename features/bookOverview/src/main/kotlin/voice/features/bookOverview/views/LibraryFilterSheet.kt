@@ -139,6 +139,7 @@ internal fun LibraryFilterContent(
             when (source.source) {
               is LibrarySource.Folder -> UiR.drawable.ic_folder
               is LibrarySource.ServerLibrary -> UiR.drawable.ic_dns
+              is LibrarySource.RssFeed -> UiR.drawable.ic_rss_feed
             }
           LibraryChip(
             selected = source.shown,
@@ -149,6 +150,7 @@ internal fun LibraryFilterContent(
                 when (source.source) {
                   is LibrarySource.Folder -> StringsR.string.book_source_device
                   is LibrarySource.ServerLibrary -> StringsR.string.audiobookshelf_title
+                  is LibrarySource.RssFeed -> StringsR.string.rss_source
                 },
               ),
             label = source.name,
@@ -244,7 +246,7 @@ private fun LibraryFilterContentPreview() {
 @Preview
 @Composable
 private fun LibraryFilterContentSourcesPreview() {
-  SourcesPreview(names = listOf("Audiobooks", "Kids", "Audiobooks"), hiddenBookCount = 12)
+  SourcesPreview(names = listOf("Audiobooks", "Babylon Berlin", "Audiobooks"), hiddenBookCount = 12)
 }
 
 @Preview
@@ -286,10 +288,10 @@ private fun SourcesPreview(
               names.mapIndexed { index, name ->
                 LibrarySourceViewState(
                   source =
-                    if (index % 3 == 2) {
-                      LibrarySource.ServerLibrary(name)
-                    } else {
-                      LibrarySource.Folder(name)
+                    when (index % 3) {
+                      1 -> LibrarySource.RssFeed(name)
+                      2 -> LibrarySource.ServerLibrary(name)
+                      else -> LibrarySource.Folder(name)
                     },
                   name = name,
                   shown = index % 4 != 1,

@@ -1,5 +1,7 @@
 package voice.features.bookOverview.freeBooks
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -10,6 +12,7 @@ import voice.core.analytics.api.Analytics
 import voice.core.data.BookId
 import voice.core.data.repo.BookRepository
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.FreeBooksExperiment
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -49,6 +52,15 @@ class LibraryFreeBooks(
     library.restore(id)
     analytics.event("free_book_restore", mapOf("kind" to "series"))
   }
+}
+
+@Composable
+internal fun rememberRssSources(
+  library: FreeBookLibrary,
+  experiment: FreeBooksExperiment,
+): Map<String, String>? {
+  val enabled = experiment.inTestGroup.collectAsState(initial = null).value ?: return null
+  return if (enabled) library.rssSources.collectAsState(initial = null).value else emptyMap()
 }
 
 internal data class RemovedFreeBook(

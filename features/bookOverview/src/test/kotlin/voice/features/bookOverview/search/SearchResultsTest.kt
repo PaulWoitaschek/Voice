@@ -4,8 +4,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mockk.mockk
+import io.mockk.verify
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -21,6 +25,35 @@ class SearchResultsTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
+  fun `feeds with the same name open separately when there are no matching books`() {
+    val listener = mockk<BookSearchListener>(relaxUnitFun = true)
+    compose.setContent {
+      VoiceTheme {
+        SearchResults(
+          viewState =
+            BookSearchViewState.Results(
+              topResult = null,
+              topResultPlaying = false,
+              groups = emptyList(),
+              sources =
+                listOf(
+                  SearchSourceViewState("one", "Stories"),
+                  SearchSourceViewState("two", "Stories"),
+                ),
+              otherResults = emptyList(),
+            ),
+          contentPadding = PaddingValues(),
+          listener = listener,
+        )
+      }
+    }
+
+    compose.onAllNodesWithText("RSS feed")[1].assertIsDisplayed()
+    compose.onAllNodesWithText("Stories")[1].performClick()
+    verify { listener.onSourceClick("two") }
+  }
+
+  @Test
   fun `the top search result shows the duration of a book at the start`() {
     compose.setContent {
       VoiceTheme {
@@ -30,6 +63,7 @@ class SearchResultsTest {
               topResult = result("Dune"),
               topResultPlaying = false,
               groups = emptyList(),
+              sources = emptyList(),
               otherResults = emptyList(),
             ),
           contentPadding = PaddingValues(),
@@ -42,7 +76,7 @@ class SearchResultsTest {
   }
 
   @Test
-  fun `the rows show Author 7 books and Series 4 books between the first result and the books`() {
+  fun `author series and feed rows appear between the first result and the other books`() {
     compose.setContent {
       VoiceTheme {
         SearchResults(
@@ -55,6 +89,7 @@ class SearchResultsTest {
                   group(SearchGroupViewState.Kind.Author, "Frank Herbert", bookCount = 7),
                   group(SearchGroupViewState.Kind.Series, "The Expanse", bookCount = 4),
                 ),
+              sources = listOf(SearchSourceViewState("one", "Stories")),
               otherResults = listOf(result("Children of Dune")),
             ),
           contentPadding = PaddingValues(),
@@ -65,8 +100,9 @@ class SearchResultsTest {
 
     compose.onNodeWithText("Author · 7 books").assertIsDisplayed()
     compose.onNodeWithText("Series · 4 books").assertIsDisplayed()
+    compose.onNodeWithText("RSS feed").assertIsDisplayed()
     val tops =
-      listOf("Dune", "Frank Herbert", "The Expanse", "Children of Dune").map {
+      listOf("Dune", "Frank Herbert", "The Expanse", "Stories", "Children of Dune").map {
         compose.onNodeWithText(it).getBoundsInRoot().top
       }
     assertEquals(expected = tops.sorted(), actual = tops)

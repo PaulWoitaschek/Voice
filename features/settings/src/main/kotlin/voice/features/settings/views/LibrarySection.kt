@@ -72,9 +72,13 @@ internal fun LibrarySection(
   folderNames: List<String>,
   foldersWithoutAccess: Boolean,
   audiobookshelfServer: String?,
+  showAudioSeries: Boolean,
+  showDiscover: Boolean,
   useGrid: Boolean,
   onFoldersClick: () -> Unit,
   onAudiobookshelfClick: () -> Unit,
+  onAudioSeriesClick: () -> Unit,
+  onDiscoverToggle: () -> Unit,
   onUseGridChange: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -111,6 +115,33 @@ internal fun LibrarySection(
       summary = { FolderNames(folderNames) },
     )
     AudiobookshelfRow(audiobookshelfServer, onAudiobookshelfClick)
+    if (showAudioSeries) {
+      IslandRow(
+        title = stringResource(StringsR.string.audio_series_title),
+        onClick = onAudioSeriesClick,
+        leading = {
+          ShapedIcon(
+            icon = UiR.drawable.ic_rss_feed,
+            shape = MaterialShapes.Flower,
+            containerColor = MaterialTheme.colorScheme.tertiary,
+            contentColor = MaterialTheme.colorScheme.onTertiary,
+          )
+        },
+      )
+      IslandSwitchRow(
+        title = stringResource(StringsR.string.audio_series_show_discover),
+        checked = showDiscover,
+        onCheckedChange = { onDiscoverToggle() },
+        leading = {
+          ShapedIcon(
+            icon = UiR.drawable.ic_headphones,
+            shape = MaterialShapes.Cookie4Sided,
+            containerColor = MaterialTheme.colorScheme.tertiary,
+            contentColor = MaterialTheme.colorScheme.onTertiary,
+          )
+        },
+      )
+    }
     Spacer(Modifier.height(12.dp))
     Row(
       modifier = Modifier.selectableGroup().padding(horizontal = 16.dp),
@@ -394,9 +425,13 @@ private fun LibrarySectionFoldersWithoutAccessPreview() {
       folderNames = listOf("Audiobooks"),
       foldersWithoutAccess = true,
       audiobookshelfServer = null,
+      showAudioSeries = true,
+      showDiscover = true,
       useGrid = false,
       onFoldersClick = {},
       onAudiobookshelfClick = {},
+      onAudioSeriesClick = {},
+      onDiscoverToggle = {},
       onUseGridChange = {},
     )
   }

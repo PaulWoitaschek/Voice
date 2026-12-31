@@ -345,22 +345,6 @@ internal fun Library(
           )
         }
       }
-      if (viewState.showFindMoreFreeBooks) {
-        val index = entranceIndex()
-        item(
-          key = "findMoreFreeBooks",
-          span = { GridItemSpan(maxLineSpan) },
-          contentType = "findMoreFreeBooks",
-        ) {
-          FindMoreFreeBooksButton(
-            onClick = onFindFreeBooksClick,
-            modifier =
-              Modifier.entrance(entrance, index)
-                .padding(top = 24.dp)
-                .wrapContentWidth(Alignment.CenterHorizontally),
-          )
-        }
-      }
       item(span = { GridItemSpan(maxLineSpan) }, contentType = "navigationBarSpacer") {
         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
       }
@@ -392,70 +376,62 @@ internal fun LibraryGreeting(
       text = stringResource(greeting),
       style = MaterialTheme.typography.displaySmallEmphasized,
     )
-    val inProgress =
-      if (inProgressCount > 0) {
-        pluralStringResource(R.plurals.library_header_in_progress, inProgressCount, inProgressCount)
-      } else {
-        null
-      }
-    if (listenedThisWeek == null) {
-      if (inProgress != null) {
-        // ux: the same height as the row below, so the books don't jump when the time loads
-        Text(
-          text = inProgress,
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(),
-        )
-      }
-      return@Column
-    }
-    val week =
-      listenedThisWeek
-        .takeIf { it.inWholeMinutes > 0 || inProgress == null }
-        ?.let { stringResource(R.string.library_header_listened_this_week, listenedText(it)) }
-    val emphasis =
-      SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-    Row(
-      Modifier.heightIn(min = 48.dp)
-        .clip(MaterialTheme.shapes.small)
-        .clickable(role = Role.Button, onClick = onListeningClick),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Text(
-        text =
-          buildAnnotatedString {
-            if (inProgress != null) append(inProgress)
-            if (inProgress != null && week != null) append(" · ")
-            if (week != null) withStyle(emphasis) { append(week) }
-          },
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.weight(1F, fill = false),
-      )
-      Icon(
-        painterResource(UiR.drawable.ic_chevron_right),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(20.dp),
-      )
-    }
+    ListeningSummary(inProgressCount, listenedThisWeek, onListeningClick)
   }
 }
 
 @Composable
-private fun FindMoreFreeBooksButton(
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
+private fun ListeningSummary(
+  inProgressCount: Int,
+  listenedThisWeek: Duration?,
+  onListeningClick: () -> Unit,
 ) {
-  TextButton(onClick = onClick, modifier = modifier) {
-    Icon(
-      painter = painterResource(UiR.drawable.ic_search),
-      contentDescription = null,
-      modifier = Modifier.size(ButtonDefaults.IconSize),
+  // ux: the books would jump when the listening time loads
+  val line = Modifier.heightIn(min = 48.dp)
+  val inProgress =
+    if (inProgressCount > 0) {
+      pluralStringResource(R.plurals.library_header_in_progress, inProgressCount, inProgressCount)
+    } else {
+      null
+    }
+  if (listenedThisWeek == null) {
+    if (inProgress != null) {
+      Text(
+        text = inProgress,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = line.wrapContentHeight(),
+      )
+    }
+    return
+  }
+  val week =
+    listenedThisWeek
+      .takeIf { it.inWholeMinutes > 0 || inProgress == null }
+      ?.let { stringResource(R.string.library_header_listened_this_week, listenedText(it)) }
+  val emphasis =
+    SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+  Row(
+    line.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onListeningClick),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+      text =
+        buildAnnotatedString {
+          if (inProgress != null) append(inProgress)
+          if (inProgress != null && week != null) append(" · ")
+          if (week != null) withStyle(emphasis) { append(week) }
+        },
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.weight(1F, fill = false),
     )
-    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-    Text(stringResource(R.string.free_books_find_more))
+    Icon(
+      painterResource(UiR.drawable.ic_chevron_right),
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(20.dp),
+    )
   }
 }
 

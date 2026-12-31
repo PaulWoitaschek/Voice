@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">مصادرك</string>
+    <string name="audio_series.discover">استكشاف</string>
+    <string name="audio_series.show_discover">إظهار «استكشاف» في شريط التنقل</string>
+    <string name="audio_series.title">مسلسلات صوتية وموجزات RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="zero">جارٍ تنزيل %d كتاب</item>
         <item quantity="one">جارٍ تنزيل %d كتاب</item>
@@ -305,7 +309,6 @@
     <string name="free_books.error.message">تعذّر تحميل المسلسل. يمكنك التحقّق من الاتصال ثم إعادة المحاولة.</string>
     <string name="free_books.error.retry">إعادة المحاولة</string>
     <string name="free_books.find">البحث عن مسلسلات صوتية مجانية</string>
-    <string name="free_books.find_more">المزيد من المسلسلات الصوتية المجانية</string>
     <string name="free_books.in_library">في مكتبتك</string>
     <string name="free_books.language">لغة المسلسلات</string>
     <string name="free_books.sample.play">تشغيل عيّنة</string>
@@ -683,6 +686,56 @@
     <string name="review.prompt.stat.hours">ساعات الاستماع</string>
     <string name="review.prompt.thanks.message">جارٍ الانتقال إلى Google Play…</string>
     <string name="review.prompt.thanks.title">شكرًا لك!</string>
+    <string name="rss.add">إضافة موجز RSS</string>
+    <string name="rss.existing">موجود في مكتبتك بالفعل</string>
+    <string name="rss.invalid">يرجى لصق رابط موجز RSS بدلًا من رابط صفحة البرنامج.</string>
+    <string name="rss.link">رابط موجز RSS</string>
+    <string name="rss.no_episodes">لم يتم العثور على حلقات قابلة للتشغيل.</string>
+    <string name="rss.open">فتح الكتاب</string>
+    <string name="rss.paste">يمكنك لصق رابط RSS لكتاب صوتي أو مسلسل صوتي.</string>
+    <string name="rss.preview">معاينة</string>
+    <string name="rss.season">الموسم %d</string>
+    <string name="rss.unavailable">تعذّر تحميل الموجز.</string>
+    <string name="rss.refresh">تحديث الموجز</string>
+    <string name="rss.changes">فصول جديدة: %1$d · مواسم جديدة: %2$d · قصص أخرى: %3$d</string>
+    <string name="rss.save_failed">تعذّر حفظ اختيارك.</string>
+    <string name="rss.refresh.failed">تعذّر تحديث الموجز.</string>
+    <string name="rss.replace.link">استبدال رابط الموجز</string>
+    <string name="rss.source">موجز RSS</string>
+    <string name="rss.search">البحث في هذا الموجز</string>
+    <string name="rss.no_results">لا توجد نتائج مطابقة في هذا الموجز</string>
+    <plurals name="rss.seasons">
+        <item quantity="zero">%d موسم</item>
+        <item quantity="one">%d موسم</item>
+        <item quantity="two">%d موسمان</item>
+        <item quantity="few">%d مواسم</item>
+        <item quantity="many">%d موسمًا</item>
+        <item quantity="other">%d موسم</item>
+    </plurals>
+    <string name="rss.choose">اختيار الحلقات</string>
+    <string name="rss.create">إنشاء كتاب</string>
+    <string name="rss.add_existing">إضافة إلى كتاب موجود</string>
+    <plurals name="rss.append">
+        <item quantity="zero">إضافة %d فصل</item>
+        <item quantity="one">إضافة %d فصل</item>
+        <item quantity="two">إضافة %d فصلين</item>
+        <item quantity="few">إضافة %d فصول</item>
+        <item quantity="many">إضافة %d فصلًا</item>
+        <item quantity="other">إضافة %d فصل</item>
+    </plurals>
+    <string name="rss.move_up">نقل لأعلى</string>
+    <string name="rss.in_book">في «%s»</string>
+    <string name="rss.show_open">إظهار الكتاب وفتحه</string>
+    <string name="rss.each_season">يصبح كل موسم كتابًا منفصلًا.</string>
+    <string name="rss.entire">المسلسل كاملًا</string>
+    <string name="rss.follow_series">إضافة الحلقات والمواسم الجديدة</string>
+    <string name="rss.follow_season">إضافة الحلقات الجديدة من هذا الموسم</string>
+    <string name="rss.inherited">لتغيير هذا الخيار، يمكنك اختيار «المسلسل كاملًا».</string>
+    <string name="rss.manual">فقط عند تحديث الموجز.</string>
+    <string name="rss.more_from">المزيد من «%s»</string>
+    <string name="rss.add_chapters">إضافة فصول</string>
+    <string name="rss.added">تمت الإضافة إلى مكتبتك</string>
+    <string name="rss.open_series">فتح المسلسل</string>
     <string name="series.continue">متابعة</string>
     <string name="series.continue_book">متابعة الكتاب %s</string>
     <string name="series.join.action">الدمج في كتاب واحد</string>

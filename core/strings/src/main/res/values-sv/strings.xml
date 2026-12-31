@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Dina källor</string>
+    <string name="audio_series.discover">Upptäck</string>
+    <string name="audio_series.show_discover">Visa ”Upptäck” i navigeringen</string>
+    <string name="audio_series.title">Ljudserier och RSS-flöden</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Laddar ned %d bok</item>
         <item quantity="other">Laddar ned %d böcker</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">Det gick inte att hämta serien. Kontrollera din anslutning och försök igen.</string>
     <string name="free_books.error.retry">Försök igen</string>
     <string name="free_books.find">Hitta gratis ljudserier</string>
-    <string name="free_books.find_more">Hitta fler gratis ljudserier</string>
     <string name="free_books.in_library">I ditt bibliotek</string>
     <string name="free_books.language">Seriernas språk</string>
     <string name="free_books.sample.play">Spela upp ett smakprov</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">Lyssnade timmar</string>
     <string name="review.prompt.thanks.message">Tar dig till Google Play…</string>
     <string name="review.prompt.thanks.title">Tack!</string>
+    <string name="rss.add">Lägg till RSS-flöde</string>
+    <string name="rss.existing">Finns redan i ditt bibliotek</string>
+    <string name="rss.invalid">Klistra in länken till RSS-flödet, inte länken till seriens webbsida.</string>
+    <string name="rss.link">RSS-flödets webbadress</string>
+    <string name="rss.no_episodes">Inga avsnitt som går att spela upp hittades.</string>
+    <string name="rss.open">Öppna bok</string>
+    <string name="rss.paste">Klistra in RSS-länken till en ljudbok eller ljudserie.</string>
+    <string name="rss.preview">Förhandsgranska</string>
+    <string name="rss.season">Säsong %d</string>
+    <string name="rss.unavailable">Det gick inte att hämta flödet.</string>
+    <string name="rss.refresh">Uppdatera flöde</string>
+    <string name="rss.changes">Nya kapitel: %1$d · Nya säsonger: %2$d · Andra berättelser: %3$d</string>
+    <string name="rss.save_failed">Det gick inte att spara ditt val.</string>
+    <string name="rss.refresh.failed">Det gick inte att uppdatera flödet.</string>
+    <string name="rss.replace.link">Byt länk till flödet</string>
+    <string name="rss.source">RSS-flöde</string>
+    <string name="rss.search">Sök i det här flödet</string>
+    <string name="rss.no_results">Inga träffar i det här flödet</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d säsong</item>
+        <item quantity="other">%d säsonger</item>
+    </plurals>
+    <string name="rss.choose">Välj avsnitt</string>
+    <string name="rss.create">Skapa bok</string>
+    <string name="rss.add_existing">Lägg till i en befintlig bok</string>
+    <plurals name="rss.append">
+        <item quantity="one">Lägg till %d kapitel</item>
+        <item quantity="other">Lägg till %d kapitel</item>
+    </plurals>
+    <string name="rss.move_up">Flytta upp</string>
+    <string name="rss.in_book">I ”%s”</string>
+    <string name="rss.show_open">Visa och öppna</string>
+    <string name="rss.each_season">Varje säsong blir en egen bok.</string>
+    <string name="rss.entire">Hela serien</string>
+    <string name="rss.follow_series">Lägg till nya avsnitt och säsonger</string>
+    <string name="rss.follow_season">Lägg till nya avsnitt i den här säsongen</string>
+    <string name="rss.inherited">Välj ”Hela serien” för att ändra det här.</string>
+    <string name="rss.manual">Bara när du uppdaterar flödet.</string>
+    <string name="rss.more_from">Mer från %s</string>
+    <string name="rss.add_chapters">Lägg till kapitel</string>
+    <string name="rss.added">Tillagt i ditt bibliotek</string>
+    <string name="rss.open_series">Öppna serie</string>
     <string name="series.continue">Fortsätt lyssna</string>
     <string name="series.continue_book">Fortsätt med bok %s</string>
     <string name="series.join.action">Slå ihop till en bok</string>

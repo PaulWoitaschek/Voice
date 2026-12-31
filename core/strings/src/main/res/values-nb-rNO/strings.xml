@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Dine kilder</string>
+    <string name="audio_series.discover">Utforsk</string>
+    <string name="audio_series.show_discover">Vis «Utforsk» i navigasjonen</string>
+    <string name="audio_series.title">Lydserier og RSS-feeder</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Laster ned %d bok</item>
         <item quantity="other">Laster ned %d bøker</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">Kunne ikke laste inn serien. Sjekk tilkoblingen din, og prøv igjen.</string>
     <string name="free_books.error.retry">Prøv igjen</string>
     <string name="free_books.find">Finn gratis lydserier</string>
-    <string name="free_books.find_more">Finn flere gratis lydserier</string>
     <string name="free_books.in_library">I biblioteket ditt</string>
     <string name="free_books.language">Språket i seriene</string>
     <string name="free_books.sample.play">Spill av et utdrag</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">Timer lyttet</string>
     <string name="review.prompt.thanks.message">Sender deg til Google Play…</string>
     <string name="review.prompt.thanks.title">Takk!</string>
+    <string name="rss.add">Legg til RSS-feed</string>
+    <string name="rss.existing">Allerede i biblioteket ditt</string>
+    <string name="rss.invalid">Lim inn lenken til RSS-feeden, ikke lenken til nettsiden for serien.</string>
+    <string name="rss.link">URL til RSS-feeden</string>
+    <string name="rss.no_episodes">Fant ingen episoder som kan spilles av.</string>
+    <string name="rss.open">Åpne bok</string>
+    <string name="rss.paste">Lim inn RSS-lenken til en lydbok eller lydserie.</string>
+    <string name="rss.preview">Forhåndsvisning</string>
+    <string name="rss.season">Sesong %d</string>
+    <string name="rss.unavailable">Kunne ikke laste inn feeden.</string>
+    <string name="rss.refresh">Oppdater feed</string>
+    <string name="rss.changes">Nye kapitler: %1$d · Nye sesonger: %2$d · Andre historier: %3$d</string>
+    <string name="rss.save_failed">Kunne ikke lagre valget ditt.</string>
+    <string name="rss.refresh.failed">Kunne ikke oppdatere feeden.</string>
+    <string name="rss.replace.link">Bytt lenke til feeden</string>
+    <string name="rss.source">RSS-feed</string>
+    <string name="rss.search">Søk i denne feeden</string>
+    <string name="rss.no_results">Ingen treff i denne feeden</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d sesong</item>
+        <item quantity="other">%d sesonger</item>
+    </plurals>
+    <string name="rss.choose">Velg episoder</string>
+    <string name="rss.create">Opprett bok</string>
+    <string name="rss.add_existing">Legg til i en eksisterende bok</string>
+    <plurals name="rss.append">
+        <item quantity="one">Legg til %d kapittel</item>
+        <item quantity="other">Legg til %d kapitler</item>
+    </plurals>
+    <string name="rss.move_up">Flytt opp</string>
+    <string name="rss.in_book">I «%s»</string>
+    <string name="rss.show_open">Vis og åpne</string>
+    <string name="rss.each_season">Hver sesong blir en egen bok.</string>
+    <string name="rss.entire">Hele serien</string>
+    <string name="rss.follow_series">Legg til nye episoder og sesonger</string>
+    <string name="rss.follow_season">Legg til nye episoder i denne sesongen</string>
+    <string name="rss.inherited">Velg «Hele serien» for å endre dette.</string>
+    <string name="rss.manual">Bare når du oppdaterer feeden.</string>
+    <string name="rss.more_from">Mer fra %s</string>
+    <string name="rss.add_chapters">Legg til kapitler</string>
+    <string name="rss.added">Lagt til i biblioteket ditt</string>
+    <string name="rss.open_series">Åpne serie</string>
     <string name="series.continue">Fortsett å lytte</string>
     <string name="series.continue_book">Fortsett med bok %s</string>
     <string name="series.join.action">Slå sammen til én bok</string>

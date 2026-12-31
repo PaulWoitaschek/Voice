@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Deine Quellen</string>
+    <string name="audio_series.discover">Entdecken</string>
+    <string name="audio_series.show_discover">„Entdecken“ in der Navigation anzeigen</string>
+    <string name="audio_series.title">Hörserien &amp; RSS-Feeds</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d Buch wird heruntergeladen</item>
         <item quantity="other">%d Bücher werden heruntergeladen</item>
@@ -245,12 +249,11 @@
     <string name="free_books.error.message">Die Serie konnte nicht geladen werden. Prüfe Deine Verbindung und versuche es noch einmal.</string>
     <string name="free_books.error.retry">Erneut versuchen</string>
     <string name="free_books.find">Kostenlose Hörserien finden</string>
-    <string name="free_books.find_more">Weitere kostenlose Hörserien finden</string>
     <string name="free_books.in_library">In Deiner Bibliothek</string>
     <string name="free_books.language">Sprache der Serien</string>
     <string name="free_books.sample.play">Hörprobe abspielen</string>
     <string name="free_books.sample.stop">Hörprobe stoppen</string>
-    <string name="free_books.search.hint">Titel oder Macher:innen suchen</string>
+    <string name="free_books.search.hint">Hörserien suchen</string>
     <plurals name="free_books.series.episodes">
         <item quantity="one">%d Folge</item>
         <item quantity="other">%d Folgen</item>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">Stunden gehört</string>
     <string name="review.prompt.thanks.message">Weiter zu Google Play…</string>
     <string name="review.prompt.thanks.title">Danke!</string>
+    <string name="rss.add">RSS-Feed hinzufügen</string>
+    <string name="rss.existing">Schon in Deiner Bibliothek</string>
+    <string name="rss.invalid">Füge den Link zum RSS-Feed ein, nicht den zur Webseite der Serie.</string>
+    <string name="rss.link">URL des RSS-Feeds</string>
+    <string name="rss.no_episodes">Keine abspielbaren Folgen gefunden.</string>
+    <string name="rss.open">Buch öffnen</string>
+    <string name="rss.paste">Füge den RSS-Link zu einem Hörbuch oder einer Hörserie ein.</string>
+    <string name="rss.preview">Vorschau</string>
+    <string name="rss.season">Staffel %d</string>
+    <string name="rss.unavailable">Der Feed konnte nicht geladen werden.</string>
+    <string name="rss.refresh">Feed aktualisieren</string>
+    <string name="rss.changes">Neue Kapitel: %1$d · Neue Staffeln: %2$d · Weitere Geschichten: %3$d</string>
+    <string name="rss.save_failed">Deine Auswahl konnte nicht gespeichert werden.</string>
+    <string name="rss.refresh.failed">Der Feed konnte nicht aktualisiert werden.</string>
+    <string name="rss.replace.link">Feed-Link ersetzen</string>
+    <string name="rss.source">RSS-Feed</string>
+    <string name="rss.search">Diesen Feed durchsuchen</string>
+    <string name="rss.no_results">Keine Treffer in diesem Feed</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d Staffel</item>
+        <item quantity="other">%d Staffeln</item>
+    </plurals>
+    <string name="rss.choose">Folgen auswählen</string>
+    <string name="rss.create">Buch erstellen</string>
+    <string name="rss.add_existing">Buch ergänzen</string>
+    <plurals name="rss.append">
+        <item quantity="one">%d Kapitel hinzufügen</item>
+        <item quantity="other">%d Kapitel hinzufügen</item>
+    </plurals>
+    <string name="rss.move_up">Nach oben verschieben</string>
+    <string name="rss.in_book">In „%s“</string>
+    <string name="rss.show_open">Einblenden und öffnen</string>
+    <string name="rss.each_season">Jede Staffel wird zu einem eigenen Buch.</string>
+    <string name="rss.entire">Gesamte Serie</string>
+    <string name="rss.follow_series">Neue Folgen und Staffeln hinzufügen</string>
+    <string name="rss.follow_season">Neue Folgen dieser Staffel hinzufügen</string>
+    <string name="rss.inherited">Wähle „Gesamte Serie“, um das zu ändern.</string>
+    <string name="rss.manual">Nur wenn Du den Feed aktualisierst.</string>
+    <string name="rss.more_from">Mehr von %s</string>
+    <string name="rss.add_chapters">Kapitel hinzufügen</string>
+    <string name="rss.added">Zu Deiner Bibliothek hinzugefügt</string>
+    <string name="rss.open_series">Serie öffnen</string>
     <string name="series.continue">Weiterhören</string>
     <string name="series.continue_book">Buch %s weiterhören</string>
     <string name="series.join.action">Zu einem Buch zusammenfügen</string>

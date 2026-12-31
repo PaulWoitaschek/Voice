@@ -1,14 +1,19 @@
 package voice.core.freebooks
 
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import voice.core.data.ChapterId
+import voice.core.playback.RssEpisodeUrls
 import voice.core.store.Store
 import voice.core.store.StoreFactory
 
@@ -19,12 +24,38 @@ data class StoredAudioSeries(
   val coverUrl: String,
   val feedReadAt: Long,
   val guidByUrl: Map<String, String> = emptyMap(),
+  val rss: StoredRss? = null,
 )
 
+// compat: early test builds stored one layout per feed
+@OptIn(ExperimentalSerializationApi::class)
+@JsonIgnoreUnknownKeys
+@Serializable
+data class StoredRss(
+  val title: String,
+  val urls: Map<String, String>,
+  val author: String? = null,
+  val serial: Boolean = false,
+  val episodes: List<FreeBookChapter> = emptyList(),
+  val follows: Set<RssFollow> = emptySet(),
+) {
+  internal val displayTitle: String
+    get() = title.rssSeriesName()
+
+  internal val displayAuthor: String?
+    get() = author?.rssLabel()
+}
+
 @SingleIn(AppScope::class)
+@ContributesBinding(AppScope::class, binding = binding<RssEpisodeUrls>())
 @ContributesIntoSet(AppScope::class, binding = binding<Store<*>>())
 class AudioSeriesStore(store: Store<Map<String, StoredAudioSeries>>) :
-  Store<Map<String, StoredAudioSeries>> by store {
+  Store<Map<String, StoredAudioSeries>> by store, RssEpisodeUrls {
+
+  override suspend fun episodeUrl(id: String): String? {
+    val feed = id.removePrefix("rss://").substringBefore('/')
+    return data.first()["rss/$feed"]?.rss?.urls?.get(id)
+  }
 
   @Inject
   constructor(

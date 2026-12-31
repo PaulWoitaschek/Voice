@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">המקורות שלכם</string>
+    <string name="audio_series.discover">גילוי</string>
+    <string name="audio_series.show_discover">הצגת \"גילוי\" בסרגל הניווט</string>
+    <string name="audio_series.title">סדרות שמע ופידים של RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d ספר בהורדה</item>
         <item quantity="two">%d ספרים בהורדה</item>
@@ -260,7 +264,6 @@
     <string name="free_books.error.message">לא ניתן היה לטעון את הסדרה. בדקו את החיבור ונסו שוב.</string>
     <string name="free_books.error.retry">ניסיון חוזר</string>
     <string name="free_books.find">חיפוש סדרות שמע בחינם</string>
-    <string name="free_books.find_more">עוד סדרות שמע בחינם</string>
     <string name="free_books.in_library">בספרייה שלכם</string>
     <string name="free_books.language">שפת הסדרות</string>
     <string name="free_books.sample.play">ניגון דוגמה</string>
@@ -578,6 +581,50 @@
     <string name="review.prompt.stat.hours">שעות האזנה</string>
     <string name="review.prompt.thanks.message">עוברים ל-Google Play…</string>
     <string name="review.prompt.thanks.title">תודה!</string>
+    <string name="rss.add">הוספת פיד RSS</string>
+    <string name="rss.existing">כבר בספרייה שלכם</string>
+    <string name="rss.invalid">הדביקו את הקישור לפיד ה-RSS במקום את הקישור לדף התוכנית.</string>
+    <string name="rss.link">כתובת פיד ה-RSS</string>
+    <string name="rss.no_episodes">לא נמצאו פרקים שאפשר להפעיל.</string>
+    <string name="rss.open">פתיחת הספר</string>
+    <string name="rss.paste">הדביקו את קישור ה-RSS של קולספר או של סדרת שמע.</string>
+    <string name="rss.preview">תצוגה מקדימה</string>
+    <string name="rss.season">עונה %d</string>
+    <string name="rss.unavailable">לא ניתן היה לטעון את הפיד.</string>
+    <string name="rss.refresh">רענון הפיד</string>
+    <string name="rss.changes">פרקים חדשים: %1$d · עונות חדשות: %2$d · סיפורים אחרים: %3$d</string>
+    <string name="rss.save_failed">לא ניתן היה לשמור את הבחירה שלכם.</string>
+    <string name="rss.refresh.failed">לא ניתן היה לרענן את הפיד.</string>
+    <string name="rss.replace.link">החלפת הקישור לפיד</string>
+    <string name="rss.source">פיד RSS</string>
+    <string name="rss.search">חיפוש בפיד הזה</string>
+    <string name="rss.no_results">לא נמצאו תוצאות בפיד הזה</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d עונה</item>
+        <item quantity="two">%d עונות</item>
+        <item quantity="other">%d עונות</item>
+    </plurals>
+    <string name="rss.choose">בחירת פרקים</string>
+    <string name="rss.create">יצירת ספר</string>
+    <string name="rss.add_existing">הוספה לספר קיים</string>
+    <plurals name="rss.append">
+        <item quantity="one">הוספת %d פרק</item>
+        <item quantity="two">הוספת %d פרקים</item>
+        <item quantity="other">הוספת %d פרקים</item>
+    </plurals>
+    <string name="rss.move_up">הזזה למעלה</string>
+    <string name="rss.in_book">בספר \"%s\"</string>
+    <string name="rss.show_open">הצגה ופתיחה</string>
+    <string name="rss.each_season">כל עונה הופכת לספר נפרד.</string>
+    <string name="rss.entire">כל הסדרה</string>
+    <string name="rss.follow_series">הוספת פרקים ועונות חדשים</string>
+    <string name="rss.follow_season">הוספת פרקים חדשים בעונה הזו</string>
+    <string name="rss.inherited">כדי לשנות את ההגדרה, בחרו באפשרות \"כל הסדרה\".</string>
+    <string name="rss.manual">רק כשתרעננו את הפיד.</string>
+    <string name="rss.more_from">עוד מתוך \"%s\"</string>
+    <string name="rss.add_chapters">הוספת פרקים</string>
+    <string name="rss.added">נוסף לספרייה שלכם</string>
+    <string name="rss.open_series">פתיחת הסדרה</string>
     <string name="series.continue">המשך</string>
     <string name="series.continue_book">המשך האזנה לספר %s</string>
     <string name="series.join.action">איחוד לספר אחד</string>

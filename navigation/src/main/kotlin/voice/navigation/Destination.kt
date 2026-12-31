@@ -173,8 +173,27 @@ sealed interface Destination {
   }
 
   @Serializable
-  data class FreeBooks(val origin: Origin) : Compose {
-    override val trackingName: String = "FreeBooks"
+  data class AddRssFeed(
+    val origin: Origin,
+    val sourceId: String? = null,
+    val appendTo: BookId? = null,
+  ) : Compose {
+    override val trackingName: String = "AddRssFeed"
+  }
+
+  @Serializable
+  data class FreeBooks(val origin: Origin, val entry: Entry = Entry.Catalog) : Compose {
+    enum class Entry {
+      Catalog,
+      Tab,
+      Settings;
+
+      val withSources: Boolean
+        get() = this != Catalog
+    }
+
+    override val trackingName: String
+      get() = if (entry.withSources) "AudioSeries" else "FreeBooks"
   }
 
   @Serializable

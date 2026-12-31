@@ -32,6 +32,7 @@ import voice.core.freebooks.FreeBookDetail
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.FreeBooksExperiment
 import voice.navigation.Destination
 import voice.navigation.Navigator
 import voice.navigation.Origin
@@ -45,7 +46,8 @@ class FreeBooksViewModel(
   private val analytics: Analytics,
   private val samplePlayer: SamplePlayer,
   dispatcherProvider: DispatcherProvider,
-  @Assisted private val origin: Origin,
+  private val experiment: FreeBooksExperiment,
+  @Assisted private val destination: Destination.FreeBooks,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
@@ -63,18 +65,29 @@ class FreeBooksViewModel(
 
   @Composable
   internal fun viewState(): FreeBooksViewState {
+    val enabled = experiment.inTestGroup.collectAsState(initial = null).value
+    if (enabled == false) LaunchedEffect(Unit) { onBack() }
+    val sources =
+      if (enabled == true && destination.entry.withSources)
+        library.savedFeeds.collectAsState(initial = null).value
+      else null
     val language = remember { languageStore.data }.collectAsState(initial = null).value
+    // order: a grid with only the header resets the scroll position
+    if (enabled != true || language == null || (destination.entry.withSources && sources == null)) {
+      return FreeBooksViewState(language = null, content = null, sheet = null, sources = null)
+    }
     val inLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
     val sample = remember { samplePlayer.state }.collectAsState().value
     val search = search()
-    val request = language?.let { Request(it, search) }
+    val request = Request(language, search)
     LaunchedEffect(request, retries) {
-      if (request != null) load(request)
+      load(request)
     }
     // guard: the old series stay in memory for one frame after a language or search change
     val shown = shelf.takeUnless { it is Shelf.Loaded && it.request != request } ?: Shelf.Loading
     return FreeBooksViewState(
       language = language,
+      sources = sources,
       content =
         when (shown) {
           Shelf.Loading -> FreeBooksContent.Loading
@@ -149,6 +162,15 @@ class FreeBooksViewModel(
     }
   }
 
+  internal fun onFeedClick(sourceId: String?) {
+    if (!destination.entry.withSources) return
+    scope.launch {
+      if (experiment.inTestGroup.first()) {
+        navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = sourceId))
+      }
+    }
+  }
+
   internal fun onBookClick(identifier: String) {
     samplePlayer.stop()
     val book = (shelf as? Shelf.Loaded)?.books?.find { it.identifier == identifier } ?: return
@@ -208,7 +230,7 @@ class FreeBooksViewModel(
       }
       sheet = null
       adding = false
-      when (origin) {
+      when (destination.origin) {
         Origin.Default -> navigator.setRoot(Destination.BookOverview)
         Origin.Onboarding -> navigator.goTo(Destination.OnboardingCompletion)
       }
@@ -222,7 +244,7 @@ class FreeBooksViewModel(
 
   @AssistedFactory
   interface Factory {
-    fun create(origin: Origin): FreeBooksViewModel
+    fun create(destination: Destination.FreeBooks): FreeBooksViewModel
 
     @ContributesTo(AppScope::class)
     interface Provider {

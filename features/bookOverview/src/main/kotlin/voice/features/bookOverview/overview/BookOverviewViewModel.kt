@@ -45,6 +45,9 @@ import voice.core.data.store.CurrentBookStore
 import voice.core.documentfile.nameWithoutExtension
 import voice.core.freebooks.FreeBookLibrary
 import voice.core.freebooks.FreeBooksExperiment
+import voice.core.freebooks.RssAddition
+import voice.core.freebooks.RssAdditions
+import voice.core.freebooks.ShowDiscoverStore
 import voice.core.kioskmode.DemoAudiobook
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
@@ -110,7 +113,9 @@ class BookOverviewViewModel(
   private val supportCard: SupportCard,
   private val freeBooks: LibraryFreeBooks,
   private val freeBookLibrary: FreeBookLibrary,
+  rssAdditions: RssAdditions,
   private val freeBooksExperiment: FreeBooksExperiment,
+  private val showDiscoverStore: ShowDiscoverStore,
 ) {
 
   private val scope = MainScope(dispatcherProvider)
@@ -124,6 +129,8 @@ class BookOverviewViewModel(
 
   internal val removedFreeBooks: Flow<RemovedFreeBook>
     get() = freeBooks.removed
+
+  internal val addedBooks = rssAdditions.additions
 
   internal val selectionRequests: Flow<List<BookId>>
     get() = bookSelectionRequests.requests
@@ -176,12 +183,12 @@ class BookOverviewViewModel(
     }
       .collectAsState(initial = null)
       .value
-    val hasFreeBooks = remember { freeBookLibrary.hasBooks }.collectAsState(initial = null).value
     val inFreeBooksTest = remember {
       freeBooksExperiment.inTestGroup
     }
       .collectAsState(initial = null)
       .value
+    val showDiscover = showDiscoverStore.data.collectAsState(initial = null).value
     val hasSurvey = remember {
       survey.url().map { it != null }
     }
@@ -215,8 +222,8 @@ class BookOverviewViewModel(
         gridMode == null ||
         hasFoldersWithoutAccess == null ||
         hasFolders == null ||
-        hasFreeBooks == null ||
         inFreeBooksTest == null ||
+        showDiscover == null ||
         hasSurvey == null ||
         supportCardOffer == null ||
         showHiddenBooks == null ||
@@ -387,8 +394,7 @@ class BookOverviewViewModel(
       listenedThisWeek = listenedThisWeek,
       supportCardHours = supportCardHours,
       showFreeBooksStart = showFreeBooksStart,
-      // product: a free book keeps the row after the test ends; the start already has the button
-      showFindMoreFreeBooks = hasFreeBooks || (inFreeBooksTest && !showFreeBooksStart),
+      showDiscover = inFreeBooksTest && showDiscover,
     )
   }
 
@@ -420,7 +426,10 @@ class BookOverviewViewModel(
   }
 
   private fun sources(): Flow<List<Pair<LibrarySource, String>>> {
-    return combine(audiobookFolders.all(), serverLibrary.libraries) { folders, libraries ->
+    return combine(audiobookFolders.all(), serverLibrary.libraries, freeBookLibrary.rssSources) {
+      folders,
+      libraries,
+      feeds ->
       // product: a book that is a folder or a file of its own can be hidden on its own
       val sourceFolders =
         listOf(FolderType.Root, FolderType.Author, FolderType.Auto).flatMap {
@@ -429,7 +438,8 @@ class BookOverviewViewModel(
       sourceFolders
         .map { LibrarySource.Folder(it.uri.toString()) to it.documentFile.nameWithoutExtension() }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.second }) +
-        libraries.map { LibrarySource.ServerLibrary(it.id) to it.name }
+        libraries.map { LibrarySource.ServerLibrary(it.id) to it.name } +
+        feeds.map { (id, name) -> LibrarySource.RssFeed(id) to name }
     }
   }
 
@@ -474,6 +484,11 @@ class BookOverviewViewModel(
 
   fun onBookClick(id: BookId) {
     navigator.goTo(Destination.Playback(id))
+  }
+
+  internal fun onOpenAddition(added: RssAddition) {
+    val series = added.series
+    if (series != null) onSeriesClick(series) else onBookClick(added.bookId)
   }
 
   fun onBookLongClick(id: BookId) {
@@ -624,6 +639,14 @@ class BookOverviewViewModel(
 
   fun onChooseFolderClick() {
     navigator.goTo(Destination.AddContent(Origin.Default))
+  }
+
+  fun onDiscoverClick() {
+    scope.launch {
+      if (freeBooksExperiment.inTestGroup.first() && showDiscoverStore.value) {
+        navigator.goTo(Destination.FreeBooks(Origin.Default, Destination.FreeBooks.Entry.Tab))
+      }
+    }
   }
 
   fun onFindFreeBooksClick() {

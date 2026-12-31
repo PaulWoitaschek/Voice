@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -30,8 +31,11 @@ import voice.core.freebooks.FreeBookDetail
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.FreeBookLanguageStore
 import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.FreeBooksExperiment
+import voice.core.freebooks.RssSource
 import voice.core.store.Store
 import voice.navigation.Destination
+import voice.navigation.Destination.FreeBooks.Entry
 import voice.navigation.Navigator
 import voice.navigation.Origin
 
@@ -82,9 +86,12 @@ class FreeBooksViewModelTest {
       coEvery { detail(wolf) } returns wolfDetail
     }
   private val inLibrary = MutableStateFlow(emptySet<BookId>())
+  private val saved = MutableStateFlow(listOf(RssSource("first", "Radio", "WDR", 2)))
+  private val inTest = MutableStateFlow(true)
   private val library =
     mockk<FreeBookLibrary> {
       every { ids } returns inLibrary
+      every { savedFeeds } returns saved
       coEvery { add(any()) } answers
         {
           val id = firstArg<FreeBookDetail>().book.id
@@ -96,6 +103,77 @@ class FreeBooksViewModelTest {
   private val navigator = mockk<Navigator>(relaxUnitFun = true)
   private val analytics = mockk<Analytics>(relaxUnitFun = true)
   private val samplePlayer = FakeSamplePlayer()
+
+  @Test
+  fun `the test group sees the catalog and can open a saved feed or add a new one`() = runTest {
+    val viewModel = viewModel(entry = Entry.Settings)
+    states(viewModel) {
+      val state = awaitState { it.sources == saved.value && it.content is FreeBooksContent.Books }
+      assertEquals(FreeBookLanguage.English, state.language)
+      viewModel.onFeedClick("first")
+      viewModel.onFeedClick(null)
+      saved.value = emptyList()
+      val _ = awaitState { it.sources == emptyList<RssSource>() }
+    }
+    testScheduler.runCurrent()
+    verify { navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = "first")) }
+    verify { navigator.goTo(Destination.AddRssFeed(Origin.Default)) }
+    verify(exactly = 0) { analytics.event(any(), any()) }
+  }
+
+  @Test
+  fun `the overview waits for the saved feeds before showing an add button`() = runTest {
+    val feeds = MutableSharedFlow<List<RssSource>>()
+    every { library.savedFeeds } returns feeds
+    states(viewModel(entry = Entry.Tab)) {
+      testScheduler.runCurrent()
+      val loading = expectMostRecentItem()
+      assertNull(loading.sources)
+      assertNull(loading.content)
+      feeds.emit(saved.value)
+      val state = awaitState { it.content is FreeBooksContent.Books }
+      assertEquals(saved.value, state.sources)
+    }
+  }
+
+  @Test
+  fun `a saved book does not enable sources or the catalog outside the test group`() = runTest {
+    inTest.value = false
+    inLibrary.value = setOf(wolf.id)
+    states(viewModel(entry = Entry.Tab)) {
+      testScheduler.runCurrent()
+      val state = expectMostRecentItem()
+      assertNull(state.sources)
+      assertNull(state.content)
+    }
+    verify { navigator.goBack() }
+    coVerify(exactly = 0) {
+      val _ = seriesCatalog.series(any(), any())
+    }
+    assertEquals(0, saved.subscriptionCount.value)
+  }
+
+  @Test
+  fun `turning off the test closes the shared screen and blocks stale taps`() = runTest {
+    val viewModel = viewModel(entry = Entry.Tab)
+    states(viewModel) {
+      val _ = awaitState { it.sources == saved.value && it.content is FreeBooksContent.Books }
+      inTest.value = false
+      val state = awaitState { it.sources == null }
+      assertNull(state.content)
+      viewModel.onFeedClick("first")
+    }
+    testScheduler.runCurrent()
+    verify(exactly = 0) { navigator.goTo(any()) }
+    verify { navigator.goBack() }
+  }
+
+  @Test
+  fun `onboarding stays on the catalog even if own feeds are available`() = runTest {
+    states(viewModel(Origin.Onboarding)) {
+      assertNull(awaitState { it.content is FreeBooksContent.Books }.sources)
+    }
+  }
 
   @Test
   fun `choosing English replaces the German series with English series`() = runTest {
@@ -459,7 +537,7 @@ class FreeBooksViewModelTest {
       inLibrary = inLibrary,
     )
 
-  private fun TestScope.viewModel(origin: Origin = Origin.Default) =
+  private fun TestScope.viewModel(origin: Origin = Origin.Default, entry: Entry = Entry.Catalog) =
     FreeBooksViewModel(
       seriesCatalog = seriesCatalog,
       library = library,
@@ -468,7 +546,8 @@ class FreeBooksViewModelTest {
       analytics = analytics,
       samplePlayer = samplePlayer,
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
-      origin = origin,
+      experiment = mockk<FreeBooksExperiment> { every { inTestGroup } returns inTest },
+      destination = Destination.FreeBooks(origin, entry),
     )
 
   private suspend fun ReceiveTurbine<FreeBooksViewState>.openWolf(viewModel: FreeBooksViewModel) {

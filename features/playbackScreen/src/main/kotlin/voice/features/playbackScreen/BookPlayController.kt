@@ -106,6 +106,7 @@ fun BookPlayScreen(bookId: BookId) {
       onJumpBack = viewModel::onJumpBackClick,
       onJumpBackExpire = viewModel::onJumpBackExpire,
       onUpNextClick = viewModel::onUpNextClick,
+      onMoreFromFeedClick = viewModel::onMoreFromFeedClick,
       onTimesChange = viewModel::onTimesChange,
       snackbarHostState = snackbarHostState,
     )

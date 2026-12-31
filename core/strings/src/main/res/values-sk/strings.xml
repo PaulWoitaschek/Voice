@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Vaše zdroje</string>
+    <string name="audio_series.discover">Objavovať</string>
+    <string name="audio_series.show_discover">Zobraziť „Objavovať“ v navigácii</string>
+    <string name="audio_series.title">Zvukové seriály a kanály RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Sťahuje sa %d kniha</item>
         <item quantity="few">Sťahujú sa %d knihy</item>
@@ -275,7 +279,6 @@
     <string name="free_books.error.message">Seriál sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znovu.</string>
     <string name="free_books.error.retry">Skúsiť znovu</string>
     <string name="free_books.find">Nájsť zvukové seriály zadarmo</string>
-    <string name="free_books.find_more">Nájsť ďalšie zvukové seriály zadarmo</string>
     <string name="free_books.in_library">Vo vašej knižnici</string>
     <string name="free_books.language">Jazyk seriálov</string>
     <string name="free_books.sample.play">Prehrať ukážku</string>
@@ -613,6 +616,52 @@
     <string name="review.prompt.stat.hours">Hodiny počúvania</string>
     <string name="review.prompt.thanks.message">Presmerovanie na Google Play…</string>
     <string name="review.prompt.thanks.title">Ďakujeme!</string>
+    <string name="rss.add">Pridať kanál RSS</string>
+    <string name="rss.existing">Už je vo vašej knižnici</string>
+    <string name="rss.invalid">Prilepte odkaz na kanál RSS namiesto odkazu na stránku relácie.</string>
+    <string name="rss.link">Adresa URL kanála RSS</string>
+    <string name="rss.no_episodes">Nenašli sa žiadne epizódy, ktoré by sa dali prehrať.</string>
+    <string name="rss.open">Otvoriť knihu</string>
+    <string name="rss.paste">Prilepte odkaz na kanál RSS zvukovej knihy alebo zvukového seriálu.</string>
+    <string name="rss.preview">Náhľad</string>
+    <string name="rss.season">%d. séria</string>
+    <string name="rss.unavailable">Kanál sa nepodarilo načítať.</string>
+    <string name="rss.refresh">Aktualizovať kanál</string>
+    <string name="rss.changes">Nové kapitoly: %1$d · Nové série: %2$d · Ďalšie príbehy: %3$d</string>
+    <string name="rss.save_failed">Výber sa nepodarilo uložiť.</string>
+    <string name="rss.refresh.failed">Kanál sa nepodarilo aktualizovať.</string>
+    <string name="rss.replace.link">Nahradiť odkaz na kanál</string>
+    <string name="rss.source">Kanál RSS</string>
+    <string name="rss.search">Hľadať v tomto kanáli</string>
+    <string name="rss.no_results">V tomto kanáli sa nič nenašlo</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d séria</item>
+        <item quantity="few">%d série</item>
+        <item quantity="many">%d série</item>
+        <item quantity="other">%d sérií</item>
+    </plurals>
+    <string name="rss.choose">Vybrať epizódy</string>
+    <string name="rss.create">Vytvoriť knihu</string>
+    <string name="rss.add_existing">Pridať do existujúcej knihy</string>
+    <plurals name="rss.append">
+        <item quantity="one">Pridať %d kapitolu</item>
+        <item quantity="few">Pridať %d kapitoly</item>
+        <item quantity="many">Pridať %d kapitoly</item>
+        <item quantity="other">Pridať %d kapitol</item>
+    </plurals>
+    <string name="rss.move_up">Posunúť nahor</string>
+    <string name="rss.in_book">V knihe „%s“</string>
+    <string name="rss.show_open">Zobraziť a otvoriť</string>
+    <string name="rss.each_season">Každá séria sa pridá ako samostatná kniha.</string>
+    <string name="rss.entire">Celý seriál</string>
+    <string name="rss.follow_series">Pridávať nové epizódy a série</string>
+    <string name="rss.follow_season">Pridávať nové epizódy tejto série</string>
+    <string name="rss.inherited">Ak to chcete zmeniť, vyberte „Celý seriál“.</string>
+    <string name="rss.manual">Len keď kanál aktualizujete.</string>
+    <string name="rss.more_from">Viac z kanála „%s“</string>
+    <string name="rss.add_chapters">Pridať kapitoly</string>
+    <string name="rss.added">Pridané do knižnice</string>
+    <string name="rss.open_series">Otvoriť seriál</string>
     <string name="series.continue">Pokračovať</string>
     <string name="series.continue_book">Pokračovať v knihe %s</string>
     <string name="series.join.action">Spojiť do jednej knihy</string>

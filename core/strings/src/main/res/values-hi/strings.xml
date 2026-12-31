@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">आपके स्रोत</string>
+    <string name="audio_series.discover">खोजें</string>
+    <string name="audio_series.show_discover">नेविगेशन बार में “खोजें” दिखाएँ</string>
+    <string name="audio_series.title">ऑडियो सीरीज़ और RSS फ़ीड</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d पुस्तक डाउनलोड हो रही है</item>
         <item quantity="other">%d पुस्तकें डाउनलोड हो रही हैं</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">सीरीज़ लोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।</string>
     <string name="free_books.error.retry">फिर से कोशिश करें</string>
     <string name="free_books.find">मुफ़्त ऑडियो सीरीज़ खोजें</string>
-    <string name="free_books.find_more">और मुफ़्त ऑडियो सीरीज़ खोजें</string>
     <string name="free_books.in_library">आपकी लाइब्रेरी में</string>
     <string name="free_books.language">सीरीज़ की भाषा</string>
     <string name="free_books.sample.play">नमूना चलाएँ</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">सुने गए घंटे</string>
     <string name="review.prompt.thanks.message">Google Play पर ले जा रहे हैं…</string>
     <string name="review.prompt.thanks.title">धन्यवाद!</string>
+    <string name="rss.add">RSS फ़ीड जोड़ें</string>
+    <string name="rss.existing">आपकी लाइब्रेरी में पहले से है</string>
+    <string name="rss.invalid">शो के पेज का लिंक नहीं, RSS फ़ीड का लिंक पेस्ट करें।</string>
+    <string name="rss.link">RSS फ़ीड का यूआरएल</string>
+    <string name="rss.no_episodes">ऐसा कोई एपिसोड नहीं मिला जिसे चलाया जा सके।</string>
+    <string name="rss.open">पुस्तक खोलें</string>
+    <string name="rss.paste">किसी ऑडियोबुक या ऑडियो सीरीज़ का RSS लिंक पेस्ट करें।</string>
+    <string name="rss.preview">झलक देखें</string>
+    <string name="rss.season">सीज़न %d</string>
+    <string name="rss.unavailable">फ़ीड लोड नहीं हो सकी।</string>
+    <string name="rss.refresh">फ़ीड रीफ़्रेश करें</string>
+    <string name="rss.changes">नए अध्याय: %1$d · नए सीज़न: %2$d · अन्य कहानियाँ: %3$d</string>
+    <string name="rss.save_failed">आपका चयन सहेजा नहीं जा सका।</string>
+    <string name="rss.refresh.failed">फ़ीड रीफ़्रेश नहीं हो सकी।</string>
+    <string name="rss.replace.link">फ़ीड का लिंक बदलें</string>
+    <string name="rss.source">RSS फ़ीड</string>
+    <string name="rss.search">इस फ़ीड में खोजें</string>
+    <string name="rss.no_results">इस फ़ीड में कोई नतीजा नहीं मिला</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d सीज़न</item>
+        <item quantity="other">%d सीज़न</item>
+    </plurals>
+    <string name="rss.choose">एपिसोड चुनें</string>
+    <string name="rss.create">पुस्तक बनाएँ</string>
+    <string name="rss.add_existing">मौजूदा पुस्तक में जोड़ें</string>
+    <plurals name="rss.append">
+        <item quantity="one">%d अध्याय जोड़ें</item>
+        <item quantity="other">%d अध्याय जोड़ें</item>
+    </plurals>
+    <string name="rss.move_up">ऊपर ले जाएँ</string>
+    <string name="rss.in_book">“%s” में</string>
+    <string name="rss.show_open">दिखाएँ और खोलें</string>
+    <string name="rss.each_season">हर सीज़न की अलग पुस्तक बनेगी।</string>
+    <string name="rss.entire">पूरी सीरीज़</string>
+    <string name="rss.follow_series">नए एपिसोड और सीज़न भी जोड़ें</string>
+    <string name="rss.follow_season">इस सीज़न के नए एपिसोड भी जोड़ें</string>
+    <string name="rss.inherited">इसे बदलने के लिए “पूरी सीरीज़” चुनें।</string>
+    <string name="rss.manual">सिर्फ़ तब जब आप फ़ीड रीफ़्रेश करें।</string>
+    <string name="rss.more_from">“%s” से और भी</string>
+    <string name="rss.add_chapters">अध्याय जोड़ें</string>
+    <string name="rss.added">आपकी लाइब्रेरी में जोड़ दिया गया</string>
+    <string name="rss.open_series">सीरीज़ खोलें</string>
     <string name="series.continue">जारी रखें</string>
     <string name="series.continue_book">पुस्तक %s जारी रखें</string>
     <string name="series.join.action">एक पुस्तक में जोड़ें</string>

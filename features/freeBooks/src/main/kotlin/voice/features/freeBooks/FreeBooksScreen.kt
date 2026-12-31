@@ -2,13 +2,14 @@
 
 package voice.features.freeBooks
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,11 +36,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,12 +55,14 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import voice.core.common.rootGraphAs
 import voice.core.freebooks.FreeBookLanguage
+import voice.core.freebooks.RssSource
 import voice.core.strings.R as StringsR
+import voice.core.ui.LibraryNavigationBar
 import voice.core.ui.R as UiR
 import voice.core.ui.VoiceTheme
 import voice.navigation.Destination
+import voice.navigation.Destination.FreeBooks.Entry
 import voice.navigation.NavEntryProvider
-import voice.navigation.Origin
 
 @BindingContainer
 @ContributesTo(AppScope::class)
@@ -70,22 +73,26 @@ object FreeBooksProvider {
   fun freeBooksNavEntryProvider(): NavEntryProvider<*> =
     NavEntryProvider<Destination.FreeBooks> { key ->
       NavEntry(key) {
-        FreeBooksScreen(origin = key.origin)
+        FreeBooksScreen(key)
       }
     }
 }
 
 @Composable
-fun FreeBooksScreen(origin: Origin) {
+private fun FreeBooksScreen(destination: Destination.FreeBooks) {
   val viewModel =
-    retain(origin.name) {
-      rootGraphAs<FreeBooksViewModel.Factory.Provider>().freeBooksViewModelFactory.create(origin)
+    retain(destination) {
+      rootGraphAs<FreeBooksViewModel.Factory.Provider>()
+        .freeBooksViewModelFactory
+        .create(destination)
     }
   LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onStop() } }
   FreeBooks(
     viewState = viewModel.viewState(),
+    entry = destination.entry,
     query = viewModel.query,
     onBack = viewModel::onBack,
+    onFeedClick = viewModel::onFeedClick,
     onLanguageSelect = viewModel::onLanguageSelect,
     onBookClick = viewModel::onBookClick,
     onRetry = viewModel::onRetry,
@@ -99,8 +106,10 @@ fun FreeBooksScreen(origin: Origin) {
 @Composable
 internal fun FreeBooks(
   viewState: FreeBooksViewState,
+  entry: Entry,
   query: TextFieldState,
   onBack: () -> Unit,
+  onFeedClick: (String?) -> Unit,
   onLanguageSelect: (FreeBookLanguage) -> Unit,
   onBookClick: (String) -> Unit,
   onRetry: () -> Unit,
@@ -110,57 +119,57 @@ internal fun FreeBooks(
   onSheetDismiss: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val withSources = entry.withSources
   var showLanguages by rememberSaveable { mutableStateOf(false) }
   val keyboard = LocalSoftwareKeyboardController.current
   Scaffold(
     modifier = modifier,
     topBar = {
       TopAppBar(
-        title = { Text(stringResource(StringsR.string.free_books_title)) },
+        title = {
+          Text(
+            stringResource(
+              if (withSources) StringsR.string.audio_series_discover
+              else StringsR.string.free_books_title,
+            ),
+          )
+        },
         navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(
-              painter = painterResource(UiR.drawable.ic_arrow_back),
-              contentDescription = stringResource(StringsR.string.common_action_back),
-            )
+          if (entry != Entry.Tab) {
+            IconButton(onClick = onBack) {
+              Icon(
+                painter = painterResource(UiR.drawable.ic_arrow_back),
+                contentDescription = stringResource(StringsR.string.common_action_back),
+              )
+            }
           }
         },
       )
     },
+    bottomBar = {
+      if (entry == Entry.Tab) {
+        LibraryNavigationBar(discoverSelected = true, onSwitch = onBack)
+      }
+    },
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
   ) { contentPadding ->
-    val layoutDirection = LocalLayoutDirection.current
-    Column(
-      Modifier.fillMaxSize()
-        .padding(
-          start = contentPadding.calculateStartPadding(layoutDirection),
-          top = contentPadding.calculateTopPadding(),
-          end = contentPadding.calculateEndPadding(layoutDirection),
-        ),
-    ) {
-      Row(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        FreeBooksSearchField(
+    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+      val catalogHeader: @Composable () -> Unit = {
+        CatalogHeader(
           query = query,
+          language = viewState.language,
           onSearch = { keyboard?.hide() },
-          modifier = Modifier.weight(1F),
+          onLanguageClick = { showLanguages = true },
+          withSources = withSources,
         )
-        val language = viewState.language
-        if (language != null) {
-          Spacer(Modifier.width(8.dp))
-          LanguageChip(language = language, onClick = { showLanguages = true })
-        }
       }
-      Text(
-        text = stringResource(StringsR.string.free_books_series_subtitle),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-      )
+      if (!withSources && viewState.content != null) catalogHeader()
       FreeBooksContent(
-        content = viewState.content,
+        content = viewState.content ?: FreeBooksContent.Loading,
+        bottomBarHeight = contentPadding.calculateBottomPadding(),
+        sources = viewState.sources,
+        onFeedClick = onFeedClick,
+        catalogHeader = catalogHeader,
         onBookClick = { identifier ->
           keyboard?.hide()
           onBookClick(identifier)
@@ -186,6 +195,53 @@ internal fun FreeBooks(
       onRetry = onDetailRetry,
       onDismiss = onSheetDismiss,
     )
+  }
+}
+
+@Composable
+private fun CatalogHeader(
+  query: TextFieldState,
+  language: FreeBookLanguage?,
+  onSearch: () -> Unit,
+  onLanguageClick: () -> Unit,
+  withSources: Boolean,
+) {
+  Column(Modifier.padding(horizontal = if (withSources) 0.dp else 16.dp)) {
+    if (withSources) {
+      FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          stringResource(StringsR.string.free_books_title),
+          style = MaterialTheme.typography.titleLarge,
+          modifier = Modifier.padding(end = 8.dp).semantics { heading() },
+        )
+        if (language != null) LanguageChip(language = language, onClick = onLanguageClick)
+      }
+    } else {
+      Row(
+        modifier = Modifier.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.weight(1F))
+        if (language != null) {
+          Spacer(Modifier.width(8.dp))
+          LanguageChip(language = language, onClick = onLanguageClick)
+        }
+      }
+    }
+    Text(
+      text = stringResource(StringsR.string.free_books_series_subtitle),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier =
+        if (withSources) Modifier.padding(bottom = 16.dp) else Modifier.padding(vertical = 8.dp),
+    )
+    if (withSources) {
+      FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.fillMaxWidth())
+    }
   }
 }
 
@@ -276,17 +332,20 @@ private val previewBooks =
     }
 
 @Composable
-private fun FreeBooksPreview(content: FreeBooksContent) {
+private fun FreeBooksPreview(content: FreeBooksContent, sources: List<RssSource>? = null) {
   VoiceTheme {
     FreeBooks(
+      entry = if (sources == null) Entry.Catalog else Entry.Tab,
       viewState =
         FreeBooksViewState(
           language = FreeBookLanguage.English,
           content = content,
+          sources = sources,
           sheet = null,
         ),
       query = TextFieldState(),
       onBack = {},
+      onFeedClick = {},
       onLanguageSelect = {},
       onBookClick = {},
       onRetry = {},
@@ -296,6 +355,16 @@ private fun FreeBooksPreview(content: FreeBooksContent) {
       onSheetDismiss = {},
     )
   }
+}
+
+@Composable
+@PreviewLightDark
+@Preview(fontScale = 2F, name = "large text")
+private fun AudioSeriesPreview() {
+  FreeBooksPreview(
+    FreeBooksContent.Books(previewBooks),
+    listOf(RssSource("first", "MausHörspiel lang", "WDR", 2)),
+  )
 }
 
 @Composable

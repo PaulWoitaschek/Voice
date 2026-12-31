@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Kaynaklarınız</string>
+    <string name="audio_series.discover">Keşfet</string>
+    <string name="audio_series.show_discover">Gezinme çubuğunda “Keşfet” sekmesini göster</string>
+    <string name="audio_series.title">Sesli diziler ve RSS akışları</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d kitap indiriliyor</item>
         <item quantity="other">%d kitap indiriliyor</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">Dizi yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="free_books.error.retry">Tekrar dene</string>
     <string name="free_books.find">Ücretsiz sesli dizi bul</string>
-    <string name="free_books.find_more">Daha fazla ücretsiz sesli dizi bul</string>
     <string name="free_books.in_library">Kitaplığınızda</string>
     <string name="free_books.language">Dizilerin dili</string>
     <string name="free_books.sample.play">Örnek çal</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">Dinlenen saatler</string>
     <string name="review.prompt.thanks.message">Google Play\'e yönlendiriliyorsunuz…</string>
     <string name="review.prompt.thanks.title">Teşekkürler!</string>
+    <string name="rss.add">RSS akışı ekle</string>
+    <string name="rss.existing">Zaten kitaplığınızda</string>
+    <string name="rss.invalid">Program sayfasının bağlantısı yerine RSS akışının bağlantısını yapıştırın.</string>
+    <string name="rss.link">RSS akışının adresi</string>
+    <string name="rss.no_episodes">Oynatılabilecek bölüm bulunamadı.</string>
+    <string name="rss.open">Kitabı aç</string>
+    <string name="rss.paste">Bir sesli kitabın veya sesli dizinin RSS bağlantısını yapıştırın.</string>
+    <string name="rss.preview">Önizle</string>
+    <string name="rss.season">%d. sezon</string>
+    <string name="rss.unavailable">Akış yüklenemedi.</string>
+    <string name="rss.refresh">Akışı yenile</string>
+    <string name="rss.changes">Yeni bölümler: %1$d · Yeni sezonlar: %2$d · Diğer hikâyeler: %3$d</string>
+    <string name="rss.save_failed">Seçiminiz kaydedilemedi.</string>
+    <string name="rss.refresh.failed">Akış yenilenemedi.</string>
+    <string name="rss.replace.link">Akış bağlantısını değiştir</string>
+    <string name="rss.source">RSS akışı</string>
+    <string name="rss.search">Bu akışta arayın</string>
+    <string name="rss.no_results">Bu akışta eşleşme bulunamadı</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d sezon</item>
+        <item quantity="other">%d sezon</item>
+    </plurals>
+    <string name="rss.choose">Bölümleri seç</string>
+    <string name="rss.create">Kitap oluştur</string>
+    <string name="rss.add_existing">Mevcut kitaba ekle</string>
+    <plurals name="rss.append">
+        <item quantity="one">%d bölüm ekle</item>
+        <item quantity="other">%d bölüm ekle</item>
+    </plurals>
+    <string name="rss.move_up">Yukarı taşı</string>
+    <string name="rss.in_book">“%s” kitabında</string>
+    <string name="rss.show_open">Göster ve aç</string>
+    <string name="rss.each_season">Her sezon ayrı bir kitap olur.</string>
+    <string name="rss.entire">Tüm dizi</string>
+    <string name="rss.follow_series">Yeni bölümleri ve sezonları da ekle</string>
+    <string name="rss.follow_season">Bu sezonun yeni bölümlerini de ekle</string>
+    <string name="rss.inherited">Bunu değiştirmek için “Tüm dizi” seçeneğini seçin.</string>
+    <string name="rss.manual">Yalnızca akışı yenilediğinizde.</string>
+    <string name="rss.more_from">“%s” akışından daha fazlası</string>
+    <string name="rss.add_chapters">Bölüm ekle</string>
+    <string name="rss.added">Kitaplığınıza eklendi</string>
+    <string name="rss.open_series">Diziyi aç</string>
     <string name="series.continue">Devam et</string>
     <string name="series.continue_book">Kitap %s ile devam et</string>
     <string name="series.join.action">Tek kitapta birleştir</string>

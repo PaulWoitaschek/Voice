@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Je bronnen</string>
+    <string name="audio_series.discover">Ontdekken</string>
+    <string name="audio_series.show_discover">“Ontdekken” in de navigatiebalk tonen</string>
+    <string name="audio_series.title">Luisterseries en RSS-feeds</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d boek wordt gedownload</item>
         <item quantity="other">%d boeken worden gedownload</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">De serie kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="free_books.error.retry">Opnieuw proberen</string>
     <string name="free_books.find">Gratis luisterseries zoeken</string>
-    <string name="free_books.find_more">Meer gratis luisterseries zoeken</string>
     <string name="free_books.in_library">In je bibliotheek</string>
     <string name="free_books.language">Taal van de series</string>
     <string name="free_books.sample.play">Fragment afspelen</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">Uren geluisterd</string>
     <string name="review.prompt.thanks.message">Je gaat naar Google Play…</string>
     <string name="review.prompt.thanks.title">Bedankt!</string>
+    <string name="rss.add">RSS-feed toevoegen</string>
+    <string name="rss.existing">Al in je bibliotheek</string>
+    <string name="rss.invalid">Plak de link naar de RSS-feed, niet de link naar de webpagina van de serie.</string>
+    <string name="rss.link">URL van de RSS-feed</string>
+    <string name="rss.no_episodes">Geen afspeelbare afleveringen gevonden.</string>
+    <string name="rss.open">Boek openen</string>
+    <string name="rss.paste">Plak de RSS-link van een luisterboek of luisterserie.</string>
+    <string name="rss.preview">Voorbeeld</string>
+    <string name="rss.season">Seizoen %d</string>
+    <string name="rss.unavailable">De feed kon niet worden geladen.</string>
+    <string name="rss.refresh">Feed vernieuwen</string>
+    <string name="rss.changes">Nieuwe hoofdstukken: %1$d · Nieuwe seizoenen: %2$d · Andere verhalen: %3$d</string>
+    <string name="rss.save_failed">Je keuze kon niet worden opgeslagen.</string>
+    <string name="rss.refresh.failed">De feed kon niet worden vernieuwd.</string>
+    <string name="rss.replace.link">Feedlink vervangen</string>
+    <string name="rss.source">RSS-feed</string>
+    <string name="rss.search">Doorzoek deze feed</string>
+    <string name="rss.no_results">Geen resultaten in deze feed</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d seizoen</item>
+        <item quantity="other">%d seizoenen</item>
+    </plurals>
+    <string name="rss.choose">Afleveringen kiezen</string>
+    <string name="rss.create">Boek maken</string>
+    <string name="rss.add_existing">Toevoegen aan bestaand boek</string>
+    <plurals name="rss.append">
+        <item quantity="one">%d hoofdstuk toevoegen</item>
+        <item quantity="other">%d hoofdstukken toevoegen</item>
+    </plurals>
+    <string name="rss.move_up">Omhoog verplaatsen</string>
+    <string name="rss.in_book">In “%s”</string>
+    <string name="rss.show_open">Tonen en openen</string>
+    <string name="rss.each_season">Elk seizoen wordt een apart boek.</string>
+    <string name="rss.entire">Hele serie</string>
+    <string name="rss.follow_series">Nieuwe afleveringen en seizoenen toevoegen</string>
+    <string name="rss.follow_season">Nieuwe afleveringen van dit seizoen toevoegen</string>
+    <string name="rss.inherited">Kies “Hele serie” om dit te wijzigen.</string>
+    <string name="rss.manual">Alleen als je de feed vernieuwt.</string>
+    <string name="rss.more_from">Meer van %s</string>
+    <string name="rss.add_chapters">Hoofdstukken toevoegen</string>
+    <string name="rss.added">Toegevoegd aan je bibliotheek</string>
+    <string name="rss.open_series">Serie openen</string>
     <string name="series.continue">Verder luisteren</string>
     <string name="series.continue_book">Verder met boek %s</string>
     <string name="series.join.action">Samenvoegen tot één boek</string>

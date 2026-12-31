@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Sinu allikad</string>
+    <string name="audio_series.discover">Avasta</string>
+    <string name="audio_series.show_discover">Näita „Avasta“ navigeerimisribal</string>
+    <string name="audio_series.title">Helisarjad ja RSS-vood</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Laaditakse alla %d raamat</item>
         <item quantity="other">Laaditakse alla %d raamatut</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">Sarja laadimine ei õnnestunud. Kontrolli võrguühendust ja proovi uuesti.</string>
     <string name="free_books.error.retry">Proovi uuesti</string>
     <string name="free_books.find">Leia tasuta helisarju</string>
-    <string name="free_books.find_more">Leia veel tasuta helisarju</string>
     <string name="free_books.in_library">Sinu raamatukogus</string>
     <string name="free_books.language">Sarjade keel</string>
     <string name="free_books.sample.play">Esita näidis</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">Kuulatud tunnid</string>
     <string name="review.prompt.thanks.message">Suuname sind Google Playsse…</string>
     <string name="review.prompt.thanks.title">Aitäh!</string>
+    <string name="rss.add">Lisa RSS-voog</string>
+    <string name="rss.existing">Juba sinu raamatukogus</string>
+    <string name="rss.invalid">Kleebi siia RSS-voo link, mitte sarja veebilehe link.</string>
+    <string name="rss.link">RSS-voo URL</string>
+    <string name="rss.no_episodes">Esitatavaid osi ei leitud.</string>
+    <string name="rss.open">Ava raamat</string>
+    <string name="rss.paste">Kleebi siia heliraamatu või helisarja RSS-link.</string>
+    <string name="rss.preview">Eelvaade</string>
+    <string name="rss.season">%d. hooaeg</string>
+    <string name="rss.unavailable">Voo laadimine ei õnnestunud.</string>
+    <string name="rss.refresh">Värskenda voogu</string>
+    <string name="rss.changes">Uusi peatükke: %1$d · Uusi hooaegu: %2$d · Muid lugusid: %3$d</string>
+    <string name="rss.save_failed">Sinu valikut ei õnnestunud salvestada.</string>
+    <string name="rss.refresh.failed">Voo värskendamine ei õnnestunud.</string>
+    <string name="rss.replace.link">Asenda voo link</string>
+    <string name="rss.source">RSS-voog</string>
+    <string name="rss.search">Otsi sellest voost</string>
+    <string name="rss.no_results">Sellest voost ei leitud vasteid</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d hooaeg</item>
+        <item quantity="other">%d hooaega</item>
+    </plurals>
+    <string name="rss.choose">Vali osad</string>
+    <string name="rss.create">Loo raamat</string>
+    <string name="rss.add_existing">Lisa olemasolevasse raamatusse</string>
+    <plurals name="rss.append">
+        <item quantity="one">Lisa %d peatükk</item>
+        <item quantity="other">Lisa %d peatükki</item>
+    </plurals>
+    <string name="rss.move_up">Nihuta üles</string>
+    <string name="rss.in_book">Raamatus „%s“</string>
+    <string name="rss.show_open">Näita ja ava</string>
+    <string name="rss.each_season">Igast hooajast saab eraldi raamat.</string>
+    <string name="rss.entire">Kogu sari</string>
+    <string name="rss.follow_series">Lisa uued osad ja hooajad</string>
+    <string name="rss.follow_season">Lisa selle hooaja uued osad</string>
+    <string name="rss.inherited">Selle muutmiseks vali „Kogu sari“.</string>
+    <string name="rss.manual">Ainult siis, kui voogu värskendad.</string>
+    <string name="rss.more_from">Veel voost „%s“</string>
+    <string name="rss.add_chapters">Lisa peatükke</string>
+    <string name="rss.added">Lisatud sinu raamatukogusse</string>
+    <string name="rss.open_series">Ava sari</string>
     <string name="series.continue">Jätka</string>
     <string name="series.continue_book">Jätka raamatut %s</string>
     <string name="series.join.action">Ühenda üheks raamatuks</string>

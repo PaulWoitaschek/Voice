@@ -39,32 +39,31 @@ class AddContentViewModelTest {
   private val uri = mockk<Uri>()
 
   @Test
-  fun `onboarding, add books, test group, the screen shows find free audio series`() = runTest {
-    inTestGroup.value = true
+  fun `setup and add books offer the catalog and RSS together in the test group`() = runTest {
+    for (origin in Origin.entries) {
+      val model = viewModel(origin)
+      inTestGroup.value = false
+      assertEquals(false, model.showAudioSeries.first())
+      inTestGroup.value = true
+      assertEquals(true, model.showAudioSeries.first())
 
-    assertEquals(expected = true, actual = viewModel().showFreeBooks.first())
-  }
-
-  @Test
-  fun `onboarding, add books, control group, the screen is like today`() = runTest {
-    assertEquals(expected = false, actual = viewModel().showFreeBooks.first())
+      model.findFreeBooks()
+      model.addRssFeed()
+      verifyOrder {
+        navigator.goTo(Destination.FreeBooks(origin))
+        navigator.goTo(Destination.AddRssFeed(origin))
+      }
+    }
   }
 
   @Test
   fun `the screen sets the group of the listener before it reads the group`() = runTest {
-    val _ = viewModel().showFreeBooks.first()
+    val _ = viewModel().showAudioSeries.first()
 
     coVerifyOrder {
       freeBooksExperiment.settle()
       val _ = freeBooksExperiment.inTestGroup
     }
-  }
-
-  @Test
-  fun `add books, test group, find free audio series opens the free audio series`() = runTest {
-    viewModel().findFreeBooks()
-
-    verify { navigator.goTo(Destination.FreeBooks(Origin.Onboarding)) }
   }
 
   @Test
@@ -116,7 +115,7 @@ class AddContentViewModelTest {
     verify { navigator.goTo(destination) }
   }
 
-  private fun TestScope.viewModel() =
+  private fun TestScope.viewModel(origin: Origin = Origin.Onboarding) =
     AddContentViewModel(
       audiobookFolders = audiobookFolders,
       navigator = navigator,
@@ -125,6 +124,6 @@ class AddContentViewModelTest {
       findBooksExperiment = findBooksExperiment,
       freeBooksExperiment = freeBooksExperiment,
       dispatcherProvider = DispatcherProvider(coroutineContext, coroutineContext, coroutineContext),
-      origin = Origin.Onboarding,
+      origin = origin,
     )
 }

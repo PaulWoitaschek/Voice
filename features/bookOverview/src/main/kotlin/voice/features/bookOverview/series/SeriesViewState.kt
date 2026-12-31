@@ -9,12 +9,15 @@ data class SeriesViewState(
   val key: String,
   val name: String,
   val author: String?,
+  val feed: Feed?,
   val covers: List<String?>,
   val bookCount: Int,
   val finishedCount: Int,
   val action: Action?,
   val books: List<Book>,
 ) {
+
+  @Immutable data class Feed(val id: String, val name: String)
 
   @Immutable
   data class Action(

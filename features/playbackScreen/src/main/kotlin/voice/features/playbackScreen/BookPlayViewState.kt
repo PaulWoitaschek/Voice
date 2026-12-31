@@ -31,9 +31,13 @@ data class BookPlayViewState(
   val jumpBack: JumpBackViewState?,
   val unavailable: Boolean = false,
   val playbackFailure: PlaybackFailure? = null,
-  val upNext: UpNextViewState? = null,
+  val endAction: EndAction? = null,
   val times: PlayerTimes = PlayerTimes(),
 ) {
+
+  @Immutable sealed interface EndAction
+
+  @Immutable data class MoreFromFeed(val title: String) : EndAction
 
   @Immutable
   data class UpNextViewState(
@@ -42,7 +46,7 @@ data class BookPlayViewState(
     val series: String?,
     val cover: String?,
     val unavailable: Boolean,
-  )
+  ) : EndAction
 
   @Immutable
   data class JumpBackViewState(

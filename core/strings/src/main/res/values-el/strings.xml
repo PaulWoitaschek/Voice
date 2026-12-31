@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Οι πηγές σας</string>
+    <string name="audio_series.discover">Εξερεύνηση</string>
+    <string name="audio_series.show_discover">Εμφάνιση της καρτέλας «Εξερεύνηση» στην πλοήγηση</string>
+    <string name="audio_series.title">Ηχητικές σειρές και ροές RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Λήψη %d βιβλίου</item>
         <item quantity="other">Λήψη %d βιβλίων</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">Δεν ήταν δυνατή η φόρτωση της σειράς. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <string name="free_books.error.retry">Επανάληψη</string>
     <string name="free_books.find">Εύρεση δωρεάν ηχητικών σειρών</string>
-    <string name="free_books.find_more">Περισσότερες δωρεάν ηχητικές σειρές</string>
     <string name="free_books.in_library">Στη βιβλιοθήκη σας</string>
     <string name="free_books.language">Γλώσσα των σειρών</string>
     <string name="free_books.sample.play">Αναπαραγωγή δείγματος</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">Ώρες ακρόασης</string>
     <string name="review.prompt.thanks.message">Μετάβαση στο Google Play…</string>
     <string name="review.prompt.thanks.title">Ευχαριστούμε!</string>
+    <string name="rss.add">Προσθήκη ροής RSS</string>
+    <string name="rss.existing">Ήδη στη βιβλιοθήκη σας</string>
+    <string name="rss.invalid">Επικολλήστε τον σύνδεσμο της ροής RSS και όχι της σελίδας της εκπομπής.</string>
+    <string name="rss.link">Διεύθυνση URL ροής RSS</string>
+    <string name="rss.no_episodes">Δεν βρέθηκαν επεισόδια που να μπορούν να αναπαραχθούν.</string>
+    <string name="rss.open">Άνοιγμα βιβλίου</string>
+    <string name="rss.paste">Επικολλήστε τον σύνδεσμο RSS ενός ηχητικού βιβλίου ή μιας ηχητικής σειράς.</string>
+    <string name="rss.preview">Προεπισκόπηση</string>
+    <string name="rss.season">Σεζόν %d</string>
+    <string name="rss.unavailable">Δεν ήταν δυνατή η φόρτωση της ροής.</string>
+    <string name="rss.refresh">Ανανέωση ροής</string>
+    <string name="rss.changes">Νέα κεφάλαια: %1$d · Νέες σεζόν: %2$d · Άλλες ιστορίες: %3$d</string>
+    <string name="rss.save_failed">Δεν ήταν δυνατή η αποθήκευση της επιλογής σας.</string>
+    <string name="rss.refresh.failed">Δεν ήταν δυνατή η ανανέωση της ροής.</string>
+    <string name="rss.replace.link">Αντικατάσταση συνδέσμου ροής</string>
+    <string name="rss.source">Ροή RSS</string>
+    <string name="rss.search">Αναζήτηση σε αυτή τη ροή</string>
+    <string name="rss.no_results">Δεν βρέθηκαν αποτελέσματα σε αυτή τη ροή</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d σεζόν</item>
+        <item quantity="other">%d σεζόν</item>
+    </plurals>
+    <string name="rss.choose">Επιλογή επεισοδίων</string>
+    <string name="rss.create">Δημιουργία βιβλίου</string>
+    <string name="rss.add_existing">Προσθήκη σε υπάρχον βιβλίο</string>
+    <plurals name="rss.append">
+        <item quantity="one">Προσθήκη %d κεφαλαίου</item>
+        <item quantity="other">Προσθήκη %d κεφαλαίων</item>
+    </plurals>
+    <string name="rss.move_up">Μετακίνηση προς τα πάνω</string>
+    <string name="rss.in_book">Στο βιβλίο «%s»</string>
+    <string name="rss.show_open">Εμφάνιση και άνοιγμα</string>
+    <string name="rss.each_season">Κάθε σεζόν θα γίνει ξεχωριστό βιβλίο.</string>
+    <string name="rss.entire">Ολόκληρη η σειρά</string>
+    <string name="rss.follow_series">Προσθήκη νέων επεισοδίων και σεζόν</string>
+    <string name="rss.follow_season">Προσθήκη νέων επεισοδίων αυτής της σεζόν</string>
+    <string name="rss.inherited">Για να το αλλάξετε, επιλέξτε «Ολόκληρη η σειρά».</string>
+    <string name="rss.manual">Μόνο όταν ανανεώνετε τη ροή.</string>
+    <string name="rss.more_from">Περισσότερα από τη ροή «%s»</string>
+    <string name="rss.add_chapters">Προσθήκη κεφαλαίων</string>
+    <string name="rss.added">Προστέθηκε στη βιβλιοθήκη σας</string>
+    <string name="rss.open_series">Άνοιγμα σειράς</string>
     <string name="series.continue">Συνέχεια</string>
     <string name="series.continue_book">Συνέχεια βιβλίου %s</string>
     <string name="series.join.action">Συνένωση σε ένα βιβλίο</string>

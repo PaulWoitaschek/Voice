@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">您的来源</string>
+    <string name="audio_series.discover">发现</string>
+    <string name="audio_series.show_discover">在导航栏中显示“发现”</string>
+    <string name="audio_series.title">音频剧集和 RSS 订阅源</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="other">正在下载 %d 本书</item>
     </plurals>
@@ -230,7 +234,6 @@
     <string name="free_books.error.message">无法加载音频剧集。请检查网络连接后重试。</string>
     <string name="free_books.error.retry">重试</string>
     <string name="free_books.find">查找免费音频剧集</string>
-    <string name="free_books.find_more">查找更多免费音频剧集</string>
     <string name="free_books.in_library">已在您的书库中</string>
     <string name="free_books.language">剧集语言</string>
     <string name="free_books.sample.play">试听</string>
@@ -508,6 +511,46 @@
     <string name="review.prompt.stat.hours">收听小时数</string>
     <string name="review.prompt.thanks.message">正在前往 Google Play…</string>
     <string name="review.prompt.thanks.title">谢谢！</string>
+    <string name="rss.add">添加 RSS 订阅源</string>
+    <string name="rss.existing">已在您的书库中</string>
+    <string name="rss.invalid">请粘贴 RSS 订阅源链接，而不是节目页面的链接。</string>
+    <string name="rss.link">RSS 订阅源网址</string>
+    <string name="rss.no_episodes">未找到可播放的单集。</string>
+    <string name="rss.open">打开书籍</string>
+    <string name="rss.paste">请粘贴有声书或音频剧集的 RSS 链接。</string>
+    <string name="rss.preview">预览</string>
+    <string name="rss.season">第 %d 季</string>
+    <string name="rss.unavailable">无法加载订阅源。</string>
+    <string name="rss.refresh">刷新订阅源</string>
+    <string name="rss.changes">新增章节：%1$d · 新增季数：%2$d · 其他故事：%3$d</string>
+    <string name="rss.save_failed">无法保存您的选择。</string>
+    <string name="rss.refresh.failed">无法刷新订阅源。</string>
+    <string name="rss.replace.link">更换订阅源链接</string>
+    <string name="rss.source">RSS 订阅源</string>
+    <string name="rss.search">在此订阅源中搜索</string>
+    <string name="rss.no_results">此订阅源中没有匹配的结果</string>
+    <plurals name="rss.seasons">
+        <item quantity="other">%d 季</item>
+    </plurals>
+    <string name="rss.choose">选择单集</string>
+    <string name="rss.create">创建书籍</string>
+    <string name="rss.add_existing">添加到已有书籍</string>
+    <plurals name="rss.append">
+        <item quantity="other">添加 %d 章</item>
+    </plurals>
+    <string name="rss.move_up">上移</string>
+    <string name="rss.in_book">已收录在《%s》中</string>
+    <string name="rss.show_open">显示并打开</string>
+    <string name="rss.each_season">每一季都会单独成为一本书。</string>
+    <string name="rss.entire">整个系列</string>
+    <string name="rss.follow_series">包括新单集和新一季</string>
+    <string name="rss.follow_season">包括本季的新单集</string>
+    <string name="rss.inherited">如需更改此设置，请选择“整个系列”。</string>
+    <string name="rss.manual">仅在您刷新订阅源时添加。</string>
+    <string name="rss.more_from">查看“%s”中的更多内容</string>
+    <string name="rss.add_chapters">添加章节</string>
+    <string name="rss.added">已添加到您的书库</string>
+    <string name="rss.open_series">打开系列</string>
     <string name="series.continue">继续收听</string>
     <string name="series.continue_book">继续收听第 %s 卷</string>
     <string name="series.join.action">合并为一本书</string>

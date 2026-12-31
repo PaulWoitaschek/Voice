@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Ваші джерела</string>
+    <string name="audio_series.discover">Огляд</string>
+    <string name="audio_series.show_discover">Показувати «Огляд» на панелі навігації</string>
+    <string name="audio_series.title">Аудіосеріали й RSS-стрічки</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Завантажується %d книга</item>
         <item quantity="few">Завантажуються %d книги</item>
@@ -275,7 +279,6 @@
     <string name="free_books.error.message">Не вдалося завантажити серіал. Перевірте підключення та спробуйте ще раз.</string>
     <string name="free_books.error.retry">Повторити</string>
     <string name="free_books.find">Знайти безкоштовні аудіосеріали</string>
-    <string name="free_books.find_more">Знайти ще безкоштовні аудіосеріали</string>
     <string name="free_books.in_library">У вашій бібліотеці</string>
     <string name="free_books.language">Мова серіалів</string>
     <string name="free_books.sample.play">Прослухати уривок</string>
@@ -613,6 +616,52 @@
     <string name="review.prompt.stat.hours">Прослухано годин</string>
     <string name="review.prompt.thanks.message">Переходимо до Google Play…</string>
     <string name="review.prompt.thanks.title">Дякуємо!</string>
+    <string name="rss.add">Додати RSS-стрічку</string>
+    <string name="rss.existing">Уже у вашій бібліотеці</string>
+    <string name="rss.invalid">Вставте посилання на RSS-стрічку, а не на сторінку передачі.</string>
+    <string name="rss.link">Адреса RSS-стрічки</string>
+    <string name="rss.no_episodes">Не знайдено епізодів, які можна відтворити.</string>
+    <string name="rss.open">Відкрити книгу</string>
+    <string name="rss.paste">Вставте посилання на RSS-стрічку аудіокниги або аудіосеріалу.</string>
+    <string name="rss.preview">Попередній перегляд</string>
+    <string name="rss.season">Сезон %d</string>
+    <string name="rss.unavailable">Не вдалося завантажити стрічку.</string>
+    <string name="rss.refresh">Оновити стрічку</string>
+    <string name="rss.changes">Нові розділи: %1$d · Нові сезони: %2$d · Інші історії: %3$d</string>
+    <string name="rss.save_failed">Не вдалося зберегти ваш вибір.</string>
+    <string name="rss.refresh.failed">Не вдалося оновити стрічку.</string>
+    <string name="rss.replace.link">Замінити посилання на стрічку</string>
+    <string name="rss.source">RSS-стрічка</string>
+    <string name="rss.search">Пошук у цій стрічці</string>
+    <string name="rss.no_results">У цій стрічці нічого не знайдено</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d сезон</item>
+        <item quantity="few">%d сезони</item>
+        <item quantity="many">%d сезонів</item>
+        <item quantity="other">%d сезону</item>
+    </plurals>
+    <string name="rss.choose">Вибрати епізоди</string>
+    <string name="rss.create">Створити книгу</string>
+    <string name="rss.add_existing">Додати до наявної книги</string>
+    <plurals name="rss.append">
+        <item quantity="one">Додати %d розділ</item>
+        <item quantity="few">Додати %d розділи</item>
+        <item quantity="many">Додати %d розділів</item>
+        <item quantity="other">Додати %d розділу</item>
+    </plurals>
+    <string name="rss.move_up">Перемістити вище</string>
+    <string name="rss.in_book">У книзі «%s»</string>
+    <string name="rss.show_open">Показати й відкрити</string>
+    <string name="rss.each_season">Кожен сезон стане окремою книгою.</string>
+    <string name="rss.entire">Увесь серіал</string>
+    <string name="rss.follow_series">Додавати нові епізоди й сезони</string>
+    <string name="rss.follow_season">Додавати нові епізоди цього сезону</string>
+    <string name="rss.inherited">Щоб змінити це налаштування, виберіть «Увесь серіал».</string>
+    <string name="rss.manual">Лише коли ви оновлюєте стрічку.</string>
+    <string name="rss.more_from">Ще зі стрічки «%s»</string>
+    <string name="rss.add_chapters">Додати розділи</string>
+    <string name="rss.added">Додано до бібліотеки</string>
+    <string name="rss.open_series">Відкрити серіал</string>
     <string name="series.continue">Продовжити</string>
     <string name="series.continue_book">Продовжити книгу %s</string>
     <string name="series.join.action">Об’єднати в одну книгу</string>

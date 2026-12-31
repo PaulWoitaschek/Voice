@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">உங்கள் மூலங்கள்</string>
+    <string name="audio_series.discover">கண்டறி</string>
+    <string name="audio_series.show_discover">வழிசெலுத்தல் பட்டியில் “கண்டறி” என்பதைக் காட்டு</string>
+    <string name="audio_series.title">ஒலித் தொடர்கள் மற்றும் RSS ஊட்டங்கள்</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">%d புத்தகம் பதிவிறக்கப்படுகிறது</item>
         <item quantity="other">%d புத்தகங்கள் பதிவிறக்கப்படுகின்றன</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">தொடரை ஏற்ற முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
     <string name="free_books.error.retry">மீண்டும் முயற்சிக்கவும்</string>
     <string name="free_books.find">இலவச ஒலித் தொடர்களைக் கண்டறி</string>
-    <string name="free_books.find_more">மேலும் இலவச ஒலித் தொடர்களைக் கண்டறி</string>
     <string name="free_books.in_library">உங்கள் நூலகத்தில் உள்ளது</string>
     <string name="free_books.language">தொடர்களின் மொழி</string>
     <string name="free_books.sample.play">மாதிரியை இயக்கு</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">கேட்ட மணிநேரங்கள்</string>
     <string name="review.prompt.thanks.message">Google Play-க்குச் செல்கிறது…</string>
     <string name="review.prompt.thanks.title">நன்றி!</string>
+    <string name="rss.add">RSS ஊட்டத்தைச் சேர்</string>
+    <string name="rss.existing">ஏற்கெனவே உங்கள் நூலகத்தில் உள்ளது</string>
+    <string name="rss.invalid">நிகழ்ச்சிப் பக்கத்தின் இணைப்புக்குப் பதிலாக RSS ஊட்டத்தின் இணைப்பை ஒட்டவும்.</string>
+    <string name="rss.link">RSS ஊட்டத்தின் முகவரி</string>
+    <string name="rss.no_episodes">இயக்கக்கூடிய அத்தியாயங்கள் எதுவும் கிடைக்கவில்லை.</string>
+    <string name="rss.open">புத்தகத்தைத் திற</string>
+    <string name="rss.paste">ஆடியோபுக் அல்லது ஒலித் தொடரின் RSS இணைப்பை ஒட்டவும்.</string>
+    <string name="rss.preview">முன்னோட்டம்</string>
+    <string name="rss.season">சீசன் %d</string>
+    <string name="rss.unavailable">ஊட்டத்தை ஏற்ற முடியவில்லை.</string>
+    <string name="rss.refresh">ஊட்டத்தைப் புதுப்பி</string>
+    <string name="rss.changes">புதிய அத்தியாயங்கள்: %1$d · புதிய சீசன்கள்: %2$d · பிற கதைகள்: %3$d</string>
+    <string name="rss.save_failed">உங்கள் தேர்வைச் சேமிக்க முடியவில்லை.</string>
+    <string name="rss.refresh.failed">ஊட்டத்தைப் புதுப்பிக்க முடியவில்லை.</string>
+    <string name="rss.replace.link">ஊட்டத்தின் இணைப்பை மாற்று</string>
+    <string name="rss.source">RSS ஊட்டம்</string>
+    <string name="rss.search">இந்த ஊட்டத்தில் தேடுங்கள்</string>
+    <string name="rss.no_results">இந்த ஊட்டத்தில் பொருத்தமான முடிவுகள் எதுவும் கிடைக்கவில்லை</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d சீசன்</item>
+        <item quantity="other">%d சீசன்கள்</item>
+    </plurals>
+    <string name="rss.choose">அத்தியாயங்களைத் தேர்ந்தெடு</string>
+    <string name="rss.create">புத்தகத்தை உருவாக்கு</string>
+    <string name="rss.add_existing">ஏற்கெனவே உள்ள புத்தகத்தில் சேர்</string>
+    <plurals name="rss.append">
+        <item quantity="one">%d அத்தியாயத்தைச் சேர்</item>
+        <item quantity="other">%d அத்தியாயங்களைச் சேர்</item>
+    </plurals>
+    <string name="rss.move_up">மேலே நகர்த்து</string>
+    <string name="rss.in_book">“%s” புத்தகத்தில் உள்ளது</string>
+    <string name="rss.show_open">காட்டித் திற</string>
+    <string name="rss.each_season">ஒவ்வொரு சீசனும் தனிப் புத்தகமாகும்.</string>
+    <string name="rss.entire">முழுத் தொடர்</string>
+    <string name="rss.follow_series">புதிய அத்தியாயங்களையும் சீசன்களையும் சேர்</string>
+    <string name="rss.follow_season">இந்த சீசனின் புதிய அத்தியாயங்களையும் சேர்</string>
+    <string name="rss.inherited">இதை மாற்ற, “முழுத் தொடர்” என்பதைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="rss.manual">நீங்கள் ஊட்டத்தைப் புதுப்பிக்கும்போது மட்டும்.</string>
+    <string name="rss.more_from">“%s” ஊட்டத்திலிருந்து மேலும் பல</string>
+    <string name="rss.add_chapters">அத்தியாயங்களைச் சேர்</string>
+    <string name="rss.added">உங்கள் நூலகத்தில் சேர்க்கப்பட்டது</string>
+    <string name="rss.open_series">தொடரைத் திற</string>
     <string name="series.continue">தொடர்க</string>
     <string name="series.continue_book">புத்தகம் %s-ஐத் தொடர்க</string>
     <string name="series.join.action">ஒரே புத்தகமாக இணைக்கவும்</string>

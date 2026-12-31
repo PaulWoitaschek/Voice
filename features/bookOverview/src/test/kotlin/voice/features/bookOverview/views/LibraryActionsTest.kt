@@ -1,20 +1,28 @@
 package voice.features.bookOverview.views
 
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
+import voice.core.data.BookId
 import voice.core.ui.VoiceTheme
 import voice.features.bookOverview.overview.BookOverviewViewState
+import voice.features.bookOverview.select.SelectionViewState
 
 @RunWith(AndroidJUnit4::class)
 class LibraryActionsTest {
@@ -24,19 +32,44 @@ class LibraryActionsTest {
   private var clicks = 0
 
   @Test
-  fun `library, an audio series, the row find more free audio series opens the free audio series`() {
-    setContent(showFindMoreFreeBooks = true)
-
-    compose.onNodeWithText("Find more free audio series").performClick()
-
-    assertEquals(expected = 1, actual = clicks)
+  fun `only the other tab opens Discover from the library`() {
+    setContent(showDiscover = true)
+    compose.onNodeWithText("Library").assertIsSelected().performClick()
+    assertEquals(0, clicks)
+    compose.onNodeWithText("Discover").performClick()
+    assertEquals(1, clicks)
   }
 
   @Test
-  fun `library, no audio series, no row find more free audio series`() {
-    setContent(showFindMoreFreeBooks = false)
+  fun `when Discover is hidden the entire bar disappears`() {
+    setContent(showDiscover = false)
+    compose.onNodeWithText("Library").assertDoesNotExist()
+    compose.onNodeWithText("Discover").assertDoesNotExist()
+    compose.onNodeWithContentDescription("Settings").assertExists()
+  }
 
-    compose.onAllNodesWithText("Find more free audio series").assertCountEquals(0)
+  @Test
+  fun `a short library keeps Play above the bottom bar`() {
+    val library = BookOverviewPreviewParameterProvider().values.first().copy(showDiscover = true)
+    compose.setContent {
+      Box(Modifier.height(320.dp)) { BookOverviewPreview(library) }
+    }
+
+    val floatingPlay =
+      compose.onNode(hasTestTag("play") and !hasAnyAncestor(hasTestTag("continue_listening")))
+    floatingPlay.assertIsDisplayed()
+    val bar = compose.onNodeWithText("Discover").getUnclippedBoundsInRoot()
+    assert(floatingPlay.getUnclippedBoundsInRoot().bottom < bar.top)
+  }
+
+  @Test
+  fun `the selection toolbar replaces bottom navigation`() {
+    setContent(
+      showDiscover = true,
+      selection = SelectionViewState(setOf(BookId("one")), allSelected = true, allHidden = false),
+    )
+    compose.onNodeWithText("Library").assertDoesNotExist()
+    compose.onNodeWithText("Discover").assertDoesNotExist()
   }
 
   @Test
@@ -51,26 +84,29 @@ class LibraryActionsTest {
   }
 
   private fun setContent(
-    showFindMoreFreeBooks: Boolean = false,
     showSignInToSync: Boolean = false,
+    showDiscover: Boolean = false,
+    selection: SelectionViewState? = null,
   ) {
     compose.setContent {
       VoiceTheme {
-        Library(
+        BookOverview(
           viewState =
             BookOverviewViewState.Loading.copy(
               isLoading = false,
               showSignInToSync = showSignInToSync,
-              showFindMoreFreeBooks = showFindMoreFreeBooks,
+              showDiscover = showDiscover,
+              selection = selection,
             ),
-          gridState = rememberLazyGridState(),
+          onSettingsClick = {},
+          onSearchClick = {},
           onBookClick = {},
           onBookLongClick = {},
           onSeriesClick = {},
           onSeriesLongClick = {},
           onAuthorClick = {},
           onAuthorLongClick = {},
-          onPlayClick = {},
+          onPlayButtonClick = {},
           onPermissionBugCardClick = {},
           onSignInToSync = { clicks++ },
           onListeningClick = {},
@@ -80,8 +116,17 @@ class LibraryActionsTest {
           onSupportCardDismiss = {},
           onShowFoldersClick = {},
           onChooseFolderClick = {},
-          onFindFreeBooksClick = { clicks++ },
-          onHiddenBooksClick = {},
+          onFindFreeBooksClick = {},
+          onDiscoverClick = { clicks++ },
+          onShowHiddenBooksChange = {},
+          onGroupingChange = {},
+          onShowNotDownloadedBooksChange = {},
+          onSourceChange = { _, _ -> },
+          onSelectAll = {},
+          onSelectionClose = {},
+          onSelectionEdit = {},
+          onSelectionHide = {},
+          onSelectionShow = {},
           onSelectionToggle = {},
         )
       }

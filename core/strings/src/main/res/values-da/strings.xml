@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Dine kilder</string>
+    <string name="audio_series.discover">Udforsk</string>
+    <string name="audio_series.show_discover">Vis »Udforsk« i navigationen</string>
+    <string name="audio_series.title">Lydserier og RSS-feeds</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Downloader %d bog</item>
         <item quantity="other">Downloader %d bøger</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">Kunne ikke hente serien. Tjek din forbindelse, og prøv igen.</string>
     <string name="free_books.error.retry">Prøv igen</string>
     <string name="free_books.find">Find gratis lydserier</string>
-    <string name="free_books.find_more">Find flere gratis lydserier</string>
     <string name="free_books.in_library">I dit bibliotek</string>
     <string name="free_books.language">Seriernes sprog</string>
     <string name="free_books.sample.play">Afspil en prøve</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">Timer lyttet</string>
     <string name="review.prompt.thanks.message">Sender dig til Google Play…</string>
     <string name="review.prompt.thanks.title">Tak!</string>
+    <string name="rss.add">Tilføj RSS-feed</string>
+    <string name="rss.existing">Allerede i dit bibliotek</string>
+    <string name="rss.invalid">Indsæt linket til RSS-feedet i stedet for linket til seriens hjemmeside.</string>
+    <string name="rss.link">RSS-feedets URL</string>
+    <string name="rss.no_episodes">Ingen episoder kunne afspilles.</string>
+    <string name="rss.open">Åbn bog</string>
+    <string name="rss.paste">Indsæt RSS-linket til en lydbog eller lydserie.</string>
+    <string name="rss.preview">Forhåndsvisning</string>
+    <string name="rss.season">Sæson %d</string>
+    <string name="rss.unavailable">Kunne ikke hente feedet.</string>
+    <string name="rss.refresh">Opdater feed</string>
+    <string name="rss.changes">Nye kapitler: %1$d · Nye sæsoner: %2$d · Andre historier: %3$d</string>
+    <string name="rss.save_failed">Kunne ikke gemme dit valg.</string>
+    <string name="rss.refresh.failed">Kunne ikke opdatere feedet.</string>
+    <string name="rss.replace.link">Skift link til feed</string>
+    <string name="rss.source">RSS-feed</string>
+    <string name="rss.search">Søg i dette feed</string>
+    <string name="rss.no_results">Ingen resultater i dette feed</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d sæson</item>
+        <item quantity="other">%d sæsoner</item>
+    </plurals>
+    <string name="rss.choose">Vælg episoder</string>
+    <string name="rss.create">Opret bog</string>
+    <string name="rss.add_existing">Føj til en eksisterende bog</string>
+    <plurals name="rss.append">
+        <item quantity="one">Tilføj %d kapitel</item>
+        <item quantity="other">Tilføj %d kapitler</item>
+    </plurals>
+    <string name="rss.move_up">Flyt op</string>
+    <string name="rss.in_book">I »%s«</string>
+    <string name="rss.show_open">Vis og åbn</string>
+    <string name="rss.each_season">Hver sæson bliver til en bog for sig.</string>
+    <string name="rss.entire">Hele serien</string>
+    <string name="rss.follow_series">Tilføj nye episoder og sæsoner</string>
+    <string name="rss.follow_season">Tilføj nye episoder i denne sæson</string>
+    <string name="rss.inherited">Vælg »Hele serien« for at ændre det.</string>
+    <string name="rss.manual">Kun når du opdaterer feedet.</string>
+    <string name="rss.more_from">Mere fra %s</string>
+    <string name="rss.add_chapters">Tilføj kapitler</string>
+    <string name="rss.added">Føjet til dit bibliotek</string>
+    <string name="rss.open_series">Åbn serie</string>
     <string name="series.continue">Lyt videre</string>
     <string name="series.continue_book">Fortsæt med bog %s</string>
     <string name="series.join.action">Saml til én bog</string>

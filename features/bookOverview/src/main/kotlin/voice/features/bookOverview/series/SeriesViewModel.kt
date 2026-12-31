@@ -17,10 +17,14 @@ import voice.core.data.BookCategory
 import voice.core.data.BookId
 import voice.core.data.category
 import voice.core.data.repo.BookRepository
+import voice.core.data.rssFeedId
 import voice.core.data.seriesPart
 import voice.core.data.store.CurrentBookStore
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.FreeBooksExperiment
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
+import voice.features.bookOverview.freeBooks.rememberRssSources
 import voice.features.bookOverview.overview.CurrentBook
 import voice.features.bookOverview.overview.Series
 import voice.features.bookOverview.overview.inSeries
@@ -30,6 +34,7 @@ import voice.features.bookOverview.overview.series
 import voice.features.bookOverview.overview.toItemViewState
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @AssistedInject
 class SeriesViewModel(
@@ -40,6 +45,8 @@ class SeriesViewModel(
   private val playStateManager: PlayStateManager,
   private val serverLibrary: ServerLibrary,
   private val serverDownloads: ServerDownloads,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val freeBooksExperiment: FreeBooksExperiment,
   @Assisted private val name: String,
 ) {
 
@@ -60,6 +67,12 @@ class SeriesViewModel(
       }
     }
     if (series == null) return null
+    val feedId = remember(series) { series.books.map { it.id.rssFeedId }.distinct().singleOrNull() }
+    val feed =
+      if (feedId != null) {
+        val sources = rememberRssSources(freeBookLibrary, freeBooksExperiment) ?: return null
+        sources[feedId]?.let { SeriesViewState.Feed(feedId, it) }
+      } else null
     val live = series.books.liveBook(currentBookId, playerController) { it }
     // perf: only a change of category affects the covers, finished count or action
     val header =
@@ -100,6 +113,7 @@ class SeriesViewModel(
       key = series.key,
       name = series.name,
       author = series.author,
+      feed = feed,
       covers = header.covers,
       bookCount = series.books.size,
       finishedCount = header.finishedCount,
@@ -126,6 +140,10 @@ class SeriesViewModel(
 
   internal fun onMoreClick() {
     navigator.goTo(Destination.SeriesActions(name))
+  }
+
+  internal fun onFeedClick(feedId: String) {
+    navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = feedId))
   }
 
   internal fun onCloseClick() {

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="audio_series.sources">Sas fontes tuas</string>
+    <string name="audio_series.discover">Agata</string>
+    <string name="audio_series.show_discover">Mustra “Agata” in sa barra de navigatzione</string>
+    <string name="audio_series.title">Sèries àudio e flussos RSS</string>
     <plurals name="audiobookshelf.download.notification.books">
         <item quantity="one">Iscarrighende %d libru</item>
         <item quantity="other">Iscarrighende %d libros</item>
@@ -245,7 +249,6 @@
     <string name="free_books.error.message">Non faghet a carrigare sa sèrie. Controlla sa connessione e torra a proare.</string>
     <string name="free_books.error.retry">Torra a proare</string>
     <string name="free_books.find">Agata sèries àudio de badas</string>
-    <string name="free_books.find_more">Agata àteras sèries àudio de badas</string>
     <string name="free_books.in_library">In sa biblioteca tua</string>
     <string name="free_books.language">Limba de sas sèries</string>
     <string name="free_books.sample.play">Reprodue un\'estratu</string>
@@ -543,6 +546,48 @@
     <string name="review.prompt.stat.hours">Oras ascurtadas</string>
     <string name="review.prompt.thanks.message">Ti semus giughende a Google Play…</string>
     <string name="review.prompt.thanks.title">Gràtzias!</string>
+    <string name="rss.add">Agiunghe unu flussu RSS</string>
+    <string name="rss.existing">Giai in sa biblioteca tua</string>
+    <string name="rss.invalid">Colla su ligàmene de su flussu RSS, non cussu de sa pàgina de su programa.</string>
+    <string name="rss.link">URL de su flussu RSS</string>
+    <string name="rss.no_episodes">Perunu episòdiu agatadu chi si potzat ascurtare.</string>
+    <string name="rss.open">Aberi su libru</string>
+    <string name="rss.paste">Colla su ligàmene RSS de un\'audiolibru o de una sèrie àudio.</string>
+    <string name="rss.preview">Anteprima</string>
+    <string name="rss.season">Istajone %d</string>
+    <string name="rss.unavailable">Non faghet a carrigare su flussu.</string>
+    <string name="rss.refresh">Agiorna su flussu</string>
+    <string name="rss.changes">Capìtulos noos: %1$d · Istajones noas: %2$d · Àteras istòrias: %3$d</string>
+    <string name="rss.save_failed">Non faghet a sarvare sa seletzione tua.</string>
+    <string name="rss.refresh.failed">Non faghet a agiornare su flussu.</string>
+    <string name="rss.replace.link">Càmbia su ligàmene de su flussu</string>
+    <string name="rss.source">Flussu RSS</string>
+    <string name="rss.search">Chirca in custu flussu</string>
+    <string name="rss.no_results">Perunu risultadu in custu flussu</string>
+    <plurals name="rss.seasons">
+        <item quantity="one">%d istajone</item>
+        <item quantity="other">%d istajones</item>
+    </plurals>
+    <string name="rss.choose">Issèbera sos episòdios</string>
+    <string name="rss.create">Crea unu libru</string>
+    <string name="rss.add_existing">Agiunghe a unu libru chi b\'est giai</string>
+    <plurals name="rss.append">
+        <item quantity="one">Agiunghe %d capìtulu</item>
+        <item quantity="other">Agiunghe %d capìtulos</item>
+    </plurals>
+    <string name="rss.move_up">Moe in susu</string>
+    <string name="rss.in_book">In %s</string>
+    <string name="rss.show_open">Mustra e aberi</string>
+    <string name="rss.each_season">Cada istajone divenit unu libru a parte.</string>
+    <string name="rss.entire">Totu sa sèrie</string>
+    <string name="rss.follow_series">Agiunghe sos episòdios noos e sas istajones noas</string>
+    <string name="rss.follow_season">Agiunghe sos episòdios noos de custa istajone</string>
+    <string name="rss.inherited">Pro cambiare custa optzione, seletziona “Totu sa sèrie”.</string>
+    <string name="rss.manual">Petzi cando agiornas su flussu.</string>
+    <string name="rss.more_from">Àteru dae %s</string>
+    <string name="rss.add_chapters">Agiunghe capìtulos</string>
+    <string name="rss.added">Como est in sa biblioteca tua</string>
+    <string name="rss.open_series">Aberi sa sèrie</string>
     <string name="series.continue">Sighi</string>
     <string name="series.continue_book">Sighi cun su libru %s</string>
     <string name="series.join.action">Uni in unu libru ebbia</string>

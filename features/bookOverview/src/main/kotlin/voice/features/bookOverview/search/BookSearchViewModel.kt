@@ -17,6 +17,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -33,12 +34,15 @@ import voice.core.data.repo.BookRepository
 import voice.core.data.repo.RecentBookSearchRepo
 import voice.core.data.seriesName
 import voice.core.data.store.CurrentBookStore
+import voice.core.freebooks.FreeBookLibrary
+import voice.core.freebooks.FreeBooksExperiment
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.search.BookSearch
 import voice.core.search.BookSearchField
 import voice.core.search.BookSearchResult
 import voice.features.bookOverview.di.BookOverviewScope
+import voice.features.bookOverview.freeBooks.rememberRssSources
 import voice.features.bookOverview.overview.AuthorGroup
 import voice.features.bookOverview.overview.ServerBookStates
 import voice.features.bookOverview.overview.authorKey
@@ -51,6 +55,7 @@ import voice.features.bookOverview.overview.series
 import voice.features.bookOverview.overview.toItemViewState
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 @SingleIn(BookOverviewScope::class)
 @Inject
@@ -65,6 +70,8 @@ class BookSearchViewModel(
   private val lastResults: LastBookSearchResults,
   private val serverLibrary: ServerLibrary,
   private val serverDownloads: ServerDownloads,
+  private val freeBookLibrary: FreeBookLibrary,
+  private val freeBooksExperiment: FreeBooksExperiment,
   private val dispatcherProvider: DispatcherProvider,
 ) {
 
@@ -99,6 +106,7 @@ class BookSearchViewModel(
       .collectAsState(initial = PlayStateManager.PlayState.Paused)
       .value
     val serverStates = rememberServerBookStates(serverLibrary, serverDownloads)
+    val savedSources = rememberRssSources(freeBookLibrary, freeBooksExperiment).orEmpty()
 
     val queryText = query.text.toString().trim()
     val results = remember {
@@ -110,18 +118,23 @@ class BookSearchViewModel(
       ?.takeIf { queryText.isNotEmpty() }
 
     if (results == null) return BookSearchViewState.Idle(recentSearches)
-    if (results.results.isEmpty()) return BookSearchViewState.NoResults(results.query)
-
+    val sources =
+      remember(savedSources, results.query) { savedSources.matchingSources(results.query) }
     val matches = results.results
+    if (matches.isEmpty() && sources.isEmpty()) return BookSearchViewState.NoResults(results.query)
+
     val live = matches.liveBook(currentBookId, playerController) { it.book }
     val stored = remember(matches, serverStates) { matches.map { it.toViewState(serverStates) } }
     val rows =
       live?.replaceIn(stored, matches[live.index].toViewState(serverStates, live.book)) ?: stored
+    val topResult = rows.firstOrNull()
     return BookSearchViewState.Results(
-      topResult = rows.first(),
-      topResultPlaying = playState == PlayStateManager.PlayState.Playing(rows.first().id),
+      topResult = topResult,
+      topResultPlaying =
+        topResult != null && playState == PlayStateManager.PlayState.Playing(topResult.id),
       groups = results.groups,
-      otherResults = rows.subList(1, rows.size),
+      sources = sources,
+      otherResults = if (topResult == null) emptyList() else rows.subList(1, rows.size),
     )
   }
 
@@ -192,6 +205,14 @@ class BookSearchViewModel(
     playerController.playPause(id)
   }
 
+  fun onSourceClick(id: String) {
+    scope.launch {
+      if (!freeBooksExperiment.inTestGroup.first()) return@launch
+      saveRecentSearch(query.text.toString())
+      navigator.goTo(Destination.AddRssFeed(Origin.Default, sourceId = id))
+    }
+  }
+
   fun onFoldersClick() {
     navigator.goTo(Destination.FolderPicker)
   }
@@ -228,6 +249,14 @@ class LastBookSearchResults {
 
 private const val MIN_GROUP_BOOKS = 2
 private const val MAX_GROUPS = 3
+
+private fun Map<String, String>.matchingSources(query: String): List<SearchSourceViewState> {
+  val key = nameKey(query) ?: return emptyList()
+  return mapNotNull { (id, name) ->
+    if ("://" !in name && nameKey(name)?.contains(key) == true) SearchSourceViewState(id, name)
+    else null
+  }
+}
 
 private fun groups(
   results: List<BookSearchResult>,

@@ -52,6 +52,23 @@ class BookActionsContentTest {
   }
 
   @Test
+  fun `the book menu names the feed and offers to add chapters`() {
+    val clicked = mutableListOf<BottomSheetItem>()
+    setContent(
+      source = BookSource.RssFeed(BookSource.Download.None),
+      download = BookDownloadState.NotDownloaded,
+      items = listOf(BottomSheetItem.MoreFromFeed, BottomSheetItem.AddChapters),
+      feedName = "MausHörspiel lang",
+      onItemClick = clicked::add,
+    )
+
+    compose.onNodeWithText("RSS feed").assertExists()
+    compose.onNodeWithText("More from MausHörspiel lang").performScrollTo().performClick()
+    compose.onNodeWithText("Add chapters").performScrollTo().performClick()
+    assertEquals(listOf(BottomSheetItem.MoreFromFeed, BottomSheetItem.AddChapters), clicked)
+  }
+
+  @Test
   fun `a downloaded series says free audio series and downloaded`() {
     setContent(
       source = BookSource.AudioSeries(BookSource.Download.Done),
@@ -91,6 +108,7 @@ class BookActionsContentTest {
     download: BookDownloadState,
     items: List<BottomSheetItem>,
     needsSdCard: Boolean = false,
+    feedName: String? = null,
     onItemClick: (BottomSheetItem) -> Unit = {},
   ) {
     compose.setContent {
@@ -109,6 +127,7 @@ class BookActionsContentTest {
           download = download,
           bookSize = 0,
           needsSdCard = needsSdCard,
+          feedName = feedName,
           category = BookCategory.NOT_STARTED,
           items = items,
           onItemClick = onItemClick,

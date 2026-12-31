@@ -38,7 +38,7 @@ class StoreGraphTest {
   fun `startup includes all stores and shares the player intervals`() {
     val graph = createGraph<StoreTestGraph>()
     val stores = graph.stores
-    assertEquals(if (BuildConfig.FLAVOR == "play") 43 else 42, stores.size)
+    assertEquals(if (BuildConfig.FLAVOR == "play") 44 else 43, stores.size)
     assertSame(graph.skip, stores.single { it is SeekTimeStore })
     assertSame(graph.rewind, stores.single { it is AutoRewindAmountStore })
   }

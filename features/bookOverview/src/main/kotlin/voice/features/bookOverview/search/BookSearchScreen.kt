@@ -109,6 +109,8 @@ fun BookSearchScreen(modifier: Modifier = Modifier) {
 
         override fun onGroupClick(group: SearchGroupViewState) = viewModel.onGroupClick(group)
 
+        override fun onSourceClick(id: String) = viewModel.onSourceClick(id)
+
         override fun onBookClick(id: BookId) = viewModel.onBookClick(id)
 
         override fun onBookLongClick(id: BookId) = viewModel.onBookLongClick(id)
@@ -134,6 +136,8 @@ internal interface BookSearchListener {
 
   fun onGroupClick(group: SearchGroupViewState)
 
+  fun onSourceClick(id: String)
+
   fun onBookClick(id: BookId)
 
   fun onBookLongClick(id: BookId)
@@ -156,6 +160,8 @@ internal interface BookSearchListener {
         override fun onClearRecentSearches() {}
 
         override fun onGroupClick(group: SearchGroupViewState) {}
+
+        override fun onSourceClick(id: String) {}
 
         override fun onBookClick(id: BookId) {}
 

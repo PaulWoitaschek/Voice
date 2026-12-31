@@ -47,6 +47,7 @@ import voice.core.data.supporter.SupporterStatus
 import voice.core.data.supporter.SupporterStatusStore
 import voice.core.documentfile.CachedDocumentFile
 import voice.core.featureflag.MemoryFeatureFlag
+import voice.core.freebooks.ShowDiscoverStore
 import voice.core.kioskmode.KioskModeDemoData
 import voice.core.kioskmode.KioskModeFeatureFlag
 import voice.core.playback.AutoRewindAmountStore
@@ -67,6 +68,7 @@ import voice.core.ui.ThemeMode
 import voice.core.ui.ThemeModeStore
 import voice.navigation.Destination
 import voice.navigation.Navigator
+import voice.navigation.Origin
 
 class SettingsViewModelTest {
 
@@ -99,6 +101,8 @@ class SettingsViewModelTest {
       every { useGridAsDefault() } returns true
     }
   private val kioskModeFeatureFlag = MemoryFeatureFlag(false)
+  private val audioSeries = MutableStateFlow(false)
+  private val showDiscoverStore = spyk(Store(true))
   private val serverName = MutableStateFlow<String?>(null)
   private val serverAccount =
     mockk<ServerAccount>(relaxUnitFun = true) {
@@ -132,6 +136,8 @@ class SettingsViewModelTest {
       analyticsConsentStore = AnalyticsConsentStore(analyticsConsentStore),
       gridCount = gridCount,
       kioskModeFeatureFlag = KioskModeFeatureFlag(kioskModeFeatureFlag),
+      freeBooksExperiment = mockk { every { inTestGroup } returns audioSeries },
+      showDiscoverStore = ShowDiscoverStore(showDiscoverStore),
       developerMenuUnlockedStore = DeveloperMenuUnlockedStore(developerMenuUnlockedStore),
       dynamicColorAvailability = dynamicColorAvailability,
       audiobookFolders = audiobookFolders,
@@ -269,6 +275,55 @@ class SettingsViewModelTest {
       navigator.goTo(Destination.SupportVoice)
       analytics.event("support_open", mapOf("from" to "settings"))
     }
+  }
+
+  @Test
+  fun `only the test group sees audio series settings`() = scope.runTest {
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
+      .filterNotNull()
+      .test {
+        assertFalse(awaitItem().showAudioSeries)
+        audioSeries.value = true
+        assertTrue(awaitItem().showAudioSeries)
+      }
+  }
+
+  @Test
+  fun `hiding Discover keeps audio series and RSS feeds available in settings`() = scope.runTest {
+    audioSeries.value = true
+    backgroundScope
+      .launchMolecule(RecompositionMode.Immediate) { viewModel.viewState() }
+      .filterNotNull()
+      .test {
+        assertTrue(awaitItem().showDiscover)
+
+        viewModel.toggleDiscover()
+        val hidden = awaitItem()
+        assertFalse(hidden.showDiscover)
+        assertFalse(showDiscoverStore.value)
+        assertTrue(hidden.showAudioSeries)
+        viewModel.openAudioSeries()
+        verify {
+          navigator.goTo(
+            Destination.FreeBooks(Origin.Default, Destination.FreeBooks.Entry.Settings),
+          )
+        }
+
+        viewModel.toggleDiscover()
+        assertTrue(awaitItem().showDiscover)
+        assertTrue(showDiscoverStore.value)
+      }
+  }
+
+  @Test
+  fun `a failed Discover toggle keeps the saved setting`() = scope.runTest {
+    coEvery { showDiscoverStore.updateData(any()) } throws IOException()
+
+    viewModel.toggleDiscover()
+    runCurrent()
+
+    assertTrue(showDiscoverStore.value)
   }
 
   @Test

@@ -51,14 +51,27 @@ class StartDestinationProviderTest {
     )
   }
 
-  private fun newListenerProvider(hasFreeBooks: Boolean) =
+  @Test
+  fun `a personal feed alone opens the library without the catalog`() {
+    val provider = newListenerProvider(hasFreeBooks = false, sources = mapOf("one" to "Stories"))
+    assertEquals(listOf<Destination.Compose>(Destination.BookOverview), provider(Intent()))
+  }
+
+  private fun newListenerProvider(
+    hasFreeBooks: Boolean,
+    sources: Map<String, String> = emptyMap(),
+  ) =
     StartDestinationProvider(
       onboardingCompletedStore = mockk { every { data } returns flowOf(false) },
       audiobookFolders = mockk { coEvery { hasAnyFolders() } returns false },
       currentBookStore = mockk(),
       playerController = mockk(),
       serverAccount = mockk { coEvery { isConnected() } returns false },
-      freeBookLibrary = mockk { every { hasBooks } returns flowOf(hasFreeBooks) },
+      freeBookLibrary =
+        mockk {
+          every { hasBooks } returns flowOf(hasFreeBooks)
+          every { rssSources } returns flowOf(sources)
+        },
       serverLibrary = serverLibrary,
       scope = scope.backgroundScope,
       json = Json,

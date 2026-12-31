@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -36,6 +38,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -48,15 +52,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import coil3.compose.AsyncImage
+import voice.core.freebooks.RssSource
 import voice.core.strings.R as StringsR
 import voice.core.ui.CheckBadge
 import voice.core.ui.R as UiR
@@ -69,54 +77,153 @@ internal val FreeBookCoverShape = RoundedCornerShape(percent = 12)
 @Composable
 internal fun FreeBooksContent(
   content: FreeBooksContent,
+  bottomBarHeight: Dp,
+  sources: List<RssSource>?,
+  onFeedClick: (String?) -> Unit,
+  catalogHeader: @Composable () -> Unit,
   onBookClick: (String) -> Unit,
   onRetry: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val bottomInset =
-    WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
+    maxOf(
+      bottomBarHeight,
+      WindowInsets.navigationBars
+        .union(WindowInsets.ime)
+        .asPaddingValues()
+        .calculateBottomPadding(),
+    )
+  val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + bottomInset)
+  if (sources != null) {
+    BookGrid(
+      books = (content as? FreeBooksContent.Books)?.books.orEmpty(),
+      contentPadding = padding,
+      onBookClick = onBookClick,
+      modifier = modifier,
+    ) {
+      savedSources(sources, onFeedClick)
+      item(span = { GridItemSpan(maxLineSpan) }, key = "catalog") { catalogHeader() }
+      if (content !is FreeBooksContent.Books) {
+        item(span = { GridItemSpan(maxLineSpan) }) { CatalogStatus(content, onRetry) }
+      }
+    }
+    return
+  }
   AnimatedContent(
     targetState = content,
     modifier = modifier.fillMaxSize(),
     contentKey = { it::class },
     transitionSpec = { fadeIn() togetherWith fadeOut() },
   ) { state ->
-    when (state) {
-      FreeBooksContent.Loading ->
-        Box(
-          modifier = Modifier.fillMaxSize().padding(bottom = bottomInset),
-          contentAlignment = Alignment.Center,
-        ) {
-          LoadingIndicator(Modifier.size(64.dp))
-        }
-      FreeBooksContent.Error ->
-        Message(
-          icon = UiR.drawable.ic_error,
-          shape = MaterialShapes.SoftBurst,
-          containerColor = MaterialTheme.colorScheme.errorContainer,
-          contentColor = MaterialTheme.colorScheme.onErrorContainer,
-          text = stringResource(StringsR.string.common_error_generic_message),
-          modifier = Modifier.padding(bottom = bottomInset),
-        ) {
-          RetryButton(onRetry)
-        }
-      is FreeBooksContent.Empty ->
-        Message(
-          icon = UiR.drawable.ic_search_off,
-          shape = MaterialShapes.Flower,
-          containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-          contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-          text = stringResource(StringsR.string.free_books_series_search_empty, state.search),
-          modifier = Modifier.padding(bottom = bottomInset),
-        )
-      is FreeBooksContent.Books ->
-        BookGrid(
-          books = state.books,
-          contentPadding =
-            PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + bottomInset),
-          onBookClick = onBookClick,
-        )
+    if (state is FreeBooksContent.Books) {
+      BookGrid(books = state.books, contentPadding = padding, onBookClick = onBookClick)
+    } else {
+      CatalogStatus(
+        state,
+        onRetry,
+        Modifier.padding(bottom = bottomInset).fillMaxSize().verticalScroll(rememberScrollState()),
+      )
     }
+  }
+}
+
+private fun LazyGridScope.savedSources(sources: List<RssSource>, onFeedClick: (String?) -> Unit) {
+  if (sources.isNotEmpty()) {
+    item(span = { GridItemSpan(maxLineSpan) }, key = "sources") {
+      Text(
+        stringResource(StringsR.string.audio_series_sources),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.semantics { heading() },
+      )
+    }
+    items(sources, key = { "feed/${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { source ->
+      ListItem(
+        supportingContent = {
+          val count =
+            pluralStringResource(
+              StringsR.plurals.library_search_browse_book_count,
+              source.bookCount,
+              source.bookCount,
+            )
+          Text(listOfNotNull(source.author, count).joinToString(" · "))
+        },
+        leadingContent = {
+          Icon(painterResource(UiR.drawable.ic_rss_feed), contentDescription = null)
+        },
+        trailingContent = {
+          Icon(painterResource(UiR.drawable.ic_chevron_right), contentDescription = null)
+        },
+        colors =
+          ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier =
+          Modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button) {
+            onFeedClick(source.id)
+          },
+      ) {
+        Text(source.title, style = MaterialTheme.typography.titleMedium)
+      }
+    }
+  }
+  item(span = { GridItemSpan(maxLineSpan) }, key = "addFeed") {
+    ListItem(
+      leadingContent = {
+        Icon(painterResource(UiR.drawable.ic_rss_feed), contentDescription = null)
+      },
+      trailingContent = {
+        Icon(painterResource(UiR.drawable.ic_add), contentDescription = null)
+      },
+      colors =
+        ListItemDefaults.colors(
+          containerColor = MaterialTheme.colorScheme.primaryContainer,
+          headlineColor = MaterialTheme.colorScheme.onPrimaryContainer,
+          leadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+          trailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+      modifier =
+        Modifier.clip(MaterialTheme.shapes.large).clickable(role = Role.Button) {
+          onFeedClick(null)
+        },
+    ) {
+      Text(stringResource(StringsR.string.rss_add), style = MaterialTheme.typography.titleMedium)
+    }
+  }
+}
+
+@Composable
+private fun CatalogStatus(
+  state: FreeBooksContent,
+  onRetry: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  when (state) {
+    FreeBooksContent.Loading ->
+      Box(
+        modifier = modifier.fillMaxWidth().padding(vertical = 32.dp),
+        contentAlignment = Alignment.Center,
+      ) {
+        LoadingIndicator(Modifier.size(64.dp))
+      }
+    FreeBooksContent.Error ->
+      Message(
+        icon = UiR.drawable.ic_error,
+        shape = MaterialShapes.SoftBurst,
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        text = stringResource(StringsR.string.common_error_generic_message),
+        modifier = modifier,
+      ) {
+        RetryButton(onRetry)
+      }
+    is FreeBooksContent.Empty ->
+      Message(
+        icon = UiR.drawable.ic_search_off,
+        shape = MaterialShapes.Flower,
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        text = stringResource(StringsR.string.free_books_series_search_empty, state.search),
+        modifier = modifier,
+      )
+    is FreeBooksContent.Books -> Unit
   }
 }
 
@@ -125,15 +232,18 @@ private fun BookGrid(
   books: List<FreeBookViewState>,
   contentPadding: PaddingValues,
   onBookClick: (String) -> Unit,
+  modifier: Modifier = Modifier,
+  header: LazyGridScope.() -> Unit = {},
 ) {
   LazyVerticalGrid(
     columns = GridCells.Adaptive(minSize = 128.dp),
-    modifier = Modifier.fillMaxSize(),
+    modifier = modifier.fillMaxSize(),
     contentPadding = contentPadding,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    items(items = books, key = { it.identifier }) { book ->
+    header()
+    items(items = books, key = { "book/${it.identifier}" }) { book ->
       FreeBookTile(book = book, onClick = { onBookClick(book.identifier) })
     }
   }
@@ -214,11 +324,7 @@ private fun Message(
   action: (@Composable () -> Unit)? = null,
 ) {
   Column(
-    modifier =
-      modifier
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 32.dp, vertical = 32.dp),
+    modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 32.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
