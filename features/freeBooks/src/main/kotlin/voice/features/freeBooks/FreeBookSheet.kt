@@ -269,11 +269,9 @@ private fun facts(detail: FreeBookSheetViewState.Detail.Loaded): String {
       detail.chapterCount,
       detail.chapterCount,
     )
-  val explicit =
-    if (detail.explicit) stringResource(StringsR.string.free_books_series_explicit) else null
   val locale = LocalConfiguration.current.locales[0]
   val length = remember(detail.duration, locale) { lengthText(detail.duration, locale) }
-  return listOfNotNull(episodes, explicit, length).joinToString(" · ")
+  return listOfNotNull(episodes, length).joinToString(" · ")
 }
 
 internal fun lengthText(
@@ -327,7 +325,6 @@ private fun FreeBookSheetPreview() {
     FreeBookSheetViewState.Detail.Loaded(
       chapterCount = 12,
       duration = 11.hours,
-      explicit = true,
       description =
         "A radio host tries to keep his town together after a power outage. As the days pass " +
           "without a word from the outside world, he begins to wonder who is still listening.",

@@ -52,7 +52,6 @@ internal data class FreeBookSheetViewState(
       val duration: Duration,
       val description: String? = null,
       val sample: SampleState = SampleState.Stopped,
-      val explicit: Boolean = false,
     ) : Detail
   }
 }

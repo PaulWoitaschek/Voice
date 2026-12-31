@@ -258,7 +258,6 @@
         <item quantity="one">%d அத்தியாயம்</item>
         <item quantity="other">%d அத்தியாயங்கள்</item>
     </plurals>
-    <string name="free_books.series.explicit">பெரியவர்களுக்கு மட்டும்</string>
     <string name="free_books.series.podcast">இலவச பாட்காஸ்ட். அத்தியாயங்களில் விளம்பரங்கள் இருக்கலாம்.</string>
     <string name="free_books.series.search.empty">“%s” என்பதற்கு ஒலித் தொடர்கள் எதுவும் கிடைக்கவில்லை.</string>
     <string name="free_books.series.subtitle">ஒலி நாடகங்களும் கதைகளும், தொடராக</string>

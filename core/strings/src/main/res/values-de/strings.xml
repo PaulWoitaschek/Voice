@@ -258,7 +258,6 @@
         <item quantity="one">%d Folge</item>
         <item quantity="other">%d Folgen</item>
     </plurals>
-    <string name="free_books.series.explicit">Explizit</string>
     <string name="free_books.series.podcast">Ein kostenloser Podcast. Die Folgen können Werbung enthalten.</string>
     <string name="free_books.series.search.empty">Keine Hörserien für „%s“ gefunden.</string>
     <string name="free_books.series.subtitle">Hörspiele und Geschichten, Folge für Folge</string>

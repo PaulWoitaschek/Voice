@@ -21,7 +21,6 @@ internal class AudioSeriesFeed(
   val coverUrl: String?,
   val episodes: List<FreeBookChapter>,
   val description: String?,
-  val explicit: Boolean,
   val serial: Boolean,
 )
 
@@ -43,7 +42,6 @@ private class Episode {
 private const val ITUNES = "http://www.itunes.com/dtds/podcast-1.0.dtd"
 private const val CHANNEL_DEPTH = 3
 private const val EPISODE_DEPTH = 4
-private val explicitValues = setOf("yes", "true", "explicit")
 // format: some publishers mark trailers and bonus episodes only in the title
 private val trailer = Regex("""(?i)\b(trailer|teaser)\b""")
 private val bonus = Regex("""(?i)\bbonus\b""")
@@ -81,7 +79,6 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
   var imageUrl: String? = null
   var image = false
   var description: String? = null
-  var explicit = false
   var serial = false
   while (parser.next() != XmlPullParser.END_DOCUMENT) {
     val current = episode
@@ -101,8 +98,6 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
                 if (custom) artwork = parser.getAttributeValue(null, "href")?.rssFeedUrl()
               "image" -> image = custom
               "description" -> if (!custom) description = parser.nextText()
-              "itunes:explicit" ->
-                explicit = parser.nextText().trim().lowercase() in explicitValues || explicit
             }
           parser.depth == EPISODE_DEPTH && image && parser.tag() == "url" ->
             imageUrl = parser.nextText().rssFeedUrl()
@@ -113,8 +108,6 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
                 current.title =
                   if (custom) parser.nextText().rssEpisodeName() else parser.nextText().trim()
               "enclosure" -> current.readEnclosure(parser, custom)
-              "itunes:explicit" ->
-                explicit = parser.nextText().trim().lowercase() in explicitValues || explicit
               "pubDate" -> current.published = parsePublished(parser.nextText())
               "itunes:duration" -> current.duration = parseLength(parser.nextText().trim())
               "itunes:season" -> current.season = parser.nextText().trim().toIntOrNull()
@@ -162,7 +155,6 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
     coverUrl = artwork ?: imageUrl,
     episodes = episodes,
     description = description?.toDescription(),
-    explicit = explicit,
     serial = serial,
   )
 }

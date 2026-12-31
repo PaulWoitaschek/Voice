@@ -258,7 +258,6 @@
         <item quantity="one">%d avsnitt</item>
         <item quantity="other">%d avsnitt</item>
     </plurals>
-    <string name="free_books.series.explicit">Explicit</string>
     <string name="free_books.series.podcast">En gratis podd. Avsnitten kan innehålla reklam.</string>
     <string name="free_books.series.search.empty">Hittade inga ljudserier för ”%s”.</string>
     <string name="free_books.series.subtitle">Hörspel och berättelser, avsnitt för avsnitt</string>

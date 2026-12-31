@@ -258,7 +258,6 @@
         <item quantity="one">%d aflevering</item>
         <item quantity="other">%d afleveringen</item>
     </plurals>
-    <string name="free_books.series.explicit">Expliciet</string>
     <string name="free_books.series.podcast">Een gratis podcast. De afleveringen kunnen reclame bevatten.</string>
     <string name="free_books.series.search.empty">Geen luisterseries gevonden voor “%s”.</string>
     <string name="free_books.series.subtitle">Hoorspelen en verhalen, aflevering voor aflevering</string>

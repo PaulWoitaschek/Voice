@@ -258,7 +258,6 @@
         <item quantity="one">%d επεισόδιο</item>
         <item quantity="other">%d επεισόδια</item>
     </plurals>
-    <string name="free_books.series.explicit">Ακατάλληλο</string>
     <string name="free_books.series.podcast">Δωρεάν podcast. Τα επεισόδια μπορεί να περιέχουν διαφημίσεις.</string>
     <string name="free_books.series.search.empty">Δεν βρέθηκαν ηχητικές σειρές για «%s».</string>
     <string name="free_books.series.subtitle">Ραδιοφωνικά έργα και ιστορίες, επεισόδιο επεισόδιο</string>

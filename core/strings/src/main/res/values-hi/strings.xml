@@ -258,7 +258,6 @@
         <item quantity="one">%d एपिसोड</item>
         <item quantity="other">%d एपिसोड</item>
     </plurals>
-    <string name="free_books.series.explicit">वयस्कों के लिए</string>
     <string name="free_books.series.podcast">मुफ़्त पॉडकास्ट। एपिसोड में विज्ञापन हो सकते हैं।</string>
     <string name="free_books.series.search.empty">“%s” के लिए कोई ऑडियो सीरीज़ नहीं मिली।</string>
     <string name="free_books.series.subtitle">रेडियो नाटक और कहानियाँ, एक के बाद एक एपिसोड</string>

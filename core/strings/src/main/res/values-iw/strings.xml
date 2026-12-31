@@ -274,7 +274,6 @@
         <item quantity="two">%d פרקים</item>
         <item quantity="other">%d פרקים</item>
     </plurals>
-    <string name="free_books.series.explicit">תוכן בוטה</string>
     <string name="free_books.series.podcast">פודקאסט בחינם. הפרקים עשויים לכלול פרסומות.</string>
     <string name="free_books.series.search.empty">לא נמצאו סדרות שמע עבור \"%s\".</string>
     <string name="free_books.series.subtitle">תסכיתים וסיפורים, פרק אחר פרק</string>

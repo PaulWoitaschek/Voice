@@ -258,7 +258,6 @@
         <item quantity="one">%d osa</item>
         <item quantity="other">%d osa</item>
     </plurals>
-    <string name="free_books.series.explicit">Täiskasvanutele</string>
     <string name="free_books.series.podcast">Tasuta taskuhääling. Osad võivad sisaldada reklaame.</string>
     <string name="free_books.series.search.empty">Otsingule „%s“ ei leitud ühtegi helisarja.</string>
     <string name="free_books.series.subtitle">Kuuldemängud ja lood, osa osa järel</string>

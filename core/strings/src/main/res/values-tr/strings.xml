@@ -258,7 +258,6 @@
         <item quantity="one">%d bölüm</item>
         <item quantity="other">%d bölüm</item>
     </plurals>
-    <string name="free_books.series.explicit">Müstehcen</string>
     <string name="free_books.series.podcast">Ücretsiz bir podcast. Bölümlerde reklam olabilir.</string>
     <string name="free_books.series.search.empty">“%s” için sesli dizi bulunamadı.</string>
     <string name="free_books.series.subtitle">Radyo tiyatroları ve hikâyeler, bölüm bölüm</string>

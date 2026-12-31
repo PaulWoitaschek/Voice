@@ -290,7 +290,6 @@
         <item quantity="many">%d odcinków</item>
         <item quantity="other">%d odcinków</item>
     </plurals>
-    <string name="free_books.series.explicit">Dla dorosłych</string>
     <string name="free_books.series.podcast">Darmowy podcast. Odcinki mogą zawierać reklamy.</string>
     <string name="free_books.series.search.empty">Nie znaleziono seriali audio dla „%s”.</string>
     <string name="free_books.series.subtitle">Słuchowiska i opowieści, odcinek po odcinku</string>

@@ -20,7 +20,6 @@ data class FreeBookDetail(
   val book: FreeBook,
   val chapters: List<FreeBookChapter>,
   val description: String? = null,
-  val explicit: Boolean = false,
 ) {
 
   val duration: Duration = chapters.fold(Duration.ZERO) { sum, chapter -> sum + chapter.duration }

@@ -290,7 +290,6 @@
         <item quantity="many">%d epizod</item>
         <item quantity="other">%d epizod</item>
     </plurals>
-    <string name="free_books.series.explicit">Explicitní</string>
     <string name="free_books.series.podcast">Podcast zdarma. Epizody mohou obsahovat reklamy.</string>
     <string name="free_books.series.search.empty">Pro „%s“ se nenašly žádné audioseriály.</string>
     <string name="free_books.series.subtitle">Rozhlasové hry a příběhy na pokračování</string>

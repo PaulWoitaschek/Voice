@@ -449,21 +449,6 @@ class FreeBooksViewModelTest {
   }
 
   @Test
-  fun `the sheet, a feed with the mark explicit, explicit is next to the number of episodes`() =
-    runTest {
-      coEvery { seriesCatalog.detail(wolf) } returns wolfDetail.copy(explicit = true)
-      val viewModel = viewModel()
-
-      states(viewModel) {
-        val _ = awaitBooks()
-        viewModel.onBookClick("wolf-359")
-        val state = awaitState { it.sheet?.detail is FreeBookSheetViewState.Detail.Loaded }
-        val detail = state.sheet?.detail as FreeBookSheetViewState.Detail.Loaded
-        assertEquals(expected = true, actual = detail.explicit)
-      }
-    }
-
-  @Test
   fun `the sheet of a series, tap play on the cover, episode 1 plays`() = runTest {
     val viewModel = viewModel()
 

@@ -242,7 +242,6 @@
     <plurals name="free_books.series.episodes">
         <item quantity="other">全%d話</item>
     </plurals>
-    <string name="free_books.series.explicit">成人向け</string>
     <string name="free_books.series.podcast">無料のポッドキャストです。広告が入ることがあります。</string>
     <string name="free_books.series.search.empty">「%s」に一致する音声シリーズは見つかりませんでした。</string>
     <string name="free_books.series.subtitle">オーディオドラマや物語を一話ずつ</string>

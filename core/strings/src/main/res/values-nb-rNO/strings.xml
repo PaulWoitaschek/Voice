@@ -258,7 +258,6 @@
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episoder</item>
     </plurals>
-    <string name="free_books.series.explicit">Eksplisitt</string>
     <string name="free_books.series.podcast">En gratis podkast. Episodene kan inneholde reklame.</string>
     <string name="free_books.series.search.empty">Fant ingen lydserier for «%s».</string>
     <string name="free_books.series.subtitle">Hørespill og fortellinger, episode for episode</string>

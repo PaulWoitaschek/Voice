@@ -242,7 +242,6 @@
     <plurals name="free_books.series.episodes">
         <item quantity="other">%d 集</item>
     </plurals>
-    <string name="free_books.series.explicit">成人內容</string>
     <string name="free_books.series.podcast">免費 Podcast。各集可能含有廣告。</string>
     <string name="free_books.series.search.empty">找不到與「%s」相關的有聲系列。</string>
     <string name="free_books.series.subtitle">廣播劇和故事，一集接一集</string>

@@ -10,10 +10,7 @@ internal class FeedEpisode(
   val duration: String? = "600",
 )
 
-internal fun feed(
-  vararg episodes: FeedEpisode,
-  explicit: String? = "no",
-): String {
+internal fun feed(vararg episodes: FeedEpisode): String {
   val items =
     episodes.joinToString("\n") { episode ->
       listOfNotNull(
@@ -36,7 +33,6 @@ internal fun feed(
     <description><![CDATA[<p>Life aboard a space station.</p>]]></description>
     <image><url>https://host.test/cover.jpg</url><title>Wolf 359</title></image>
     <itunes:type>serial</itunes:type>
-    ${explicit?.let { "<itunes:explicit>$it</itunes:explicit>" }.orEmpty()}
     $items
   </channel>
 </rss>"""
