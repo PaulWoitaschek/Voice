@@ -671,6 +671,7 @@
     <string name="sleep_timer.dialog.shake_hint">音が小さくなっている間にスマートフォンを振るか、終了直後に再生すると、タイマーがもう一度始まります。</string>
     <string name="sleep_timer.dialog.title">スリープタイマー</string>
     <string name="sleep_timer.end_of_chapter">チャプターの終わり</string>
+    <string name="sleep_timer.pick_chapter">チャプターを選択</string>
     <string name="time.relative.last_night">昨夜</string>
     <string name="time.relative.this_afternoon">今日の午後</string>
     <string name="time.relative.this_evening">今夜</string>

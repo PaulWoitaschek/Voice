@@ -577,7 +577,7 @@ internal class VoicePlayerHistoryTest : VoicePlayerFixture() {
       setMediaItems(listOf(chapter))
       player.prepare()
       awaitReady()
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
       TestPlayerRunHelper.play(internalPlayer).untilPlayWhenReadyIs(false)
       shadowOf(Looper.getMainLooper()).idle()
@@ -603,7 +603,7 @@ internal class VoicePlayerHistoryTest : VoicePlayerFixture() {
     setMediaItems(listOf(chapter))
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     playFromOutside(ListeningEvent.Source.Headset)
     TestPlayerRunHelper.runUntilPlayWhenReady(internalPlayer, false)

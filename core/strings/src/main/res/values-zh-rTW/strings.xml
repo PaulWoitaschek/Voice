@@ -671,6 +671,7 @@
     <string name="sleep_timer.dialog.shake_hint">聲音漸弱時搖一搖手機，或在暫停後馬上按下播放，就能重新開始計時。</string>
     <string name="sleep_timer.dialog.title">睡眠定時器</string>
     <string name="sleep_timer.end_of_chapter">本章結束時</string>
+    <string name="sleep_timer.pick_chapter">選擇章節</string>
     <string name="time.relative.last_night">昨晚</string>
     <string name="time.relative.this_afternoon">今天下午</string>
     <string name="time.relative.this_evening">今天晚上</string>

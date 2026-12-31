@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Zamanlayıcıyı yeniden başlatmak için ses azalırken telefonunuzu sallayın ya da hemen ardından oynatmaya devam edin.</string>
     <string name="sleep_timer.dialog.title">Uyku zamanlayıcısı</string>
     <string name="sleep_timer.end_of_chapter">Bölüm sonu</string>
+    <string name="sleep_timer.pick_chapter">Bölüm seç</string>
     <string name="time.relative.last_night">Dün gece</string>
     <string name="time.relative.this_afternoon">Bugün öğleden sonra</string>
     <string name="time.relative.this_evening">Bu akşam</string>

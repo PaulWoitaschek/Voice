@@ -2,6 +2,7 @@ package voice.core.sleeptimer
 
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.StateFlow
+import voice.core.data.ChapterId
 
 interface SleepTimer {
   val state: StateFlow<SleepTimerState>
@@ -11,12 +12,14 @@ interface SleepTimer {
   fun disable()
 }
 
+data class ChapterTarget(val chapterId: ChapterId, val startMs: Long)
+
 sealed interface SleepTimerState {
 
   data object Disabled : SleepTimerState
 
   sealed interface Enabled : SleepTimerState {
-    data object WithEndOfChapter : Enabled
+    data class WithEndOfChapter(val chapter: ChapterTarget? = null) : Enabled
 
     @JvmInline value class WithDuration(val leftDuration: Duration) : Enabled
   }
@@ -34,5 +37,5 @@ sealed interface SleepTimerMode {
 
   data object TimedWithDefault : SleepTimerMode
 
-  object EndOfChapter : SleepTimerMode
+  data class EndOfChapter(val chapter: ChapterTarget? = null) : SleepTimerMode
 }

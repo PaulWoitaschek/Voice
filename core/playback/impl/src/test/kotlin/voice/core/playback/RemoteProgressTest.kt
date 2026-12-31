@@ -81,7 +81,7 @@ class RemoteProgressTest {
   @Test
   fun `a remote finish before first play turns off the selected book's chapter timer`() = runTest {
     current = book(current.chapters, current.id, positionInChapter = 943)
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     assertEquals(setOf(current.id), progress.apply(listOf(finish())))
 
@@ -92,10 +92,10 @@ class RemoteProgressTest {
   @Test
   fun `a remote finish keeps the chapter timer for another selected book`() = runTest {
     selection.selectPlaying(BookId("other"))
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     assertEquals(setOf(current.id), progress.apply(listOf(finish())))
-    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
   }
 
   @Test
@@ -109,20 +109,20 @@ class RemoteProgressTest {
   @Test
   fun `confirming an unchanged finish keeps the chapter timer`() = runTest {
     current = current.update { it.withProgress(ReadingProgress.Finished) }
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     assertEquals(setOf(current.id), progress.apply(listOf(finish())))
-    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
   }
 
   @Test
   fun `a book first played on another device starts at the local default speed`() = runTest {
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
     val jump = jumpToSecondChapter(20_000)
     assertEquals(setOf(current.id), progress.apply(listOf(jump)))
     assertEquals(80_000L, current.position)
     assertEquals(1.75F, current.content.playbackSpeed)
-    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
   }
 
   @Test
@@ -132,9 +132,9 @@ class RemoteProgressTest {
         val _ = current.update(secondArg<(BookContent) -> BookContent>())
         throw SQLiteFullException()
       }
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
     assertEquals(emptySet(), progress.apply(listOf(finish())))
-    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
     coVerify(exactly = 1) { repo.updateBooks(setOf(current.id), any()) }
   }
 
@@ -145,10 +145,10 @@ class RemoteProgressTest {
         current = current.update { it.copy(lastPlayedAt = playedAt + 1.seconds) }
         current = current.update(secondArg<(BookContent) -> BookContent>())
       }
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     assertEquals(emptySet(), progress.apply(listOf(finish())))
-    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
   }
 
   @Test

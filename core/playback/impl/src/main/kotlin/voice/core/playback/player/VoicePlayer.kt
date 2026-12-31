@@ -48,6 +48,7 @@ import voice.core.playback.needsDefaultSpeed
 import voice.core.playback.nextChapterTarget
 import voice.core.playback.playbackFacts
 import voice.core.playback.playstate.PositionUpdater
+import voice.core.playback.session.MediaId
 import voice.core.playback.session.MediaItemProvider
 import voice.core.playback.session.bookId
 import voice.core.playback.session.currentBookId
@@ -56,6 +57,7 @@ import voice.core.playback.session.positionInMediaItem
 import voice.core.playback.session.startForPlay
 import voice.core.playback.session.toMediaIdOrNull
 import voice.core.playback.stats.ListeningSessionRecorder
+import voice.core.sleeptimer.ChapterTarget
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerState
 
@@ -96,7 +98,7 @@ class VoicePlayer(
         reason: Int,
       ) {
         if (reason == DISCONTINUITY_REASON_AUTO_TRANSITION) {
-          pauseAndDisableSleepTimerIfEndOfChapter()
+          pauseAndDisableSleepTimerIfEndOfChapter(oldPosition.mediaItem)
         } else if (
           reason == DISCONTINUITY_REASON_SEEK &&
             !player.playWhenReady &&
@@ -110,12 +112,21 @@ class VoicePlayer(
 
       override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == STATE_ENDED) {
-          pauseAndDisableSleepTimerIfEndOfChapter()
+          pauseAndDisableSleepTimerIfEndOfChapter(player.currentMediaItem)
         }
       }
 
-      private fun pauseAndDisableSleepTimerIfEndOfChapter() {
-        if (sleepTimer.state.value !is SleepTimerState.Enabled.WithEndOfChapter) return
+      private fun pauseAndDisableSleepTimerIfEndOfChapter(endedItem: MediaItem?) {
+        val state = sleepTimer.state.value
+        if (state !is SleepTimerState.Enabled.WithEndOfChapter) return
+        val target = state.chapter
+        val endedMark = endedItem?.mediaId?.toMediaIdOrNull() as? MediaId.ChapterMark
+        if (target != null && !target.matches(endedMark)) {
+          // product: The timer only stops at its chapter. When the book ends past that chapter,
+          // the timer can never fire, so the end of the book turns it off.
+          if (player.playbackState == STATE_ENDED) sleepTimer.disable()
+          return
+        }
         sleepTimer.disable()
         player.pause()
         historyRecorder.recordSleepTimerEnded(rewind = null) { player.playbackPosition() }
@@ -632,6 +643,9 @@ private val autoRewindReasons =
   )
 
 private fun Boolean.onOff(): String = if (this) "on" else "off"
+
+private fun ChapterTarget.matches(mark: MediaId.ChapterMark?): Boolean =
+  mark != null && chapterId == mark.chapterId && startMs == mark.startMs
 
 private fun speedRange(speed: Float): String =
   when {

@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Schud je telefoon terwijl het geluid wegsterft, of hervat het afspelen direct daarna, om de timer opnieuw te starten.</string>
     <string name="sleep_timer.dialog.title">Slaaptimer</string>
     <string name="sleep_timer.end_of_chapter">Einde van hoofdstuk</string>
+    <string name="sleep_timer.pick_chapter">Kies een hoofdstuk</string>
     <string name="time.relative.last_night">Afgelopen nacht</string>
     <string name="time.relative.this_afternoon">Vanmiddag</string>
     <string name="time.relative.this_evening">Vanavond</string>

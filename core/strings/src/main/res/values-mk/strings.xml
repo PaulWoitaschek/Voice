@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Протресете го телефонот додека звукот стивнува или притиснете Пушти веднаш потоа за да го рестартирате тајмерот.</string>
     <string name="sleep_timer.dialog.title">Тајмер за спиење</string>
     <string name="sleep_timer.end_of_chapter">Крај на поглавје</string>
+    <string name="sleep_timer.pick_chapter">Избери поглавје</string>
     <string name="time.relative.last_night">Синоќа</string>
     <string name="time.relative.this_afternoon">Попладнево</string>
     <string name="time.relative.this_evening">Вечерва</string>

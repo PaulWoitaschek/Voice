@@ -350,7 +350,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
     scope.runTest {
       withPausedBook { app, book ->
         seekToChapterTwo()
-        sleepTimer.enable(SleepTimerMode.EndOfChapter)
+        sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
         app.markBook(book.id, BookCategory.FINISHED)
         awaitReady()
@@ -365,7 +365,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
     scope.runTest {
       withPausedBook { app, book ->
         activePlayback.detach()
-        sleepTimer.enable(SleepTimerMode.EndOfChapter)
+        sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
         app.markBook(book.id, BookCategory.FINISHED)
 
@@ -401,14 +401,14 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
     withPausedBook { _, _ ->
       seekToChapterTwo()
       currentBookStore.updateData { BookId("other") }
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter())
       val remote = currentBook.remoteJump().copy(progress = ReadingProgress.Finished)
 
       assertTrue(remoteProgress.apply(remote))
       awaitReady()
 
       player.shouldHavePosition(1, 59_999)
-      assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+      assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
     }
   }
 
@@ -416,7 +416,7 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
   fun `a remote finish moves to the end and restarts on play`() = scope.runTest {
     withPausedBook { _, _ ->
       seekToChapterTwo()
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter())
       val remote = currentBook.remoteJump().copy(progress = ReadingProgress.Finished)
       assertTrue(remoteProgress.apply(remote))
       assertEquals(BookCategory.FINISHED, currentBook.content.status)
@@ -437,13 +437,13 @@ internal class VoicePlayerBookStatusTest : VoicePlayerFixture() {
       seekToChapterTwo()
       val other = BookId("other")
       currentBookStore.updateData { other }
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
       app.markBook(book.id, BookCategory.FINISHED)
       runCurrent()
       shadowOf(Looper.getMainLooper()).idle()
 
-      assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+      assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
       assertEquals(other, currentBookStore.data.first())
       assertEquals(book.duration, currentBook.position)
       assertEquals(BookCategory.FINISHED, currentBook.content.status)

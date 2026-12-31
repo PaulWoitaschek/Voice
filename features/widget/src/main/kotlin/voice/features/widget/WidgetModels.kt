@@ -158,17 +158,32 @@ internal fun sleepTimerEnd(
       } else {
         SleepTimerEnd.After(state.leftDuration.roundUpToMinutes())
       }
-    SleepTimerState.Enabled.WithEndOfChapter ->
+    is SleepTimerState.Enabled.WithEndOfChapter ->
       if (playing && book != null) {
-        val leftInChapter =
-          (book.currentMark.endMs - book.positionInChapter).coerceAtLeast(0).milliseconds
-        SleepTimerEnd.At(
-          (now + leftInChapter / book.content.playbackSpeed.atSpeed()).roundToMinute(),
-        )
+        val left = chapterTimerLeft(state, book)
+        if (left != null && left > 0) {
+          SleepTimerEnd.At(
+            (now + left.milliseconds / book.content.playbackSpeed.atSpeed()).roundToMinute(),
+          )
+        } else {
+          SleepTimerEnd.EndOfChapter
+        }
       } else {
         SleepTimerEnd.EndOfChapter
       }
   }
+}
+
+private fun chapterTimerLeft(
+  state: SleepTimerState.Enabled.WithEndOfChapter,
+  book: Book,
+): Long? {
+  val target = state.chapter ?: return book.currentMark.endMs - book.positionInChapter
+  val chapterIndex = book.chapters.indexOfFirst { it.id == target.chapterId }
+  if (chapterIndex < 0) return null
+  val mark =
+    book.chapters[chapterIndex].chapterMarks.find { it.startMs == target.startMs } ?: return null
+  return book.chapters.take(chapterIndex).sumOf { it.duration } + mark.endMs - book.position
 }
 
 /**

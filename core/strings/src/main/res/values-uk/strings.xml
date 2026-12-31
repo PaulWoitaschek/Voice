@@ -788,6 +788,7 @@
     <string name="sleep_timer.dialog.shake_hint">Струсніть телефон, поки звук затихає, або одразу після цього продовжте відтворення, щоб запустити таймер знову.</string>
     <string name="sleep_timer.dialog.title">Таймер сну</string>
     <string name="sleep_timer.end_of_chapter">Кінець розділу</string>
+    <string name="sleep_timer.pick_chapter">Вибрати розділ</string>
     <string name="time.relative.last_night">Минулої ночі</string>
     <string name="time.relative.this_afternoon">Сьогодні вдень</string>
     <string name="time.relative.this_evening">Сьогодні ввечері</string>

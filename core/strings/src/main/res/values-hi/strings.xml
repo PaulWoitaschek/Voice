@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">टाइमर फिर से शुरू करने के लिए, आवाज़ धीमी होते समय अपना फ़ोन हिलाएँ या उसके तुरंत बाद फिर से चलाएँ।</string>
     <string name="sleep_timer.dialog.title">स्लीप-टाइमर</string>
     <string name="sleep_timer.end_of_chapter">अध्याय के अंत में</string>
+    <string name="sleep_timer.pick_chapter">अध्याय चुनें</string>
     <string name="time.relative.last_night">कल रात</string>
     <string name="time.relative.this_afternoon">आज दोपहर</string>
     <string name="time.relative.this_evening">आज शाम</string>

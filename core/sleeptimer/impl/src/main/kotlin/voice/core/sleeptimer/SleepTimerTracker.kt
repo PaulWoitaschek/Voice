@@ -13,7 +13,7 @@ internal class SleepTimerTracker(private val analytics: Analytics) {
         put(
           "mode",
           when (mode) {
-            SleepTimerMode.EndOfChapter -> "end_of_chapter"
+            is SleepTimerMode.EndOfChapter -> "end_of_chapter"
             SleepTimerMode.TimedWithDefault -> "timed_with_default"
             is SleepTimerMode.TimedWithDuration -> "timed_with_duration"
           },

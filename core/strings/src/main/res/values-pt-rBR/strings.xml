@@ -749,6 +749,7 @@
     <string name="sleep_timer.dialog.shake_hint">Agite o celular enquanto o som diminui, ou retome a reprodução logo em seguida, para reiniciar o desligamento automático.</string>
     <string name="sleep_timer.dialog.title">Desligamento automático</string>
     <string name="sleep_timer.end_of_chapter">Fim do capítulo</string>
+    <string name="sleep_timer.pick_chapter">Escolher um capítulo</string>
     <string name="time.relative.last_night">Ontem à noite</string>
     <string name="time.relative.this_afternoon">Hoje à tarde</string>
     <string name="time.relative.this_evening">Hoje à noite</string>

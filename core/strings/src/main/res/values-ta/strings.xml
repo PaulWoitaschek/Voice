@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">ஒலி மங்கும்போது உங்கள் போனை குலுக்கினால் அல்லது அதன் பிறகு உடனே மீண்டும் இயக்கினால், டைமர் மீண்டும் தொடங்கும்.</string>
     <string name="sleep_timer.dialog.title">ஸ்லீப் டைமர்</string>
     <string name="sleep_timer.end_of_chapter">அத்தியாயத்தின் முடிவு</string>
+    <string name="sleep_timer.pick_chapter">அத்தியாயத்தை தேர்ந்தெடு</string>
     <string name="time.relative.last_night">நேற்றிரவு</string>
     <string name="time.relative.this_afternoon">இன்று மதியம்</string>
     <string name="time.relative.this_evening">இன்று மாலை</string>

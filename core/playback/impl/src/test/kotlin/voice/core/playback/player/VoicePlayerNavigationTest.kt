@@ -36,6 +36,7 @@ import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.nextChapterTarget
 import voice.core.playback.previousChapterIndex
 import voice.core.playback.session.search.book
+import voice.core.sleeptimer.ChapterTarget
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerState
@@ -201,18 +202,18 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     player.seekBack()
     awaitSkip()
     assertEquals(20_000L - offsetMs, player.duration - player.currentPosition)
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     player.seekForward()
     awaitSkip()
     player.shouldHavePosition(1, 0)
     assertFalse(player.playWhenReady)
-    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
 
     player.play()
     TestPlayerRunHelper.advance(internalPlayer).untilPosition(1, 3_000)
     assertTrue(player.isPlaying)
-    assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+    assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
   }
 
   @Test
@@ -531,7 +532,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     player.seekTo(11, 5_000)
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     player.next()
     TestPlayerRunHelper.runUntilPendingCommandsAreFullyHandled(internalPlayer)
@@ -554,7 +555,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
       player.seekTo(11, 5_000)
       player.prepare()
       awaitReady()
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter())
       player.play()
 
       player.next()
@@ -622,7 +623,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     player.seekTo(1, 59_999 - remainingMs)
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     player.seekForward()
     player.shouldHavePosition(1, 59_999)
@@ -642,7 +643,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
       player.seekTo(1, 49_999)
       player.prepare()
       awaitReady()
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter())
       player.play()
 
       player.seekForward()
@@ -924,7 +925,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
 
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     TestPlayerRunHelper.play(internalPlayer).untilPlayWhenReadyIs(false)
 
@@ -944,7 +945,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
 
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     TestPlayerRunHelper.play(internalPlayer).untilPlayWhenReadyIs(false)
 
@@ -961,7 +962,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     player.seekTo(0, 9_000)
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     TestPlayerRunHelper.play(internalPlayer).untilPlayWhenReadyIs(false)
     shadowOf(Looper.getMainLooper()).idle()
@@ -980,7 +981,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
 
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     TestPlayerRunHelper.play(internalPlayer).untilPlayWhenReadyIs(false)
     shadowOf(Looper.getMainLooper()).idle()
@@ -997,17 +998,84 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
   }
 
   @Test
+  fun `an end of chapter sleep timer with a target waits for that chapter mark`() = scope.runTest {
+    val first =
+      chapter(
+        ChapterMark(startMs = 0, endMs = 1_000, name = null),
+        ChapterMark(startMs = 1_000, endMs = 2_000, name = null),
+      )
+    val second = chapter(ChapterMark(startMs = 0, endMs = 1_000, name = null))
+    setMediaItems(listOf(first, second))
+
+    player.prepare()
+    awaitReady()
+    sleepTimer.enable(
+      SleepTimerMode.EndOfChapter(ChapterTarget(chapterId = first.id, startMs = 1_000)),
+    )
+
+    TestPlayerRunHelper.play(internalPlayer).untilPlayWhenReadyIs(false)
+
+    player.shouldHavePosition(2, 0)
+    assertFalse(player.playWhenReady)
+    assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
+  }
+
+  @Test
+  fun `an end of chapter sleep timer with a target pauses at the end of the book`() =
+    scope.runTest {
+      val chapter = chapter(ChapterMark(startMs = 0, endMs = 2_000, name = null))
+      setMediaItems(listOf(chapter))
+
+      player.prepare()
+      awaitReady()
+      sleepTimer.enable(
+        SleepTimerMode.EndOfChapter(ChapterTarget(chapterId = chapter.id, startMs = 0)),
+      )
+
+      TestPlayerRunHelper.play(internalPlayer).untilPlayWhenReadyIs(false)
+      shadowOf(Looper.getMainLooper()).idle()
+
+      player.shouldHavePosition(0, player.duration)
+      assertFalse(player.playWhenReady)
+      assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
+    }
+
+  @Test
+  fun `an end of chapter sleep timer with a target turns off when the book ends past it`() =
+    scope.runTest {
+      val first =
+        chapter(
+          ChapterMark(startMs = 0, endMs = 1_000, name = null),
+          ChapterMark(startMs = 1_000, endMs = 2_000, name = null),
+        )
+      val second = chapter(ChapterMark(startMs = 0, endMs = 1_000, name = null))
+      setMediaItems(listOf(first, second))
+
+      player.prepare()
+      awaitReady()
+      player.seekTo(1, 0)
+      sleepTimer.enable(
+        SleepTimerMode.EndOfChapter(ChapterTarget(chapterId = first.id, startMs = 0)),
+      )
+
+      TestPlayerRunHelper.play(internalPlayer).untilState(Player.STATE_ENDED)
+      shadowOf(Looper.getMainLooper()).idle()
+
+      assertEquals(expected = SleepTimerState.Disabled, actual = sleepTimer.state.value)
+    }
+
+  @Test
   fun `paused, seeking to the last chapter turns off the chapter timer only at the end`() =
     scope.runTest {
       setMediaItems(twoChaptersOfAMinute())
       player.prepare()
       awaitReady()
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
       player.seekTo(1, 59_998)
       runCurrent()
       assertEquals(
-        expected = SleepTimerState.Enabled.WithEndOfChapter,
+        expected = SleepTimerState.Enabled.WithEndOfChapter(),
         actual = sleepTimer.state.value,
       )
 
@@ -1045,7 +1113,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     )
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     player.seekTo(1, 0)
     player.shouldHavePosition(1, 0)
@@ -1054,7 +1122,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     scope.advanceUntilIdle()
 
     assertEquals(
-      expected = SleepTimerState.Enabled.WithEndOfChapter,
+      expected = SleepTimerState.Enabled.WithEndOfChapter(),
       actual = sleepTimer.state.value,
     )
   }
@@ -1072,7 +1140,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     player.setSkipSilenceEnabled(true)
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     TestPlayerRunHelper.play(internalPlayer).untilPositionAtLeast(0, 3_000)
     assertTrue(internalPlayer.skipSilenceEnabled)
@@ -1119,7 +1187,7 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
       player.setSkipSilenceEnabled(true)
       player.prepare()
       awaitReady()
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
       TestPlayerRunHelper.play(internalPlayer).untilPositionAtLeast(0, 6_000)
       sleepTimer.disable()

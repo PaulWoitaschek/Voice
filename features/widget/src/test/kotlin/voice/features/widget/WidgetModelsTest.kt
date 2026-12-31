@@ -11,7 +11,9 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import voice.core.data.BookCategory
+import voice.core.data.ChapterId
 import voice.core.data.MarkData
+import voice.core.sleeptimer.ChapterTarget
 import voice.core.sleeptimer.SleepTimerState
 
 class WidgetModelsTest {
@@ -131,7 +133,7 @@ class WidgetModelsTest {
         speed = 2F,
       )
 
-    val end = sleepTimerEnd(SleepTimerState.Enabled.WithEndOfChapter, playing = true, book, now)
+    val end = sleepTimerEnd(SleepTimerState.Enabled.WithEndOfChapter(), playing = true, book, now)
 
     assertEquals(SleepTimerEnd.At(Instant.parse("2026-10-08T22:10:00Z")), end)
   }
@@ -142,11 +144,73 @@ class WidgetModelsTest {
 
     assertEquals(
       SleepTimerEnd.EndOfChapter,
-      sleepTimerEnd(SleepTimerState.Enabled.WithEndOfChapter, playing = false, book, now),
+      sleepTimerEnd(SleepTimerState.Enabled.WithEndOfChapter(), playing = false, book, now),
     )
     assertEquals(
       SleepTimerEnd.EndOfChapter,
-      sleepTimerEnd(SleepTimerState.Enabled.WithEndOfChapter, playing = true, book = null, now),
+      sleepTimerEnd(SleepTimerState.Enabled.WithEndOfChapter(), playing = true, book = null, now),
+    )
+  }
+
+  @Test
+  fun `a chapter target ends the timer at the end of that chapter, at the playback speed`() {
+    val first = chapter(duration = 30.minutes.inWholeMilliseconds)
+    val second = chapter(duration = 30.minutes.inWholeMilliseconds)
+    val book =
+      book(
+        chapters = listOf(first, second),
+        positionInChapter = 10.minutes.inWholeMilliseconds,
+        speed = 2F,
+      )
+    val target = ChapterTarget(second.id, 0)
+
+    val end =
+      sleepTimerEnd(
+        SleepTimerState.Enabled.WithEndOfChapter(target),
+        playing = true,
+        book = book,
+        now = now,
+      )
+
+    assertEquals(SleepTimerEnd.At(Instant.parse("2026-10-08T22:25:00Z")), end)
+  }
+
+  @Test
+  fun `a chapter target the book does not hold shows the generic end`() {
+    val book = book(chapters = listOf(chapter()))
+    val target = ChapterTarget(ChapterId("missing"), 0)
+
+    assertEquals(
+      SleepTimerEnd.EndOfChapter,
+      sleepTimerEnd(
+        SleepTimerState.Enabled.WithEndOfChapter(target),
+        playing = true,
+        book = book,
+        now = now,
+      ),
+    )
+  }
+
+  @Test
+  fun `a chapter target behind the position shows the generic end`() {
+    val first = chapter(duration = 30.minutes.inWholeMilliseconds)
+    val second = chapter(duration = 30.minutes.inWholeMilliseconds)
+    val book =
+      book(
+        chapters = listOf(first, second),
+        currentChapter = second.id,
+        positionInChapter = 10.minutes.inWholeMilliseconds,
+      )
+    val target = ChapterTarget(first.id, 0)
+
+    assertEquals(
+      SleepTimerEnd.EndOfChapter,
+      sleepTimerEnd(
+        SleepTimerState.Enabled.WithEndOfChapter(target),
+        playing = true,
+        book = book,
+        now = now,
+      ),
     )
   }
 

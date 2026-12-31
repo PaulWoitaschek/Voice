@@ -866,6 +866,7 @@
     <string name="sleep_timer.dialog.shake_hint">يكفي هزّ هاتفك أثناء خفوت الصوت، أو استئناف التشغيل فور انتهاء المؤقت، لإعادة بدء المؤقت.</string>
     <string name="sleep_timer.dialog.title">مؤقت النوم</string>
     <string name="sleep_timer.end_of_chapter">نهاية الفصل</string>
+    <string name="sleep_timer.pick_chapter">اختيار فصل</string>
     <string name="time.relative.last_night">الليلة الماضية</string>
     <string name="time.relative.this_afternoon">بعد ظهر اليوم</string>
     <string name="time.relative.this_evening">هذا المساء</string>

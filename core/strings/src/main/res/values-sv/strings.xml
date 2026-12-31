@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Skaka telefonen medan ljudet tonar ut, eller fortsätt uppspelningen direkt efteråt, för att starta om timern.</string>
     <string name="sleep_timer.dialog.title">Insomningstimer</string>
     <string name="sleep_timer.end_of_chapter">Vid kapitlets slut</string>
+    <string name="sleep_timer.pick_chapter">Välj kapitel</string>
     <string name="time.relative.last_night">I natt</string>
     <string name="time.relative.this_afternoon">I eftermiddag</string>
     <string name="time.relative.this_evening">I kväll</string>

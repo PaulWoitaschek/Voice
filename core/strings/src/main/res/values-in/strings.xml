@@ -671,6 +671,7 @@
     <string name="sleep_timer.dialog.shake_hint">Goyangkan ponsel Anda saat suara memudar, atau lanjutkan pemutaran segera setelahnya, untuk memulai ulang pengatur waktu.</string>
     <string name="sleep_timer.dialog.title">Pengatur waktu tidur</string>
     <string name="sleep_timer.end_of_chapter">Akhir bab</string>
+    <string name="sleep_timer.pick_chapter">Pilih bab</string>
     <string name="time.relative.last_night">Tadi malam</string>
     <string name="time.relative.this_afternoon">Siang ini</string>
     <string name="time.relative.this_evening">Malam ini</string>

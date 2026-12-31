@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 import kotlin.time.Duration
@@ -85,6 +86,7 @@ internal fun SleepTimerDialog(
   onDecrementSleepTime: () -> Unit,
   onAcceptSleepTime: (Duration) -> Unit,
   onAcceptSleepAtEndOfChapter: () -> Unit,
+  onPickSleepChapter: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   ModalBottomSheet(
@@ -194,14 +196,38 @@ internal fun SleepTimerDialog(
         }
       }
       Spacer(modifier = Modifier.height(12.dp))
-      FilledTonalButton(
-        modifier = Modifier.fillMaxWidth().height(56.dp),
-        onClick = onAcceptSleepAtEndOfChapter,
-        shapes = ButtonDefaults.shapes(),
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Icon(painter = painterResource(UiR.drawable.ic_bedtime), contentDescription = null)
-        Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
-        Text(text = stringResource(id = StringsR.string.sleep_timer_end_of_chapter))
+        FilledTonalButton(
+          modifier = Modifier.weight(1F).height(56.dp),
+          onClick = onAcceptSleepAtEndOfChapter,
+          shapes = ButtonDefaults.shapes(),
+        ) {
+          Icon(painter = painterResource(UiR.drawable.ic_bedtime), contentDescription = null)
+          Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+          Text(
+            modifier = Modifier.weight(1F),
+            text = stringResource(id = StringsR.string.sleep_timer_end_of_chapter),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
+        FilledTonalButton(
+          modifier = Modifier.weight(1F).height(56.dp),
+          onClick = onPickSleepChapter,
+          shapes = ButtonDefaults.shapes(),
+        ) {
+          Icon(painter = painterResource(UiR.drawable.ic_view_list), contentDescription = null)
+          Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
+          Text(
+            modifier = Modifier.weight(1F),
+            text = stringResource(id = StringsR.string.sleep_timer_pick_chapter),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+          )
+        }
       }
       Spacer(modifier = Modifier.height(16.dp))
       Text(

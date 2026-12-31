@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Κουνήστε το τηλέφωνό σας όσο ο ήχος χαμηλώνει ή συνεχίστε την αναπαραγωγή αμέσως μετά για να ξεκινήσει ξανά ο χρονοδιακόπτης.</string>
     <string name="sleep_timer.dialog.title">Χρονοδιακόπτης ύπνου</string>
     <string name="sleep_timer.end_of_chapter">Τέλος κεφαλαίου</string>
+    <string name="sleep_timer.pick_chapter">Επιλογή κεφαλαίου</string>
     <string name="time.relative.last_night">Χθες βράδυ</string>
     <string name="time.relative.this_afternoon">Σήμερα το απόγευμα</string>
     <string name="time.relative.this_evening">Απόψε</string>

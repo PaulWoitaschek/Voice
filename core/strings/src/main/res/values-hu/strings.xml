@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Rázza meg a telefont, amíg a hang elhalkul, vagy közvetlenül utána folytassa a lejátszást az időzítő újraindításához.</string>
     <string name="sleep_timer.dialog.title">Alvásidőzítő</string>
     <string name="sleep_timer.end_of_chapter">Fejezet vége</string>
+    <string name="sleep_timer.pick_chapter">Fejezet kiválasztása</string>
     <string name="time.relative.last_night">Tegnap este</string>
     <string name="time.relative.this_afternoon">Ma délután</string>
     <string name="time.relative.this_evening">Ma este</string>

@@ -100,5 +100,8 @@ internal sealed interface BookPlayDialogViewState {
     )
   }
 
+  data class SleepChapterDialog(val items: List<SelectChapterDialog.ItemViewState>) :
+    BookPlayDialogViewState
+
   @JvmInline value class SleepTimer(val viewState: SleepTimerViewState) : BookPlayDialogViewState
 }

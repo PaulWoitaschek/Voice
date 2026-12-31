@@ -749,6 +749,7 @@
     <string name="sleep_timer.dialog.shake_hint">Scutură telefonul în timp ce sunetul se stinge sau reia redarea imediat după aceea pentru a reporni temporizatorul.</string>
     <string name="sleep_timer.dialog.title">Oprire temporizată</string>
     <string name="sleep_timer.end_of_chapter">Sfârșitul capitolului</string>
+    <string name="sleep_timer.pick_chapter">Alege un capitol</string>
     <string name="time.relative.last_night">Aseară</string>
     <string name="time.relative.this_afternoon">Azi după-amiază</string>
     <string name="time.relative.this_evening">În seara asta</string>

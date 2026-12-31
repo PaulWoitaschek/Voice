@@ -62,6 +62,7 @@ import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.sleeptimer.ChapterTarget
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerMode.TimedWithDuration
@@ -114,7 +115,8 @@ class BookPlayViewModelTest {
                 SleepTimerState.Enabled.WithDuration(
                   runBlocking { sleepTimerDataStore.data.first() }.duration,
                 )
-              SleepTimerMode.EndOfChapter -> SleepTimerState.Enabled.WithEndOfChapter
+              is SleepTimerMode.EndOfChapter ->
+                SleepTimerState.Enabled.WithEndOfChapter(mode.chapter)
             }
         }
       every {
@@ -432,6 +434,46 @@ class BookPlayViewModelTest {
       }
       assertNull(viewModel.dialogState.value)
     }
+
+  @Test
+  fun `picking a chapter arms the sleep timer at the end of that chapter`() = scope.runTest {
+    viewModel.onPickSleepChapter()
+    runCurrent()
+
+    val dialog = assertIs<BookPlayDialogViewState.SleepChapterDialog>(viewModel.dialogState.value)
+    val item = dialog.items[2]
+
+    viewModel.onSleepChapterClick(item.start)
+    runCurrent()
+
+    verify(exactly = 1) {
+      sleepTimer.enable(
+        SleepTimerMode.EndOfChapter(
+          ChapterTarget(chapterId = item.start.chapterId, startMs = item.start.time),
+        ),
+      )
+    }
+    assertNull(viewModel.dialogState.value)
+  }
+
+  @Test
+  fun `dismissing the chapter picker returns to the sleep timer`() = scope.runTest {
+    viewModel.toggleSleepTimer()
+    runCurrent()
+
+    viewModel.onPickSleepChapter()
+    runCurrent()
+    assertIs<BookPlayDialogViewState.SleepChapterDialog>(viewModel.dialogState.value)
+
+    viewModel.dismissSleepChapterDialog()
+    runCurrent()
+
+    assertEquals(
+      expected = BookPlayDialogViewState.SleepTimer(SleepTimerViewState(5.minutes)),
+      actual = viewModel.dialogState.value,
+    )
+    verify(exactly = 0) { sleepTimer.enable(any()) }
+  }
 
   @Test
   fun `overlay prefers live controller position`() {

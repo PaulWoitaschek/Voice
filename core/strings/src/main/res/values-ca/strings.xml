@@ -749,6 +749,7 @@
     <string name="sleep_timer.dialog.shake_hint">Sacsegeu el telèfon mentre el so s\'esvaeix, o reprengueu la reproducció just després, per tornar a iniciar el temporitzador.</string>
     <string name="sleep_timer.dialog.title">Temporitzador de repòs</string>
     <string name="sleep_timer.end_of_chapter">Final del capítol</string>
+    <string name="sleep_timer.pick_chapter">Tria un capítol</string>
     <string name="time.relative.last_night">Ahir a la nit</string>
     <string name="time.relative.this_afternoon">Aquesta tarda</string>
     <string name="time.relative.this_evening">Aquest vespre</string>

@@ -788,6 +788,7 @@
     <string name="sleep_timer.dialog.shake_hint">Potrząśnij telefonem, gdy dźwięk cichnie, albo zaraz potem wznów odtwarzanie, aby ponownie uruchomić wyłącznik czasowy.</string>
     <string name="sleep_timer.dialog.title">Wyłącznik czasowy</string>
     <string name="sleep_timer.end_of_chapter">Koniec rozdziału</string>
+    <string name="sleep_timer.pick_chapter">Wybierz rozdział</string>
     <string name="time.relative.last_night">Zeszłej nocy</string>
     <string name="time.relative.this_afternoon">Dziś po południu</string>
     <string name="time.relative.this_evening">Dziś wieczorem</string>

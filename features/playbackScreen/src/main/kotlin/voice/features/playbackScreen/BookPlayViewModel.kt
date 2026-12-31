@@ -61,6 +61,7 @@ import voice.core.playback.misc.Decibel
 import voice.core.playback.overlay
 import voice.core.playback.playstate.PlayStateManager
 import voice.core.playback.withDefaultSpeed
+import voice.core.sleeptimer.ChapterTarget
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerMode.TimedWithDuration
@@ -330,8 +331,32 @@ class BookPlayViewModel(
 
   fun onAcceptSleepAtEndOfChapter() {
     updateSleepTimeViewState {
-      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter())
       null
+    }
+  }
+
+  fun onPickSleepChapter() {
+    scope.launch {
+      val book = currentBook() ?: return@launch
+      val chapterCount = book.chapters.sumOf { it.chapterMarks.count() }
+      dialogState.value = book.sleepChapterDialog(chapterCount)
+    }
+  }
+
+  fun onSleepChapterClick(start: PlaybackPosition) {
+    val dialog = dialogState.value as? BookPlayDialogViewState.SleepChapterDialog ?: return
+    if (dialog.items.none { it.start == start }) return
+    sleepTimer.enable(
+      SleepTimerMode.EndOfChapter(ChapterTarget(chapterId = start.chapterId, startMs = start.time)),
+    )
+    dialogState.value = null
+  }
+
+  fun dismissSleepChapterDialog() {
+    scope.launch {
+      val customSleepTime = sleepTimerPreferenceStore.data.first().duration
+      dialogState.value = BookPlayDialogViewState.SleepTimer(SleepTimerViewState(customSleepTime))
     }
   }
 
@@ -531,7 +556,9 @@ private val DEFAULT_SKIP_AMOUNT = 20.seconds
 
 private val MAX_VOLUME_GAIN = Decibel(9F)
 
-private fun Book.chapterDialog(chapterCount: Int): BookPlayDialogViewState.SelectChapterDialog {
+private fun Book.chapterItems(
+  chapterCount: Int,
+): List<BookPlayDialogViewState.SelectChapterDialog.ItemViewState> {
   val items = buildList {
     var offset = 0L
     chapters.forEach { chapter ->
@@ -549,8 +576,16 @@ private fun Book.chapterDialog(chapterCount: Int): BookPlayDialogViewState.Selec
       offset += chapter.duration
     }
   }
-  return BookPlayDialogViewState.SelectChapterDialog(items)
+  return items
 }
+
+private fun Book.chapterDialog(chapterCount: Int): BookPlayDialogViewState.SelectChapterDialog =
+  BookPlayDialogViewState.SelectChapterDialog(chapterItems(chapterCount))
+
+private fun Book.sleepChapterDialog(
+  chapterCount: Int,
+): BookPlayDialogViewState.SleepChapterDialog =
+  BookPlayDialogViewState.SleepChapterDialog(chapterItems(chapterCount))
 
 private fun Book.chapterSegments(): List<Float> {
   if (duration <= 0L) return emptyList()
@@ -564,6 +599,6 @@ private fun SleepTimerState.toViewState(): BookPlayViewState.SleepTimerViewState
     SleepTimerState.Disabled -> BookPlayViewState.SleepTimerViewState.Disabled
     is SleepTimerState.Enabled.WithDuration ->
       BookPlayViewState.SleepTimerViewState.Enabled.WithDuration(this.leftDuration)
-    SleepTimerState.Enabled.WithEndOfChapter ->
+    is SleepTimerState.Enabled.WithEndOfChapter ->
       BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter
   }

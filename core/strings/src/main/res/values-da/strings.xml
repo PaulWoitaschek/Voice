@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Ryst telefonen, mens lyden toner ud, eller genoptag afspilningen lige efter for at starte timeren igen.</string>
     <string name="sleep_timer.dialog.title">Sleep-timer</string>
     <string name="sleep_timer.end_of_chapter">Kapitlets slutning</string>
+    <string name="sleep_timer.pick_chapter">Vælg kapitel</string>
     <string name="time.relative.last_night">I nat</string>
     <string name="time.relative.this_afternoon">I eftermiddag</string>
     <string name="time.relative.this_evening">I aften</string>

@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Rist telefonen mens lyden tones ut, eller fortsett avspillingen rett etterpå, for å starte tidsuret på nytt.</string>
     <string name="sleep_timer.dialog.title">Innsovningstidsur</string>
     <string name="sleep_timer.end_of_chapter">Kapittelslutt</string>
+    <string name="sleep_timer.pick_chapter">Velg kapittel</string>
     <string name="time.relative.last_night">I natt</string>
     <string name="time.relative.this_afternoon">I ettermiddag</string>
     <string name="time.relative.this_evening">I kveld</string>

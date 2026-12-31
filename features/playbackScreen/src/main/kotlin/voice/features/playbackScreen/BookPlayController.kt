@@ -128,11 +128,22 @@ fun BookPlayScreen(bookId: BookId) {
       }
       is BookPlayDialogViewState.SelectChapterDialog -> {
         ChapterSheet(
-          dialogState = dialogState,
+          items = dialogState.items,
+          title = stringResource(StringsR.string.playback_chapters_title),
           currentChapterNumber = viewState.chapterNumber,
           playing = viewState.playing,
           onChapterClick = viewModel::onChapterClick,
           onDismiss = viewModel::dismissDialog,
+        )
+      }
+      is BookPlayDialogViewState.SleepChapterDialog -> {
+        ChapterSheet(
+          items = dialogState.items,
+          title = stringResource(StringsR.string.playback_chapters_title),
+          currentChapterNumber = viewState.chapterNumber,
+          playing = viewState.playing,
+          onChapterClick = viewModel::onSleepChapterClick,
+          onDismiss = viewModel::dismissSleepChapterDialog,
         )
       }
       is BookPlayDialogViewState.SleepTimer -> {
@@ -143,6 +154,7 @@ fun BookPlayScreen(bookId: BookId) {
           onDecrementSleepTime = viewModel::decrementSleepTime,
           onAcceptSleepTime = viewModel::onAcceptSleepTime,
           onAcceptSleepAtEndOfChapter = viewModel::onAcceptSleepAtEndOfChapter,
+          onPickSleepChapter = viewModel::onPickSleepChapter,
         )
       }
     }

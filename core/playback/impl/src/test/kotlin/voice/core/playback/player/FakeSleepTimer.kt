@@ -17,7 +17,7 @@ class FakeSleepTimer : SleepTimer {
       when (mode) {
         is SleepTimerMode.TimedWithDuration -> SleepTimerState.Enabled.WithDuration(mode.duration)
         SleepTimerMode.TimedWithDefault -> error("TimedWithDefault is not used in these tests")
-        SleepTimerMode.EndOfChapter -> SleepTimerState.Enabled.WithEndOfChapter
+        is SleepTimerMode.EndOfChapter -> SleepTimerState.Enabled.WithEndOfChapter(mode.chapter)
       }
   }
 

@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Ravista puhelinta äänen hiljentyessä tai jatka toistoa heti sen jälkeen, niin ajastin käynnistyy uudelleen.</string>
     <string name="sleep_timer.dialog.title">Uniajastin</string>
     <string name="sleep_timer.end_of_chapter">Luvun loppu</string>
+    <string name="sleep_timer.pick_chapter">Valitse luku</string>
     <string name="time.relative.last_night">Viime yönä</string>
     <string name="time.relative.this_afternoon">Tänään iltapäivällä</string>
     <string name="time.relative.this_evening">Tänä iltana</string>

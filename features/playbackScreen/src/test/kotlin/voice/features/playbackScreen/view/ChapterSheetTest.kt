@@ -42,23 +42,22 @@ class ChapterSheetTest {
     compose.setContent {
       VoiceTheme {
         ChapterSheet(
-          dialogState =
-            SelectChapterDialog(
-              listOf(
-                SelectChapterDialog.ItemViewState(
-                  start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 0),
-                  number = 1,
-                  name = "Arrival",
-                  time = "0:00",
-                ),
-                SelectChapterDialog.ItemViewState(
-                  start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 120000),
-                  number = 2,
-                  name = "Departure",
-                  time = "2:00",
-                ),
+          items =
+            listOf(
+              SelectChapterDialog.ItemViewState(
+                start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 0),
+                number = 1,
+                name = "Arrival",
+                time = "0:00",
+              ),
+              SelectChapterDialog.ItemViewState(
+                start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 120000),
+                number = 2,
+                name = "Departure",
+                time = "2:00",
               ),
             ),
+          title = "Chapters",
           currentChapterNumber = currentChapterNumber,
           playing = false,
           onChapterClick = {},
@@ -85,7 +84,8 @@ class ChapterSheetTest {
     compose.setContent {
       VoiceTheme {
         ChapterSheet(
-          dialogState = SelectChapterDialog(listOf(first, chapter)),
+          items = listOf(first, chapter),
+          title = "Chapters",
           currentChapterNumber = 1,
           playing = false,
           onChapterClick = { selected = it },
@@ -124,23 +124,22 @@ class ChapterSheetTest {
     compose.setContent {
       VoiceTheme {
         ChapterSheet(
-          dialogState =
-            SelectChapterDialog(
-              listOf(
-                SelectChapterDialog.ItemViewState(
-                  start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 0),
-                  number = 1,
-                  name = "Prologue",
-                  time = "0:00",
-                ),
-                SelectChapterDialog.ItemViewState(
-                  start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 120000),
-                  number = 2,
-                  name = name,
-                  time = "2:00",
-                ),
+          items =
+            listOf(
+              SelectChapterDialog.ItemViewState(
+                start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 0),
+                number = 1,
+                name = "Prologue",
+                time = "0:00",
+              ),
+              SelectChapterDialog.ItemViewState(
+                start = PlaybackPosition(BookId("book"), ChapterId("chapter"), 120000),
+                number = 2,
+                name = name,
+                time = "2:00",
               ),
             ),
+          title = "Chapters",
           currentChapterNumber = 1,
           playing = false,
           onChapterClick = {},

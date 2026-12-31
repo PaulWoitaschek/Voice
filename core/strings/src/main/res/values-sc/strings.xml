@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Iscùtzina su telèfonu in s\'ìnteri chi su sonu si nch\'est istudende, o sighi a ascurtare deretu a pustis, pro torrare a aviare su temporizadore.</string>
     <string name="sleep_timer.dialog.title">Temporizadore de suspensione</string>
     <string name="sleep_timer.end_of_chapter">Fine de capìtulu</string>
+    <string name="sleep_timer.pick_chapter">Issèbera unu capìtulu</string>
     <string name="time.relative.last_night">Eris a de note</string>
     <string name="time.relative.this_afternoon">Custu merie</string>
     <string name="time.relative.this_evening">Custu sero</string>

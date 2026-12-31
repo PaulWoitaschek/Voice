@@ -1262,6 +1262,8 @@
     <string name="sleep_timer.dialog.title">Sleep timer</string>
     <!-- Sleep timer option and playback status for stopping at the end of a chapter. -->
     <string name="sleep_timer.end_of_chapter">End of Chapter</string>
+    <!-- Sleep timer option that opens the chapter list, to stop at the end of a chosen chapter. -->
+    <string name="sleep_timer.pick_chapter">Pick chapter</string>
     <string name="time.relative.last_night">Last night</string>
     <string name="time.relative.this_afternoon">This afternoon</string>
     <string name="time.relative.this_evening">This evening</string>

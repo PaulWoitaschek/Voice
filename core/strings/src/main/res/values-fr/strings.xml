@@ -749,6 +749,7 @@
     <string name="sleep_timer.dialog.shake_hint">Secouez votre téléphone pendant que le son s\'estompe, ou reprenez la lecture juste après, pour relancer la minuterie.</string>
     <string name="sleep_timer.dialog.title">Minuterie de mise en veille</string>
     <string name="sleep_timer.end_of_chapter">Fin du chapitre</string>
+    <string name="sleep_timer.pick_chapter">Choisir un chapitre</string>
     <string name="time.relative.last_night">Hier soir</string>
     <string name="time.relative.this_afternoon">Cet après-midi</string>
     <string name="time.relative.this_evening">Ce soir</string>

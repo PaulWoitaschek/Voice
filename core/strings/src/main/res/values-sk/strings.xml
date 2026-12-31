@@ -788,6 +788,7 @@
     <string name="sleep_timer.dialog.shake_hint">Zatraste telefónom, keď zvuk slabne, alebo hneď potom obnovte prehrávanie, a časovač sa znova spustí.</string>
     <string name="sleep_timer.dialog.title">Časovač spánku</string>
     <string name="sleep_timer.end_of_chapter">Koniec kapitoly</string>
+    <string name="sleep_timer.pick_chapter">Vybrať kapitolu</string>
     <string name="time.relative.last_night">Včera v noci</string>
     <string name="time.relative.this_afternoon">Dnes popoludní</string>
     <string name="time.relative.this_evening">Dnes večer</string>

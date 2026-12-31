@@ -103,7 +103,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     setMediaItems(oneChapter(), bookId = id, positionInChapter = 5_000)
     player.prepare()
     awaitReady()
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
     withAppController { app ->
       val file = currentBook.chapters.single()
       player.play()
@@ -119,7 +119,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       assertTrue(player.isPlaying)
       assertEquals(before, internalPlayer.currentPosition)
       player.shouldHavePosition(1, before - 4_000)
-      assertEquals(SleepTimerState.Enabled.WithEndOfChapter, sleepTimer.state.value)
+      assertEquals(SleepTimerState.Enabled.WithEndOfChapter(), sleepTimer.state.value)
     }
   }
 

@@ -749,6 +749,7 @@
     <string name="sleep_timer.dialog.shake_hint">Scuoti il telefono mentre il suono si affievolisce, o riprendi la riproduzione subito dopo, per far ripartire il timer.</string>
     <string name="sleep_timer.dialog.title">Timer sospensione</string>
     <string name="sleep_timer.end_of_chapter">Fine del capitolo</string>
+    <string name="sleep_timer.pick_chapter">Scegli un capitolo</string>
     <string name="time.relative.last_night">Ieri sera</string>
     <string name="time.relative.this_afternoon">Oggi pomeriggio</string>
     <string name="time.relative.this_evening">Stasera</string>

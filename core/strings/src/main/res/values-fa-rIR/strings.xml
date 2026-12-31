@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">وقتی صدا کم می‌شود گوشی را تکان دهید، یا بلافاصله بعد از آن پخش را ادامه دهید تا تایمر دوباره شروع شود.</string>
     <string name="sleep_timer.dialog.title">تایمر خواب</string>
     <string name="sleep_timer.end_of_chapter">پایان فصل</string>
+    <string name="sleep_timer.pick_chapter">انتخاب فصل</string>
     <string name="time.relative.last_night">دیشب</string>
     <string name="time.relative.this_afternoon">امروز بعدازظهر</string>
     <string name="time.relative.this_evening">امشب</string>

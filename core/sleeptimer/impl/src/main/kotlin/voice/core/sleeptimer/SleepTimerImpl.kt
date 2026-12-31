@@ -69,7 +69,8 @@ internal constructor(
           val preference = sleepTimerPreferenceStore.data.first()
           startCountdown(preference.autoSleepDuration ?: preference.duration)
         }
-        SleepTimerMode.EndOfChapter -> state.value = SleepTimerState.Enabled.WithEndOfChapter
+        is SleepTimerMode.EndOfChapter ->
+          state.value = SleepTimerState.Enabled.WithEndOfChapter(mode.chapter)
       }
     }
   }

@@ -710,6 +710,7 @@
     <string name="sleep_timer.dialog.shake_hint">Raputa telefoni, kui heli vaibub, või jätka esitamist kohe pärast seda, et taimer uuesti käivitada.</string>
     <string name="sleep_timer.dialog.title">Unetaimer</string>
     <string name="sleep_timer.end_of_chapter">Peatüki lõpp</string>
+    <string name="sleep_timer.pick_chapter">Vali peatükk</string>
     <string name="time.relative.last_night">Möödunud öösel</string>
     <string name="time.relative.this_afternoon">Täna pärastlõunal</string>
     <string name="time.relative.this_evening">Täna õhtul</string>

@@ -749,6 +749,7 @@
     <string name="sleep_timer.dialog.shake_hint">נערו את הטלפון בזמן שהצליל דועך, או המשיכו את ההשמעה מיד אחר כך, כדי להפעיל את הטיימר מחדש.</string>
     <string name="sleep_timer.dialog.title">טיימר-שינה</string>
     <string name="sleep_timer.end_of_chapter">סוף פרק</string>
+    <string name="sleep_timer.pick_chapter">בחירת פרק</string>
     <string name="time.relative.last_night">אתמול בלילה</string>
     <string name="time.relative.this_afternoon">היום אחר הצהריים</string>
     <string name="time.relative.this_evening">הערב</string>

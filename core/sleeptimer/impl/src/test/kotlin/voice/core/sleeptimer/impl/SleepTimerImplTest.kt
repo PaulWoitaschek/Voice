@@ -25,10 +25,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import voice.core.common.DispatcherProvider
 import voice.core.data.BookId
+import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
 import voice.core.playback.ListeningTime
 import voice.core.playback.PlayerController
 import voice.core.playback.playstate.PlayStateManager
+import voice.core.sleeptimer.ChapterTarget
 import voice.core.sleeptimer.FadeOutStore
 import voice.core.sleeptimer.RestartTrigger
 import voice.core.sleeptimer.ShakeDetector
@@ -201,11 +203,24 @@ class SleepTimerImplTest {
 
   @Test
   fun `enable with EndOfChapter sets state`() = testScope.runTest {
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
 
     advanceTimeBy(1)
     assertEquals(
-      expected = SleepTimerState.Enabled.WithEndOfChapter,
+      expected = SleepTimerState.Enabled.WithEndOfChapter(),
+      actual = sleepTimer.state.value,
+    )
+  }
+
+  @Test
+  fun `enable with EndOfChapter keeps the chapter target`() = testScope.runTest {
+    val target = ChapterTarget(ChapterId("chapter-3"), 240_000)
+
+    sleepTimer.enable(SleepTimerMode.EndOfChapter(target))
+
+    advanceTimeBy(1)
+    assertEquals(
+      expected = SleepTimerState.Enabled.WithEndOfChapter(target),
       actual = sleepTimer.state.value,
     )
   }
@@ -236,7 +251,7 @@ class SleepTimerImplTest {
 
   @Test
   fun `turning the timer on goes into the history`() = testScope.runTest {
-    sleepTimer.enable(SleepTimerMode.EndOfChapter)
+    sleepTimer.enable(SleepTimerMode.EndOfChapter())
     sleepTimer.enable(SleepTimerMode.TimedWithDefault)
 
     verify {
