@@ -266,7 +266,7 @@ private fun BookGrid(
   contentPadding: PaddingValues,
   onBookClick: (String) -> Unit,
   modifier: Modifier = Modifier,
-  header: LazyGridScope.() -> Unit = {},
+  header: LazyGridScope.() -> Unit,
 ) {
   LazyVerticalGrid(
     columns = GridCells.Adaptive(minSize = 128.dp),

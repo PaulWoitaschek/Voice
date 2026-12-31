@@ -223,6 +223,7 @@ private fun CatalogHeader(
         )
         if (language != null) LanguageChip(language = language, onClick = onLanguageClick)
       }
+      FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.fillMaxWidth())
     } else {
       Row(
         modifier = Modifier.padding(vertical = 4.dp),
@@ -234,9 +235,6 @@ private fun CatalogHeader(
           LanguageChip(language = language, onClick = onLanguageClick)
         }
       }
-    }
-    if (withSources) {
-      FreeBooksSearchField(query = query, onSearch = onSearch, modifier = Modifier.fillMaxWidth())
     }
   }
 }
