@@ -521,10 +521,10 @@
     <string name="rss.preview">Pratinjau</string>
     <string name="rss.season">Musim %d</string>
     <string name="rss.unavailable">Feed tidak dapat dimuat.</string>
-    <string name="rss.refresh">Muat ulang feed</string>
+    <string name="rss.refresh">Perbarui feed</string>
     <string name="rss.changes">Bab baru: %1$d · Musim baru: %2$d · Cerita lain: %3$d</string>
     <string name="rss.save_failed">Pilihan Anda tidak dapat disimpan.</string>
-    <string name="rss.refresh.failed">Feed tidak dapat dimuat ulang.</string>
+    <string name="rss.refresh.failed">Feed tidak dapat diperbarui.</string>
     <string name="rss.replace.link">Ganti tautan feed</string>
     <string name="rss.source">Feed RSS</string>
     <string name="rss.search">Cari di feed ini</string>
@@ -546,7 +546,7 @@
     <string name="rss.follow_series">Sertakan episode dan musim baru</string>
     <string name="rss.follow_season">Sertakan episode baru di musim ini</string>
     <string name="rss.inherited">Untuk mengubahnya, pilih “Seluruh serial”.</string>
-    <string name="rss.manual">Hanya saat Anda memuat ulang feed.</string>
+    <string name="rss.manual">Hanya saat Anda memperbarui feed.</string>
     <string name="rss.more_from">Lainnya dari %s</string>
     <string name="rss.add_chapters">Tambah bab</string>
     <string name="rss.added">Sudah ditambahkan ke pustaka Anda</string>
