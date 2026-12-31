@@ -109,7 +109,7 @@ class RssLibrary(
         return listOf(it)
       }
     } else if (previous?.rss == null || previous.feedUrl != feed.url) return emptyList()
-    val stored = previous ?: snapshot(id, feed, null)
+    val stored = previous ?: snapshot(id, feed, null, emptySet())
     val rss = stored.rss ?: return emptyList()
     val episodes = rss.displayEpisodes().ifEmpty { feed.episodes }
     if (episodes.size != feed.episodes.size || previous != null && episodes != feed.episodes)
@@ -158,12 +158,12 @@ class RssLibrary(
 
   private suspend fun update(id: String, feed: RssFeed, before: StoredAudioSeries): RssChanges? {
     val old = before.rss ?: return null
-    val fresh = snapshot(id, feed, before)
+    val owned = ownedEpisodes(id)
+    val fresh = snapshot(id, feed, before, owned)
     val current = requireNotNull(fresh.rss)
     val incoming = current.episodes.mapTo(mutableSetOf()) { it.url }
     if (before.feedUrl != feed.url && incoming.none { it in old.urls }) return null
     // guard: another recording can reuse the number of a removed episode
-    val owned = ownedEpisodes(id)
     val missing = old.episodes.filter { it.url !in incoming && it.url in owned }
     val rss = current.copy(episodes = current.episodes + missing)
     val stored = fresh.copy(rss = rss)
@@ -177,23 +177,33 @@ class RssLibrary(
     return RssChanges(result.appended, result.created, available)
   }
 
-  private fun snapshot(id: String, feed: RssFeed, previous: StoredAudioSeries?): StoredAudioSeries {
+  private fun snapshot(
+    id: String,
+    feed: RssFeed,
+    previous: StoredAudioSeries?,
+    owned: Set<String>,
+  ): StoredAudioSeries {
     val urls = previous?.rss?.urls.orEmpty().toMutableMap()
-    val byUrl = urls.entries.associate { it.value to it.key }
+    val byUrl = urls.entries.associateTo(mutableMapOf()) { it.value to it.key }
     val guids = feed.episodes.guidByUrl()
-    val incoming = feed.episodes.mapTo(mutableSetOf()) { it.url }
-    val moved =
-      previous
-        ?.movedEpisodes(guids)
-        .orEmpty()
-        .entries
-        .filter { it.key.value !in incoming }
-        .associate { it.value.value to it.key.value }
+    val untagged =
+      feed.episodes.mapNotNullTo(mutableSetOf()) { if (it.guid == null) it.url else null }
+    val savedGuids = previous?.guidByUrl.orEmpty().toMutableMap()
+    val counts = savedGuids.values.groupingBy { it }.eachCount()
+    for (url in untagged) {
+      if (byUrl[url] !in owned && counts[savedGuids[url]] == 1) savedGuids.remove(url)
+    }
+    // order: a new episode can reuse the old address of a moved episode
+    for ((from, to) in previous?.movedEpisodes(guids).orEmpty()) {
+      if (from.value in untagged || to.value in byUrl) continue
+      byUrl[to.value] = byUrl.remove(from.value) ?: continue
+      savedGuids.remove(from.value)
+    }
     // guard: private URLs can change and subscriptions can share a media URL
     val chapters =
       feed.episodes.map { episode ->
         val url = episode.url
-        val key = byUrl[url] ?: byUrl[moved[url]] ?: "rss://$id/" + Uuid.random()
+        val key = byUrl[url] ?: "rss://$id/" + Uuid.random()
         urls[key] = url
         episode.copy(url = key, guid = null)
       }
@@ -201,7 +211,7 @@ class RssLibrary(
       feed.url,
       feed.coverUrl.orEmpty(),
       clock.now().toEpochMilliseconds(),
-      guidByUrl = (previous?.guidByUrl.orEmpty() - moved.values.toSet()) + guids,
+      guidByUrl = savedGuids + guids,
       rss =
         StoredRss(
           feed.title,
@@ -279,7 +289,7 @@ class RssLibrary(
         success = true
       } finally {
         if (!success) {
-          val restored = restoreSource(id, previous, stored)
+          val restored = restoreSource(id, previous, stored, owners.keys)
           store.updateData { if (restored == null) it - key else it + (key to restored) }
         }
       }
@@ -296,16 +306,19 @@ class RssLibrary(
     id: String,
     previous: StoredAudioSeries?,
     attempted: StoredAudioSeries,
+    owned: Set<String>,
   ): StoredAudioSeries? {
     val prior = previous?.rss ?: return previous
     val current = requireNotNull(attempted.rss)
-    val saved = ownedEpisodes(id)
-    val parts = current.episodes.filter { it.url in saved && it.url !in prior.urls }
-    if (parts.isEmpty()) return previous
-    val urls = parts.associate { it.url to current.urls.getValue(it.url) }
-    val guids = attempted.guidByUrl.filterKeys { it in urls.values }
+    val added = ownedEpisodes(id) - owned
+    if (added.isEmpty()) return previous
+    val parts = current.episodes.filter { it.url in added && it.url !in prior.urls }
+    val addedUrls = added.mapNotNullTo(mutableSetOf()) { current.urls[it] }
+    val urls =
+      current.urls.filter { (key, url) -> url in addedUrls || prior.urls[key] in addedUrls }
+    val guids = urls.values.mapNotNull { url -> attempted.guidByUrl[url]?.let { url to it } }
     return previous.copy(
-      guidByUrl = previous.guidByUrl + guids,
+      guidByUrl = (previous.guidByUrl - addedUrls) + guids,
       rss = prior.copy(urls = prior.urls + urls, episodes = prior.episodes + parts),
     )
   }
