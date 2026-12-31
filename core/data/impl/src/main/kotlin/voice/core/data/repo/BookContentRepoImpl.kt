@@ -3,6 +3,7 @@ package voice.core.data.repo
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
+import java.util.WeakHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import voice.core.data.BookContent
 import voice.core.data.BookId
+import voice.core.data.BookPosition
 import voice.core.data.isStreamed
 import voice.core.data.repo.internals.dao.BookContentDao
 
@@ -22,6 +24,9 @@ import voice.core.data.repo.internals.dao.BookContentDao
 public class BookContentRepoImpl(private val dao: BookContentDao) : BookContentRepo {
 
   private val cacheMutex = Mutex()
+
+  // guard: The screen drops expired undo actions without notifying the repository.
+  internal val pendingEpisodeBookmarks = WeakHashMap<DeletedBookmark, BookPosition>()
 
   // guard: File lengths can change while all fields of the book stay equal.
   private class Snapshot(val books: List<BookContent>)

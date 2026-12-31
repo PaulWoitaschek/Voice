@@ -35,6 +35,10 @@ public class FileChangeRepoImpl(
         db.bookContentDao().insertAll(listOf(updated))
         movePositions(current.id, remap)
       }
+      contentRepo.pendingEpisodeBookmarks.replaceAll { deleted, position ->
+        if (deleted.bookmark.bookId != current.id) position
+        else remap(position.chapterId, position.positionInChapter) ?: position
+      }
       chapterRepo.publish(files)
       contentRepo.publish(books, listOf(updated))
     }
