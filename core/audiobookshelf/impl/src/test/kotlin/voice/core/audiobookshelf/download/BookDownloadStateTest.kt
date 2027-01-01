@@ -44,6 +44,16 @@ class BookDownloadStateTest {
   }
 
   @Test
+  fun `a series stays available offline when another series downloaded all its episodes`() {
+    val files = mapOf(guest.id.value to sharedDownload)
+
+    assertEquals(
+      BookDownloadState.Downloaded(bytes = 100, onlyFromOtherSeries = true),
+      bookDownloadState(forest, listOf(guest), files, waitingFor = null),
+    )
+  }
+
+  @Test
   fun `a running catalog download counts the shared episode in its progress`() {
     val files =
       mapOf(

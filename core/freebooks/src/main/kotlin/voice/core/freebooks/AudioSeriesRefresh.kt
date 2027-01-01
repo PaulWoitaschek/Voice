@@ -135,7 +135,8 @@ class AudioSeriesRefresh(
       if (newFiles.isNotEmpty()) {
         val download = downloads.states.first()[bookId]
         continueDownload =
-          download is BookDownloadState.Downloaded || download is BookDownloadState.Downloading
+          download is BookDownloadState.Downloading ||
+            (download is BookDownloadState.Downloaded && !download.onlyFromOtherSeries)
       }
       return fileChanges.replace(book.content, newFiles, moved::episodePosition) { content ->
         content.withEpisodes(retained, updated, added.keys.firstOrNull())

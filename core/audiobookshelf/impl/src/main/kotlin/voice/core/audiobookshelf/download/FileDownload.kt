@@ -31,10 +31,14 @@ internal fun bookDownloadState(
     chapter to files[chapter.id.value]?.takeUnless { it.state == Download.STATE_REMOVING }
   }
   if (tracked.all { it.second == null }) return null
-  if (bookId.isCatalogSeries && tracked.none { it.second?.bookId == bookId }) return null
+  val onlyFromOtherSeries = bookId.isCatalogSeries && tracked.none { it.second?.bookId == bookId }
   if (tracked.all { it.second?.state == Download.STATE_COMPLETED }) {
-    return BookDownloadState.Downloaded(bytes = tracked.sumOf { it.second!!.bytesDownloaded })
+    return BookDownloadState.Downloaded(
+      bytes = tracked.sumOf { it.second!!.bytesDownloaded },
+      onlyFromOtherSeries = onlyFromOtherSeries,
+    )
   }
+  if (onlyFromOtherSeries) return null
   // product: the other files go on after one failed, the book only failed once they are done
   val active = tracked.any { (_, file) -> file != null && file.state.isActive() }
   if (!active && tracked.any { it.second?.state == Download.STATE_FAILED })
