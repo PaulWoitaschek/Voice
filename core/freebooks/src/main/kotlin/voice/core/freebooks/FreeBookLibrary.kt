@@ -159,7 +159,7 @@ class FreeBookLibrary(
       return id
     }
     val previous = seriesStore.data.first()[series.identifier]
-    val moved = previous?.movedEpisodes(guids).orEmpty()
+    val moved = previous?.movedEpisodes(guids, removed.chapters.toSet()).orEmpty()
     val oldIds = removed.chapters.associateBy { moved[it] ?: it }
     val chapters =
       detail.chapters.map { episode ->

@@ -250,9 +250,10 @@ internal constructor(
     remove(setOf(bookId))
   }
 
-  override suspend fun isDownloaded(chapterId: ChapterId): Boolean {
+  override suspend fun isDownloaded(chapterId: ChapterId, includePartial: Boolean): Boolean {
     initialized.first { it }
-    return files.value[chapterId.value]?.state == Download.STATE_COMPLETED
+    val file = files.value[chapterId.value] ?: return false
+    return includePartial || file.state == Download.STATE_COMPLETED
   }
 
   private suspend fun remove(bookIds: Set<BookId>) {
