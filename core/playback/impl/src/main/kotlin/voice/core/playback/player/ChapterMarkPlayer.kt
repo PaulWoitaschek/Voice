@@ -149,6 +149,26 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
       }
     }
     if (!changed) return
+    updateDurations(mediaItems)
+  }
+
+  internal fun prepareEpisodeJump(index: Int, time: Long): Long {
+    val playlist = playlist ?: return time
+    val mark = playlist.marks.getOrNull(index) ?: return time
+    val timeline = player.currentTimeline
+    if (timeline.windowCount != playlist.files.size) return minOf(time, mark.endMs)
+    val window = timeline.getWindow(playlist.fileIndexOf(index), Timeline.Window())
+    if (!window.isPlaceholder && window.durationMs != C.TIME_UNSET) return minOf(time, mark.endMs)
+    if (time >= mark.endMs) {
+      // guard: Play at the end of the last mark restarts the book before the episode loads.
+      val items = markItems.map { it.mediaItem }.toMutableList()
+      items[index] = items[index].withMark(mark.copy(endMs = time + 1))
+      updateDurations(items)
+    }
+    return time
+  }
+
+  private fun updateDurations(mediaItems: List<MediaItem>) {
     val updated = applyChapterMarks(mediaItems) ?: return
     reportedItemIndex = updated.itemIndexFor(player.currentMediaItemIndex, player.contentPosition)
     registerBoundaryMessages(updated)

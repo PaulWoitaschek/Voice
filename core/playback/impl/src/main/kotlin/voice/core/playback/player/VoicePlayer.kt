@@ -327,6 +327,9 @@ class VoicePlayer(
     seekTo(currentMediaItemIndex, positionMs)
   }
 
+  internal fun prepareEpisodeJump(mediaItemIndex: Int, time: Long): Long =
+    player.prepareEpisodeJump(mediaItemIndex, time)
+
   override fun seekTo(
     mediaItemIndex: Int,
     positionMs: Long,
