@@ -3,6 +3,7 @@ package voice.core.freebooks
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import java.io.IOException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.days
@@ -59,7 +60,11 @@ class AudioSeriesRefresh(
       val cover = source?.coverUrl ?: stored?.coverUrl ?: return
       // order: count the attempt before the request, even if another player screen opens
       val series = StoredAudioSeries(url, cover, now, stored?.guidByUrl.orEmpty())
-      store.updateData { it + (identifier to series) }
+      try {
+        store.updateData { it + (identifier to series) }
+      } catch (_: IOException) {
+        return
+      }
       series
     }
     val feed = catalog.feed(series.feedUrl) ?: return

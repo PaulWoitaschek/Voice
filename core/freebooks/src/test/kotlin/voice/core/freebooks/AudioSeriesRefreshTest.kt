@@ -6,7 +6,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -112,7 +114,7 @@ class AudioSeriesRefreshTest {
     mockk<PlayerController>(relaxUnitFun = true) {
       every { livePlaybackStateFlow(any()) } returns live
     }
-  private val store = AudioSeriesStore(Store(emptyMap<String, StoredAudioSeries>()))
+  private val store = spyk(AudioSeriesStore(Store(emptyMap<String, StoredAudioSeries>())))
   private var now = Instant.fromEpochMilliseconds(1_000_000_000)
   private val clock =
     object : Clock {
@@ -246,6 +248,26 @@ class AudioSeriesRefreshTest {
 
     assertEquals(BookCategory.CURRENT, bookRepository.get(id)!!.category)
   }
+
+  @Test
+  fun `a series keeps its place and retries when Voice cannot save the feed check time`() =
+    runTest {
+      addSeries(episodes = 2)
+      listenTo(episode = 2, position = 90_000)
+      val before = contentRepo.get(id)
+      coEvery { store.updateData(any()) } throws IOException() andThenAnswer { callOriginal() }
+      server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
+
+      refresh.refresh(id)
+
+      assertEquals(1, server.requestCount)
+      assertEquals(before, contentRepo.get(id))
+
+      refresh.refresh(id)
+
+      assertEquals(2, server.requestCount)
+      assertEquals(3, contentRepo.get(id)!!.chapters.size)
+    }
 
   @Test
   fun `a series, the feed doesn't load, open the book, the book stays as it is, without a message`() =
