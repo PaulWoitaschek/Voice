@@ -82,7 +82,7 @@ internal fun StoredAudioSeries.movedEpisodes(
   val current = newGuids.entries.groupBy { it.value }
   return buildMap {
     for ((url, guid) in guidByUrl) {
-      if (previous[guid] != 1 || url in newGuids) continue
+      if (previous[guid] != 1 || (rss == null && url in newGuids)) continue
       val moved = current[guid]?.singleOrNull()?.key ?: continue
       if (moved !in guidByUrl) put(ChapterId(url), ChapterId(moved))
     }
