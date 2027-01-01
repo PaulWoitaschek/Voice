@@ -29,8 +29,8 @@ import voice.core.data.BookId
 import voice.core.data.BookPosition
 import voice.core.data.ChapterId
 import voice.core.data.ListeningEvent
-import voice.core.data.isAudioSeries
 import voice.core.data.isBigJump
+import voice.core.data.isCatalogSeries
 import voice.core.data.isStreamed
 import voice.core.data.markForPosition
 import voice.core.data.progressAt
@@ -432,7 +432,7 @@ class PlayerControllerImpl(
       val target = book.playbackItemForPosition(id, time) ?: return
       val savedJump = type == null || type == ListeningEvent.Type.BookmarkJump
       val offset =
-        if (savedJump && bookId.isAudioSeries && time > target.mark.endMs)
+        if (savedJump && bookId.isCatalogSeries && time >= target.mark.endMs)
           player.prepareEpisodeJump(target.index, time) - target.mark.startMs
         else target.positionInMediaItem(time)
       val destination = target.mark.startMs + offset

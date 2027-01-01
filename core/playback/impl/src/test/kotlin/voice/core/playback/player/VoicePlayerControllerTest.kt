@@ -555,8 +555,9 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     skipAcrossFiles(save = false)
 
   private fun skipAcrossFiles(save: Boolean) = scope.runTest {
-    holdLastFile = true
-    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 55_000)
+    val chapters = twoChaptersOfAMinute()
+    heldFile = chapters.last().id
+    setMediaItems(chapters, positionInChapter = 55_000)
     player.prepare()
     awaitReady()
     seekTimeStore.updateData { 10.seconds }
@@ -569,7 +570,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         }
       assertEquals(if (save) FileChangeResult.Saved else FileChangeResult.Rejected, result)
       RobolectricUtil.runMainLooperUntil { player.currentMediaItemIndex == 1 }
-      lastSource.setAllowPreparation(true)
+      heldSource.setAllowPreparation(true)
       awaitSkip()
       player.shouldHavePosition(1, 10_000)
     }

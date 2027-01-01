@@ -8,9 +8,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import voice.core.data.Book
+import voice.core.data.BookCategory
 import voice.core.data.BookContent
 import voice.core.data.BookId
 import voice.core.data.CustomMetadata
+import voice.core.data.isCatalogSeries
 import voice.core.data.isRemote
 import voice.core.logging.api.Logger
 
@@ -116,7 +118,15 @@ public class BookRepositoryImpl(
               Logger.w("A book misses one of its ${chapters.size} chapters")
               return null
             }
-            chapter
+            // guard: Play restarts at the last mark's end, one millisecond before the file ends.
+            if (
+              chapterId == currentChapter &&
+                positionInChapter > chapter.duration &&
+                status == BookCategory.CURRENT &&
+                id.isCatalogSeries
+            )
+              chapter.copy(duration = positionInChapter + 2)
+            else chapter
           },
         custom = custom,
       )

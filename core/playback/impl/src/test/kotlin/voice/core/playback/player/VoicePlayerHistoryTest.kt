@@ -23,11 +23,13 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.robolectric.Shadows.shadowOf
 import voice.core.data.BookId
+import voice.core.data.ChapterId
 import voice.core.data.ChapterMark
 import voice.core.data.ListeningEvent
 import voice.core.data.ListeningTally
@@ -39,6 +41,7 @@ import voice.core.playback.session.currentBookId
 import voice.core.playback.session.search.book
 import voice.core.sleeptimer.SleepTimer
 import voice.core.sleeptimer.SleepTimerMode
+import voice.core.sleeptimer.SleepTimerState
 
 internal class VoicePlayerHistoryTest : VoicePlayerFixture() {
 
@@ -265,85 +268,107 @@ internal class VoicePlayerHistoryTest : VoicePlayerFixture() {
 
   @Test
   fun `a bookmark past the feed duration resumes at the saved position`() =
-    jumpPastFeedDuration(
-      ListeningEvent.Type.BookmarkJump,
-      fileDuration = 700_000,
-      expected = 650_000,
-    )
+    jumpPastFeedDuration(ListeningEvent.Type.BookmarkJump)
 
   @Test
   fun `a history jump past the feed duration resumes at the saved position`() =
-    jumpPastFeedDuration(ListeningEvent.Type.Seek, fileDuration = 700_000, expected = 650_000)
+    jumpPastFeedDuration(ListeningEvent.Type.Seek)
+
+  private fun jumpPastFeedDuration(type: ListeningEvent.Type) = scope.runTest {
+    val first = prepareSeries(targetIndex = 0, fileDuration = 700_000, delayLoad = true)
+    val id = currentBook.id
+    val second = currentBook.currentChapter.id
+    withAppController { app ->
+      if (type == ListeningEvent.Type.BookmarkJump) app.jumpToBookmark(id, 650_000, first)
+      else app.jumpFromHistory(id, 650_000, first)
+      runControllerCommands()
+      internalPlayer.shouldHavePosition(0, 650_000)
+      heldSource.setAllowPreparation(true)
+      awaitPreparedSkip()
+      assertFalse(player.playWhenReady)
+      assertEquals(700_000, internalPlayer.duration)
+      internalPlayer.shouldHavePosition(0, 650_000)
+      player.shouldHavePosition(0, 650_000)
+      val jump = historyEvents.single()
+      assertEquals(type, jump.type)
+      assertEquals(second, jump.chapterId)
+      assertEquals(90_000, jump.time)
+      assertEquals(first, jump.toChapterId)
+      assertEquals(650_000, jump.toTime)
+      app.playBook(id)
+      runControllerCommands()
+      TestPlayerRunHelper.advance(internalPlayer).untilPositionAtLeast(0, 651_000)
+      assertEquals(0, internalPlayer.currentMediaItemIndex)
+    }
+  }
 
   @Test
-  fun `a history jump past the feed duration stops at the end of a shorter episode`() =
-    jumpPastFeedDuration(ListeningEvent.Type.Seek, fileDuration = 550_000, expected = 549_999)
+  fun `a history jump stops at the measured end of a shorter episode`() = scope.runTest {
+    val first = prepareSeries(targetIndex = 0, fileDuration = 550_000, delayLoad = false)
+    withAppController { app ->
+      app.jumpFromHistory(currentBook.id, 650_000, first)
+      awaitPreparedSkip()
+      player.shouldHavePosition(0, 549_999)
+      assertEquals(549_999, historyEvents.single().toTime)
+    }
+  }
+
+  @Test
+  fun `a shorter last episode saves its real end and clears the chapter timer when it loads`() =
+    scope.runTest {
+      val last = prepareSeries(targetIndex = 1, fileDuration = 550_000, delayLoad = true)
+      sleepTimer.enable(SleepTimerMode.EndOfChapter)
+      withAppController { app ->
+        app.jumpToBookmark(currentBook.id, 650_000, last)
+        runControllerCommands()
+        heldSource.setAllowPreparation(true)
+        awaitPreparedSkip()
+        player.shouldHavePosition(1, 549_999)
+        assertEquals(549_999, currentBook.positionInChapter)
+        assertEquals(SleepTimerState.Disabled, sleepTimer.state.value)
+      }
+    }
 
   @Test
   fun `play after a bookmark past the feed duration starts there while the last episode loads`() =
     scope.runTest {
-      val id = audioSeriesId("story")
-      val episodes =
-        twoChaptersOfAMinute().map { it.copy(duration = 600_000, markData = emptyList()) }
-      val last = episodes.last().id
-      holdLastFile = true
-      fileDurations[last] = 700_000
-      currentBookStore.updateData { id }
-      coEvery { repository.get(id) } answers { currentBook }
-      setMediaItems(episodes, positionInChapter = 90_000, bookId = id)
-      player.prepare()
-      awaitReady()
+      val last = prepareSeries(targetIndex = 1, fileDuration = 700_000, delayLoad = true)
       withAppController { app ->
-        app.jumpToBookmark(id, 650_000, last)
-        app.playSelected(id)
+        app.jumpToBookmark(currentBook.id, 650_000, last)
+        app.playSelected(currentBook.id)
         runControllerCommands()
         assertTrue(player.playWhenReady)
         internalPlayer.shouldHavePosition(1, 650_000)
-        lastSource.setAllowPreparation(true)
+        heldSource.setAllowPreparation(true)
         awaitPreparedSkip()
         TestPlayerRunHelper.advance(internalPlayer).untilPositionAtLeast(1, 651_000)
         assertEquals(650_000L, historyEvents.first().toTime)
       }
     }
 
-  private fun jumpPastFeedDuration(type: ListeningEvent.Type, fileDuration: Long, expected: Long) =
-    scope.runTest {
-      val id = audioSeriesId("story")
-      val episodes =
-        twoChaptersOfAMinute().map { it.copy(duration = 600_000, markData = emptyList()) }
-      val first = episodes.first().id
-      fileDurations[first] = fileDuration
-      currentBookStore.updateData { id }
-      coEvery { repository.get(id) } answers { currentBook }
-      setMediaItems(
-        episodes,
-        currentChapter = episodes.last(),
-        positionInChapter = 90_000,
-        bookId = id,
-      )
-      player.prepare()
-      awaitReady()
-      withAppController { app ->
-        if (type == ListeningEvent.Type.BookmarkJump) app.jumpToBookmark(id, 650_000, first)
-        else app.jumpFromHistory(id, 650_000, first)
-        awaitPreparedSkip()
-        assertFalse(player.playWhenReady)
-        internalPlayer.shouldHavePosition(0, expected)
-        player.shouldHavePosition(0, expected)
-        val jump = historyEvents.single()
-        assertEquals(type, jump.type)
-        assertEquals(episodes.last().id, jump.chapterId)
-        assertEquals(90_000, jump.time)
-        assertEquals(first, jump.toChapterId)
-        assertEquals(expected, jump.toTime)
-        if (expected == 650_000L) {
-          app.playBook(id)
-          runControllerCommands()
-          TestPlayerRunHelper.advance(internalPlayer).untilPositionAtLeast(0, 651_000)
-          assertEquals(0, internalPlayer.currentMediaItemIndex)
-        }
-      }
-    }
+  private suspend fun TestScope.prepareSeries(
+    targetIndex: Int,
+    fileDuration: Long,
+    delayLoad: Boolean,
+  ): ChapterId {
+    val id = audioSeriesId("story")
+    val episodes =
+      twoChaptersOfAMinute().map { it.copy(duration = 600_000, markData = emptyList()) }
+    val target = episodes[targetIndex].id
+    if (delayLoad) heldFile = target
+    fileDurations[target] = fileDuration
+    currentBookStore.updateData { id }
+    coEvery { repository.get(id) } answers { currentBook }
+    setMediaItems(
+      episodes,
+      currentChapter = episodes.single { it.id != target },
+      positionInChapter = 90_000,
+      bookId = id,
+    )
+    player.prepare()
+    awaitReady()
+    return target
+  }
 
   @Test
   fun `a history jump beyond a shorter file records its new end`() = scope.runTest {

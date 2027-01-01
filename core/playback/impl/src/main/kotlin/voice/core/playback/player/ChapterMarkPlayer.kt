@@ -12,6 +12,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import voice.core.data.isCatalogSeries
 import voice.core.data.toUri
 import voice.core.logging.api.Logger
 import voice.core.playback.di.PlaybackScope
@@ -38,6 +39,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
   private val boundaryMessages = mutableListOf<PlayerMessage>()
 
   var onChapterEnding: () -> Unit = {}
+  internal var onEpisodeEndAdjusted: () -> Unit = {}
 
   init {
     player.addListener(
@@ -135,6 +137,7 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
     val window = Timeline.Window()
     val mediaItems = markItems.map { it.mediaItem }.toMutableList()
     var changed = false
+    var atShorterEnd = false
     playlist.files.indices.forEach { fileIndex ->
       timeline.getWindow(fileIndex, window)
       val durationMs = window.durationMs
@@ -144,12 +147,20 @@ class ChapterMarkPlayer(private val player: ExoPlayer) : ForwardingSimpleBasePla
       // mirror: the last mark ends 1ms before the end of the file, as in [Chapter.chapterMarks]
       val endMs = (durationMs - 1).coerceAtLeast(mark.startMs + 1)
       if (endMs != mark.endMs) {
+        if (
+          fileIndex == player.currentMediaItemIndex &&
+            mark.bookId.isCatalogSeries &&
+            endMs < mark.endMs &&
+            player.contentPosition >= endMs
+        )
+          atShorterEnd = true
         changed = true
         mediaItems[itemIndex] = mediaItems[itemIndex].withMark(mark.copy(endMs = endMs))
       }
     }
     if (!changed) return
     updateDurations(mediaItems)
+    if (atShorterEnd) onEpisodeEndAdjusted()
   }
 
   internal fun prepareEpisodeJump(index: Int, time: Long): Long {

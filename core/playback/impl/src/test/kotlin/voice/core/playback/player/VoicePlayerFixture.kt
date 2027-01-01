@@ -97,8 +97,8 @@ internal abstract class VoicePlayerFixture(
   protected val lastPlaybackSpeedStore = Store(1F)
   protected var seekable = true
   protected val fileDurations = mutableMapOf<ChapterId, Long>()
-  protected var holdLastFile = false
-  protected lateinit var lastSource: FakeMediaSource
+  protected var heldFile: ChapterId? = null
+  protected lateinit var heldSource: FakeMediaSource
 
   protected val internalPlayer =
     TestExoPlayerBuilder(ApplicationProvider.getApplicationContext())
@@ -128,9 +128,9 @@ internal abstract class VoicePlayerFixture(
                   ),
                 )
                 .also { source ->
-                  if (holdLastFile && chapter == currentBook.chapters.last()) {
+                  if (chapter.id == heldFile) {
                     source.setAllowPreparation(false)
-                    lastSource = source
+                    heldSource = source
                   }
                 }
             }
