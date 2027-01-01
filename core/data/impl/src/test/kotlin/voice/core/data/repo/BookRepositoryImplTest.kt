@@ -34,6 +34,7 @@ import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
 import voice.core.data.ListeningEvent
+import voice.core.data.audioSeriesId
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.repo.internals.dao.BookContentDao
 
@@ -416,6 +417,26 @@ class BookRepositoryImplTest {
     chapterRepo.put(chapter().copy(duration = 2000))
 
     assertEquals(expected = 2000, actual = repo.flow().first().single().chapters.single().duration)
+  }
+
+  @Test
+  fun `a retry after a jump past the feed duration keeps the place inside the episode`() = runTest {
+    val book =
+      content("River", "Author")
+        .copy(
+          id = audioSeriesId("river"),
+          status = BookCategory.CURRENT,
+          positionInChapter = 650_000,
+        )
+    chapterRepo.put(chapter().copy(duration = 600_000))
+    contentRepo.put(book)
+
+    val retry = repo.get(book.id)!!
+    assertTrue(retry.currentMark.endMs > retry.positionInChapter)
+    assertEquals(600_000, chapterRepo.get(book.currentChapter)!!.duration)
+
+    chapterRepo.put(chapter().copy(duration = 700_000))
+    assertEquals(700_000, repo.get(book.id)!!.duration)
   }
 
   @Test

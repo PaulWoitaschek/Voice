@@ -97,14 +97,8 @@ class VoicePlayer(
       ) {
         if (reason == DISCONTINUITY_REASON_AUTO_TRANSITION) {
           pauseAndDisableSleepTimerIfEndOfChapter()
-        } else if (
-          reason == DISCONTINUITY_REASON_SEEK &&
-            !player.playWhenReady &&
-            sleepTimer.state.value is SleepTimerState.Enabled.WithEndOfChapter &&
-            player.playbackFacts().atBookEnd
-        ) {
-          val id = player.currentBookId() ?: return
-          scope.launch { chapterTimer.disableFor(listOf(id)) }
+        } else if (reason == DISCONTINUITY_REASON_SEEK) {
+          disableTimerAtBookEnd()
         }
       }
 
@@ -163,6 +157,10 @@ class VoicePlayer(
     player.addListener(endOfChapterSleepTimerListener)
     player.addListener(autoRewindListener)
     player.addListener(playbackStateListener)
+    player.onEpisodeEndAdjusted = {
+      positionUpdater.saveCurrentPosition()
+      disableTimerAtBookEnd()
+    }
     // platform: ExoPlayer adds skipped silence to the position as soon as it processes it, while
     // the audio before it still
     // plays. So the position would reach the end of the chapter, and the sleep timer would pause,
@@ -172,6 +170,17 @@ class VoicePlayer(
       if (sleepTimer.state.value is SleepTimerState.Enabled.WithEndOfChapter) {
         player.setSkipSilenceEnabled(false)
       }
+    }
+  }
+
+  private fun disableTimerAtBookEnd() {
+    if (
+      !player.playWhenReady &&
+        sleepTimer.state.value is SleepTimerState.Enabled.WithEndOfChapter &&
+        player.playbackFacts().atBookEnd
+    ) {
+      val id = player.currentBookId() ?: return
+      scope.launch { chapterTimer.disableFor(listOf(id)) }
     }
   }
 
@@ -326,6 +335,9 @@ class VoicePlayer(
   override fun seekTo(positionMs: Long) {
     seekTo(currentMediaItemIndex, positionMs)
   }
+
+  internal fun prepareEpisodeJump(mediaItemIndex: Int, time: Long): Long =
+    player.prepareEpisodeJump(mediaItemIndex, time)
 
   override fun seekTo(
     mediaItemIndex: Int,
