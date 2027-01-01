@@ -202,6 +202,15 @@ private class BookPlayViewStatePreviewProvider : PreviewParameterProvider<BookPl
     )
     yield(
       initial.copy(
+        playing = false,
+        skipSilence = false,
+        playbackSpeed = 1F,
+        sleepTimerState =
+          BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter(25.minutes + 30.seconds),
+      ),
+    )
+    yield(
+      initial.copy(
         chapterName = null,
         showPreviousNextButtons = false,
         duration = initial.bookDuration,

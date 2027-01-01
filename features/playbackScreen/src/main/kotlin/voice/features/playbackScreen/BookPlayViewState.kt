@@ -68,7 +68,7 @@ data class BookPlayViewState(
     data object Disabled : SleepTimerViewState
 
     sealed interface Enabled : SleepTimerViewState {
-      data object WithEndOfChapter : Enabled
+      data class WithEndOfChapter(val leftDuration: Duration?) : Enabled
 
       @JvmInline value class WithDuration(val leftDuration: Duration) : Enabled
     }

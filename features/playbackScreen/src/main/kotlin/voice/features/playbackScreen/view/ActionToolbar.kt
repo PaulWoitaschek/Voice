@@ -100,8 +100,12 @@ internal fun ActionToolbar(
         icon = if (sleepTimerActive) UiR.drawable.ic_bedtime_off else UiR.drawable.ic_bedtime,
         contentDescription = stringResource(R.string.sleep_timer_action_open),
         label =
-          (sleepTimerState as? BookPlayViewState.SleepTimerViewState.Enabled.WithDuration)?.let {
-            formatTime(it.leftDuration.inWholeMilliseconds)
+          when (val state = sleepTimerState) {
+            is BookPlayViewState.SleepTimerViewState.Enabled.WithDuration ->
+              formatTime(state.leftDuration.inWholeMilliseconds)
+            is BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter ->
+              state.leftDuration?.let { formatTime(it.inWholeMilliseconds) }
+            else -> null
           },
         // ux: it counts down every second, rolling would keep it moving the whole time
         rollLabel = false,

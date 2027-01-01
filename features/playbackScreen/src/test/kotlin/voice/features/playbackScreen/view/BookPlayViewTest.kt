@@ -208,7 +208,7 @@ class BookPlayViewTest {
   fun `a drag keeps its chapter when the sleep timer pauses playback at the chapter end`() {
     val first =
       shortChapter.copy(
-        sleepTimerState = BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter,
+        sleepTimerState = BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter(null),
       )
     var state by mutableStateOf(first)
     val bar = dragToMiddle { state }
@@ -230,6 +230,19 @@ class BookPlayViewTest {
     compose.onNodeWithText("The Signal").assertIsDisplayed()
     bar.performTouchInput { up() }
     assertEquals(first.chapterStart to 20.seconds, seek)
+  }
+
+  @Test
+  fun `the sleep timer button shows the time left until the chapter ends`() {
+    setPhonePlayer(
+      viewState.copy(
+        playing = false,
+        sleepTimerState =
+          BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter(25.minutes + 30.seconds),
+      ),
+    )
+
+    compose.onNodeWithText("25:30").assertIsDisplayed()
   }
 
   @Test

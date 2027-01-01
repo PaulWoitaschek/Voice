@@ -13,6 +13,7 @@ import voice.core.data.BookId
 import voice.core.data.category
 import voice.core.data.displayName
 import voice.core.sleeptimer.SleepTimerState
+import voice.core.sleeptimer.chapterTimerLeft
 import voice.core.ui.ThemeColorScheme
 
 internal data class WidgetTheme(
@@ -158,32 +159,15 @@ internal fun sleepTimerEnd(
       } else {
         SleepTimerEnd.After(state.leftDuration.roundUpToMinutes())
       }
-    is SleepTimerState.Enabled.WithEndOfChapter ->
-      if (playing && book != null) {
-        val left = chapterTimerLeft(state, book)
-        if (left != null && left > 0) {
-          SleepTimerEnd.At(
-            (now + left.milliseconds / book.content.playbackSpeed.atSpeed()).roundToMinute(),
-          )
-        } else {
-          SleepTimerEnd.EndOfChapter
-        }
+    is SleepTimerState.Enabled.WithEndOfChapter -> {
+      val left = if (playing && book != null) state.chapterTimerLeft(book) else null
+      if (left != null) {
+        SleepTimerEnd.At((now + left).roundToMinute())
       } else {
         SleepTimerEnd.EndOfChapter
       }
+    }
   }
-}
-
-private fun chapterTimerLeft(
-  state: SleepTimerState.Enabled.WithEndOfChapter,
-  book: Book,
-): Long? {
-  val target = state.chapter ?: return book.currentMark.endMs - book.positionInChapter
-  val chapterIndex = book.chapters.indexOfFirst { it.id == target.chapterId }
-  if (chapterIndex < 0) return null
-  val mark =
-    book.chapters[chapterIndex].chapterMarks.find { it.startMs == target.startMs } ?: return null
-  return book.chapters.take(chapterIndex).sumOf { it.duration } + mark.endMs - book.position
 }
 
 /**

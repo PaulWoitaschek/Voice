@@ -15,6 +15,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -454,6 +455,33 @@ class BookPlayViewModelTest {
       )
     }
     assertNull(viewModel.dialogState.value)
+  }
+
+  @Test
+  fun `the sleep timer shows the time left until its chapter`() = scope.runTest {
+    viewModel.onPickSleepChapter()
+    runCurrent()
+
+    val dialog = assertIs<BookPlayDialogViewState.SleepChapterDialog>(viewModel.dialogState.value)
+    val item = dialog.items.last()
+
+    viewModel.onSleepChapterClick(item.start)
+    runCurrent()
+
+    backgroundScope
+      .launchStartedMolecule {
+        viewModel.viewState()
+      }
+      .test {
+        runCurrent()
+        assertEquals(
+          expected =
+            BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter(
+              149_999.milliseconds,
+            ),
+          actual = expectMostRecentItem()!!.sleepTimerState,
+        )
+      }
   }
 
   @Test

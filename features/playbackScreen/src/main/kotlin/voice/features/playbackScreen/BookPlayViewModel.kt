@@ -67,6 +67,7 @@ import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerMode.TimedWithDuration
 import voice.core.sleeptimer.SleepTimerPreferenceStore
 import voice.core.sleeptimer.SleepTimerState
+import voice.core.sleeptimer.chapterTimerLeft
 import voice.core.ui.formatTime
 import voice.features.playbackScreen.batteryOptimization.BatteryOptimization
 import voice.navigation.Destination
@@ -177,7 +178,7 @@ class BookPlayViewModel(
       .collectAsState(initial = emptySet())
       .value
     return BookPlayViewState(
-      sleepTimerState = sleepTime.toViewState(),
+      sleepTimerState = sleepTime.toViewState(book),
       playing = showsPauseButton,
       playbackFailure = livePlaybackState?.failure,
       title = book.name,
@@ -594,11 +595,11 @@ private fun Book.chapterSegments(): List<Float> {
   }
 }
 
-private fun SleepTimerState.toViewState(): BookPlayViewState.SleepTimerViewState =
+private fun SleepTimerState.toViewState(book: Book): BookPlayViewState.SleepTimerViewState =
   when (this) {
     SleepTimerState.Disabled -> BookPlayViewState.SleepTimerViewState.Disabled
     is SleepTimerState.Enabled.WithDuration ->
       BookPlayViewState.SleepTimerViewState.Enabled.WithDuration(this.leftDuration)
     is SleepTimerState.Enabled.WithEndOfChapter ->
-      BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter
+      BookPlayViewState.SleepTimerViewState.Enabled.WithEndOfChapter(chapterTimerLeft(book))
   }
