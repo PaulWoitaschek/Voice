@@ -146,7 +146,7 @@ internal constructor(
           .filter { it.id.isStreamed }
           .mapNotNull { book ->
             val state =
-              bookDownloadState(book.chapters, files, waitingFor) ?: return@mapNotNull null
+              bookDownloadState(book.id, book.chapters, files, waitingFor) ?: return@mapNotNull null
             book.id to BookDownload(book, state)
           }
           .toMap()

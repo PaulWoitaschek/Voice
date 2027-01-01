@@ -4,6 +4,7 @@ import androidx.media3.exoplayer.offline.Download
 import voice.core.data.AUDIOBOOKSHELF_SCHEME
 import voice.core.data.BookId
 import voice.core.data.Chapter
+import voice.core.data.isCatalogSeries
 
 internal fun Int.isActive(): Boolean {
   return this == Download.STATE_QUEUED ||
@@ -21,6 +22,7 @@ internal data class FileDownload(
 )
 
 internal fun bookDownloadState(
+  bookId: BookId,
   chapters: List<Chapter>,
   files: Map<String, FileDownload>,
   waitingFor: WaitingFor?,
@@ -29,6 +31,7 @@ internal fun bookDownloadState(
     chapter to files[chapter.id.value]?.takeUnless { it.state == Download.STATE_REMOVING }
   }
   if (tracked.all { it.second == null }) return null
+  if (bookId.isCatalogSeries && tracked.none { it.second?.bookId == bookId }) return null
   if (tracked.all { it.second?.state == Download.STATE_COMPLETED }) {
     return BookDownloadState.Downloaded(bytes = tracked.sumOf { it.second!!.bytesDownloaded })
   }
