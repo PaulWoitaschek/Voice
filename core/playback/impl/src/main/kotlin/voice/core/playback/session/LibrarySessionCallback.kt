@@ -2,6 +2,9 @@ package voice.core.playback.session
 
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
+import android.view.KeyEvent
+import androidx.core.content.IntentCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -64,7 +67,26 @@ class LibrarySessionCallback(
     intent: Intent,
   ): Boolean {
     commandSourceResolver.onMediaButtonEvent(controllerInfo)
+    keepAwakeForResume(intent)
     return super.onMediaButtonEvent(session, controllerInfo, intent)
+  }
+
+  private fun keepAwakeForResume(intent: Intent) {
+    val event =
+      IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+        ?: return
+    if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0 || player.playWhenReady)
+      return
+    if (
+      event.keyCode != KeyEvent.KEYCODE_HEADSETHOOK &&
+        event.keyCode != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+    )
+      return
+    val power = context.getSystemService(PowerManager::class.java)
+    if (power.isInteractive) return
+
+    // platform: The CPU can sleep while Media3 waits for a second press.
+    power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Voice:MediaButton").acquire(2_000L)
   }
 
   override fun onSetMediaItems(
