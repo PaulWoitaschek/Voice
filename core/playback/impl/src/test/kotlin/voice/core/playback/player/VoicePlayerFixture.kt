@@ -97,6 +97,7 @@ internal abstract class VoicePlayerFixture(
   protected val lastPlaybackSpeedStore = Store(1F)
   protected var seekable = true
   protected var holdLastFile = false
+  protected var fileDurationMs: Long? = null
   protected lateinit var lastSource: FakeMediaSource
 
   protected val internalPlayer =
@@ -117,7 +118,9 @@ internal abstract class VoicePlayerFixture(
                     FakeTimeline.TimelineWindowDefinition.Builder()
                       .setPeriodCount(1)
                       .setSeekable(seekable)
-                      .setDurationUs(TimeUnit.MILLISECONDS.toMicros(chapter.duration))
+                      .setDurationUs(
+                        TimeUnit.MILLISECONDS.toMicros(fileDurationMs ?: chapter.duration),
+                      )
                       .setMediaItem(mediaItem)
                       .build(),
                   ),
@@ -186,9 +189,10 @@ internal abstract class VoicePlayerFixture(
         ),
     )
   protected val playPlaces = mutableListOf<ListeningEvent.Source?>()
-  private val listeningSessionRecorder =
+  protected val listeningSessionRecorder =
     mockk<ListeningSessionRecorder> {
       every { playPressed(captureNullable(playPlaces)) } just Runs
+      every { bookEnded(any()) } just Runs
     }
   protected val repository =
     mockk<BookRepository> {
