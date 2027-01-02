@@ -36,6 +36,7 @@ import voice.core.playback.CommandEffect
 import voice.core.playback.LastPlaybackSpeedStore
 import voice.core.playback.PlaybackAction
 import voice.core.playback.SeekTimeStore
+import voice.core.playback.awaitState
 import voice.core.playback.di.PlaybackScope
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.CommandSourceResolver
@@ -283,6 +284,12 @@ class VoicePlayer(
   private var pendingRewind: Job? = null
   private var pendingRestart: Job? = null
 
+  internal suspend fun awaitRewind() {
+    val rewind = pendingRewind?.takeIf { it.isActive } ?: return
+    rewind.join()
+    if (playbackState == STATE_BUFFERING) player.awaitState { playbackState != STATE_BUFFERING }
+  }
+
   internal val hasPendingSeek: Boolean
     get() =
       fileChange?.hasSkip == true ||
@@ -315,7 +322,18 @@ class VoicePlayer(
     if (facts.actionFor(type) == PlaybackAction.Pause) player.pause()
     if (facts.failed) player.prepare()
     if (type == ListeningEvent.Type.SkipBack) {
-      player.seekBackBy(skipAmount, crossMediaItems = true)
+      pendingRewind =
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+          player.seekBackBy(skipAmount, crossMediaItems = true) { index ->
+            player.seekTo(index, 0)
+            player.awaitState {
+              player.currentMediaItem?.mediaMetadata?.durationMs != null ||
+                playbackState != STATE_BUFFERING
+            }
+            if (currentMediaItemIndex != index) return@launch
+            player.currentMediaItem?.mediaMetadata?.durationMs
+          }
+        }
       return
     }
 

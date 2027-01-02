@@ -78,7 +78,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       assertFalse(player.playWhenReady)
       assertEquals(BookCategory.FINISHED, currentBook.content.status)
 
-      lastSource.setAllowPreparation(true)
+      heldSource.setAllowPreparation(true)
       awaitPreparedSkip()
       assertFalse(player.isPlaying)
       assertEquals(BookCategory.FINISHED, currentBook.content.status)
@@ -87,9 +87,9 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       verify(exactly = 1) { listeningSessionRecorder.bookEnded(bookId) }
 
       app.playBook(bookId)
-      runControllerCommands()
       player.shouldHavePosition(0, 0)
-      assertTrue(player.playWhenReady)
+      TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+      assertTrue(player.isPlaying)
     }
   }
 
@@ -102,12 +102,12 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       runControllerCommands()
       player.play()
       assertTrue(player.hasPendingSeek)
-      lastSource.setAllowPreparation(true)
+      heldSource.setAllowPreparation(true)
       awaitPreparedSkip()
       save.complete(Unit)
-      runControllerCommands()
       player.shouldHavePosition(0, 0)
-      assertTrue(player.playWhenReady)
+      TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+      assertTrue(player.isPlaying)
     }
   }
 
@@ -115,9 +115,8 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     feedDuration: Long,
     block: suspend (PlayerControllerImpl) -> Unit,
   ) {
-    holdLastFile = true
-    fileDurationMs = 60_000
     val (first, last) = twoChaptersOfAMinute()
+    heldChapter = last
     setMediaItems(listOf(first, last.copy(duration = feedDuration, markData = emptyList())))
     player.prepare()
     awaitReady()
@@ -636,8 +635,9 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
     skipAcrossFiles(save = false)
 
   private fun skipAcrossFiles(save: Boolean) = scope.runTest {
-    holdLastFile = true
-    setMediaItems(twoChaptersOfAMinute(), positionInChapter = 55_000)
+    val chapters = twoChaptersOfAMinute()
+    heldChapter = chapters.last()
+    setMediaItems(chapters, positionInChapter = 55_000)
     player.prepare()
     awaitReady()
     seekTimeStore.updateData { 10.seconds }
@@ -650,7 +650,7 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
         }
       assertEquals(if (save) FileChangeResult.Saved else FileChangeResult.Rejected, result)
       RobolectricUtil.runMainLooperUntil { player.currentMediaItemIndex == 1 }
-      lastSource.setAllowPreparation(true)
+      heldSource.setAllowPreparation(true)
       awaitSkip()
       player.shouldHavePosition(1, 10_000)
     }

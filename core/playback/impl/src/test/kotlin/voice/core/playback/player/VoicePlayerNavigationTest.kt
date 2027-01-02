@@ -5,6 +5,8 @@ import android.content.Intent
 import android.media.AudioManager
 import android.os.Looper
 import androidx.media3.common.Player
+import androidx.media3.test.utils.FakeMediaPeriod
+import androidx.media3.test.utils.robolectric.RobolectricUtil
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
@@ -20,6 +22,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -312,6 +316,72 @@ internal class VoicePlayerNavigationTest : VoicePlayerFixture() {
     TestPlayerRunHelper.advance(internalPlayer).untilPosition(1, 31_000)
     assertTrue(player.isPlaying)
   }
+
+  private suspend fun TestScope.startAfterEpisodeWithoutDuration() {
+    val (first, last) = twoChaptersOfAMinute()
+    val middle = oneChapter().single().copy(duration = 0, markData = emptyList())
+    heldChapter = middle.copy(duration = 60_000)
+    seekTimeStore.updateData { 20.seconds }
+    setMediaItems(listOf(first, middle, last), currentChapter = last, positionInChapter = 5_000)
+    player.prepare()
+    awaitReady()
+  }
+
+  @Test
+  fun `rewind uses the previous episode's duration when the feed omits it`() = scope.runTest {
+    startAfterEpisodeWithoutDuration()
+
+    withAppController { app ->
+      app.rewind(bookId)
+      advanceTimeBy(6.seconds)
+      runControllerCommands()
+      assertTrue(sessionController.isConnected)
+      heldSource.setPeriodDefersOnPreparedCallback(true)
+      heldSource.setAllowPreparation(true)
+      RobolectricUtil.runMainLooperUntil {
+        player.duration == 59_999L && heldSource.createdMediaPeriods.isNotEmpty()
+      }
+      advanceTimeBy(6.seconds)
+      runControllerCommands()
+      player.shouldHavePosition(1, 44_999)
+      assertTrue(sessionController.isConnected)
+      app.rewind(bookId)
+      advanceTimeBy(6.seconds)
+      runControllerCommands()
+      assertTrue(sessionController.isConnected)
+      (heldSource.lastCreatedActiveMediaPeriod as FakeMediaPeriod).setPreparationComplete()
+      awaitPreparedSkip()
+
+      player.shouldHavePosition(1, 24_999)
+      assertFalse(player.playWhenReady)
+      assertFalse(player.hasPendingSeek)
+      advanceTimeBy(5.seconds)
+      runControllerCommands()
+      assertFalse(sessionController.isConnected)
+
+      player.play()
+      TestPlayerRunHelper.advance(internalPlayer).untilPositionAtLeast(1, 25_999)
+      assertTrue(player.isPlaying)
+    }
+  }
+
+  @Test
+  fun `a jump while the previous episode loads cancels the rewind and keeps playing`() =
+    scope.runTest {
+      startAfterEpisodeWithoutDuration()
+      player.play()
+      player.seekToPrevious()
+      assertTrue(player.hasPendingSeek)
+
+      player.seekTo(2, 15_000)
+      assertFalse(player.hasPendingSeek)
+      heldSource.setAllowPreparation(true)
+      awaitPreparedSkip()
+
+      assertTrue(player.playWhenReady)
+      assertEquals(2, player.currentMediaItemIndex)
+      assertTrue(player.currentPosition >= 15_000)
+    }
 
   @Test
   fun `seekToPrevious carries over into the previous chapter mark`() = scope.runTest {
