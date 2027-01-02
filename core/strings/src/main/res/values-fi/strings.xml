@@ -246,6 +246,10 @@
         <item quantity="other">%d äänitiedostoa</item>
     </plurals>
     <string name="free_books.add">Lisää kirjastoon</string>
+    <string name="free_books.discovery.all">Kaikki kuunnelmasarjat</string>
+    <string name="free_books.discovery.long">Pitkät sarjat</string>
+    <string name="free_books.discovery.nonfiction">Tositarinat</string>
+    <string name="free_books.discovery.tonight">Tänä iltana</string>
     <string name="free_books.error.message">Sarjan lataaminen ei onnistunut. Tarkista verkkoyhteytesi ja yritä uudelleen.</string>
     <string name="free_books.error.retry">Yritä uudelleen</string>
     <string name="free_books.find">Etsi ilmaisia kuunnelmasarjoja</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">Aikuisille</string>
     <string name="free_books.series.podcast">Ilmainen podcast. Jaksoissa voi olla mainoksia.</string>
     <string name="free_books.series.search.empty">Haulla ”%s” ei löytynyt kuunnelmasarjoja.</string>
-    <string name="free_books.series.subtitle">Kuunnelmia ja tarinoita, jakso kerrallaan</string>
     <string name="free_books.title">Ilmaiset kuunnelmasarjat</string>
     <string name="history.empty.message">Toistot, tauot ja siirtymät näkyvät täällä, joten löydät aina takaisin.</string>
     <string name="history.empty.title">Täällä ei ole vielä mitään</string>

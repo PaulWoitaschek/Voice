@@ -1,6 +1,7 @@
 package voice.core.freebooks
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,6 +20,7 @@ import org.junit.runner.RunWith
 class AudioSeriesCatalogTest {
 
   private val server = MockWebServer()
+  private val seriesFile = File("src/main/assets/audio_series.tsv")
   private lateinit var catalog: AudioSeriesCatalog
   private lateinit var wolf: FreeBook
 
@@ -28,7 +30,7 @@ class AudioSeriesCatalogTest {
     val feedUrl = server.url("/wolf").toString()
     val list =
       """
-      en\twolf-359\t$feedUrl\tWolf 359\tKinda Evil Genius\thttps://host.test/wolf.jpg
+      en\twolf-359\t$feedUrl\tWolf 359\tKinda Evil Genius\thttps://host.test/wolf.jpg\tTonight\t2\t95\t4\tSci-Fi\tA signal from space.
       de\terdsee\thttps://host.test/erdsee\tErdsee\tARD\thttps://host.test/erdsee.jpg
       en\tsherlock-and-co\thttps://host.test/sherlock\tSherlock & Co.\tGoalhanger\thttps://host.test/s.jpg
       en\tbaker-street\thttps://host.test/baker\tBaker Street\tSherlock Radio\thttps://host.test/b.jpg
@@ -43,6 +45,8 @@ class AudioSeriesCatalogTest {
         author = "Kinda Evil Genius",
         feedUrl = feedUrl,
         coverUrl = "https://host.test/wolf.jpg",
+        pick =
+          SeriesPick(SeriesSection.Tonight, 2, 95.minutes, 4, "Sci-Fi", "A signal from space."),
       )
   }
 
@@ -53,11 +57,46 @@ class AudioSeriesCatalogTest {
 
   @Test
   fun `the shelf shows English series in catalog order`() = runTest {
+    val books = catalog.series(FreeBookLanguage.English)!!
     assertEquals(
       expected = listOf("wolf-359", "sherlock-and-co", "baker-street"),
-      actual = catalog.series(FreeBookLanguage.English)!!.map { it.identifier },
+      actual = books.map { it.identifier },
     )
-    assertEquals(expected = wolf, actual = catalog.series(FreeBookLanguage.English)!!.first())
+    assertEquals(expected = wolf, actual = books.first())
+    assertNull(books.last().pick)
+  }
+
+  @Test
+  fun `search finds the same series by title but ignores the genre and pitch`() = runTest {
+    assertEquals(listOf(wolf), catalog.series(FreeBookLanguage.English, "wolf"))
+    assertEquals(emptyList(), catalog.series(FreeBookLanguage.English, "sci"))
+    assertEquals(emptyList(), catalog.series(FreeBookLanguage.English, "signal"))
+  }
+
+  @Test
+  fun `invalid picks leave the series in the catalog`() = runTest {
+    val invalid =
+      listOf(
+        "Tonight\t1\t90\t3\tDrama",
+        "Unknown\t1\t90\t3\tDrama\tStory",
+        "Tonight\t0\t90\t3\tDrama\tStory",
+        "Tonight\t4\t90\t3\tDrama\tStory",
+        "Tonight\t1\tsoon\t3\tDrama\tStory",
+        "Tonight\t1\t0\t3\tDrama\tStory",
+        "Tonight\t1\t180\t3\tDrama\tStory",
+        "LongListens\t1\t359\t3\tDrama\tStory",
+        "Tonight\t1\t90\t-1\tDrama\tStory",
+        "Tonight\t1\t90\t3\t \tStory",
+        "Tonight\t1\t90\t3\tDrama\t",
+        "Tonight\t1\t90\t3\tDrama\tStory\textra",
+      )
+    val list = invalid.mapIndexed { index, pick -> "en\t$index\tfeed\tTitle\tMaker\tcover\t$pick" }
+    val catalog = AudioSeriesCatalog(OkHttpClient()) { list.joinToString("\n").byteInputStream() }
+
+    val books = catalog.series(FreeBookLanguage.English)!!
+
+    assertEquals(invalid.indices.map { it.toString() }, books.map { it.identifier })
+    assertEquals(emptyList(), books.mapNotNull { it.pick })
   }
 
   @Test
@@ -70,9 +109,36 @@ class AudioSeriesCatalogTest {
 
   @Test
   fun `the languages match the series in the app`() {
-    val file = java.io.File("src/main/assets/audio_series.tsv")
-    val languages = file.readLines().map { it.substringBefore('\t') }.toSet()
+    val languages = seriesFile.readLines().map { it.substringBefore('\t') }.toSet()
     assertEquals(languages, FreeBookLanguage.entries.map { it.code }.toSet())
+  }
+
+  @Test
+  fun `the catalog keeps every series in file order with its own id and feed`() = runTest {
+    val catalog = AudioSeriesCatalog(OkHttpClient()) { seriesFile.inputStream() }
+    val rows = seriesFile.readLines().map { it.split('\t') }
+    val books =
+      FreeBookLanguage.entries.flatMap { language ->
+        val series = catalog.series(language)!!
+        val expected = rows.filter { it[0] == language.code }.map { it[1] to it[2] }
+        assertEquals(expected, series.map { it.identifier to it.feedUrl })
+        series
+      }
+    assertEquals(books.size, books.distinctBy { it.id }.size)
+    assertEquals(books.size, books.distinctBy { it.feedUrl }.size)
+    assertEquals(rows.count { it.size > 6 }, books.count { it.pick != null })
+  }
+
+  @Test
+  fun `each language in the app has three picks for each occasion`() = runTest {
+    val catalog = AudioSeriesCatalog(OkHttpClient()) { seriesFile.inputStream() }
+    for (language in FreeBookLanguage.entries) {
+      val picks = catalog.series(language)!!.mapNotNull { it.pick }
+      for (section in SeriesSection.entries) {
+        val positions = picks.filter { it.section == section }.map { it.position }.sorted()
+        assertEquals(listOf(1, 2, 3), positions)
+      }
+    }
   }
 
   @Test

@@ -261,6 +261,10 @@
         <item quantity="other">%d fitxers d\'àudio</item>
     </plurals>
     <string name="free_books.add">Afegeix a la biblioteca</string>
+    <string name="free_books.discovery.all">Totes les sèries d\'àudio</string>
+    <string name="free_books.discovery.long">Sèries llargues</string>
+    <string name="free_books.discovery.nonfiction">No-ficció</string>
+    <string name="free_books.discovery.tonight">Aquest vespre</string>
     <string name="free_books.error.message">No s\'ha pogut carregar la sèrie. Comproveu la connexió i torneu-ho a provar.</string>
     <string name="free_books.error.retry">Torna-ho a provar</string>
     <string name="free_books.find">Troba sèries d\'àudio de franc</string>
@@ -277,7 +281,6 @@
     <string name="free_books.series.explicit">Explícit</string>
     <string name="free_books.series.podcast">Un pòdcast de franc. Els episodis poden contenir anuncis.</string>
     <string name="free_books.series.search.empty">No s\'ha trobat cap sèrie d\'àudio per a «%s».</string>
-    <string name="free_books.series.subtitle">Ficcions sonores i històries, episodi a episodi</string>
     <string name="free_books.title">Sèries d\'àudio de franc</string>
     <string name="history.empty.message">Les reproduccions, pauses i salts apareixen aquí, perquè sempre pugueu tornar on éreu.</string>
     <string name="history.empty.title">Encara no hi ha res</string>

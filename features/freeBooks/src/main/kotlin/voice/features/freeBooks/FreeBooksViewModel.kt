@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +80,7 @@ class FreeBooksViewModel(
     val inLibrary = remember { library.ids }.collectAsState(initial = emptySet()).value
     val sample = remember { samplePlayer.state }.collectAsState().value
     val search = search()
+    val typing by remember { derivedStateOf { query.text.isNotBlank() } }
     val request = Request(language, search)
     LaunchedEffect(request, retries) {
       load(request)
@@ -96,7 +98,17 @@ class FreeBooksViewModel(
             if (shown.books.isEmpty()) {
               FreeBooksContent.Empty(shown.request.search)
             } else {
-              FreeBooksContent.Books(shown.books.map { it.toViewState(inLibrary) })
+              val books = shown.books.map { it.toViewState(inLibrary) }
+              val picks =
+                if (typing || search.isNotEmpty()) emptyMap()
+                else
+                  shown.books
+                    .mapIndexedNotNull { index, book ->
+                      book.pick?.let { Recommendation(books[index], it) }
+                    }
+                    .sortedBy { it.pick.position }
+                    .groupBy { it.pick.section }
+              FreeBooksContent.Books(books, picks)
             }
         },
       sheet =

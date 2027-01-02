@@ -7,6 +7,9 @@ import dev.zacsweers.metro.SingleIn
 import java.io.IOException
 import java.io.InputStream
 import java.text.Normalizer
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -130,7 +133,6 @@ private class ListedSeries(
   val words: List<String>,
 )
 
-// format: TSV columns are language, id, feed, title, maker and cover
 private fun String.toListedSeries(): ListedSeries? {
   val fields = split('\t')
   if (fields.size < 6) return null
@@ -145,9 +147,24 @@ private fun String.toListedSeries(): ListedSeries? {
         author = author,
         feedUrl = fields[2],
         coverUrl = fields[5],
+        pick = seriesPick(fields),
       ),
     words = "$title ${author.orEmpty()}".searchWords(),
   )
+}
+
+private fun seriesPick(fields: List<String>): SeriesPick? {
+  if (fields.size != 12) return null
+  val section = SeriesSection.entries.find { it.name == fields[6] } ?: return null
+  val position = fields[7].toIntOrNull() ?: return null
+  val duration = fields[8].toIntOrNull()?.minutes ?: return null
+  val episodes = fields[9].toIntOrNull() ?: return null
+  if (position !in 1..3 || duration <= Duration.ZERO || episodes <= 0) return null
+  if (section == SeriesSection.Tonight && duration >= 3.hours) return null
+  if (section == SeriesSection.LongListens && duration < 6.hours) return null
+  val genre = fields[10].takeIf { it.isNotBlank() } ?: return null
+  val pitch = fields[11].takeIf { it.isNotBlank() } ?: return null
+  return SeriesPick(section, position, duration, episodes, genre, pitch)
 }
 
 private val noLetterOrDigit = Regex("""[^\p{L}\p{N}]+""")

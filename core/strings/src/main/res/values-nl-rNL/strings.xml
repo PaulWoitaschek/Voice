@@ -246,6 +246,10 @@
         <item quantity="other">%d audiobestanden</item>
     </plurals>
     <string name="free_books.add">Toevoegen aan bibliotheek</string>
+    <string name="free_books.discovery.all">Alle luisterseries</string>
+    <string name="free_books.discovery.long">Lange series</string>
+    <string name="free_books.discovery.nonfiction">Non-fictie</string>
+    <string name="free_books.discovery.tonight">Vanavond</string>
     <string name="free_books.error.message">De serie kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="free_books.error.retry">Opnieuw proberen</string>
     <string name="free_books.find">Gratis luisterseries zoeken</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">Expliciet</string>
     <string name="free_books.series.podcast">Een gratis podcast. De afleveringen kunnen reclame bevatten.</string>
     <string name="free_books.series.search.empty">Geen luisterseries gevonden voor “%s”.</string>
-    <string name="free_books.series.subtitle">Hoorspelen en verhalen, aflevering voor aflevering</string>
     <string name="free_books.title">Gratis luisterseries</string>
     <string name="history.empty.message">Afspelen, pauzes en sprongen worden hier getoond, zodat je altijd je weg terugvindt.</string>
     <string name="history.empty.title">Nog niets te zien</string>

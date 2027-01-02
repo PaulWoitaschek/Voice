@@ -1,15 +1,18 @@
 package voice.features.freeBooks
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.Locale
 import kotlin.test.Test
@@ -28,6 +33,8 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import voice.core.freebooks.FreeBookLanguage
 import voice.core.freebooks.RssSource
+import voice.core.freebooks.SeriesPick
+import voice.core.freebooks.SeriesSection
 import voice.core.ui.VoiceTheme
 import voice.navigation.Destination.FreeBooks.Entry
 
@@ -52,7 +59,7 @@ class FreeBooksScreenTest {
       cover = "",
       inLibrary = true,
     )
-  private val series = FreeBooksContent.Books(listOf(wolf, blackout))
+  private val series = FreeBooksContent.Books(listOf(wolf, blackout), emptyMap())
 
   @Test
   fun `the standalone catalog keeps its title while the test group loads`() {
@@ -142,18 +149,89 @@ class FreeBooksScreenTest {
   }
 
   @Test
-  fun `free audio series opens directly on the series without tabs or genres`() {
+  fun `without recommendations the catalog goes straight to the covers`() {
     setContent(series)
 
     compose.onNodeWithText("Free audio series").assertExists()
-    compose.onNodeWithText("Audio dramas and stories, episode by episode").assertExists()
+    compose.onNodeWithText("Tonight").assertDoesNotExist()
+    compose.onNodeWithText("All audio series").assertDoesNotExist()
     compose.onNodeWithText("Search title or creator").assertExists()
-    compose
-      .onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
-      .assertDoesNotExist()
-    compose.onNodeWithText("Mystery").assertDoesNotExist()
     compose.onNodeWithText("Wolf 359").assertExists()
     compose.onNodeWithText("Kinda Evil Genius Productions").assertExists()
+  }
+
+  @Test
+  fun `tonight gives a length and both the main pick and the alternative open the preview`() {
+    val main = SeriesPick(SeriesSection.Tonight, 1, 118.minutes, 1, "Thriller", "Lost in space")
+    val other = main.copy(position = 2, pitch = "Something shorter", duration = 70.minutes)
+    val picks = listOf(Recommendation(wolf, main), Recommendation(blackout, other))
+    val opened = mutableListOf<String>()
+    setContent(
+      series.copy(picks = mapOf(SeriesSection.Tonight to picks)),
+      onBookClick = { opened += it },
+    )
+
+    compose.onNodeWithText("Tonight").assertIsSelected()
+    compose.onNodeWithText("1 episode · 1 hr, 58 min").assertExists()
+    compose.onNodeWithText("Lost in space").performClick()
+    compose
+      .onNodeWithText("Something shorter")
+      .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "In your library"))
+      .performScrollTo()
+      .performClick()
+    assertEquals(listOf("wolf-359", "blackout"), opened)
+    val grid = compose.onNode(hasScrollToIndexAction())
+    grid.performScrollToNode(hasText("All audio series"))
+    compose
+      .onNodeWithText("All audio series")
+      .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    grid.performScrollToNode(hasText("QCODE & Endeavor Content"))
+  }
+
+  @Test
+  fun `choosing nonfiction replaces the picks and keeps the RSS action`() {
+    setContent(series.copy(picks = recommendations()), sources = emptyList())
+
+    compose.onNodeWithText("Nonfiction").performClick().assertIsSelected()
+    compose.onNodeWithText("A true story").assertExists()
+    compose.onNodeWithText("Lost in space").assertDoesNotExist()
+    compose.onNodeWithText("Add RSS feed").assertExists()
+  }
+
+  @Test
+  fun `clearing search in the standalone catalog shows the selected picks above the covers`() {
+    val books = List(30) { wolf.copy(identifier = "book-$it", title = "Story $it") }
+    val catalog = FreeBooksContent.Books(books + series.books, recommendations())
+    val content = mutableStateOf(catalog)
+    compose.setContent {
+      VoiceTheme {
+        FreeBooksContent(
+          content = content.value,
+          bottomBarHeight = 0.dp,
+          sources = null,
+          onFeedClick = {},
+          catalogHeader = {},
+          onBookClick = {},
+          onRetry = {},
+        )
+      }
+    }
+
+    compose.onNodeWithText("Nonfiction").performClick()
+    content.value = FreeBooksContent.Books(listOf(books[12]), emptyMap())
+    compose.onNodeWithText("Story 12").assertIsDisplayed()
+    content.value = catalog
+    compose.onNodeWithText("Nonfiction").assertIsDisplayed().assertIsSelected()
+    compose.onNodeWithText("A true story").assertIsDisplayed()
+  }
+
+  private fun recommendations(): Map<SeriesSection, List<Recommendation>> {
+    val tonight = SeriesPick(SeriesSection.Tonight, 1, 2.hours, 1, "Thriller", "Lost in space")
+    val facts = tonight.copy(section = SeriesSection.Nonfiction, pitch = "A true story")
+    return mapOf(
+      SeriesSection.Tonight to listOf(Recommendation(wolf, tonight)),
+      SeriesSection.Nonfiction to listOf(Recommendation(blackout, facts)),
+    )
   }
 
   @Test
@@ -307,6 +385,7 @@ class FreeBooksScreenTest {
     onBack: () -> Unit = {},
     onFeedClick: (String?) -> Unit = {},
     onLanguageSelect: (FreeBookLanguage) -> Unit = {},
+    onBookClick: (String) -> Unit = {},
     onRetry: () -> Unit = {},
   ) {
     compose.setContent {
@@ -324,7 +403,7 @@ class FreeBooksScreenTest {
           query = TextFieldState(),
           onBack = onBack,
           onLanguageSelect = onLanguageSelect,
-          onBookClick = {},
+          onBookClick = onBookClick,
           onRetry = onRetry,
           onDetailRetry = {},
           onAdd = {},

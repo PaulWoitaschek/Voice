@@ -276,6 +276,10 @@
         <item quantity="other">%d аудіофайлів</item>
     </plurals>
     <string name="free_books.add">Додати до бібліотеки</string>
+    <string name="free_books.discovery.all">Усі аудіосеріали</string>
+    <string name="free_books.discovery.long">Надовго</string>
+    <string name="free_books.discovery.nonfiction">Нонфікшн</string>
+    <string name="free_books.discovery.tonight">На вечір</string>
     <string name="free_books.error.message">Не вдалося завантажити серіал. Перевірте підключення та спробуйте ще раз.</string>
     <string name="free_books.error.retry">Повторити</string>
     <string name="free_books.find">Знайти безкоштовні аудіосеріали</string>
@@ -293,7 +297,6 @@
     <string name="free_books.series.explicit">Для дорослих</string>
     <string name="free_books.series.podcast">Безкоштовний подкаст. В епізодах може бути реклама.</string>
     <string name="free_books.series.search.empty">Аудіосеріалів за запитом «%s» не знайдено.</string>
-    <string name="free_books.series.subtitle">Радіовистави й історії, епізод за епізодом</string>
     <string name="free_books.title">Безкоштовні аудіосеріали</string>
     <string name="history.empty.message">Відтворення, паузи й переходи зберігаються тут, тож ви завжди знайдете, де зупинилися.</string>
     <string name="history.empty.title">Тут поки порожньо</string>

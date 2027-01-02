@@ -246,6 +246,10 @@
         <item quantity="other">%d αρχεία ήχου</item>
     </plurals>
     <string name="free_books.add">Προσθήκη στη βιβλιοθήκη</string>
+    <string name="free_books.discovery.all">Όλες οι ηχητικές σειρές</string>
+    <string name="free_books.discovery.long">Για ώρες</string>
+    <string name="free_books.discovery.nonfiction">Μη μυθοπλασία</string>
+    <string name="free_books.discovery.tonight">Απόψε</string>
     <string name="free_books.error.message">Δεν ήταν δυνατή η φόρτωση της σειράς. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <string name="free_books.error.retry">Επανάληψη</string>
     <string name="free_books.find">Εύρεση δωρεάν ηχητικών σειρών</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">Ακατάλληλο</string>
     <string name="free_books.series.podcast">Δωρεάν podcast. Τα επεισόδια μπορεί να περιέχουν διαφημίσεις.</string>
     <string name="free_books.series.search.empty">Δεν βρέθηκαν ηχητικές σειρές για «%s».</string>
-    <string name="free_books.series.subtitle">Ραδιοφωνικά έργα και ιστορίες, επεισόδιο επεισόδιο</string>
     <string name="free_books.title">Δωρεάν ηχητικές σειρές</string>
     <string name="history.empty.message">Οι αναπαραγωγές, οι παύσεις και τα άλματα εμφανίζονται εδώ, ώστε να βρίσκετε πάντα τον δρόμο της επιστροφής.</string>
     <string name="history.empty.title">Τίποτα εδώ ακόμη</string>

@@ -246,6 +246,10 @@
         <item quantity="other">%d ஆடியோ கோப்புகள்</item>
     </plurals>
     <string name="free_books.add">நூலகத்தில் சேர்</string>
+    <string name="free_books.discovery.all">அனைத்து ஒலித் தொடர்களும்</string>
+    <string name="free_books.discovery.long">நெடுங்கதைகள்</string>
+    <string name="free_books.discovery.nonfiction">அபுனைவு</string>
+    <string name="free_books.discovery.tonight">இன்றிரவு</string>
     <string name="free_books.error.message">தொடரை ஏற்ற முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
     <string name="free_books.error.retry">மீண்டும் முயற்சிக்கவும்</string>
     <string name="free_books.find">இலவச ஒலித் தொடர்களைக் கண்டறி</string>
@@ -261,7 +265,6 @@
     <string name="free_books.series.explicit">பெரியவர்களுக்கு மட்டும்</string>
     <string name="free_books.series.podcast">இலவச பாட்காஸ்ட். அத்தியாயங்களில் விளம்பரங்கள் இருக்கலாம்.</string>
     <string name="free_books.series.search.empty">“%s” என்பதற்கு ஒலித் தொடர்கள் எதுவும் கிடைக்கவில்லை.</string>
-    <string name="free_books.series.subtitle">ஒலி நாடகங்களும் கதைகளும், தொடராக</string>
     <string name="free_books.title">இலவச ஒலித் தொடர்கள்</string>
     <string name="history.empty.message">இயக்கங்கள், இடைநிறுத்தங்கள், தாவல்கள் இங்கே காட்டப்படும், எனவே விட்ட இடத்திற்கு நீங்கள் எப்போதும் திரும்பலாம்.</string>
     <string name="history.empty.title">இங்கே இன்னும் எதுவும் இல்லை</string>

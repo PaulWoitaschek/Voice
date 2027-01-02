@@ -276,6 +276,10 @@
         <item quantity="other">%d zvukových súborov</item>
     </plurals>
     <string name="free_books.add">Pridať do knižnice</string>
+    <string name="free_books.discovery.all">Všetky zvukové seriály</string>
+    <string name="free_books.discovery.long">Nadlho</string>
+    <string name="free_books.discovery.nonfiction">Literatúra faktu</string>
+    <string name="free_books.discovery.tonight">Na večer</string>
     <string name="free_books.error.message">Seriál sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znovu.</string>
     <string name="free_books.error.retry">Skúsiť znovu</string>
     <string name="free_books.find">Nájsť zvukové seriály zadarmo</string>
@@ -293,7 +297,6 @@
     <string name="free_books.series.explicit">Explicitný obsah</string>
     <string name="free_books.series.podcast">Podcast zadarmo. Epizódy môžu obsahovať reklamy.</string>
     <string name="free_books.series.search.empty">Pre „%s“ sa nenašli žiadne zvukové seriály.</string>
-    <string name="free_books.series.subtitle">Rozhlasové hry a príbehy na pokračovanie</string>
     <string name="free_books.title">Zvukové seriály zadarmo</string>
     <string name="history.empty.message">Prehrávania, pozastavenia a skoky sa tu zobrazujú, takže vždy nájdete cestu späť.</string>
     <string name="history.empty.title">Zatiaľ tu nič nie je</string>
