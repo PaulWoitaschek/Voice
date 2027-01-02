@@ -76,15 +76,19 @@ internal fun List<FreeBookChapter>.guidByUrl(): Map<String, String> = mapNotNull
 
 internal fun StoredAudioSeries.movedEpisodes(
   newGuids: Map<String, String>,
+  catalogChapters: Set<ChapterId>,
 ): Map<ChapterId, ChapterId> {
   // guard: some hosts reuse a GUID. Only a unique match can carry the listener's place.
   val previous = guidByUrl.values.groupingBy { it }.eachCount()
   val current = newGuids.entries.groupBy { it.value }
+  val canReuse = rss != null || (previous.size == guidByUrl.size && current.size == newGuids.size)
   return buildMap {
     for ((url, guid) in guidByUrl) {
-      if (previous[guid] != 1 || (rss == null && url in newGuids)) continue
+      if (previous[guid] != 1 || (!canReuse && url in newGuids)) continue
       val moved = current[guid]?.singleOrNull()?.key ?: continue
-      if (moved !in guidByUrl) put(ChapterId(url), ChapterId(moved))
+      if (moved !in guidByUrl && ChapterId(moved) !in catalogChapters) {
+        put(ChapterId(url), ChapterId(moved))
+      }
     }
   }
 }

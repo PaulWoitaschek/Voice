@@ -194,7 +194,7 @@ class RssLibrary(
       if (byUrl[url] !in owned && counts[savedGuids[url]] == 1) savedGuids.remove(url)
     }
     // order: a new episode can reuse the old address of a moved episode
-    for ((from, to) in previous?.movedEpisodes(guids).orEmpty()) {
+    for ((from, to) in previous?.movedEpisodes(guids, catalogChapters = emptySet()).orEmpty()) {
       if (from.value in untagged || to.value in byUrl) continue
       byUrl[to.value] = byUrl.remove(from.value) ?: continue
       savedGuids.remove(from.value)

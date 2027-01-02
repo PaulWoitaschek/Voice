@@ -28,7 +28,7 @@ interface ServerDownloads {
 
   suspend fun remove(bookId: BookId)
 
-  suspend fun isDownloaded(chapterId: ChapterId): Boolean
+  suspend fun isDownloaded(chapterId: ChapterId, includePartial: Boolean): Boolean
 
   suspend fun removeAll()
 
