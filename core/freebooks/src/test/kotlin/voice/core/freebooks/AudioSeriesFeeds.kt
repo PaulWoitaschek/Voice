@@ -8,6 +8,7 @@ internal class FeedEpisode(
   val type: String? = null,
   val published: String? = "Tue, 01 Dec 2026 05:00:00 GMT",
   val duration: String? = "600",
+  val guid: String? = file,
 )
 
 internal fun feed(
@@ -20,7 +21,7 @@ internal fun feed(
           "<title>${episode.title}</title>",
           "<description>What happens in ${episode.title}.</description>",
           """<enclosure url="https://host.test/${episode.file}.mp3" length="1000" type="audio/mpeg"/>""",
-          "<guid>${episode.file}</guid>",
+          episode.guid?.let { "<guid>$it</guid>" },
           episode.published?.let { "<pubDate>$it</pubDate>" },
           episode.duration?.let { "<itunes:duration>$it</itunes:duration>" },
           episode.season?.let { "<itunes:season>$it</itunes:season>" },

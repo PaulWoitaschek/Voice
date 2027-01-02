@@ -85,19 +85,30 @@ class AudioSeriesRefresh(
     val book =
       bookRepository.get(bookId)?.takeIf { it.content.isActive } ?: return FileChangeResult.Rejected
     val before = book.content.chapters
-    val episodes = incoming.map { it.toChapter() }
-    val inFeed = episodes.mapTo(mutableSetOf()) { it.id }
     val existing = before.toSet()
-    val added = episodes.filter { it.id !in existing }.associateByTo(linkedMapOf()) { it.id }
+    val added = incoming.map { it.toChapter() }.associateByTo(linkedMapOf()) { it.id }
     val guids = incoming.guidByUrl()
-    val movedByGuid = series?.movedEpisodes(guids).orEmpty()
+    val movedByGuid = series?.movedEpisodes(guids, existing).orEmpty()
     val retained =
       book.chapters.map { chapter ->
+        val id = chapter.id
+        val target = movedByGuid[id]
+        val listed = id in added
+        // guard: a download at a reused address can contain either episode
+        if (
+          listed &&
+            (target == null ||
+              id.value !in guids ||
+              downloads.isDownloaded(id, includePartial = true))
+        ) {
+          added.remove(id)
+          return@map chapter
+        }
         // product: manual refresh keeps older episodes even if the feed drops them
-        if (series == null || chapter.id in inFeed) return@map chapter
-        val moved = movedByGuid[chapter.id]?.let { added.remove(it) }
+        if (series == null) return@map chapter
+        val moved = target?.let { added.remove(it) }
         when {
-          downloads.isDownloaded(chapter.id) -> chapter
+          !listed && downloads.isDownloaded(id, includePartial = false) -> chapter
           moved?.duration == 0L -> moved.copy(duration = chapter.duration)
           else -> moved
         }
@@ -125,7 +136,7 @@ class AudioSeriesRefresh(
       val newFiles = updated.mapNotNull { chapter ->
         when {
           // guard: an existing episode keeps the duration the player found, including ads
-          chapter.id in existing -> null
+          chapter.id in existing && chapter.id !in moved -> null
           chapter.id == target &&
             latest.content.needsPreviousDuration(current.id, chapter.duration) ->
             chapter.copy(duration = maxOf(current.duration, chapter.duration))
@@ -135,7 +146,8 @@ class AudioSeriesRefresh(
       if (newFiles.isNotEmpty()) {
         val download = downloads.states.first()[bookId]
         continueDownload =
-          download is BookDownloadState.Downloaded || download is BookDownloadState.Downloading
+          download is BookDownloadState.Downloading ||
+            (download is BookDownloadState.Downloaded && !download.onlyFromOtherSeries)
       }
       return fileChanges.replace(book.content, newFiles, moved::episodePosition) { content ->
         content.withEpisodes(retained, updated, added.keys.firstOrNull())

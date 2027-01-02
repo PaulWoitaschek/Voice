@@ -12,7 +12,10 @@ public sealed interface BookDownloadState {
     val waitingFor: WaitingFor?,
   ) : BookDownloadState
 
-  public data class Downloaded(val bytes: Long) : BookDownloadState
+  public data class Downloaded(
+    val bytes: Long,
+    val onlyFromOtherSeries: Boolean = false,
+  ) : BookDownloadState
 
   public data object Failed : BookDownloadState
 }
