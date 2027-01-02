@@ -121,12 +121,10 @@ internal constructor(
   }
 
   override suspend fun bookmarks(book: BookContent): List<Bookmark> {
-    val chapters = book.chapters
-    return appDb.withTransaction {
-      chapters.runForMaxSqlVariableNumber {
-        dao.allForChapters(it)
-      }
+    val notes = appDb.withTransaction {
+      book.chapters.runForMaxSqlVariableNumber { dao.allForChapters(it) }
     }
+    return if (book.id.isCatalogSeries) notes.filter { it.bookId == book.id } else notes
   }
 
   override fun bookmarksFlow(book: BookContent): Flow<List<Bookmark>> {
