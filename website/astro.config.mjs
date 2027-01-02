@@ -19,7 +19,14 @@ export default defineConfig({
   vite: {
     server: {
       // Only what the site shows from outside website/, as the repository root holds signing and local files.
-      fs: { allow: ['.', '../artwork/public', '../fastlane/metadata/android/en-US/images'] },
+      fs: {
+        allow: [
+          '.',
+          '../artwork/public',
+          '../fastlane/metadata/android/en-US/images',
+          '../core/freebooks/src/main/assets/series.json',
+        ],
+      },
     },
   },
 })

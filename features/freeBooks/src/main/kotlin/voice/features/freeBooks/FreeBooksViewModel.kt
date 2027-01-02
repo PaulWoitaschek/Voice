@@ -82,7 +82,9 @@ class FreeBooksViewModel(
     val search = search()
     val typing by remember { derivedStateOf { query.text.isNotBlank() } }
     val request = Request(language, search)
-    LaunchedEffect(request, retries) {
+    val revision by seriesCatalog.revision.collectAsState()
+    LaunchedEffect(Unit) { seriesCatalog.refresh() }
+    LaunchedEffect(request, retries, revision) {
       load(request)
     }
     // guard: the old series stay in memory for one frame after a language or search change
@@ -145,9 +147,8 @@ class FreeBooksViewModel(
   }
 
   private suspend fun load(request: Request) {
-    // ux: a listener who comes back to the screen finds the books where they left them
-    if ((shelf as? Shelf.Loaded)?.request == request) return
-    shelf = Shelf.Loading
+    // ux: keep the current shelf visible during a catalog update
+    if ((shelf as? Shelf.Loaded)?.request != request) shelf = Shelf.Loading
     if (request.search.isNotEmpty() && !searchTracked) {
       searchTracked = true
       analytics.event("free_books_search")

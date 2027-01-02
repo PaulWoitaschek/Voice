@@ -16,8 +16,10 @@ These are the services:
 - Audiobookshelf: only the server you connect Voice to.
 - Authors: Wikipedia and Wikidata, from the Wikimedia Foundation.
 - Cover search: DuckDuckGo, and the website of the cover you pick.
-- Free audio series. Voice searches the list on your device. When you browse, it requests covers from the podcast
-  providers. When you open a series, Voice asks its provider for details and episodes. Voice checks for new episodes
+- Free audio series. When you open the catalog, Voice checks GitHub Pages for updates at most once a day.
+  GitHub receives the app version and logs your IP address for security. Voice keeps your searches on your device.
+  When you browse, Voice requests covers from the podcast providers.
+  When you open a series, Voice asks its provider for details and episodes. Voice checks for new episodes
   when you open a series in your library. If you play a sample, stream or download, the audio host receives the request.
   Podcast providers can include ads in the audio.
 - Links: the website that opens in your browser.
@@ -82,4 +84,4 @@ For questions about your data, email Paul Woitaschek at [voice-app@posteo.com](m
 
 When Voice starts sending a new kind of data, this page changes with that release.
 
-Last updated: 2026-12-20
+Last updated: 2026-12-31

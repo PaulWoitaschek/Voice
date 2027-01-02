@@ -9,6 +9,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
@@ -16,34 +20,65 @@ import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 
+internal const val wolfSeriesJson =
+  """
+  {
+    "language": "en", "id": "wolf-359", "feedUrl": "https://host.test/wolf",
+    "title": "Wolf 359", "author": "Kinda Evil Genius", "coverUrl": "https://host.test/wolf.jpg",
+    "recommendation": {
+      "section": "tonight", "position": 2, "durationMinutes": 95, "episodes": 4,
+      "genre": "Sci-Fi", "pitch": "A signal from space."
+    }
+  }
+"""
+
+internal fun MockWebServer.feedCatalog(json: String): AudioSeriesCatalog {
+  val feed = url("/wolf")
+  val client =
+    OkHttpClient.Builder()
+      .addInterceptor { chain ->
+        assertEquals("https://host.test/wolf", chain.request().url.toString())
+        chain.proceed(chain.request().newBuilder().url(feed).build())
+      }
+      .build()
+  return testCatalog(client) { json.byteInputStream() }
+}
+
 @RunWith(AndroidJUnit4::class)
 class AudioSeriesCatalogTest {
 
   private val server = MockWebServer()
-  private val seriesFile = File("src/main/assets/audio_series.tsv")
+  private val seriesFile = File("src/main/assets/series.json")
+  private val rows by lazy {
+    Json.parseToJsonElement(seriesFile.readText()).jsonObject.getValue("series").jsonArray.map {
+      it.jsonObject
+    }
+  }
   private lateinit var catalog: AudioSeriesCatalog
   private lateinit var wolf: FreeBook
 
   @Before
   fun setUp() {
     server.start()
-    val feedUrl = server.url("/wolf").toString()
     val list =
       """
-      en\twolf-359\t$feedUrl\tWolf 359\tKinda Evil Genius\thttps://host.test/wolf.jpg\tTonight\t2\t95\t4\tSci-Fi\tA signal from space.
-      de\terdsee\thttps://host.test/erdsee\tErdsee\tARD\thttps://host.test/erdsee.jpg
-      en\tsherlock-and-co\thttps://host.test/sherlock\tSherlock & Co.\tGoalhanger\thttps://host.test/s.jpg
-      en\tbaker-street\thttps://host.test/baker\tBaker Street\tSherlock Radio\thttps://host.test/b.jpg
+      {"series": [
+        $wolfSeriesJson,
+        {"language":"de", "id":"erdsee", "feedUrl":"https://host.test/erdsee",
+         "title":"Erdsee", "author":"ARD", "coverUrl":"https://host.test/erdsee.jpg"},
+        {"language":"en", "id":"sherlock-and-co", "feedUrl":"https://host.test/sherlock",
+         "title":"Sherlock & Co.", "author":"Goalhanger", "coverUrl":"https://host.test/s.jpg"},
+        {"language":"en", "id":"baker-street", "feedUrl":"https://host.test/baker",
+         "title":"Baker Street", "author":"Sherlock Radio", "coverUrl":"https://host.test/b.jpg"}
+      ]}
       """
-        .trimIndent()
-        .replace("\\t", "\t")
-    catalog = AudioSeriesCatalog(OkHttpClient()) { list.byteInputStream() }
+    catalog = server.feedCatalog(list)
     wolf =
       FreeBook(
         identifier = "wolf-359",
         title = "Wolf 359",
         author = "Kinda Evil Genius",
-        feedUrl = feedUrl,
+        feedUrl = "https://host.test/wolf",
         coverUrl = "https://host.test/wolf.jpg",
         pick =
           SeriesPick(SeriesSection.Tonight, 2, 95.minutes, 4, "Sci-Fi", "A signal from space."),
@@ -74,29 +109,61 @@ class AudioSeriesCatalogTest {
   }
 
   @Test
-  fun `invalid picks leave the series in the catalog`() = runTest {
+  fun `invalid picks leave the series in the catalog`() {
     val invalid =
       listOf(
-        "Tonight\t1\t90\t3\tDrama",
-        "Unknown\t1\t90\t3\tDrama\tStory",
-        "Tonight\t0\t90\t3\tDrama\tStory",
-        "Tonight\t4\t90\t3\tDrama\tStory",
-        "Tonight\t1\tsoon\t3\tDrama\tStory",
-        "Tonight\t1\t0\t3\tDrama\tStory",
-        "Tonight\t1\t180\t3\tDrama\tStory",
-        "LongListens\t1\t359\t3\tDrama\tStory",
-        "Tonight\t1\t90\t-1\tDrama\tStory",
-        "Tonight\t1\t90\t3\t \tStory",
-        "Tonight\t1\t90\t3\tDrama\t",
-        "Tonight\t1\t90\t3\tDrama\tStory\textra",
+        wolfSeriesJson.replace("\"recommendation\":", "\"recommendation\":false, \"other\":"),
+        wolfSeriesJson.replace("pitch", "other"),
+        wolfSeriesJson.replace("tonight", "unknown"),
+        wolfSeriesJson.replace("position\": 2", "position\": 0"),
+        wolfSeriesJson.replace("position\": 2", "position\": 4"),
+        wolfSeriesJson.replace("95", "\"soon\""),
+        wolfSeriesJson.replace("95", "0"),
+        wolfSeriesJson.replace("95", "180"),
+        wolfSeriesJson.replace("tonight", "longListens").replace("95", "359"),
+        wolfSeriesJson.replace("episodes\": 4", "episodes\": -1"),
+        wolfSeriesJson.replace("Sci-Fi", " "),
+        wolfSeriesJson.replace("A signal from space.", ""),
       )
-    val list = invalid.mapIndexed { index, pick -> "en\t$index\tfeed\tTitle\tMaker\tcover\t$pick" }
-    val catalog = AudioSeriesCatalog(OkHttpClient()) { list.joinToString("\n").byteInputStream() }
+    for (entry in invalid) {
+      val series = parseSeriesCatalog("""{"series":[$entry]}""")!!
+      assertEquals(wolf.copy(pick = null), series.single().book)
+    }
+  }
 
-    val books = catalog.series(FreeBookLanguage.English)!!
+  @Test
+  fun `new fields do not hide a series or its pick`() {
+    val entry = wolfSeriesJson.replace("{", """{"extra":true,""")
+    val series = parseSeriesCatalog("""{"series":[$entry],"extra":true}""")!!
+    assertEquals(wolf, series.single().book)
+  }
 
-    assertEquals(invalid.indices.map { it.toString() }, books.map { it.identifier })
-    assertEquals(emptyList(), books.mapNotNull { it.pick })
+  @Test
+  fun `an empty or incomplete catalog cannot replace the list`() {
+    for (json in listOf("", " ", "{}", """{"series":[]}""", """{"series":[$wolfSeriesJson""")) {
+      assertNull(parseSeriesCatalog(json))
+    }
+  }
+
+  @Test
+  fun `one bad entry or duplicate invalidates the catalog`() {
+    val other = wolfSeriesJson.replace("wolf", "other")
+    val invalid =
+      listOf(
+        other.replace("other-359", "wolf-359"),
+        other.replace("https://host.test/other", "https://host.test/wolf"),
+        other.replace("other-359", " "),
+        other.replace("other-359", "rss/private"),
+        other.replace("Wolf 359", " "),
+        other.replace("language", "missing"),
+        other.replace("https://host.test/other.jpg", "file:///cover.jpg"),
+        other.replace("https://host.test/other.jpg", "https:///cover.jpg"),
+        other.replaceFirst("https://", "http://"),
+        other.replaceFirst("host.test", "bad host"),
+      )
+    for (entry in invalid) {
+      assertNull(parseSeriesCatalog("""{"series":[$wolfSeriesJson,$entry]}"""))
+    }
   }
 
   @Test
@@ -109,29 +176,34 @@ class AudioSeriesCatalogTest {
 
   @Test
   fun `the languages match the series in the app`() {
-    val languages = seriesFile.readLines().map { it.substringBefore('\t') }.toSet()
+    val languages = rows.map { it.getValue("language").jsonPrimitive.content }.toSet()
     assertEquals(languages, FreeBookLanguage.entries.map { it.code }.toSet())
   }
 
   @Test
   fun `the catalog keeps every series in file order with its own id and feed`() = runTest {
-    val catalog = AudioSeriesCatalog(OkHttpClient()) { seriesFile.inputStream() }
-    val rows = seriesFile.readLines().map { it.split('\t') }
+    val catalog = testCatalog(OkHttpClient()) { seriesFile.inputStream() }
     val books =
       FreeBookLanguage.entries.flatMap { language ->
         val series = catalog.series(language)!!
-        val expected = rows.filter { it[0] == language.code }.map { it[1] to it[2] }
+        val expected =
+          rows
+            .filter { it.getValue("language").jsonPrimitive.content == language.code }
+            .map {
+              it.getValue("id").jsonPrimitive.content to
+                it.getValue("feedUrl").jsonPrimitive.content
+            }
         assertEquals(expected, series.map { it.identifier to it.feedUrl })
         series
       }
     assertEquals(books.size, books.distinctBy { it.id }.size)
     assertEquals(books.size, books.distinctBy { it.feedUrl }.size)
-    assertEquals(rows.count { it.size > 6 }, books.count { it.pick != null })
+    assertEquals(rows.count { "recommendation" in it }, books.count { it.pick != null })
   }
 
   @Test
   fun `each language in the app has three picks for each occasion`() = runTest {
-    val catalog = AudioSeriesCatalog(OkHttpClient()) { seriesFile.inputStream() }
+    val catalog = testCatalog(OkHttpClient()) { seriesFile.inputStream() }
     for (language in FreeBookLanguage.entries) {
       val picks = catalog.series(language)!!.mapNotNull { it.pick }
       for (section in SeriesSection.entries) {
@@ -143,8 +215,12 @@ class AudioSeriesCatalogTest {
 
   @Test
   fun `search finds word prefixes without accents across the title and creator`() = runTest {
-    val list = "de\tinsel\thttps://host.test/feed\tDie Insel\tLéon\tcover"
-    val catalog = AudioSeriesCatalog(OkHttpClient()) { list.byteInputStream() }
+    val list =
+      """
+      {"series":[{"language":"de","id":"insel","feedUrl":"https://host.test/feed",
+        "title":"Die Insel","author":"Léon","coverUrl":"https://host.test/insel.jpg"}]}
+    """
+    val catalog = testCatalog(OkHttpClient()) { list.byteInputStream() }
     assertEquals(
       listOf("insel"),
       catalog.series(FreeBookLanguage.German, "leo, ins")!!.map { it.identifier },

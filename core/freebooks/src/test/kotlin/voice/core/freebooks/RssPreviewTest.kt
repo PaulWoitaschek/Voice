@@ -159,7 +159,7 @@ class RssPreviewTest {
   @Test
   fun `an invalid or insecure link makes no request`() = runTest {
     val client = OkHttpClient.Builder().addInterceptor { error("Unexpected request") }.build()
-    val catalog = AudioSeriesCatalog(client) { error("Unexpected catalog lookup") }
+    val catalog = testCatalog(client) { error("Unexpected catalog lookup") }
     listOf(
         "https://",
         "https:///show",
@@ -225,7 +225,7 @@ class RssPreviewTest {
   @Test
   fun `a provider does not respond during preview`() = runTest {
     val client = OkHttpClient.Builder().addInterceptor { throw IOException() }.build()
-    val catalog = AudioSeriesCatalog(client) { error("Unexpected catalog lookup") }
+    val catalog = testCatalog(client) { error("Unexpected catalog lookup") }
     assertEquals(RssPreview.Unavailable, catalog.preview(url))
     assertEquals(RssPreview.Unavailable, catalog("", code = 503).preview(url))
   }
@@ -255,6 +255,6 @@ class RssPreviewTest {
             .build()
         }
         .build()
-    return AudioSeriesCatalog(client) { error("Unexpected catalog lookup") }
+    return testCatalog(client) { error("Unexpected catalog lookup") }
   }
 }

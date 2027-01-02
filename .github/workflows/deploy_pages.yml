@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths: &paths
       - 'website/**'
+      - core/freebooks/src/main/assets/series.json
       - PRIVACY.md
       - 'artwork/public/**'
       - artwork/src/templates/decor.ts

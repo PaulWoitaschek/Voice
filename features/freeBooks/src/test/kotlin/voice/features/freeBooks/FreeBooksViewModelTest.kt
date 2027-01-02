@@ -81,8 +81,11 @@ class FreeBooksViewModelTest {
         },
       description = "Life aboard a space station.",
     )
+  private val catalogRevision = MutableStateFlow(0)
   private val seriesCatalog =
     mockk<AudioSeriesCatalog> {
+      every { revision } returns catalogRevision
+      coEvery { refresh() } returns Unit
       coEvery { series(FreeBookLanguage.English, "") } returns listOf(wolf, sherlockAndCo)
       coEvery { series(FreeBookLanguage.German, "") } returns listOf(erdsee)
       coEvery { detail(wolf) } returns wolfDetail
@@ -151,6 +154,7 @@ class FreeBooksViewModelTest {
     verify { navigator.goBack() }
     coVerify(exactly = 0) {
       val _ = seriesCatalog.series(any(), any())
+      seriesCatalog.refresh()
     }
     assertEquals(0, saved.subscriptionCount.value)
   }
@@ -216,6 +220,28 @@ class FreeBooksViewModelTest {
 
     verify(exactly = 0) { analytics.event("free_books_language", any()) }
   }
+
+  @Test
+  fun `a reopened Discover shows local results and keeps the search when the earlier download finishes`() =
+    runTest {
+      val updated = wolf.copy(title = "Wolf 359 updated")
+      coEvery { seriesCatalog.series(FreeBookLanguage.English, "wolf") } returns
+        listOf(wolf) andThen
+        listOf(updated)
+      states(viewModel(entry = Entry.Tab)) {
+        val _ = awaitBooks()
+      }
+      val viewModel = viewModel(entry = Entry.Tab)
+      states(viewModel) {
+        assertEquals(2, awaitBooks().books.size)
+        viewModel.query.setTextAndPlaceCursorAtEnd("wolf")
+        assertEquals(listOf(wolf.shown()), awaitBooks { it.books.size == 1 }.books)
+        catalogRevision.value++
+        val _ = awaitBooks { it.books == listOf(updated.shown()) }
+        assertEquals("wolf", viewModel.query.text.toString())
+      }
+      coVerify(exactly = 2) { seriesCatalog.refresh() }
+    }
 
   @Test
   fun `the full catalog keeps its order and typing immediately hides the picks without fetching feeds`() =
