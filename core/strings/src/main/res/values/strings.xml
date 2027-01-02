@@ -442,8 +442,6 @@
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episodes</item>
     </plurals>
-    <!-- Label next to the number of episodes in the sheet of an audio series. The makers marked the series as explicit: it has strong language or adult themes. Use the word podcast apps use in the language. -->
-    <string name="free_books.series.explicit">Explicit</string>
     <!-- Line under the Add to library button in the sheet of an audio series. The series costs nothing, and its makers may put ads into the episodes. -->
     <string name="free_books.series.podcast">A free podcast. Episodes may contain ads.</string>
     <!-- Message on the audio series screen when a search finds nothing. %s is what the listener typed. Use the quotation marks of the language. -->

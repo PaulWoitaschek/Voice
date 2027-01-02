@@ -242,7 +242,6 @@
     <plurals name="free_books.series.episodes">
         <item quantity="other">%d episode</item>
     </plurals>
-    <string name="free_books.series.explicit">Eksplisit</string>
     <string name="free_books.series.podcast">Podcast gratis. Tiap episode mungkin berisi iklan.</string>
     <string name="free_books.series.search.empty">Tidak ada serial audio untuk “%s”.</string>
     <string name="free_books.series.subtitle">Drama audio dan cerita, episode demi episode</string>

@@ -113,7 +113,6 @@ class FreeBooksViewModel(
                     duration = detail.detail.duration,
                     description = detail.detail.description,
                     sample = sample,
-                    explicit = detail.detail.explicit,
                   )
               },
           )

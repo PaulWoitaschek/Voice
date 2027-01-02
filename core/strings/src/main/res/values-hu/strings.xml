@@ -258,7 +258,6 @@
         <item quantity="one">%d epizód</item>
         <item quantity="other">%d epizód</item>
     </plurals>
-    <string name="free_books.series.explicit">Szókimondó</string>
     <string name="free_books.series.podcast">Ingyenes podcast. Az epizódok reklámokat tartalmazhatnak.</string>
     <string name="free_books.series.search.empty">Nincs ilyen hangsorozat: „%s”.</string>
     <string name="free_books.series.subtitle">Hangjátékok és történetek, részről részre</string>

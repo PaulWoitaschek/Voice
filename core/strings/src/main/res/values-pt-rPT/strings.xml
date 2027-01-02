@@ -274,7 +274,6 @@
         <item quantity="many">%d episódios</item>
         <item quantity="other">%d episódios</item>
     </plurals>
-    <string name="free_books.series.explicit">Explícito</string>
     <string name="free_books.series.podcast">Um podcast gratuito. Os episódios podem incluir publicidade.</string>
     <string name="free_books.series.search.empty">Nenhuma série áudio encontrada para «%s».</string>
     <string name="free_books.series.subtitle">Teatro radiofónico e histórias, episódio a episódio</string>

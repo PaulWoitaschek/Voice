@@ -274,7 +274,6 @@
         <item quantity="few">%d episoade</item>
         <item quantity="other">%d de episoade</item>
     </plurals>
-    <string name="free_books.series.explicit">Explicit</string>
     <string name="free_books.series.podcast">Un podcast gratuit. Episoadele pot conține reclame.</string>
     <string name="free_books.series.search.empty">Nu s-au găsit seriale audio pentru „%s”.</string>
     <string name="free_books.series.subtitle">Teatru radiofonic și povești, episod cu episod</string>

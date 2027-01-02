@@ -191,20 +191,6 @@ class FreeBooksScreenTest {
   }
 
   @Test
-  fun `the sheet, a feed with the mark explicit, explicit is next to the number of episodes`() {
-    setSheet(wolf, duration = 38.hours, chapterCount = 61, explicit = true)
-
-    compose.onNodeWithText("61 episodes · Explicit · 38 hr").assertExists()
-  }
-
-  @Test
-  fun `the sheet, a feed without the mark, no explicit`() {
-    setSheet(wolf, duration = 38.hours, chapterCount = 61)
-
-    compose.onNodeWithText("Explicit", substring = true).assertDoesNotExist()
-  }
-
-  @Test
   fun `the sheet of a series, under the button, a free podcast and episodes may contain ads`() {
     setSheet(wolf)
 
@@ -340,7 +326,6 @@ class FreeBooksScreenTest {
     duration: Duration = 11.hours,
     sample: SampleState = SampleState.Stopped,
     description: String? = null,
-    explicit: Boolean = false,
     chapterCount: Int = 12,
     onAdd: () -> Unit = {},
     onSampleClick: () -> Unit = {},
@@ -357,7 +342,6 @@ class FreeBooksScreenTest {
                   duration = duration,
                   description = description,
                   sample = sample,
-                  explicit = explicit,
                 ),
             ),
           onAdd = onAdd,

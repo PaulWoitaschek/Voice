@@ -258,7 +258,6 @@
         <item quantity="one">%d قسمت</item>
         <item quantity="other">%d قسمت</item>
     </plurals>
-    <string name="free_books.series.explicit">ویژهٔ بزرگسالان</string>
     <string name="free_books.series.podcast">پادکست رایگان. ممکن است قسمت‌ها تبلیغات داشته باشند.</string>
     <string name="free_books.series.search.empty">هیچ سریال صوتی برای «%s» پیدا نشد.</string>
     <string name="free_books.series.subtitle">نمایش‌های رادیویی و داستان‌ها، قسمت به قسمت</string>

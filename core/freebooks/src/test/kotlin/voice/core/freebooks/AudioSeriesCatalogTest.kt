@@ -3,9 +3,7 @@ package voice.core.freebooks
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
@@ -153,20 +151,15 @@ class AudioSeriesCatalogTest {
   }
 
   @Test
-  fun `the sheet, a feed with the mark explicit, explicit`() = runTest {
-    listOf("yes", "true", "Explicit").forEach { mark ->
-      server.enqueue(MockResponse(body = feed(*fullEpisodes(1), explicit = mark)))
+  fun `explicit tags on a series or an episode do not change the series details`() = runTest {
+    val body = feed(*fullEpisodes(1))
+    server.enqueue(MockResponse(body = body))
+    val expected = catalog.detail(wolf)!!
 
-      assertTrue(catalog.detail(wolf)!!.explicit)
-    }
-  }
-
-  @Test
-  fun `the sheet, a feed without the mark, no explicit`() = runTest {
-    listOf("no", "false", "clean", null).forEach { mark ->
-      server.enqueue(MockResponse(body = feed(*fullEpisodes(1), explicit = mark)))
-
-      assertFalse(catalog.detail(wolf)!!.explicit)
+    for (tag in listOf("channel", "item")) {
+      val marked = body.replace("</$tag>", "<itunes:explicit>yes</itunes:explicit></$tag>")
+      server.enqueue(MockResponse(body = marked))
+      assertEquals(expected, catalog.detail(wolf))
     }
   }
 
@@ -335,14 +328,6 @@ class AudioSeriesCatalogTest {
       MockResponse(body = feed(*fullEpisodes(1)).replace("https://host.test/", "file:///")),
     )
     assertNull(catalog.detail(wolf))
-  }
-
-  @Test
-  fun `an episode can mark a series explicit`() = runTest {
-    val body =
-      feed(*fullEpisodes(1)).replace("</item>", "<itunes:explicit>yes</itunes:explicit></item>")
-    server.enqueue(MockResponse(body = body))
-    assertTrue(catalog.detail(wolf)!!.explicit)
   }
 
   @Test

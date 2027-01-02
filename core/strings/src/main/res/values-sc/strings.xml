@@ -258,7 +258,6 @@
         <item quantity="one">%d episòdiu</item>
         <item quantity="other">%d episòdios</item>
     </plurals>
-    <string name="free_books.series.explicit">Esplìtzitu</string>
     <string name="free_books.series.podcast">Unu podcast de badas. Sos episòdios podent cuntènnere publitzidade.</string>
     <string name="free_books.series.search.empty">Peruna sèrie àudio agatada pro “%s”.</string>
     <string name="free_books.series.subtitle">Teatru radiofònicu e istòrias, episòdiu cun episòdiu</string>

@@ -290,7 +290,6 @@
         <item quantity="many">%d епізодів</item>
         <item quantity="other">%d епізоду</item>
     </plurals>
-    <string name="free_books.series.explicit">Для дорослих</string>
     <string name="free_books.series.podcast">Безкоштовний подкаст. В епізодах може бути реклама.</string>
     <string name="free_books.series.search.empty">Аудіосеріалів за запитом «%s» не знайдено.</string>
     <string name="free_books.series.subtitle">Радіовистави й історії, епізод за епізодом</string>

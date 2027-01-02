@@ -274,7 +274,6 @@
         <item quantity="many">%d episodis</item>
         <item quantity="other">%d episodis</item>
     </plurals>
-    <string name="free_books.series.explicit">Explícit</string>
     <string name="free_books.series.podcast">Un pòdcast de franc. Els episodis poden contenir anuncis.</string>
     <string name="free_books.series.search.empty">No s\'ha trobat cap sèrie d\'àudio per a «%s».</string>
     <string name="free_books.series.subtitle">Ficcions sonores i històries, episodi a episodi</string>

@@ -258,7 +258,6 @@
         <item quantity="one">%d jakso</item>
         <item quantity="other">%d jaksoa</item>
     </plurals>
-    <string name="free_books.series.explicit">Aikuisille</string>
     <string name="free_books.series.podcast">Ilmainen podcast. Jaksoissa voi olla mainoksia.</string>
     <string name="free_books.series.search.empty">Haulla ”%s” ei löytynyt kuunnelmasarjoja.</string>
     <string name="free_books.series.subtitle">Kuunnelmia ja tarinoita, jakso kerrallaan</string>

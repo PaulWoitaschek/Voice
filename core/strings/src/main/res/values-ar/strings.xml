@@ -322,7 +322,6 @@
         <item quantity="many">%d حلقة</item>
         <item quantity="other">%d حلقة</item>
     </plurals>
-    <string name="free_books.series.explicit">للبالغين</string>
     <string name="free_books.series.podcast">بودكاست مجاني. قد تتضمن الحلقات إعلانات.</string>
     <string name="free_books.series.search.empty">لا توجد مسلسلات صوتية تطابق «%s».</string>
     <string name="free_books.series.subtitle">تمثيليات إذاعية وقصص، حلقة تلو الأخرى</string>

@@ -67,7 +67,6 @@ internal constructor(
       book = book,
       chapters = feed.episodes,
       description = feed.description,
-      explicit = feed.explicit,
     )
   }
 

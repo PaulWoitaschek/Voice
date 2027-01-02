@@ -242,7 +242,6 @@
     <plurals name="free_books.series.episodes">
         <item quantity="other">%d 集</item>
     </plurals>
-    <string name="free_books.series.explicit">成人内容</string>
     <string name="free_books.series.podcast">免费播客。节目中可能含有广告。</string>
     <string name="free_books.series.search.empty">未找到与“%s”相关的音频剧集。</string>
     <string name="free_books.series.subtitle">广播剧和故事，一集接一集</string>
