@@ -87,9 +87,9 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       verify(exactly = 1) { listeningSessionRecorder.bookEnded(bookId) }
 
       app.playBook(bookId)
-      runControllerCommands()
       player.shouldHavePosition(0, 0)
-      assertTrue(player.playWhenReady)
+      TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+      assertTrue(player.isPlaying)
     }
   }
 
@@ -105,9 +105,9 @@ internal class VoicePlayerControllerTest : VoicePlayerFixture() {
       heldSource.setAllowPreparation(true)
       awaitPreparedSkip()
       save.complete(Unit)
-      runControllerCommands()
       player.shouldHavePosition(0, 0)
-      assertTrue(player.playWhenReady)
+      TestPlayerRunHelper.advance(internalPlayer).untilPosition(0, 1_000)
+      assertTrue(player.isPlaying)
     }
   }
 
