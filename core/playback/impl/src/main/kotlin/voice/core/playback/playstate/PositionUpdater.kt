@@ -64,6 +64,12 @@ class PositionUpdater(
     this.skipEnd = skipEnd
   }
 
+  internal fun currentSkipEnd() = skipEnd?.takeIf { it == player?.playbackPosition() }
+
+  internal suspend fun awaitSkipEndSave(bookId: BookId) {
+    if (currentSkipEnd() != null) coordinator.order.awaitPositionSave(bookId)
+  }
+
   internal fun trackPositionChanges() {
     ignoredPosition = player?.playbackPosition()
     positionChanged = false

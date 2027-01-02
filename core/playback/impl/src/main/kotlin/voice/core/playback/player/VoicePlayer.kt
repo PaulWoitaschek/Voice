@@ -4,6 +4,7 @@ import androidx.media3.common.C
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -144,6 +145,14 @@ class VoicePlayer(
 
   private val playbackStateListener =
     object : Player.Listener {
+      override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+        if (playWhenReady || hasNextMediaItem() || positionUpdater.currentSkipEnd() == null) return
+        val (index, time) = player.nextChapterTarget() ?: return
+        // order: Correcting the duration must not cancel a later Play.
+        positionUpdater.localSeek(skipEnd = player.playbackPosition(index, time))
+        player.seekTo(index, time)
+      }
+
       override fun onPlaybackStateChanged(playbackState: Int) {
         when (playbackState) {
           STATE_ENDED,
@@ -317,7 +326,7 @@ class VoicePlayer(
     val duration = player.duration.takeUnless { it == C.TIME_UNSET }?.milliseconds ?: return
     if (newPosition >= duration) {
       val (index, time) = player.nextChapterTarget() ?: return
-      seekTo(index, time, nextChapter = true)
+      seekTo(index, time, ListeningEvent.Type.SkipForward)
     } else {
       player.seekTo(newPosition.inWholeMilliseconds)
     }
@@ -330,21 +339,28 @@ class VoicePlayer(
   override fun seekTo(
     mediaItemIndex: Int,
     positionMs: Long,
-  ) = seekTo(mediaItemIndex, positionMs, nextChapter = false)
+  ) = seekTo(mediaItemIndex, positionMs, null)
+
+  internal val bufferingForPlay: Boolean
+    get() = playWhenReady && playbackState == STATE_BUFFERING
 
   internal fun seekTo(
     mediaItemIndex: Int,
     positionMs: Long,
-    nextChapter: Boolean,
+    command: ListeningEvent.Type?,
   ) {
     if (fileChange?.saving == false) {
       fileChange?.hasSkip = false
       applyFileCommands()
     }
+    val toEnd = command != null && mediaItemIndex == currentMediaItemIndex
+    val finish = toEnd && command == ListeningEvent.Type.ChapterChange && bufferingForPlay
+    // order: The seek cancels the rewind that pausing can start.
+    if (finish) player.pause()
     cancelPendingSeeks()
-    val source = if (nextChapter) null else commandSourceResolver.current()
+    val source = if (command == null) commandSourceResolver.current() else null
     // platform: A paused skip can reach the end without ExoPlayer reporting STATE_ENDED.
-    val skipToEnd = nextChapter && !playWhenReady && mediaItemIndex == currentMediaItemIndex
+    val skipToEnd = toEnd && !playWhenReady
     val target =
       if (fileChange != null || skipToEnd) player.playbackPosition(mediaItemIndex, positionMs)
       else null
@@ -361,6 +377,11 @@ class VoicePlayer(
       } else {
         beforeExternalSeek(mediaItemIndex, positionMs, source)
         super.seekTo(mediaItemIndex, positionMs)
+      }
+      if (finish) {
+        val end = positionUpdater.currentSkipEnd() ?: return@afterReplacement
+        historyRecorder.record(ListeningEvent.Type.Pause, ListeningEvent.Source.Unknown, end)
+        listeningSessionRecorder.bookEnded(end.bookId)
       }
     }
   }
@@ -487,6 +508,7 @@ class VoicePlayer(
       val bookId = player.currentBookId() ?: return
       pendingRestart =
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
+          positionUpdater.awaitSkipEndSave(bookId)
           val book = repo.get(bookId) ?: return@launch
           if (!isActive || player.playbackFacts().actionFor(type, stopped) != action) return@launch
           val items = mediaItemProvider.mediaItemsWithStartPosition(book.startForPlay())
