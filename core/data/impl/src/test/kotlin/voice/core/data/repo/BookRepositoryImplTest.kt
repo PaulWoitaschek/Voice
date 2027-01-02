@@ -34,6 +34,7 @@ import voice.core.data.Chapter
 import voice.core.data.ChapterId
 import voice.core.data.CustomMetadata
 import voice.core.data.ListeningEvent
+import voice.core.data.audioSeriesId
 import voice.core.data.repo.internals.AppDb
 import voice.core.data.repo.internals.dao.BookContentDao
 
@@ -48,6 +49,7 @@ class BookRepositoryImplTest {
   private val customMetadataRepo = CustomMetadataRepoImpl(db.customMetadataDao())
   private val chapterRepo = ChapterRepoImpl(db.chapterDao())
   private val repo = BookRepositoryImpl(chapterRepo, contentRepo, customMetadataRepo)
+  private val notes = BookmarkRepoImpl(db.bookmarkDao(), db, Clock.System, contentRepo, chapterRepo)
 
   @After
   fun tearDown() {
@@ -86,6 +88,63 @@ class BookRepositoryImplTest {
   private val ending = chapter().copy(id = ChapterId("ending"), duration = 60_000)
 
   @Test
+  fun `catalog series keep separate bookmarks for the same episode`() = runTest {
+    val guest = chapter().copy(id = ChapterId("https://media.test/guest.mp3"), duration = 60_000)
+    fun series(name: String) =
+      content(name, "Author")
+        .copy(
+          id = audioSeriesId(name),
+          chapters = listOf(guest.id),
+          currentChapter = guest.id,
+          positionInChapter = 35_000,
+          status = BookCategory.CURRENT,
+        )
+    val river = series("River")
+    val forest = series("Forest")
+    chapterRepo.put(guest)
+    contentRepo.put(river)
+    val signal = notes.addBookmarkAtBookPosition(repo.get(river.id)!!, "Signal")
+    contentRepo.put(forest)
+
+    assertEquals(emptyList(), notes.bookmarksFlow(forest).first())
+    val other = notes.addBookmarkAtBookPosition(repo.get(forest.id)!!, "Other")
+    assertEquals(listOf(other), notes.bookmarksFlow(forest).first())
+    notes.updateBookmark(other.id) { it.copy(title = "Edited") }
+    val deleted = checkNotNull(notes.deleteBookmark(other.id))
+    assertEquals(emptyList(), notes.bookmarks(forest))
+    assertEquals(listOf(signal), notes.bookmarks(river))
+    notes.restoreBookmark(deleted)
+    assertEquals(listOf(other.copy(title = "Edited")), notes.bookmarks(forest))
+    assertEquals(listOf(signal), notes.bookmarks(river))
+  }
+
+  @Test
+  fun `a catalog series hides bookmarks for removed episodes`() = runTest {
+    val series = content("River", "Author").copy(id = audioSeriesId("river"))
+    val note = Bookmark(series.id, ending.id, "Note", 400, series.addedAt, Bookmark.Id.random())
+    db.bookmarkDao().addBookmark(note)
+
+    assertEquals(emptyList(), notes.bookmarks(series))
+  }
+
+  @Test
+  fun `a local bookmark follows its file when a book splits`() = runTest {
+    val part = content("Part", "Author")
+    val note =
+      Bookmark(
+        BookId("original"),
+        part.currentChapter,
+        "Note",
+        400,
+        part.addedAt,
+        Bookmark.Id.random(),
+      )
+    db.bookmarkDao().addBookmark(note)
+
+    assertEquals(listOf(note), notes.bookmarks(part))
+  }
+
+  @Test
   fun `a bookmark at the next file start blocks a move to the same second at save time`() =
     runTest {
       val book =
@@ -93,7 +152,6 @@ class BookRepositoryImplTest {
           .copy(id = BookId("abs://item/owner/item"), chapters = listOf(opening.id, ending.id))
       chapterRepo.put(listOf(opening, ending))
       contentRepo.put(book)
-      val notes = BookmarkRepoImpl(db.bookmarkDao(), db, Clock.System, contentRepo, chapterRepo)
       val note = Bookmark(book.id, opening.id, "Move", 15_000, book.addedAt, Bookmark.Id.random())
       val other =
         note.copy(id = Bookmark.Id.random(), chapterId = ending.id, time = 500, title = "Third")
@@ -167,7 +225,6 @@ class BookRepositoryImplTest {
         .copy(id = bookId, chapters = listOf(opening.id, ending.id))
     chapterRepo.put(listOf(opening, ending))
     contentRepo.put(before)
-    val notes = BookmarkRepoImpl(db.bookmarkDao(), db, Clock.System, contentRepo, chapterRepo)
     val note =
       Bookmark(
         before.id,
