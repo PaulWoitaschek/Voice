@@ -227,12 +227,14 @@ class PlayerControllerImpl(
 
   override fun next(bookId: BookId) =
     executeAfterPrepare(bookId, forwardOnly = true) { player ->
-      val (index, positionMs) = player.nextChapterTarget() ?: return@executeAfterPrepare
+      val (index, positionMs) =
+        player.nextChapterTarget(allowCurrentEnd = player.bufferingForPlay)
+          ?: return@executeAfterPrepare
       player.record(
         ListeningEvent.Type.ChapterChange,
         to = player.playbackPosition(index, positionMs),
       )
-      player.seekTo(index, positionMs, nextChapter = true)
+      player.seekTo(index, positionMs, ListeningEvent.Type.ChapterChange)
     }
 
   override fun playSelected(bookId: BookId, source: ListeningEvent.Source) {
@@ -280,6 +282,7 @@ class PlayerControllerImpl(
     to: PlaybackPosition?,
   ) {
     val position = playbackPosition() ?: selectedPosition() ?: return
+    if (position == to) return
     historyRecorder.record(
       type = type,
       source = ListeningEvent.Source.App,
@@ -542,12 +545,12 @@ internal fun previousJumpType(
     else -> ListeningEvent.Type.ChapterChange
   }
 
-internal fun Player.nextChapterTarget(): Pair<Int, Long>? {
+internal fun Player.nextChapterTarget(allowCurrentEnd: Boolean = false): Pair<Int, Long>? {
   val nextIndex = nextMediaItemIndex
   if (nextIndex != C.INDEX_UNSET) return nextIndex to 0L
   // platform: Not the duration of the player: right after the book is loaded, it isn't known yet.
   val mark = currentMediaItem?.mediaId?.toMediaIdOrNull() as? MediaId.ChapterMark ?: return null
-  if (currentPosition >= mark.durationMs) return null
+  if (!allowCurrentEnd && currentPosition >= mark.durationMs) return null
   return currentMediaItemIndex to mark.durationMs
 }
 

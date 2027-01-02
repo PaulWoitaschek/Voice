@@ -41,6 +41,7 @@ private class Episode {
 }
 
 private const val ITUNES = "http://www.itunes.com/dtds/podcast-1.0.dtd"
+private const val XHTML = "http://www.w3.org/1999/xhtml"
 private const val CHANNEL_DEPTH = 3
 private const val EPISODE_DEPTH = 4
 private val explicitValues = setOf("yes", "true", "explicit")
@@ -67,12 +68,13 @@ private fun readFeed(input: InputStream, custom: Boolean): AudioSeriesFeed? {
     if (parser.eventType == XmlPullParser.DOCDECL || parser.eventType == XmlPullParser.END_DOCUMENT)
       return null
   }
-  if (
-    parser.tag() != "rss" ||
-      parser.nextTag() != XmlPullParser.START_TAG ||
-      parser.tag() != "channel"
-  )
-    return null
+  if (parser.tag() != "rss") return null
+  while (true) {
+    if (parser.nextTag() != XmlPullParser.START_TAG) return null
+    if (parser.tag() == "channel") break
+    if (parser.namespace != XHTML || parser.name != "script") return null
+    val _ = parser.nextText()
+  }
   val found = mutableListOf<Episode>()
   var episode: Episode? = null
   var title: String? = null

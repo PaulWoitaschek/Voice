@@ -16,6 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,10 +82,15 @@ class AudioSeriesRefreshTest {
     }
   private val fileChanges = MemoryFileChangeRepo(contentRepo, chapterRepo)
   private val downloaded = mutableSetOf<ChapterId>()
+  private val partial = mutableSetOf<ChapterId>()
   private val downloadStates = MutableStateFlow(emptyMap<BookId, BookDownloadState>())
   private val downloads =
     mockk<ServerDownloads>(relaxUnitFun = true) {
-      coEvery { isDownloaded(any()) } answers { firstArg<ChapterId>() in downloaded }
+      coEvery { isDownloaded(any(), any()) } answers
+        {
+          firstArg<ChapterId>() in downloaded ||
+            (secondArg<Boolean>() && firstArg<ChapterId>() in partial)
+        }
       every { states } returns downloadStates
     }
   private val live = MutableStateFlow<LivePlaybackState?>(null)
@@ -444,21 +450,191 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
+  fun `a catalog refresh keeps the place and bookmark when a new episode reuses the address`() =
+    runTest {
+      pauseRiver()
+      server.enqueue(MockResponse(body = feed(archive, forest)))
+
+      refresh.refresh(id)
+
+      assertRiverMoved()
+    }
+
+  @Test
+  fun `adding the series again keeps the place and bookmark when a new episode reuses the address`() =
+    runTest {
+      pauseRiver()
+
+      val _ = addSeriesAgain(feed(archive, forest))
+
+      assertRiverMoved()
+    }
+
+  @Test
+  fun `a download keeps its address and the archive stays available when the address is reused`() =
+    runTest {
+      downloaded += ChapterId(url("latest"))
+      checkDownloadedAddress()
+
+      downloaded.clear()
+      val archived = ChapterId(url("archive"))
+      contentRepo.put(contentRepo.get(id)!!.copy(currentChapter = archived))
+      fileChanges.bookmark = BookPosition(archived, 45_000)
+      val moved = FeedEpisode("River", "new", number = 1, guid = "story-1")
+      refreshNextDay(moved, forest)
+      assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
+      assertEquals(BookPosition(ChapterId(url("new")), 45_000), fileChanges.bookmark)
+    }
+
+  @Test
+  fun `a partial download keeps its address even when the SD card is missing`() = runTest {
+    partial += ChapterId(url("latest"))
+    checkDownloadedAddress()
+  }
+
+  private suspend fun checkDownloadedAddress() {
+    pauseRiver()
+    server.enqueue(MockResponse(body = feed(archive, forest)))
+
+    refresh.refresh(id)
+
+    val book = bookRepository.get(id)!!
+    val original = ChapterId(url("latest"))
+    assertEquals(listOf(original, ChapterId(url("archive"))), book.content.chapters)
+    assertEquals("River", book.currentChapter.name)
+    assertEquals(original, book.currentChapter.id)
+    assertEquals(BookPosition(original, 35_000), fileChanges.bookmark)
+  }
+
+  @Test
+  fun `a shared GUID cannot give the bookmark to a later episode at the same address`() = runTest {
+    pauseRiver()
+    val copy = FeedEpisode("Another", "other", number = 3, guid = "story-1")
+    server.enqueue(MockResponse(body = feed(archive, forest, copy)))
+    refresh.refresh(id)
+    val original = BookPosition(ChapterId(url("latest")), 35_000)
+    assertEquals(original, fileChanges.bookmark)
+
+    refreshNextDay(forest)
+    refreshNextDay(forest, copy)
+    assertEquals(original, fileChanges.bookmark)
+
+    val latest = FeedEpisode("Rain", "latest", number = 4, guid = "story-4")
+    refreshNextDay(archive, movedForest, copy, latest)
+    assertEquals(original, fileChanges.bookmark)
+  }
+
+  @Test
+  fun `adding the series again with a shared GUID keeps a later move from taking the bookmark`() =
+    runTest {
+      pauseRiver()
+      val copy = FeedEpisode("Another", "other", number = 3, guid = "story-1")
+      val _ = addSeriesAgain(feed(archive, forest, copy))
+
+      refreshNextDay(river, movedForest)
+
+      assertEquals(BookPosition(ChapterId(url("latest")), 35_000), fileChanges.bookmark)
+    }
+
+  @Test
+  fun `a bookmark made after adding a replacement episode follows its own GUID`() = runTest {
+    pauseRiver()
+    val book = addSeriesAgain(feed(forest))
+    fileChanges.bookmark = BookPosition(book.currentChapter.id, 45_000)
+
+    refreshNextDay(movedForest)
+
+    assertEquals(BookPosition(ChapterId(url("trees")), 45_000), fileChanges.bookmark)
+  }
+
+  @Test
+  fun `two known addresses can start sharing a GUID`() = runTest {
+    pauseRiver(FeedEpisode("Earlier", "other", number = 2))
+    val other = FeedEpisode("Another", "other", number = 2, guid = "story-1")
+    refreshNextDay(river, other)
+
+    refreshNextDay(FeedEpisode("Another", "new", number = 2, guid = "story-1"))
+
+    assertEquals(BookPosition(ChapterId(url("latest")), 35_000), fileChanges.bookmark)
+  }
+
+  @Test
+  fun `a catalog refresh does not assume an address without a GUID belongs to a new episode`() =
+    runTest {
+      pauseRiver()
+      val missing = FeedEpisode("River", "latest", number = 2, guid = null)
+      server.enqueue(MockResponse(body = feed(archive, missing)))
+
+      refresh.refresh(id)
+
+      val book = bookRepository.get(id)!!
+      assertEquals(ChapterId(url("latest")), book.currentChapter.id)
+      assertEquals(BookPosition(book.currentChapter.id, 35_000), fileChanges.bookmark)
+    }
+
+  @Test
+  fun `adding the series again cannot move a bookmark to an existing episode without a GUID`() =
+    runTest {
+      pauseRiver(FeedEpisode("Earlier", "archive", number = 2, guid = null))
+
+      val book = addSeriesAgain(feed(archive, forest))
+
+      assertEquals(ChapterId(url("latest")), book.currentChapter.id)
+      assertEquals(BookPosition(book.currentChapter.id, 35_000), fileChanges.bookmark)
+    }
+
+  private val river = FeedEpisode("River", "latest", number = 1, guid = "story-1")
+  private val archive = FeedEpisode("River", "archive", number = 1, guid = "story-1")
+  private val forest = FeedEpisode("Forest", "latest", number = 2, guid = "story-2")
+  private val movedForest = FeedEpisode("Forest", "trees", number = 2, guid = "story-2")
+
+  private suspend fun refreshNextDay(vararg episodes: FeedEpisode) {
+    now += 25.hours
+    server.enqueue(MockResponse(body = feed(*episodes)))
+    refresh.refresh(id)
+  }
+
+  private suspend fun pauseRiver(vararg others: FeedEpisode) {
+    server.enqueue(MockResponse(body = feed(river, *others)))
+    val series = catalog.series(FreeBookLanguage.English)!!.single()
+    val _ = library.add(catalog.detail(series)!!)
+    val saved =
+      contentRepo.get(id)!!.copy(status = BookCategory.CURRENT, positionInChapter = 90_000)
+    contentRepo.put(saved)
+    fileChanges.bookmark = BookPosition(saved.currentChapter, 35_000)
+    now += 25.hours
+  }
+
+  private suspend fun assertRiverMoved() {
+    val book = bookRepository.get(id)!!
+    val moved = ChapterId(url("archive"))
+    assertEquals(moved, book.currentChapter.id)
+    assertEquals(90_000, book.positionInChapter)
+    assertEquals(BookPosition(moved, 35_000), fileChanges.bookmark)
+    assertEquals(listOf(moved, ChapterId(url("latest"))), book.content.chapters)
+    assertEquals(listOf("River", "Forest"), book.chapters.map { it.name })
+  }
+
+  @Test
   fun `a moved episode uses the last position on pause`() = runTest {
     addSeries(episodes = 3)
-    listenTo(episode = 2, position = 90_000)
-    val playing = LivePlaybackState(id, ChapterId(url("2")), 111_000, true, 1F)
+    val old = ChapterId(url("2"))
+    chapters[old] = chapters.getValue(old).copy(duration = 700_000)
+    listenTo(episode = 2, position = 590_000)
+    val playing = LivePlaybackState(id, old, 599_000, true, 1F)
     live.value = playing
     server.enqueue(MockResponse(body = renamedEpisode("new")))
 
     val change = async { refresh.refresh(id) }
     live.subscriptionCount.first { it > 0 }
     assertEquals(ChapterId(url("2")), contentRepo.get(id)!!.currentChapter)
-    live.value = playing.copy(isPlaying = false, wantsPlayback = false, positionMs = 123_000)
+    live.value = playing.copy(isPlaying = false, wantsPlayback = false, positionMs = 610_000)
     change.await()
 
-    assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
-    assertEquals(123_000, contentRepo.get(id)!!.positionInChapter)
+    val book = bookRepository.get(id)!!
+    assertEquals(ChapterId(url("new")), book.currentChapter.id)
+    assertEquals(610_000, book.positionInChapter)
+    assertEquals(700_000, book.currentChapter.duration)
     verify(exactly = 0) { playerController.refreshSeries(id) }
   }
 
@@ -531,6 +707,70 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
+  fun `a moved episode keeps a place past the feed duration`() = runTest {
+    pausePastFeedDuration()
+    server.enqueue(MockResponse(body = renamedEpisode("new")))
+
+    refresh.refresh(id)
+
+    val book = bookRepository.get(id)!!
+    assertEquals(ChapterId(url("new")), book.currentChapter.id)
+    assertEquals(650_000, book.positionInChapter)
+    assertEquals(700_000, book.currentChapter.duration)
+  }
+
+  @Test
+  fun `adding a series again keeps a place past the feed duration`() = runTest {
+    pausePastFeedDuration()
+
+    val book = addSeriesAgain(renamedEpisode("2"))
+
+    assertEquals(ChapterId(url("2")), book.currentChapter.id)
+    assertEquals(650_000, book.positionInChapter)
+    assertEquals(700_000, book.currentChapter.duration)
+  }
+
+  private suspend fun pausePastFeedDuration() {
+    addSeries(episodes = 3)
+    val episode = ChapterId(url("2"))
+    chapters[episode] = chapters.getValue(episode).copy(duration = 700_000)
+    listenTo(episode = 2, position = 650_000)
+  }
+
+  @Test
+  fun `a moved episode accepts a longer duration from the feed`() = runTest {
+    pausePastFeedDuration()
+    server.enqueue(MockResponse(body = renamedEpisode("new", duration = "800")))
+
+    refresh.refresh(id)
+
+    val book = bookRepository.get(id)!!
+    assertEquals(650_000, book.positionInChapter)
+    assertEquals(800_000, book.currentChapter.duration)
+  }
+
+  @Test
+  fun `an unplayed episode takes a shorter duration when it moves`() = runTest {
+    addSeries(episodes = 3)
+    server.enqueue(MockResponse(body = renamedEpisode("new", duration = "500")))
+
+    refresh.refresh(id)
+
+    assertEquals(500_000, chapters.getValue(ChapterId(url("new"))).duration)
+  }
+
+  @Test
+  fun `adding a series again accepts a shorter duration that still covers the place`() = runTest {
+    addSeries(episodes = 3)
+    listenTo(episode = 2, position = 100_000)
+
+    val book = addSeriesAgain(renamedEpisode("2", duration = "500"))
+
+    assertEquals(100_000, book.positionInChapter)
+    assertEquals(500_000, book.currentChapter.duration)
+  }
+
+  @Test
   fun `a moved episode keeps its measured length when the feed omits it`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000)
@@ -552,15 +792,20 @@ class AudioSeriesRefreshTest {
   fun `adding a removed series again keeps the place when the episode moved`() = runTest {
     addSeries(episodes = 3)
     listenTo(episode = 2, position = 90_000)
+
+    val book = addSeriesAgain(renamedEpisode("new", duration = null))
+
+    assertEquals(ChapterId(url("new")), book.currentChapter.id)
+    assertEquals(90_000, book.positionInChapter)
+    assertEquals(600_000, book.currentChapter.duration)
+  }
+
+  private suspend fun addSeriesAgain(feed: String): Book {
     library.remove(id)
-    server.enqueue(MockResponse(body = renamedEpisode("new", duration = null)))
+    server.enqueue(MockResponse(body = feed))
     val wolf = catalog.series(FreeBookLanguage.English)!!.single()
-
     val _ = library.add(catalog.detail(wolf)!!)
-
-    assertEquals(ChapterId(url("new")), contentRepo.get(id)!!.currentChapter)
-    assertEquals(90_000, contentRepo.get(id)!!.positionInChapter)
-    assertEquals(600_000, bookRepository.get(id)!!.currentChapter.duration)
+    return bookRepository.get(id)!!
   }
 
   private fun renamedEpisode(file: String, duration: String? = "600") =
@@ -594,6 +839,20 @@ class AudioSeriesRefreshTest {
     assertEquals(expected = 3, actual = contentRepo.get(id)!!.chapters.size)
     verify { playerController.refreshSeries(id) }
   }
+
+  @Test
+  fun `a series available offline only through another series adds new episodes without downloading them`() =
+    runTest {
+      addSeries(episodes = 2)
+      downloadStates.value =
+        mapOf(id to BookDownloadState.Downloaded(bytes = 2000, onlyFromOtherSeries = true))
+      server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
+
+      refresh.refresh(id)
+
+      assertEquals(3, contentRepo.get(id)!!.chapters.size)
+      coVerify(exactly = 0) { downloads.download(any()) }
+    }
 
   @Test
   fun `a downloaded series downloads its new episode`() = runTest {
@@ -781,6 +1040,55 @@ class AudioSeriesRefreshTest {
       assertEquals(2, contentRepo.all().size)
       assertEquals(updated, contentRepo.get(first))
     }
+
+  @Test
+  fun `a personal feed reuses an address and the saved episode keeps its place and bookmark`() =
+    checkReusedAddress(follow = false)
+
+  @Test
+  fun `a personal feed reuses an address and a followed season adds the new episode once`() =
+    checkReusedAddress(follow = true)
+
+  private fun personalFeed(vararg episodes: FreeBookChapter) =
+    RssFeed(personalUrl, "Stories", null, null, episodes.toList(), serial = false)
+
+  private fun checkReusedAddress(follow: Boolean) = runTest {
+    val river =
+      FreeBookChapter(url("latest"), "River", 10.minutes, 42, "story-a", season = 1, number = 1)
+    val book = addSeries(personalFeed(river), follow = follow)
+    val saved =
+      contentRepo
+        .get(book)!!
+        .copy(status = BookCategory.CURRENT, positionInChapter = 90_000, lastPlayedAt = now)
+    contentRepo.put(saved)
+    fileChanges.bookmark = BookPosition(saved.currentChapter, 35_000)
+    val archive = river.copy(url = url("archive/one"))
+    val forest = river.copy(name = "Forest", guid = "story-b", number = 2)
+    coEvery { host.preview(personalUrl) } returns RssPreview.Ready(personalFeed(archive, forest))
+
+    repeat(2) {
+      checkNotNull(rss.refresh(book.rssFeedId!!))
+      val updated = contentRepo.get(book)!!
+      assertEquals(archive.url, store.episodeUrl(updated.currentChapter.value))
+      assertEquals(90_000, updated.positionInChapter)
+      assertEquals(BookPosition(updated.currentChapter, 35_000), fileChanges.bookmark)
+      val expected = if (follow) listOf(archive.url, forest.url) else listOf(archive.url)
+      assertEquals(expected, updated.chapters.map { store.episodeUrl(it.value) })
+    }
+  }
+
+  @Test
+  fun `a moved episode cannot take an address already saved without a GUID`() = runTest {
+    val first = FreeBookChapter(url("one"), "River", 10.minutes, 42, "first", season = 1)
+    val second = first.copy(url = url("two"), name = "Forest", guid = null)
+    val book = addSeries(personalFeed(first, second))
+    val saved = contentRepo.get(book)!!
+    val updated = personalFeed(second.copy(guid = first.guid))
+    coEvery { host.preview(personalUrl) } returns RssPreview.Ready(updated)
+
+    checkNotNull(rss.refresh(book.rssFeedId!!))
+    assertEquals(listOf(first.url, second.url), saved.chapters.map { store.episodeUrl(it.value) })
+  }
 
   @Test
   fun `an unrelated story stays in the catalog on manual refresh`() = runTest {
@@ -1121,28 +1429,93 @@ class AudioSeriesRefreshTest {
   fun `retrying after one book was saved recognizes a private episode at its new address`() =
     runTest {
       val feed = stories(2)
-      val id = addSeries(feed).rssFeedId!!
+      val book = addSeries(feed)
+      val id = book.rssFeedId!!
+      val first = contentRepo.get(book)!!.currentChapter
       fun next(token: String): RssFeed {
         val chapters =
           stories(4, "https://example.org/stories?secret=$token").episodes.toMutableList()
-        chapters[3] = chapters[3].copy(season = 3)
+        chapters[3] = chapters[3].copy(season = 3, url = chapters.first().url)
+        chapters[0] = chapters.first().copy(url = url("archive"))
         return RssFeed(personalUrl, feed.title, null, null, chapters, serial = false)
       }
       coEvery { host.preview(personalUrl) } returnsMany
         listOf(RssPreview.Ready(next("one")), RssPreview.Ready(next("two")))
-      var written = 0
-      coEvery { chapterRepo.put(any<List<Chapter>>()) } answers
-        {
-          if (++written == 2) throw android.database.sqlite.SQLiteFullException()
-          firstArg<List<Chapter>>().forEach { chapters[it.id] = it }
-        }
+      failSecondWrite()
       assertEquals(null, rss.refresh(id))
       val added = contentRepo.all().single { it.metadata.part == "3" }
+      assertEquals(url("archive"), store.episodeUrl(first.value))
       assertEquals(1, rss.catalog(id)!!.feed.episodes.count { it.season == 3 })
       assertEquals(RssChanges(1, 0, 0), rss.refresh(id))
+      assertEquals(url("archive"), store.episodeUrl(first.value))
       assertEquals(added, contentRepo.get(added.id))
       assertEquals(next("two").episodes.last().url, store.episodeUrl(added.currentChapter.value))
     }
+
+  @Test
+  fun `a saved episode can move after a refresh omits its GUID`() = runTest {
+    val feed = stories(1)
+    val book = addSeries(feed, follow = false)
+    val original = contentRepo.get(book)!!.currentChapter
+    val episode = feed.episodes.single()
+    val archive = episode.copy(url = url("archive"))
+    coEvery { host.preview(personalUrl) } returnsMany
+      listOf(
+        RssPreview.Ready(personalFeed(episode.copy(guid = null))),
+        RssPreview.Ready(personalFeed(archive)),
+      )
+
+    repeat(2) { checkNotNull(rss.refresh(book.rssFeedId!!)) }
+    assertEquals(archive.url, store.episodeUrl(original.value))
+  }
+
+  @Test
+  fun `a missing GUID does not make a shared GUID unique`() = runTest {
+    val first = FreeBookChapter(url("one"), "River", 10.minutes, 42, "shared", season = 1)
+    val second = first.copy(url = url("two"), name = "Forest", season = 2)
+    val book = addSeries(personalFeed(first, second), season = 1)
+    val saved = contentRepo.get(book)!!.currentChapter
+    coEvery { host.preview(personalUrl) } returnsMany
+      listOf(
+        RssPreview.Ready(personalFeed(first, second.copy(guid = null))),
+        RssPreview.Ready(personalFeed(second.copy(url = url("archive")))),
+      )
+
+    repeat(2) { checkNotNull(rss.refresh(book.rssFeedId!!)) }
+    assertEquals(first.url, store.episodeUrl(saved.value))
+  }
+
+  @Test
+  fun `a bookmark on an episode saved without a GUID survives a retry`() = runTest {
+    val (first, second, third, fourth) = stories(4).episodes
+    val earlier = third.copy(bonus = true)
+    val book = addSeries(personalFeed(first, second, earlier))
+    val id = book.rssFeedId!!
+    val latest = third.copy(name = "Forest", guid = null)
+    val archive = earlier.copy(url = url("archive"))
+    coEvery { host.preview(personalUrl) } returnsMany
+      listOf(
+        RssPreview.Ready(personalFeed(first, second, latest, fourth)),
+        RssPreview.Ready(
+          personalFeed(first, second, archive, latest.copy(guid = "forest"), fourth),
+        ),
+      )
+    failSecondWrite()
+
+    assertNull(rss.refresh(id))
+    fileChanges.bookmark = BookPosition(contentRepo.get(book)!!.chapters[1], 35_000)
+    checkNotNull(rss.refresh(id))
+    assertEquals(latest.url, store.episodeUrl(fileChanges.bookmark!!.chapterId.value))
+  }
+
+  private fun failSecondWrite() {
+    var written = 0
+    coEvery { chapterRepo.put(any<List<Chapter>>()) } answers
+      {
+        if (++written == 2) throw android.database.sqlite.SQLiteFullException()
+        firstArg<List<Chapter>>().forEach { chapters[it.id] = it }
+      }
+  }
 
   private fun withoutEpisode3() = fullEpisodes(5).filter { it.number != 3 }.toTypedArray()
 

@@ -39,6 +39,7 @@ import voice.core.audiobookshelf.ServerDownloads
 import voice.core.audiobookshelf.account.PreferencesStore
 import voice.core.data.BookId
 import voice.core.data.ChapterId
+import voice.core.data.isCatalogSeries
 import voice.core.data.isStreamed
 import voice.core.data.repo.BookRepository
 import voice.core.logging.api.Logger
@@ -146,7 +147,7 @@ internal constructor(
           .filter { it.id.isStreamed }
           .mapNotNull { book ->
             val state =
-              bookDownloadState(book.chapters, files, waitingFor) ?: return@mapNotNull null
+              bookDownloadState(book.id, book.chapters, files, waitingFor) ?: return@mapNotNull null
             book.id to BookDownload(book, state)
           }
           .toMap()
@@ -250,9 +251,10 @@ internal constructor(
     remove(setOf(bookId))
   }
 
-  override suspend fun isDownloaded(chapterId: ChapterId): Boolean {
+  override suspend fun isDownloaded(chapterId: ChapterId, includePartial: Boolean): Boolean {
     initialized.first { it }
-    return files.value[chapterId.value]?.state == Download.STATE_COMPLETED
+    val file = files.value[chapterId.value] ?: return false
+    return includePartial || file.state == Download.STATE_COMPLETED
   }
 
   private suspend fun remove(bookIds: Set<BookId>) {
@@ -355,7 +357,13 @@ internal constructor(
     val book = bookRepository.get(bookId) ?: return false
     return withContext(Dispatchers.Main) {
       val present = files.value
-      val missing = book.chapters.filter { present[it.id.value]?.state != Download.STATE_COMPLETED }
+      val catalogSeries = bookId.isCatalogSeries
+      val missing =
+        book.chapters.filter { chapter ->
+          val file = present[chapter.id.value] ?: return@filter true
+          file.state != Download.STATE_COMPLETED &&
+            !(catalogSeries && file.bookId != bookId && file.state.isActive())
+        }
       missing.forEach { chapter ->
         val request =
           DownloadRequest.Builder(chapter.id.value, chapter.id.value.toUri())

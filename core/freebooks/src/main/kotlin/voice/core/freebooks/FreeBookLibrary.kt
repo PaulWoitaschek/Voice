@@ -159,14 +159,15 @@ class FreeBookLibrary(
       return id
     }
     val previous = seriesStore.data.first()[series.identifier]
-    val moved = previous?.movedEpisodes(guids).orEmpty()
+    val moved = previous?.movedEpisodes(guids, removed.chapters.toSet()).orEmpty()
     val oldIds = removed.chapters.associateBy { moved[it] ?: it }
     val chapters =
       detail.chapters.map { episode ->
         val chapter = episode.toChapter()
         val oldId = oldIds[chapter.id]
-        if (chapter.duration == 0L && oldId != null) {
-          chapter.copy(duration = chapterRepo.get(oldId)?.duration ?: 0L)
+        if (oldId != null && removed.needsPreviousDuration(oldId, chapter.duration)) {
+          val previousDuration = chapterRepo.get(oldId)?.duration ?: 0L
+          chapter.copy(duration = maxOf(previousDuration, chapter.duration))
         } else chapter
       }
     val chapterIds = chapters.map { it.id }
@@ -237,6 +238,12 @@ internal fun FreeBookChapter.toChapter(): Chapter =
     fileSize = size,
     markData = emptyList(),
   )
+
+internal fun BookContent.needsPreviousDuration(episode: ChapterId, feedDuration: Long): Boolean =
+  feedDuration == 0L ||
+    (episode == currentChapter &&
+      progress is ReadingProgress.InProgress &&
+      positionInChapter >= feedDuration)
 
 internal fun Map<ChapterId, ChapterId>.episodePosition(
   chapterId: ChapterId,

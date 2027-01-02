@@ -185,9 +185,10 @@ internal abstract class VoicePlayerFixture(
         ),
     )
   protected val playPlaces = mutableListOf<ListeningEvent.Source?>()
-  private val listeningSessionRecorder =
+  protected val listeningSessionRecorder =
     mockk<ListeningSessionRecorder> {
       every { playPressed(captureNullable(playPlaces)) } just Runs
+      every { bookEnded(any()) } just Runs
     }
   protected val repository =
     mockk<BookRepository> {

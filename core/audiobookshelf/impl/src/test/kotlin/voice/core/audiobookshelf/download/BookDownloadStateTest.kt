@@ -11,12 +11,19 @@ import kotlin.time.Instant
 import voice.core.data.BookId
 import voice.core.data.Chapter
 import voice.core.data.ChapterId
+import voice.core.data.audioSeriesId
 
 class BookDownloadStateTest {
 
   private val bookId = BookId("abs://item/1")
   private val first = chapter("abs://item/1/track/1/a", size = 100)
   private val second = chapter("abs://item/1/track/2/b", size = 300)
+  private val chapters = listOf(first, second)
+  private val forest = audioSeriesId("forest")
+  private val guest = chapter("https://host.test/guest.mp3", size = 0)
+  private val forestEpisode = chapter("https://host.test/forest/2.mp3", size = 0)
+  private val episodes = listOf(guest, forestEpisode)
+  private val sharedDownload = FileDownload(audioSeriesId("river"), Download.STATE_COMPLETED, 100)
 
   @Test
   fun `the downloads of the server are told apart from the downloads of audio series`() {
@@ -26,7 +33,52 @@ class BookDownloadStateTest {
 
   @Test
   fun `a book without downloaded files has no download`() {
-    assertNull(bookDownloadState(listOf(first, second), emptyMap(), waitingFor = null))
+    assertNull(bookDownloadState(bookId, chapters, emptyMap(), waitingFor = null))
+  }
+
+  @Test
+  fun `a catalog series has no download if only another series requested a shared episode`() {
+    val files = mapOf(guest.id.value to sharedDownload)
+
+    assertNull(bookDownloadState(forest, episodes, files, waitingFor = null))
+  }
+
+  @Test
+  fun `a series stays available offline when another series downloaded all its episodes`() {
+    val files = mapOf(guest.id.value to sharedDownload)
+
+    assertEquals(
+      BookDownloadState.Downloaded(bytes = 100, onlyFromOtherSeries = true),
+      bookDownloadState(forest, listOf(guest), files, waitingFor = null),
+    )
+  }
+
+  @Test
+  fun `a running catalog download counts the shared episode in its progress`() {
+    val files =
+      mapOf(
+        guest.id.value to sharedDownload,
+        forestEpisode.id.value to FileDownload(forest, Download.STATE_QUEUED, 0),
+      )
+
+    assertEquals(
+      BookDownloadState.Downloading(0.5F, 100, 0, waitingFor = null),
+      bookDownloadState(forest, episodes, files, waitingFor = null),
+    )
+  }
+
+  @Test
+  fun `a catalog series download counts an episode already downloaded for another series`() {
+    val files =
+      mapOf(
+        guest.id.value to sharedDownload,
+        forestEpisode.id.value to FileDownload(forest, Download.STATE_COMPLETED, 300),
+      )
+
+    assertEquals(
+      BookDownloadState.Downloaded(bytes = 400),
+      bookDownloadState(forest, episodes, files, waitingFor = null),
+    )
   }
 
   @Test
@@ -37,7 +89,7 @@ class BookDownloadStateTest {
         second.id.value to file(Download.STATE_DOWNLOADING, bytes = 100),
       )
 
-    val state = bookDownloadState(listOf(first, second), files, waitingFor = null)
+    val state = bookDownloadState(bookId, chapters, files, waitingFor = null)
 
     assertEquals(
       BookDownloadState.Downloading(
@@ -55,8 +107,7 @@ class BookDownloadStateTest {
     val files = mapOf(first.id.value to file(Download.STATE_DOWNLOADING, bytes = 100))
 
     val state =
-      bookDownloadState(listOf(first, second), files, waitingFor = null)
-        as BookDownloadState.Downloading
+      bookDownloadState(bookId, chapters, files, waitingFor = null) as BookDownloadState.Downloading
 
     assertEquals(0.25F, state.progress)
   }
@@ -71,7 +122,7 @@ class BookDownloadStateTest {
       )
 
     val state =
-      bookDownloadState(unknown, files, waitingFor = null) as BookDownloadState.Downloading
+      bookDownloadState(bookId, unknown, files, waitingFor = null) as BookDownloadState.Downloading
 
     assertEquals(0.5F, state.progress)
     assertEquals(0L, state.totalBytes)
@@ -87,7 +138,7 @@ class BookDownloadStateTest {
 
     assertEquals(
       BookDownloadState.Downloaded(bytes = 400),
-      bookDownloadState(listOf(first, second), files, waitingFor = null),
+      bookDownloadState(bookId, chapters, files, waitingFor = null),
     )
   }
 
@@ -95,7 +146,7 @@ class BookDownloadStateTest {
   fun `a new file on the server makes a downloaded book download again`() {
     val files = mapOf(first.id.value to file(Download.STATE_COMPLETED, bytes = 100))
 
-    val state = bookDownloadState(listOf(first, second), files, waitingFor = null)
+    val state = bookDownloadState(bookId, chapters, files, waitingFor = null)
 
     assertEquals(BookDownloadState.Downloading(0.25F, 100, 400, waitingFor = null), state)
   }
@@ -110,7 +161,7 @@ class BookDownloadStateTest {
 
     assertEquals(
       BookDownloadState.Failed,
-      bookDownloadState(listOf(first, second), files, waitingFor = null),
+      bookDownloadState(bookId, chapters, files, waitingFor = null),
     )
   }
 
@@ -123,7 +174,7 @@ class BookDownloadStateTest {
       )
 
     assertIs<BookDownloadState.Downloading>(
-      bookDownloadState(listOf(first, second), files, waitingFor = null),
+      bookDownloadState(bookId, chapters, files, waitingFor = null),
     )
   }
 
@@ -135,7 +186,7 @@ class BookDownloadStateTest {
         second.id.value to file(Download.STATE_REMOVING, bytes = 0),
       )
 
-    assertNull(bookDownloadState(listOf(first, second), files, waitingFor = null))
+    assertNull(bookDownloadState(bookId, chapters, files, waitingFor = null))
   }
 
   @Test
@@ -143,7 +194,7 @@ class BookDownloadStateTest {
     val files = mapOf(first.id.value to file(Download.STATE_QUEUED, bytes = 0))
 
     val state =
-      bookDownloadState(listOf(first, second), files, waitingFor = WaitingFor.Wifi)
+      bookDownloadState(bookId, chapters, files, waitingFor = WaitingFor.Wifi)
         as BookDownloadState.Downloading
 
     assertEquals(WaitingFor.Wifi, state.waitingFor)

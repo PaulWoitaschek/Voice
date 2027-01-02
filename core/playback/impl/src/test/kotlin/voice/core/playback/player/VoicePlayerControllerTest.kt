@@ -41,6 +41,8 @@ import voice.core.data.ListeningEvent
 import voice.core.data.MarkData
 import voice.core.playback.FileChangeResult
 import voice.core.playback.MediaControllerConnection
+import voice.core.playback.PlayerControllerImpl
+import voice.core.playback.history.AutomaticPauseRecorder
 import voice.core.playback.history.CommandSource
 import voice.core.playback.history.PlaybackPosition
 import voice.core.playback.misc.Decibel
@@ -50,6 +52,84 @@ import voice.core.sleeptimer.SleepTimerMode
 import voice.core.sleeptimer.SleepTimerState
 
 internal class VoicePlayerControllerTest : VoicePlayerFixture() {
+
+  @Test
+  fun `Next finishes the last episode while it loads without a duration`() = finishLoadingEpisode(0)
+
+  @Test
+  fun `Next finishes the last episode while it loads with a duration that is too short`() =
+    finishLoadingEpisode(5_000)
+
+  @Test
+  fun `Next records the end when the feed has the right duration`() = finishLoadingEpisode(60_000)
+
+  @Test
+  fun `Next still finishes after a seek to the provisional end`() =
+    finishLoadingEpisode(5_000, seekToEnd = true)
+
+  private fun finishLoadingEpisode(feedDuration: Long, seekToEnd: Boolean = false) = scope.runTest {
+    AutomaticPauseRecorder(historyRecorder).attachTo(player)
+    withLoadingEpisode(feedDuration) { app ->
+      if (seekToEnd) player.seekTo(player.duration)
+      val previousJump = historyRecorder.lastJump.value
+      app.next(bookId)
+      runControllerCommands()
+      if (seekToEnd) assertEquals(previousJump, historyRecorder.lastJump.value)
+      assertFalse(player.playWhenReady)
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+
+      heldSource.setAllowPreparation(true)
+      awaitPreparedSkip()
+      assertFalse(player.isPlaying)
+      assertEquals(BookCategory.FINISHED, currentBook.content.status)
+      player.shouldHavePosition(1, 59_999)
+      assertEquals(1, historyEvents.count { it.type == ListeningEvent.Type.Pause })
+      verify(exactly = 1) { listeningSessionRecorder.bookEnded(bookId) }
+
+      app.playBook(bookId)
+      runControllerCommands()
+      player.shouldHavePosition(0, 0)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  @Test
+  fun `Play while Next saves the finish restarts even if the duration changes`() = scope.runTest {
+    withLoadingEpisode(0) { app ->
+      val save = CompletableDeferred<Unit>()
+      beforePositionWrite(currentBook) { save.await() }
+      app.next(bookId)
+      runControllerCommands()
+      player.play()
+      assertTrue(player.hasPendingSeek)
+      heldSource.setAllowPreparation(true)
+      awaitPreparedSkip()
+      save.complete(Unit)
+      runControllerCommands()
+      player.shouldHavePosition(0, 0)
+      assertTrue(player.playWhenReady)
+    }
+  }
+
+  private suspend fun TestScope.withLoadingEpisode(
+    feedDuration: Long,
+    block: suspend (PlayerControllerImpl) -> Unit,
+  ) {
+    val (first, last) = twoChaptersOfAMinute()
+    heldChapter = last
+    setMediaItems(listOf(first, last.copy(duration = feedDuration, markData = emptyList())))
+    player.prepare()
+    awaitReady()
+    withAppController { app ->
+      app.next(bookId)
+      app.playBook(bookId)
+      runControllerCommands()
+      assertEquals(Player.STATE_BUFFERING, player.playbackState)
+      assertTrue(player.playWhenReady)
+
+      block(app)
+    }
+  }
 
   @Test
   fun `a failed initial speed save leaves Play available for a retry`() = scope.runTest {
