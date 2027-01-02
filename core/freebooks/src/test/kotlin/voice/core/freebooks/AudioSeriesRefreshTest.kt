@@ -670,6 +670,20 @@ class AudioSeriesRefreshTest {
   }
 
   @Test
+  fun `a series available offline only through another series adds new episodes without downloading them`() =
+    runTest {
+      addSeries(episodes = 2)
+      downloadStates.value =
+        mapOf(id to BookDownloadState.Downloaded(bytes = 2000, onlyFromOtherSeries = true))
+      server.enqueue(MockResponse(body = feed(*fullEpisodes(3))))
+
+      refresh.refresh(id)
+
+      assertEquals(3, contentRepo.get(id)!!.chapters.size)
+      coVerify(exactly = 0) { downloads.download(any()) }
+    }
+
+  @Test
   fun `a downloaded series downloads its new episode`() = runTest {
     addSeries(episodes = 2)
     downloadStates.value = mapOf(id to BookDownloadState.Downloaded(bytes = 2000))

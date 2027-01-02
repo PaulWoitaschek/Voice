@@ -214,6 +214,31 @@ class SdCardDownloadsTest {
   }
 
   @Test
+  fun `a second catalog download keeps the first request for a queued episode`() {
+    val river = streamedBook("podcast://series/river", "https://media.test/guest.mp3")
+    val forest = streamedBook("podcast://series/forest", river.currentChapter.id.value)
+    downloads =
+      AudiobookshelfDownloads(
+        context,
+        media,
+        MemoryBookRepository(river, forest),
+        PreferencesStore(preferences),
+        mockk(relaxed = true),
+        sdCard,
+      )
+    index(river, Download.STATE_QUEUED)
+    start()
+    assertIs<BookDownloadState.Downloading>(await { downloads.states.first() }[river.id])
+
+    await { downloads.download(forest.id) }
+
+    val manager = downloads.downloadManager
+    eventually { manager.isIdle }
+    val request = manager.downloadIndex.getDownload(river.currentChapter.id.value)!!.request
+    assertEquals(river.id.value, request.data.decodeToString())
+  }
+
+  @Test
   fun `replacing a downloaded file keeps the downloads of other books`() {
     val book = books.first()
     val other = books[1]
